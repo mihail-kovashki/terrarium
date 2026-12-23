@@ -12,6 +12,8 @@ export interface Species {
   foot: number;
   /** Whether it lies on the water where there is any. On land it lies on the ground. */
   floats?: boolean;
+  /** It follows steep sides and climbs over rocks, as moss does. Other plants stand upright on their foot. */
+  clings?: boolean;
   /** What it sounds like when it is put down: a few overlapping brushes, each a leaf or two moving. */
   rustle: { brushes: number; spread: number; frequency: number; fade: number; level: number };
   /** The plant for a seed, from 0 when planted to 1 when mature. The same numbers always give the same plant. */

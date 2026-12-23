@@ -16,15 +16,16 @@ import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
 import { createWaterControl } from "./app/waterControl";
 import { landscapeOf } from "./landscape";
+import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
-import { loadModels } from "./render/shape";
-import { createStage } from "./render/stage";
+import { loadModels, setDusting } from "./render/shape";
+import { createStage, isDark } from "./render/stage";
 import { History, soilChange, type Change } from "./sim/history";
-import { findItem, reachOf } from "./sim/items";
+import { findItem, reachOf, rocksIn } from "./sim/items";
 import { standingWater } from "./sim/water";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
@@ -50,6 +51,7 @@ const stage = createStage(renderer);
 const { scene } = stage;
 const soilView = createSoilView(state.soil);
 const itemsView = new ItemsView(state);
+const air = createAir(state.soil);
 const ripple = createRipple();
 itemsView.onLand = (item) => {
   const { water } = itemsView;
@@ -57,7 +59,7 @@ itemsView.onLand = (item) => {
   sounds.splash(item.scale);
   if (!calm.matches) ripple.start(item.x, water, item.z, item.scale);
 };
-scene.add(soilView.mesh, itemsView.group, ripple.mesh, createGlass());
+scene.add(soilView.mesh, itemsView.group, air.group, ripple.mesh, createGlass());
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -87,6 +89,7 @@ const arrange = createArrangeTool({
   record,
   change() {
     const chosen = findItem(state, arrange.selected ?? -1);
+    rake();
     soilView.ring(chosen ? { x: chosen.x, z: chosen.z, radius: reachOf(chosen) + 0.05 } : null);
     refreshBar();
     autosave.changed();
@@ -104,6 +107,7 @@ const soilTool = createSoilTool({
   change(soil) {
     state.soil = soil;
     soilView.update(soil);
+    air.update(soil);
   },
   moved: sounds.soil,
   finish: (before) => record(soilChange(before, state.soil)),
@@ -144,11 +148,21 @@ const itemBar = createItemBar({
   drop: arrange.drop,
 });
 
+/** Raked lines flow around the rocks, wherever they are by now. */
+function rake() {
+  soilView.rakeAround(rocksIn(state));
+}
+
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
   const look = landscapeOf(state.landscape);
   stage.dress(look);
   soilView.dress(look);
+  air.dress(look);
+  setDusting(look.dusting);
+  sounds.setGround(look.ground.sound);
+  rake();
+  document.body.dataset.tone = isDark(look) ? "dark" : "light";
   showWater();
   itemBar.offer(offers(state.landscape));
 }
@@ -185,6 +199,7 @@ function stepHistory(direction: "undo" | "redo") {
   if (state.landscape !== landscape) showLandscape();
   else showWater();
   soilView.update(state.soil);
+  air.update(state.soil);
   arrange.refresh();
 }
 

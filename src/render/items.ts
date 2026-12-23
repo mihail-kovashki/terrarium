@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { growthAt, looksAge } from "../sim/growth";
 import {
   findRoom,
+  footing,
   groundHeight,
   layOut,
   placeAmong,
@@ -18,8 +19,8 @@ import { itemShape } from "../sim/shapes";
 import { fitPlant } from "../sim/shapes/fit";
 import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
-import type { JarState } from "../sim/state";
 import { SPECIES } from "../sim/species";
+import type { JarState } from "../sim/state";
 import { floatingGround } from "../sim/water";
 import { materialsFor, setShape, shapeGeometry } from "./shape";
 
@@ -180,7 +181,7 @@ export class ItemsView {
         this.drop(id, node);
         continue;
       }
-      const height = node.plant ? groundHeight(this.groundFor(item, this.shown), item.x, item.z) : this.rest(node, seconds);
+      const height = node.plant ? groundHeight(groundFor(item, this.under(item, this.shown)), item.x, item.z) : this.rest(node, seconds);
       if (!mesh.position.equals(this.last.set(item.x, height + lift.value, item.z))) busy = true;
       mesh.position.set(item.x, height + lift.value, item.z);
       // Falling stretches it a little and landing squashes it, about its base.
@@ -219,7 +220,7 @@ export class ItemsView {
           ? age
           : plant.shownAge + behind * (1 - Math.exp(-(behind < 0 ? SNIP : UNFOLD) * seconds));
       if (plant.shownAge !== age) busy = true;
-      if (item.id === held || item.id === selected) busy = reshapePlant(item, plant, this.groundFor(item, this.shown)) || busy;
+      if (item.id === held || item.id === selected) busy = reshapePlant(item, plant, this.under(item, this.shown)) || busy;
     }
     for (let i = 0; i < nodes.length; i++) {
       const { item, plant } = nodes[(this.turn + i) % nodes.length]!;
@@ -230,7 +231,7 @@ export class ItemsView {
         this.turn = (this.turn + i) % nodes.length;
         return true;
       }
-      busy = reshapePlant(item, plant, this.groundFor(item, this.shown)) || busy;
+      busy = reshapePlant(item, plant, this.under(item, this.shown)) || busy;
     }
     return busy;
   }
@@ -253,20 +254,23 @@ export class ItemsView {
   private drape(seconds: number): boolean {
     const { ground } = this.layout;
     if (this.shown === ground) return false;
-    const { soil, lift } = ground;
-    const from = this.shown.lift;
-    const size = (lift ?? from)?.length ?? 0;
-    const next = new Float32Array(size);
     const part = 1 - Math.exp(-DRAPE * seconds);
     let furthest = 0;
-    for (let i = 0; i < size; i++) {
-      const start = from?.[i] ?? 0;
-      const left = (lift?.[i] ?? 0) - start;
-      // Whatever has arrived stays put, so that the plants there can rest.
-      next[i] = Math.abs(left) < 0.0005 ? start + left : start + left * part;
-      furthest = Math.max(furthest, Math.abs(left));
-    }
-    this.shown = furthest < 0.0005 ? ground : { soil, lift: next };
+    const towards = (from: Float32Array | undefined, to: Float32Array | undefined) => {
+      const size = (to ?? from)?.length ?? 0;
+      const next = new Float32Array(size);
+      for (let i = 0; i < size; i++) {
+        const start = from?.[i] ?? 0;
+        const left = (to?.[i] ?? 0) - start;
+        // Whatever has arrived stays put, so that the plants there can rest.
+        next[i] = Math.abs(left) < 0.0005 ? start + left : start + left * part;
+        furthest = Math.max(furthest, Math.abs(left));
+      }
+      return next;
+    };
+    const lift = towards(this.shown.lift, ground.lift);
+    const bare = towards(this.shown.bare, ground.bare);
+    this.shown = furthest < 0.0005 ? ground : { soil: ground.soil, lift, bare };
     return true;
   }
 
@@ -274,11 +278,11 @@ export class ItemsView {
   groundUnder(id: number): Ground {
     const { ground } = this.layoutWithout(id);
     const item = this.nodes.get(id)?.item;
-    return item ? this.groundFor(item, ground) : ground;
+    return item ? this.under(item, ground) : ground;
   }
 
   /** What an item lies on, which is the water for something that floats. */
-  private groundFor({ kind }: Item, ground: Ground): Ground {
+  private under({ kind }: Item, ground: Ground): Ground {
     if (this.water === undefined || !SPECIES.get(kind)?.floats) return ground;
     let made = this.floating.get(ground);
     if (made?.water !== this.water) {
@@ -332,7 +336,7 @@ export class ItemsView {
 
   /** The height of the foot of something in the jar. */
   footOf(item: Item): number {
-    return this.nodes.get(item.id)?.pose?.y ?? groundHeight(this.groundFor(item, this.layout.ground), item.x, item.z);
+    return this.nodes.get(item.id)?.pose?.y ?? groundHeight(this.under(item, this.layout.ground), item.x, item.z);
   }
 
   /** Tips something stiff towards how it comes to rest, and returns its height. */
@@ -380,6 +384,10 @@ export class ItemsView {
   }
 }
 
+/** Plants that cling follow every slope. The others stand on their foot. */
+const groundFor = (item: Item, ground: Ground): Ground =>
+  SPECIES.get(item.kind)?.clings ? ground : footing(ground, item);
+
 /** Returns whether there was anything to change. */
 function reshapePlant(item: Item, plant: Plant, ground: Ground): boolean {
   const growth = growthAt(plant.shownAge);
@@ -399,7 +407,7 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground): boolean {
     plant.growth = growth;
     plant.shape = itemShape(item.kind, item.seed, plant.shownAge);
   }
-  setShape(plant.geometry, { ...plant.shape, ...fitPlant(plant.shape, item, ground) });
+  setShape(plant.geometry, { ...plant.shape, ...fitPlant(plant.shape, item, groundFor(item, ground)) });
   plant.fitted = { x, z, turn, scale, ground };
   return true;
 }
