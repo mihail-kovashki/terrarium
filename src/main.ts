@@ -12,6 +12,7 @@ import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { openJar } from "./app/storage";
 import { createTimeControl } from "./app/timeControl";
+import { createViews } from "./app/views";
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
@@ -96,6 +97,22 @@ const soilTool = createSoilTool({
 });
 
 const groundBar = createGroundBar(soilTool);
+
+const views = createViews({
+  canvas,
+  orbit,
+  state,
+  items: itemsView,
+  selected: () => arrange.selected,
+  under(event) {
+    const ray = pick(event);
+    const ground = ray.intersectObject(soilView.mesh)[0];
+    const item = itemsView.pick(ray);
+    return item && (!ground || ray.ray.origin.distanceTo(item.point) < ground.distance) ? item.point : ground?.point;
+  },
+  free: () => !soilTool.active && !arrange.carrying,
+  draw: () => renderer.render(scene, orbit.camera),
+});
 
 const itemBar = createItemBar({
   carrying: () => arrange.carrying,
@@ -189,6 +206,7 @@ window.addEventListener("keydown", (event) => {
     itemBar.close();
     shapeSoil(false);
   } else if (soilTool.active && groundBar.key(event)) return;
+  else if (views.key(event)) return;
   else if (event.key === "s") shapeSoil(!soilTool.active);
   else if (event.key === "m") toggleSound();
   else if (event.key === "Delete" || event.key === "Backspace") {
@@ -235,7 +253,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  const turning = orbit.controls.update();
+  const turning = orbit.step(seconds);
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
   if (!turning && !shaping && !moving && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;

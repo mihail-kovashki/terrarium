@@ -17,8 +17,16 @@ const quiet = () => vi.spyOn(console, "warn").mockImplementation(() => {});
 describe("save format", () => {
   it("gives back the state it was given", () => {
     const state = createJar(1234, 0);
-    state.view = { azimuth: -2.123456789012345, polar: 0.1 + 0.2, distance: 5 };
+    state.view = { azimuth: -2.123456789012345, polar: 0.1 + 0.2, distance: 5, at: { x: 0.3, y: 0.1 + 0.6, z: -0.2 } };
     expect(deserialize(serialize(state), 0)).toEqual({ ok: true, state });
+  });
+
+  it("looks at the middle of a jar from before that could be chosen", () => {
+    const state = createJar(5, 0);
+    const { at, ...view } = state.view;
+    const old = JSON.stringify({ ...JSON.parse(serialize(state)), version: 8, view });
+    expect(at).toEqual({ x: 0, y: 1.15, z: 0 });
+    expect(deserialize(old, 0)).toEqual({ ok: true, state });
   });
 
   it("carries its version", () => {

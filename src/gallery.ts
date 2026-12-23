@@ -50,14 +50,11 @@ const view = {
   azimuth: Number(params.get("azimuth") ?? 0),
   polar: Number(params.get("polar") ?? 0.95),
   distance: Number(params.get("distance") ?? 9),
+  at: { x: 0, y: 0.2, z: 0 },
 };
 const orbit = createOrbitCamera(canvas, view);
-// Closer and lower than the game allows.
+// Closer than the game allows.
 orbit.controls.minDistance = 0.8;
-orbit.controls.target.set(0, 0.2, 0);
-orbit.camera.position
-  .setFromSphericalCoords(view.distance, view.polar, view.azimuth)
-  .add(orbit.controls.target);
 orbit.camera.aspect = window.innerWidth / window.innerHeight;
 orbit.camera.updateProjectionMatrix();
 
