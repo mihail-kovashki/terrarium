@@ -35,6 +35,10 @@ body {
 }
 
 .bar button,
+.time div[hidden] {
+  display: none;
+}
+
 .time button,
 .jar button {
   padding: 9px 16px;
