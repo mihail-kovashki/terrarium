@@ -14,6 +14,7 @@ export default {
   light: { color: "#fff8e4", strength: 2.8, from: [2.4, 6.5, 2.2] },
   fill: 0.7,
   tint: { sky: "#bcdcf5", ground: "#93a660", strength: 0.55 },
+  wind: { strength: 0.9 },
   ground: {
     color: "#4c3a28",
     crumbs: "#7b6244",

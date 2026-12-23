@@ -217,3 +217,7 @@ The jar is otherwise drawn only when something moves. Falling snow, rising bubbl
 ## Rain is drawn on the glass itself
 
 The drops are part of the glass's own shader, on its outside, so they cost nothing where it doesn't rain. They move for as long as snow does.
+
+## Plants move in the wind on the graphics card
+
+Each plant bends a little by its height, in the vertex shader, so nothing about its shape is worked out again. How easily it moves comes from its group, or from `sways` in its file, and how windy it is from the landscape. Rocks, wood and cacti stand still. Shadows don't follow, which doesn't show at these small distances. It comes to rest with the snow, two minutes after the last touch, and stays still for players who ask for less movement.

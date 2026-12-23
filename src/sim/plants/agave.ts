@@ -8,6 +8,7 @@ export default {
   label: "Agave",
   group: "dry",
   foot: 0.11,
+  sways: 0,
   rustle: { brushes: 4, spread: 0.18, frequency: 2100, fade: 0.03, level: 0.1 },
   grow: agave,
 } satisfies Species;

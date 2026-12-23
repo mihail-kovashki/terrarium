@@ -19,6 +19,7 @@ export default {
   fill: 0.78,
   tint: { sky: "#a5c0e8", ground: "#bccbe0", strength: 0.7 },
   dusting: { color: "#edf2f9", amount: 0.55 },
+  wind: { strength: 0.3 },
   ground: {
     sound: "snow",
     color: "#2f5266",

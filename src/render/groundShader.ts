@@ -20,7 +20,7 @@ export function createGroundUniforms() {
     patchColor: colors(PATCHES),
     /** Amount, size, whether it keeps to level ground, whether it is fuzzy. */
     patchShape: vectors(PATCHES),
-    /** Lowest and highest place. */
+    /** Lowest and highest place, and how softly it ends there. */
     patchRange: vectors(PATCHES),
     /** Direction across the ripples, their size and their depth. */
     ripples: { value: new THREE.Vector4() },
@@ -66,10 +66,10 @@ export const RIPPLES_OF_LIGHT = /* glsl */ `
 
 export type GroundUniforms = ReturnType<typeof createGroundUniforms>;
 
-export function setGround(uniforms: GroundUniforms, { ground, water }: Landscape): void {
+export function setGround(uniforms: GroundUniforms, { ground, water, paper }: Landscape): void {
   uniforms.crumbColor.value.set(ground.crumbs);
   uniforms.grain.value.set(ground.crumbsShow, ground.fine ?? 1, ground.gloss ?? 0);
-  for (let i = 0; i < PATCHES; i++) setPatch(uniforms, i, ground.patches?.[i]);
+  for (let i = 0; i < PATCHES; i++) setPatch(uniforms, i, ground.patches?.[i], paper ? 0.002 : 0.03);
   const { ripples, raked, litter, cracks, pebbles } = ground;
   setLines(uniforms.ripples.value, ripples);
   setLines(uniforms.raked.value, raked);
@@ -101,11 +101,11 @@ function setLines(uniform: THREE.Vector4, lines: Ground["ripples"]): void {
   uniform.set(Math.cos(across), -Math.sin(across), lines?.size ?? 1, lines?.depth ?? 0);
 }
 
-function setPatch(uniforms: GroundUniforms, i: number, patch: NonNullable<Ground["patches"]>[number] | undefined): void {
+function setPatch(uniforms: GroundUniforms, i: number, patch: NonNullable<Ground["patches"]>[number] | undefined, soft: number): void {
   uniforms.patchColor.value[i]!.set(patch?.color ?? "#000000");
   uniforms.patchShape.value[i]!.set(patch?.amount ?? 0, patch?.size ?? 1, patch?.level ? 1 : 0, patch?.fuzzy ? 1 : 0);
   const [low, high] = patch?.between ?? [-1, 9];
-  uniforms.patchRange.value[i]!.set(JAR.floor + low, JAR.floor + high, 0, 0);
+  uniforms.patchRange.value[i]!.set(JAR.floor + low, JAR.floor + high, soft, 0);
 }
 
 /** Everything the ground's fragments need before `main`. */
@@ -269,8 +269,8 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       float edge = soilNoise(vec3(flat2 * 40.0, 4.0)) * 0.12;
       float cover = smoothstep(0.0, mix(0.07, 0.16, shape.w), n + edge - 1.06 + shape.x * 1.02);
       cover *= mix(1.0, smoothstep(0.72, 0.9, soilUp + edge * 0.6), shape.z);
-      cover *= smoothstep(patchRange[i].x - 0.03, patchRange[i].x + 0.03, soilPoint.y + edge * 0.2);
-      cover *= 1.0 - smoothstep(patchRange[i].y - 0.03, patchRange[i].y + 0.03, soilPoint.y + edge * 0.2);
+      cover *= smoothstep(patchRange[i].x - patchRange[i].z, patchRange[i].x + patchRange[i].z, soilPoint.y + edge * 7.0 * patchRange[i].z);
+      cover *= 1.0 - smoothstep(patchRange[i].y - patchRange[i].z, patchRange[i].y + patchRange[i].z, soilPoint.y + edge * 7.0 * patchRange[i].z);
       float tufts = soilNoise(soilPoint * 90.0) * 0.6 + soilNoise(soilPoint * 210.0) * 0.4;
       vec3 patchLook = patchColor[i] * mix(0.93 + 0.14 * tufts, 0.45 + 1.0 * tufts, shape.w);
       color = mix(color, patchLook, cover);

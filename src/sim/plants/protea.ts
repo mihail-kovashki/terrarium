@@ -9,6 +9,7 @@ export default {
   label: "Protea",
   group: "flowers",
   foot: 0.09,
+  sways: 0.25,
   rustle: { brushes: 5, spread: 0.26, frequency: 1500, fade: 0.05, level: 0.12 },
   grow: protea,
 } satisfies Species;

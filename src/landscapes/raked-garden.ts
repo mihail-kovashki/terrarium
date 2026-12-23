@@ -11,6 +11,7 @@ export default {
   backdrop: { top: "#dcdcd4", bottom: "#ebe8de" },
   light: { color: "#fffaf0", strength: 2.4, from: [1.6, 7, 2.4] },
   fill: 0.72,
+  wind: { strength: 0.3 },
   ground: {
     sound: "pebbles",
     color: "#cfcabd",
