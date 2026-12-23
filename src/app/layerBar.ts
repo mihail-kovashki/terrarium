@@ -27,7 +27,12 @@ export function createLayerBar(tool: LayerTool, raise: (pixels: number) => void)
     dot.className = "swatch";
     dot.style.setProperty("--dark", dark);
     dot.style.setProperty("--light", light);
-    made.prepend(dot);
+    // Only the chosen one shows its name, or there would be two rows of them.
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = label;
+    made.setAttribute("aria-label", label);
+    made.replaceChildren(dot, name);
     return { material, made };
   });
   const ways = WAYS.map((way) => ({ way, made: button("#layer-ways", way.label, way.hint, () => void (tool.way = way)) }));
