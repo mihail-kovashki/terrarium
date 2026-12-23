@@ -4,6 +4,7 @@ import { spread } from "./around";
 import { soilHeight, type Soil } from "../sim/soil";
 import { placeIn } from "../sim/terrain";
 import { pullIn } from "../sim/vessel";
+import { SHADER_NOISE } from "./noise";
 
 const ALONG = 72;
 const ACROSS = 8;
@@ -69,17 +70,13 @@ export function createBrook(soil: Soil): Brook {
       uniform vec3 deep;
       uniform float daylight;
       uniform float time;
-      float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-      float noise(vec2 p) {
-        vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-      }
+      ${SHADER_NOISE}
       void main() {
         float steep = clamp(vFlow.z, 0.0, 1.0);
         float pace = 0.22 + 0.5 * steep;
         vec2 p = vec2(vFlow.x * 3.2, (vFlow.y - time * pace) * 9.0);
-        float streaks = noise(p * vec2(2.4, 1.0)) * 0.6 + noise(p * vec2(6.0, 2.2) + 4.0) * 0.4;
-        float edge = abs(vFlow.x) + 0.24 * (noise(vec2(vFlow.y * 13.0, sign(vFlow.x) * 3.0)) - 0.5);
+        float streaks = noise2(p * vec2(2.4, 1.0)) * 0.6 + noise2(p * vec2(6.0, 2.2) + 4.0) * 0.4;
+        float edge = abs(vFlow.x) + 0.24 * (noise2(vec2(vFlow.y * 13.0, sign(vFlow.x) * 3.0)) - 0.5);
         float shown = 1.0 - smoothstep(0.7, 0.96, edge);
         float foam = smoothstep(0.62 - 0.4 * steep, 0.88 - 0.3 * steep, streaks) * (0.4 + 0.6 * steep);
         foam = max(foam, smoothstep(0.55, 0.85, edge) * smoothstep(0.42, 0.7, streaks) * 0.6);

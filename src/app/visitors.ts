@@ -5,6 +5,7 @@ import { DAY_MS } from "../sim/growth";
 import type { JarState } from "../sim/state";
 import { finish } from "../sim/surface";
 import { invitingVisitors } from "../sim/visitors";
+import { askCalm } from "../render/calm";
 
 /** Time each frame for working out who comes, in milliseconds. */
 const FRAME_BUDGET = 4;
@@ -22,7 +23,7 @@ function dawnOf(now: number): number {
  */
 export function createVisitors(state: JarState, items: ItemsView, skipped: () => number) {
   const view = new VisitorsView();
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const calm = askCalm();
   let shown: { dawn: number; skipped: number; opened: number } | undefined;
   let opened = false;
   let work: Generator<void> | undefined;

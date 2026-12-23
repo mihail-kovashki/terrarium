@@ -2,6 +2,7 @@ import type { Item } from "../sim/items";
 import { deserialize, serialize } from "../sim/save";
 import type { JarState } from "../sim/state";
 import type { Store } from "./storage";
+import { keep, readKept } from "./kept";
 
 const KEY = "terrarium.clipboard";
 
@@ -21,19 +22,10 @@ export function createClipboard(getStore: () => Store): Clipboard {
   return {
     write(jar) {
       kept = serialize(jar);
-      try {
-        getStore().setItem(KEY, kept);
-      } catch {
-        // It can still be pasted on this page.
-      }
+      keep(KEY, kept, getStore);
     },
     read() {
-      let text = kept;
-      try {
-        text = getStore().getItem(KEY) ?? kept;
-      } catch {
-        // Whatever was copied on this page will do.
-      }
+      const text = readKept(KEY, getStore) ?? kept;
       if (text === "") return [];
       const result = deserialize(text, 0);
       return result.ok ? result.state.items : [];

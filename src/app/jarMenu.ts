@@ -3,6 +3,7 @@ import { serialize } from "../sim/save";
 import { createChooser } from "./chooser";
 import { askToKeep, askToKeepQuietly } from "./keepStorage";
 import type { OpenedJar, Swap } from "./storage";
+import { download } from "./download";
 
 /** No jar comes near this size, so a bigger file is not worth reading. */
 const MAX_FILE_BYTES = 5_000_000;
@@ -41,7 +42,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
 
   saveButton.addEventListener("click", () => {
     message.textContent = "";
-    download(copyName(new Date()), serialize(jar.state));
+    download(copyName(new Date()), new Blob([serialize(jar.state)], { type: "application/json" }));
     askToKeep();
   });
 
@@ -112,11 +113,3 @@ export function copyName(date: Date): string {
   return `terrarium-${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}.json`;
 }
 
-function download(name: string, text: string) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-  link.download = name;
-  link.click();
-  // Some browsers start reading only after the click has been dealt with.
-  window.setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-}

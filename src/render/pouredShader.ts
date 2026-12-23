@@ -128,7 +128,7 @@ export const POURED_FUNCTIONS = /* glsl */ `
       float inside = thick - 0.008 - depth;
       float stray = 0.026 * pouredGrain[i].z;
       if (thick > 0.0015 && inside > -0.6 * stray) {
-        if (inside < 0.6 * stray && mixed > 8.0) mixed = (soilNoise(soilPoint * 46.0) - 0.5) * 0.7 + (soilNoise(soilPoint * 120.0) - 0.5) * 0.5;
+        if (inside < 0.6 * stray && mixed > 8.0) mixed = (noise3(soilPoint * 46.0) - 0.5) * 0.7 + (noise3(soilPoint * 120.0) - 0.5) * 0.5;
         if (inside >= 0.6 * stray || inside + mixed * stray > 0.0) return pouredGrain[i].x > 2.5 ? -1 : i;
       }
       depth -= thick;
@@ -141,7 +141,7 @@ export const POURED_FUNCTIONS = /* glsl */ `
     vec3 light = pouredLight[which];
     float kind = pouredGrain[which].x;
     float scale = pouredGrain[which].y;
-    float broad = soilNoise(soilPoint * 6.0);
+    float broad = noise3(soilPoint * 6.0);
     groundTilt = vec3(0.0);
     groundGlow = vec3(0.0);
     if (kind < 0.5) {
@@ -149,11 +149,11 @@ export const POURED_FUNCTIONS = /* glsl */ `
         // Sand is even from afar. Close up it is single grains, a few of them light or dark.
         // Turned, or the grains would stand in rows like a weave.
         vec3 turned = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * soilPoint;
-        float grain = soilNoise(turned * scale * 3.4) * 0.7 + soilNoise(turned.yzx * scale * 1.9 + 5.0) * 0.3;
-        float even = soilNoise(soilPoint * scale * 0.5);
+        float grain = noise3(turned * scale * 3.4) * 0.7 + noise3(turned.yzx * scale * 1.9 + 5.0) * 0.3;
+        float even = noise3(soilPoint * scale * 0.5);
         return mix(dark, light, clamp(0.55 + (grain - 0.5) * 1.9 + (even - 0.5) * 0.3 + (broad - 0.5) * 0.25, 0.0, 1.15));
       }
-      float fine = soilNoise(soilPoint * scale) * 0.65 + soilNoise(soilPoint * scale * 2.3) * 0.35;
+      float fine = noise3(soilPoint * scale) * 0.65 + noise3(soilPoint * scale * 2.3) * 0.35;
       return mix(dark, light, smoothstep(0.15, 0.85, fine * 0.75 + broad * 0.25));
     }
     if (kind < 1.5) {
@@ -171,9 +171,9 @@ export const POURED_FUNCTIONS = /* glsl */ `
         : vec3(cell.from.x, 0.0, cell.from.y));
       return color;
     }
-    float tuft = soilNoise(soilPoint * scale);
-    float fine = soilNoise(soilPoint * scale * 3.1);
-    groundTilt = (vec3(tuft, 0.5, soilNoise(soilPoint * scale + 9.7)) - 0.5) * 1.5;
+    float tuft = noise3(soilPoint * scale);
+    float fine = noise3(soilPoint * scale * 3.1);
+    groundTilt = (vec3(tuft, 0.5, noise3(soilPoint * scale + 9.7)) - 0.5) * 1.5;
     return mix(dark, light, clamp(tuft * 0.55 + fine * 0.35 + (broad - 0.5) * 0.5, 0.0, 1.0));
   }
 `;

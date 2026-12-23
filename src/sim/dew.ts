@@ -3,6 +3,7 @@ import { isPlant } from "./items";
 import type { JarState } from "./state";
 import { soilHeight, type Soil } from "./soil";
 import { fromCore, type Vessel } from "./vessel";
+import { ease } from "./math";
 
 /** Dew is kept on a grid around the glass, from the front and back to there, and from the foot up. */
 export const DEW = { columns: 384, rows: 128 } as const;
@@ -25,16 +26,11 @@ export interface Run {
   readonly own: number;
 }
 
-const smooth = (from: number, to: number, value: number) => {
-  const t = Math.min(Math.max((value - from) / (to - from), 0), 1);
-  return t * t * (3 - 2 * t);
-};
-
 /** How much dew the hour brings, from 0 to 1. It gathers at night, is thickest as the sun comes up, and is gone by midday. */
 export function dewAtHour(hour: number): number {
   const since = (hour + 24 - 19) % 24;
   // Eleven hours from the evening to six in the morning, and six more until noon.
-  return since <= 11 ? 0.75 * smooth(0, 9, since) + 0.25 * smooth(8, 11, since) : 1 - smooth(12, 17, since);
+  return since <= 11 ? 0.75 * ease(0, 9, since) + 0.25 * ease(8, 11, since) : 1 - ease(12, 17, since);
 }
 
 /** How damp the air in the jar is, from 0 to 1. Water, plants and a lid all help. */
@@ -111,10 +107,10 @@ export function createDew(vessel: Vessel, seed: number): Dew {
   /** Where the fine dew of the air is by itself. As there is more, its patches grow together. */
   const fineAt = (row: number, column: number): number => {
     const y = heightOf(row);
-    const above = smooth(foot[column]! + 0.03, foot[column]! + 0.3, y);
+    const above = ease(foot[column]! + 0.03, foot[column]! + 0.3, y);
     // Warm air rises, so there is more of it towards the top.
-    const high = 0.72 + 0.28 * smooth(vessel.rim * 0.35, vessel.rim * 0.8, y);
-    return above * smooth(0, 0.5, natural * high * 1.45 - pattern[row * COLUMNS + column]!) * (0.45 + 0.55 * natural);
+    const high = 0.72 + 0.28 * ease(vessel.rim * 0.35, vessel.rim * 0.8, y);
+    return above * ease(0, 0.5, natural * high * 1.45 - pattern[row * COLUMNS + column]!) * (0.45 + 0.55 * natural);
   };
 
   const gather = () => {
@@ -259,7 +255,7 @@ function patches(random: () => number): Float32Array {
       for (let column = 0; column < COLUMNS; column++) {
         const [u, v] = [(column / COLUMNS) * columns, (row / ROWS) * rows];
         const [i, k] = [Math.floor(u), Math.floor(v)];
-        const [s, t] = [smooth(0, 1, u - i), smooth(0, 1, v - k)];
+        const [s, t] = [ease(0, 1, u - i), ease(0, 1, v - k)];
         const at = (a: number, b: number) => points[Math.min(b, rows) * columns + (a % columns)]!;
         made[row * COLUMNS + column]! += share * ((at(i, k) * (1 - s) + at(i + 1, k) * s) * (1 - t) + (at(i, k + 1) * (1 - s) + at(i + 1, k + 1) * s) * t);
       }

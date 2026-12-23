@@ -6,6 +6,7 @@ import type { Item } from "../sim/items";
 import type { JarState, View } from "../sim/state";
 import type { ArrangeTool } from "./arrangeTool";
 import type { Offer } from "./offers";
+import { keep, keptPerJar, readKeptJson } from "./kept";
 
 interface Options {
   canvas: HTMLCanvasElement;
@@ -30,7 +31,7 @@ interface Mark {
 }
 
 const OPEN_KEY = "terrarium.tools.precise";
-const PLANS_KEY = "terrarium.plans";
+const plans = keptPerJar("terrarium.plans");
 /** One unit in the jar is ten centimetres. */
 const CM = 10;
 const SNAP = { move: 0.05, turn: Math.PI / 12 } as const;
@@ -52,31 +53,15 @@ export function createPrecise(options: Options) {
   let [open, snapping, measuring, planning] = [false, false, false, false];
   let line: { from: THREE.Vector3; to: THREE.Vector3; pointer: number | undefined } | undefined;
 
-  const read = (key: string): unknown => {
-    try {
-      return JSON.parse(window.localStorage.getItem(key) ?? "null");
-    } catch {
-      return null;
-    }
-  };
-  const write = (key: string, value: unknown) => {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // It lasts as long as the page then.
-    }
-  };
-
-  const plans = () => (read(PLANS_KEY) ?? {}) as Record<string, unknown>;
   const isMark = (value: unknown): value is Mark => {
     const mark = value as Mark | null;
     return typeof mark?.offer === "string" && Number.isFinite(mark.x) && Number.isFinite(mark.z);
   };
-  const kept = plans()[state.seed];
+  const kept = plans.read(state.seed);
   let marks: readonly Mark[] = Array.isArray(kept) ? kept.filter(isMark) : [];
   const setMarks = (next: readonly Mark[]) => {
     marks = next;
-    write(PLANS_KEY, { ...plans(), [state.seed]: marks });
+    plans.keep(state.seed, marks);
     refresh();
   };
 
@@ -96,7 +81,7 @@ export function createPrecise(options: Options) {
       [measuring, planning, line] = [false, false, undefined];
       orbit.flatten(false);
     }
-    write(OPEN_KEY, open);
+    keep(OPEN_KEY, JSON.stringify(open));
     refresh();
   };
 
@@ -179,7 +164,7 @@ export function createPrecise(options: Options) {
     ];
   };
 
-  set(read(OPEN_KEY) === true);
+  set(readKeptJson(OPEN_KEY) === true);
 
   return {
     get measuring() {

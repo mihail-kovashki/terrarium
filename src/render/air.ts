@@ -5,6 +5,7 @@ import { FLOOR, innerRadiusAt, type Vessel } from "../sim/vessel";
 import { soilHeight, type Soil } from "../sim/soil";
 import { goAround, scatterIn, spread, type Step } from "./around";
 import { createMirror } from "./mirror";
+import { SHADER_NOISE } from "./noise";
 
 const RINGS = 36;
 const SEGMENTS = 96;
@@ -181,29 +182,24 @@ function sheet(rows: number, steps: readonly Step[], mesh: THREE.Mesh<THREE.Buff
 /** Ice grows from the banks. It is thin and clear, with a few pale cracks, and snow lies on it only at the edge. */
 const ICE = /* glsl */ `
   uniform float ice;
-  float iceHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-  float iceNoise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(iceHash(i), iceHash(i + vec2(1, 0)), f.x), mix(iceHash(i + vec2(0, 1)), iceHash(i + 1.0), f.x), f.y);
-  }
+  ${SHADER_NOISE}
   /** How near the edge between two plates is, which run straight. */
   float iceEdge(vec2 p) {
     vec2 i = floor(p);
     float first = 9.0, second = 9.0;
     for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
       vec2 cell = i + vec2(x, y);
-      float away = distance(p, cell + 0.15 + 0.7 * vec2(iceHash(cell), iceHash(cell + 57.0)));
+      float away = distance(p, cell + 0.15 + 0.7 * vec2(hash2(cell), hash2(cell + 57.0)));
       if (away < first) { second = first; first = away; } else second = min(second, away);
     }
     return second - first;
   }
   /** How much there is of it, and how much of it is white. */
   vec2 iceAt(vec2 p, float depth) {
-    float uneven = iceNoise(p * 4.0 + 7.0) * 0.6 + iceNoise(p * 11.0) * 0.4;
+    float uneven = noise2(p * 4.0 + 7.0) * 0.6 + noise2(p * 11.0) * 0.4;
     float skin = smoothstep(0.0, 0.12, ice * 1.45 - (depth * 3.0 + 0.25) * (1.0 - ice) - uneven * 0.4);
     float crack = 1.0 - smoothstep(0.0, 0.022, iceEdge(p * 1.7 + 0.05 * uneven));
-    crack *= smoothstep(0.42, 0.6, iceNoise(p * 2.3 + 40.0));
+    crack *= smoothstep(0.42, 0.6, noise2(p * 2.3 + 40.0));
     float snow = 1.0 - smoothstep(0.02, 0.085, depth + (uneven - 0.5) * 0.11);
     snow *= smoothstep(0.5, 1.0, ice);
     return vec2(skin, max(snow, 0.4 * crack + 0.16 * smoothstep(0.5, 0.8, uneven)));

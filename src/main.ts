@@ -62,6 +62,7 @@ import { groundChange, History, placedChange, setLandscape, together, type Chang
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
 import { soilHeight } from "./sim/soil";
 import { standingWater } from "./sim/water";
+import { askCalm } from "./render/calm";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
@@ -80,7 +81,7 @@ followOtherTabs(autosave.stop);
 const tryouts = readTryouts(() => window.localStorage, window.location.search);
 const history = new History();
 /** For players who asked their computer for less movement. */
-const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+const calm = askCalm();
 const sounds = createSounds(() => window.localStorage);
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -324,7 +325,7 @@ const fireflies =
     vessel,
     state.seed,
     { topOf: (id, target) => itemsView.topOf(id, target), heightAt: (x, z) => Math.max(soilHeight(state.soil, x, z), itemsView.water ?? 0) },
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    calm.matches,
   );
 if (fireflies) scene.add(fireflies.points);
 /** Only with the experiment "seasons": the time of the year, and what it lays in the jar. */

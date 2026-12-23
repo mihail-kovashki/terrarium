@@ -6,6 +6,7 @@ import { pullIn, type Vessel } from "../sim/vessel";
 import { scatterIn } from "./around";
 import { leafShape } from "./scatter";
 import type { Strewn } from "./seasons";
+import { smooth } from "../sim/math";
 
 /** One thing the season brings. `order` says when it comes, from 0 for the first to 1 for the last. */
 interface Bit {
@@ -163,7 +164,7 @@ function createKind(geometry: THREE.BufferGeometry, bits: readonly Bit[]) {
             up.copy(THREE.Object3D.DEFAULT_UP);
           }
           // Nothing grows out of a stone or under water.
-          if (pose !== standing || (!flooded && height - soilHeight(ground.soil, x, z) < 0.01)) lies = pose(bit, i, part * part * (3 - 2 * part), { height, up });
+          if (pose !== standing || (!flooded && height - soilHeight(ground.soil, x, z) < 0.01)) lies = pose(bit, i, smooth(part), { height, up });
         }
         if (lies) {
           lean.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, lies.up);

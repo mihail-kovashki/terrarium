@@ -1,7 +1,8 @@
 import type { OrbitCamera } from "../render/camera";
 import type { JarState, View } from "../sim/state";
+import { keptPerJar } from "./kept";
 
-const KEY = "terrarium.views";
+const kept = keptPerJar("terrarium.views");
 const MOST = 5;
 
 const isView = (value: unknown): value is View => {
@@ -17,25 +18,13 @@ export function createKeptViews(orbit: OrbitCamera, { seed }: JarState): void {
   const list = document.querySelector<HTMLElement>("#kept-views")!;
   const keep = document.querySelector<HTMLButtonElement>("#view-keep")!;
 
-  const all = (): Record<string, unknown> => {
-    try {
-      const kept: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "{}");
-      return typeof kept === "object" && kept !== null ? (kept as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  };
-  const known = all()[seed];
+  const known = kept.read(seed);
   let views: View[] = Array.isArray(known) ? known.filter(isView) : [];
 
   const set = (next: View[]) => {
     views = next;
     show();
-    try {
-      window.localStorage.setItem(KEY, JSON.stringify({ ...all(), [seed]: views }));
-    } catch {
-      // They last as long as the page then.
-    }
+    kept.keep(seed, views);
   };
   const show = () => {
     keep.hidden = views.length >= MOST;
