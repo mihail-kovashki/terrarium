@@ -119,6 +119,21 @@ describe.each(["moss", "fern", "vine"] as const)("%s among rocks and wood", (kin
   });
 });
 
+it("lays moss on a tall stone without stretching it", () => {
+  const ground = laid(soil, [thing(put("rock", 0, 0, 1.7))]);
+  const level = laid(soil, []);
+  /** The longest side of any blade or bit of cushion. */
+  const longest = (at: number, on: typeof ground) => {
+    const item = put("moss", at, 0);
+    const shape = itemShape("moss", item.seed, MATURE_MS);
+    const { positions } = fitPlant(shape, item, on);
+    const side = (a: number, b: number) => Math.hypot(...[0, 1, 2].map((axis) => positions[a * 3 + axis]! - positions[b * 3 + axis]!));
+    return shape.indices.reduce((most, a, i) => Math.max(most, side(a, shape.indices[i % 3 === 2 ? i - 2 : i + 1]!)), 0);
+  };
+  const usual = longest(0.5, level);
+  for (const at of [0, 0.2, 0.35, 0.5]) expect(longest(at, ground)).toBeLessThan(usual * 3);
+});
+
 describe("plants that stand on their own foot", () => {
   const rock = thing(put("rock", 0, 0, 1.6));
   const ground = laid(soil, [rock]);

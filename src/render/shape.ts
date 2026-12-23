@@ -43,12 +43,15 @@ export function setShape(geometry: THREE.BufferGeometry, shape: Shape): void {
     if (shape.sways) geometry.setAttribute("sways", new THREE.BufferAttribute(new Float32Array(positions.length / 3).fill(shape.sways), 1));
     if (shape.turns) geometry.setAttribute("turns", new THREE.BufferAttribute(new Uint8Array(positions.length / 3).fill(TURNS[shape.turns]), 1));
     if (glow) geometry.setAttribute("glow", new THREE.BufferAttribute(glow.slice(), 1));
+    if (shape.drapes) geometry.setAttribute("moss", new THREE.BufferAttribute(new Float32Array(positions.length / 3).fill(CUSHION), 1));
     geometry.setIndex(new THREE.BufferAttribute(indices.slice(), 1));
   }
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
 }
 
+/** The value of `moss` for a cushion that is moss itself. It keeps its own colours and only gets the fine look. */
+const CUSHION = -1;
 /** How the shader knows them. Without the attribute it reads 0, which never changes. */
 const TURNS = { evergreen: 1, gold: 2, russet: 3, crimson: 4 } as const;
 
@@ -224,6 +227,15 @@ function addDusting(made: THREE.Material): void {
           diffuseColor.rgb = mix(diffuseColor.rgb, green, lies);
           vec3 rough = vec3(tufts, mossNoise(vPlace * 95.0 + 9.0), mossNoise(vPlace * 95.0 + 23.0)) - 0.5;
           normal = normalize(normal + rough * 0.9 * lies);
+        }
+        if (vMoss < 0.0) {
+          // Between the blades there are countless smaller ones.
+          float tufts = mossNoise(vOwn * 130.0) * 0.55 + mossNoise(vOwn * 290.0) * 0.45;
+          // Not on the brown stalks.
+          float green = smoothstep(0.95, 1.1, diffuseColor.g / max(diffuseColor.r, 0.001));
+          diffuseColor.rgb *= mix(1.0, 0.3 + 1.45 * tufts * tufts + 0.5 * tufts, green);
+          vec3 rough = vec3(tufts, mossNoise(vOwn * 150.0 + 9.0), mossNoise(vOwn * 150.0 + 23.0)) - 0.5;
+          normal = normalize(normal + rough * 1.1 * green);
         }
         if (vTurns > 0.5 && dot(season, season) > 0.0) diffuseColor.rgb = inSeason(diffuseColor.rgb, vTurns, vOwn);
         if (folded > 0.0) {
