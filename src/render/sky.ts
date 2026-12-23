@@ -74,7 +74,8 @@ export function createSky(): Sky {
             float at = turn * often + seed;
             float cell = floor(at);
             float peak = 0.35 + 0.65 * hash(vec2(wrap(cell, often), row));
-            high = max(high, peak * (1.0 - 1.25 * abs(fract(at) - 0.5)) * (i == 0 ? 1.0 : 0.72));
+            // Every slope comes down to the same height, so that one meets the next without a step.
+            high = max(high, 0.32 + (peak * (i == 0 ? 1.0 : 0.72) - 0.32) * (1.0 - 2.0 * abs(fract(at) - 0.5)));
           }
           return high + 0.025 * noise(fract(turn) * 300.0);
         }
