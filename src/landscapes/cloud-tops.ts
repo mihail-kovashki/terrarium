@@ -26,6 +26,7 @@ export default {
     pebbles: { size: 0.06, amount: 0.3, dark: "#5d5b55", light: "#a8a499" },
     layers: [{ to: 0.7, color: "#6a655a", streaks: "#8d8676", wavy: 0.04 }],
   },
+  sounds: ["wind"],
   first: ["pine", "moss", "edelweiss", "cushion", "rock-craggy", "wood-root"],
   sample: [
     ["pine", -0.32, -0.34, 1.15],

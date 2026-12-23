@@ -28,6 +28,7 @@ export default {
     ],
   },
   water: { level: 0.31, shallow: "#a7a270", deep: "#5d5f38", clear: 0.18 },
+  sounds: ["drips", "birds"],
   first: ["bamboo", "monstera", "calathea", "vine", "moss", "tree-fern", "rock-river"],
   sample: [
     ["bamboo", -0.16, -0.6, 1.5],

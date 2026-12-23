@@ -27,6 +27,7 @@ export default {
     layers: [{ to: 0.18, color: "#8c8673", streaks: "#b3aa91" }, { to: 0.3, color: "#5d5b56" }],
   },
   water: { level: 0.355, shallow: "#7fb5ae", deep: "#1f5560", clear: 0.22, ripples: 0.35 },
+  sounds: ["waves"],
   first: ["anemone", "brain-coral", "thrift", "coral", "rock-river", "wood-driftwood"],
   sample: [
     ["anemone", -0.3, 0.2, 0.85],

@@ -30,6 +30,7 @@ export default {
       { to: 0.26, color: "#6f9dbd", streaks: "#a7c9dd", wavy: 0.02 },
     ],
   },
+  sounds: ["wind"],
   first: ["pine", "birch", "lichen", "rock-craggy", "wood-root"],
   sample: [
     ["pine", -0.5, -0.4, 1.4],

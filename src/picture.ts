@@ -14,7 +14,7 @@ import { isWinter, landscapeOf, newJar, waterOf } from "./landscape";
 import { createAir } from "./render/air";
 import { atHour } from "./render/daylight";
 import { createFireflies } from "./render/fireflies";
-import { createGlass, loadGlass } from "./render/glass";
+import { createGlass, loadGlass, setRain, stepRain } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createLamps } from "./render/lamps";
 import { loadModels, dressItems, setItemsWater } from "./render/shape";
@@ -76,6 +76,8 @@ soil.dress(landscape);
 const air = createAir(state.soil);
 air.dress(day?.look ?? landscape);
 dressItems(landscape);
+setRain(landscape.rain ?? 0);
+stepRain(7);
 soil.rakeAround(rocksIn(state));
 // &water=0.55 sets a level as the player would.
 const level = standingWater(params.has("water") ? Number(params.get("water")) : null, waterOf(landscape));

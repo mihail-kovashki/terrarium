@@ -18,6 +18,7 @@ export default {
     crumbsShow: 0.34,
     layers: [{ to: 0.21, color: "#2b1f19", wavy: 0.03, stones: { size: 0.075, dark: "#4f5049", light: "#a09c8f" } }],
   },
+  sounds: ["birds"],
   first: ["moss", "fern", "vine", "rock-river", "wood-forest"],
   sample: [
     ["rock-river", -0.4, -0.35, 1.5, 0.4],
