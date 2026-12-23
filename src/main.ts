@@ -29,6 +29,7 @@ import { pictured, plantAsPictured } from "./app/planting";
 import { openJar } from "./app/storage";
 import { createSteps } from "./app/steps";
 import { drawEvery } from "./app/stir";
+import type { Moment } from "./app/film";
 import { createTimeControl } from "./app/timeControl";
 import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
@@ -255,6 +256,31 @@ const photoMode = createPhotoMode({
   state,
   under,
   opening: () => shapeSoil(false),
+  filmed: tryouts.on("film")
+    ? {
+        shows(name) {
+          const own = landscapeOf(state.landscape);
+          if (name === "year") return hasSeasons(own);
+          // Some places are dark at any hour.
+          return name === "turn" || atHour(inSeason, 0).look !== inSeason;
+        },
+        show(moment, seconds) {
+          filmClock = (filming ? filmClock : drift) + seconds;
+          const before = filming;
+          filming = moment;
+          if (moment.year !== undefined) showSeason();
+          else if (moment.hour !== undefined || !before) showLight();
+          stir(filmClock);
+          fireflies?.step(plantsIn(state), dark, seconds);
+          fish?.step(waterForFish(), seconds);
+        },
+        rest() {
+          filming = undefined;
+          showSeason();
+          stir(drift);
+        },
+      }
+    : undefined,
 });
 
 const itemBar = createItemBar({
@@ -300,7 +326,8 @@ function mist(on: boolean) {
 /** Dew follows the hour and what is in the jar. Places where it is always dry have none. */
 let onLeaves = 0;
 function gatherDew() {
-  if (!dew) return;
+  // The glass stays as it is while a film shows other hours.
+  if (!dew || filming) return;
   const { group } = landscapeOf(state.landscape);
   const now = new Date();
   const hour = hours?.hour() ?? now.getHours() + now.getMinutes() / 60;
@@ -316,20 +343,25 @@ function rake() {
   soilView.rakeAround(rocksIn(state));
 }
 
-/** Only with the experiment "day": the hour the light follows, and what comes out at night. */
+/** What a film is showing, while one is being made. Everything else goes on from where it was. */
+let filming: Moment | undefined;
+let filmClock = 0;
+
+/** Only with the experiment "day": the hour the light follows, and what comes out at night. A film has nights as well. */
 const hours = tryouts.on("day") ? createHourControl(showLight) : undefined;
 const fireflies =
-  hours &&
-  createFireflies(
-    vessel,
-    state.seed,
-    { topOf: (id, target) => itemsView.topOf(id, target), heightAt: (x, z) => Math.max(soilHeight(state.soil, x, z), itemsView.water ?? 0) },
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
+  hours || tryouts.on("film")
+    ? createFireflies(
+        vessel,
+        state.seed,
+        { topOf: (id, target) => itemsView.topOf(id, target), heightAt: (x, z) => Math.max(soilHeight(state.soil, x, z), itemsView.water ?? 0) },
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      )
+    : undefined;
 if (fireflies) scene.add(fireflies.points);
 /** Only with the experiment "seasons": the time of the year, and what it lays in the jar. */
 const seasons = tryouts.on("seasons") ? createSeasonControl(() => window.localStorage, state.seed, () => calm.matches) : undefined;
-const seasonal = seasons && createSeasonal(vessel, state.seed);
+const seasonal = seasons || tryouts.on("film") ? createSeasonal(vessel, state.seed) : undefined;
 if (seasonal) scene.add(seasonal.group);
 /** The jar's landscape, in its season. */
 let inSeason: ReturnType<typeof atSeason>;
@@ -368,10 +400,14 @@ function showLandscape() {
 /** Shows the landscape in its season, or as it was made when that is not being tried. */
 function showSeason() {
   const own = landscapeOf(state.landscape);
-  inSeason = seasons ? atSeason(own, seasons.year) : own;
+  const year = filming?.year ?? seasons?.year;
+  inSeason = year === undefined ? own : atSeason(own, year);
   soilView.dress(inSeason);
-  sounds.setGround(inSeason.ground.sound);
-  sounds.setPlace(inSeason.sounds);
+  // A year in a few seconds would be a lot to hear.
+  if (!filming) {
+    sounds.setGround(inSeason.ground.sound);
+    sounds.setPlace(inSeason.sounds);
+  }
   stirEvery = drawEvery(inSeason);
   showLight();
 }
@@ -379,7 +415,8 @@ function showSeason() {
 /** Lights the landscape: as it was made, or as it is at this hour when that is being tried. */
 function showLight() {
   const own = inSeason;
-  const day = hours && atHour(own, hours.hour());
+  const hour = filming?.hour ?? hours?.hour();
+  const day = hour === undefined ? undefined : atHour(own, hour);
   if (day) stage.light(day);
   else stage.dress(own);
   const look = day?.look ?? own;
@@ -680,6 +717,18 @@ window.addEventListener("keydown", ({ key }) => void (key === "Tab" && (document
 window.addEventListener("pointerdown", () => void delete document.body.dataset.tabbing, { capture: true });
 
 let drift = 0;
+/** Moves everything that drifts, falls or sways to where it is at this time, in seconds. */
+function stir(time: number) {
+  air.step(time, speckLight);
+  if (seasonal) {
+    const { water, lying: { tops } } = itemsView;
+    const strewn = "strewn" in inSeason ? inSeason.strewn : undefined;
+    seasonal.show(strewn, tops, water);
+    seasonal.step(time, strewn, tops, water);
+  }
+  stepRain(time);
+  blow(time);
+}
 let swum = 0;
 let gathered = -Infinity;
 let sinceDew = 0;
@@ -709,15 +758,7 @@ renderer.setAnimationLoop((now) => {
   const lively = air.lively || seasonal?.lively || raining || fish?.out || (windy && plantsIn(state).length > 0);
   const floating = lively && awake > 0 && now - drawn >= (fish?.out ? FISH_FRAME_MS : stirEvery);
   drift += seconds * awake;
-  air.step(drift, speckLight);
-  if (seasonal) {
-    const { water, lying: { tops } } = itemsView;
-    const strewn = "strewn" in inSeason ? inSeason.strewn : undefined;
-    seasonal.show(strewn, tops, water);
-    seasonal.step(drift, strewn, tops, water);
-  }
-  stepRain(drift);
-  blow(drift);
+  stir(drift);
   const spreading = ripple.step(seconds);
   const misting = mister?.step(seconds) ?? false;
   if (dew && now - gathered >= STILL_MS) {

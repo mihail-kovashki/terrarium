@@ -74,7 +74,7 @@ export function createPhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
   let taken = 0;
 
   /** Points the camera for one of the pictures that make up the whole. */
-  const aim = ({ camera: from, frame, window, focus, aperture }: Shot, sample: number, width: number, height: number) => {
+  const aim = ({ camera: from, frame, window, focus, aperture }: Shot, sample: number, all: number, width: number, height: number) => {
     camera.copy(from);
     camera.aspect = window.width / window.height;
     // The picture may have been moved up or down on the page.
@@ -83,7 +83,7 @@ export function createPhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
     from.updateMatrixWorld();
     const away = -depth.copy(focus).applyMatrix4(from.matrixWorldInverse).z;
     const far = Math.max(away, 0.1);
-    const reach = Math.sqrt((sample + 0.5) / SAMPLES) * aperture;
+    const reach = Math.sqrt((sample + 0.5) / all) * aperture;
     const [x, y] = [Math.cos(sample * GOLDEN) * reach, Math.sin(sample * GOLDEN) * reach];
     right.setFromMatrixColumn(from.matrixWorld, 0);
     up.setFromMatrixColumn(from.matrixWorld, 1);
@@ -96,7 +96,7 @@ export function createPhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
     camera.updateMatrixWorld();
   };
 
-  const expose = (shot: Shot, width: number, height: number, count: number) => {
+  const expose = (shot: Shot, width: number, height: number, count: number, all = SAMPLES) => {
     if (one.width !== width || one.height !== height) {
       for (const target of [one, sum]) target.setSize(width, height);
       taken = 0;
@@ -109,14 +109,18 @@ export function createPhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
       renderer.clear();
       renderer.setClearColor(color, alpha);
     }
-    for (let i = 0; i < count && taken < SAMPLES; i++, taken++) {
-      aim(shot, taken, width, height);
+    const { autoUpdate } = renderer.shadowMap;
+    for (let i = 0; i < count && taken < all; i++, taken++) {
+      aim(shot, taken, all, width, height);
       renderer.autoClear = true;
       renderer.setRenderTarget(one);
       renderer.render(scene, camera);
+      // The light is the same through every part of the lens.
+      renderer.shadowMap.autoUpdate = false;
       renderer.autoClear = false;
       draw(add, sum);
     }
+    renderer.shadowMap.autoUpdate = autoUpdate;
     renderer.autoClear = clear;
   };
 
@@ -132,10 +136,10 @@ export function createPhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
       expose(shot, size.x, size.y, count);
       draw(show, null);
     },
-    /** Takes the whole picture at once, as large as asked for. */
-    take(shot: Shot, width: number, height: number): ImageData {
+    /** Takes the whole picture at once, as large as asked for. For a film, fewer samples will do. */
+    take(shot: Shot, width: number, height: number, samples = SAMPLES): ImageData {
       taken = 0;
-      expose(shot, width, height, SAMPLES);
+      expose(shot, width, height, samples, samples);
       result.setSize(width, height);
       draw(show, result);
       const pixels = new Uint8ClampedArray(width * height * 4);

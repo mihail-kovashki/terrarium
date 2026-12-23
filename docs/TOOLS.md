@@ -49,6 +49,8 @@ With the experiment on, Water sets how high the water stands. Pressing the groun
 
 `P` or the camera hides everything but the jar. A click in the jar sets what is sharp, and the slider how soft the rest is. A picture can have the shape of the window, a square, a portrait or a postcard with the jar's name and age. It is saved 3,840 pixels long, whatever the size of the window, or copied for pasting.
 
+With the switch `film` on, Film stands beside Save. It makes a silent clip that loops: one slow turn, a day, or a year where the landscape has seasons. The clip has the shape of the chosen frame and is saved as an MP4, 1,080 pixels across. `Esc` stops it.
+
 ## Things in the jar
 
 The bar above a chosen thing has turn, tilt, bury or lift, size and trim. Drag a button, or click it for sliders. Tilting follows the screen: to the right tips it to the right, and down tips it towards you. "Let it rest" in the numbers panel undoes tilting and lifting.

@@ -412,6 +412,7 @@ function createSpecks(vessel: Vessel) {
     time: { value: 0 },
     brightness: { value: 1 },
     /** The lowest place, the height they move through, how fast, and how far they sway. */
+    height: { value: 1 },
     travel: { value: new THREE.Vector4(0, 1, 0, 0) },
   };
   let scattered = "";
@@ -422,6 +423,7 @@ function createSpecks(vessel: Vessel) {
     vertexShader: /* glsl */ `
       attribute float chance;
       uniform float size;
+      uniform float height;
       uniform float glow;
       uniform float time;
       uniform float brightness;
@@ -443,7 +445,7 @@ function createSpecks(vessel: Vessel) {
         float pulse = smoothstep(-0.5, 0.7, sin(time * (0.5 + 0.4 * chance) + own * 3.0));
         bright = (0.45 + 0.55 * chance) * mix(1.0, pulse, glow) * brightness * ends;
         gl_Position = projectionMatrix * seen;
-        gl_PointSize = size * (0.6 + 0.8 * fract(chance * 7.0)) * projectionMatrix[1][1] / -seen.z;
+        gl_PointSize = size * height * 0.5 * (0.6 + 0.8 * fract(chance * 7.0)) * projectionMatrix[1][1] / -seen.z;
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 speckColor;
@@ -460,6 +462,10 @@ function createSpecks(vessel: Vessel) {
   });
   const points = new THREE.Points(new THREE.BufferGeometry(), material);
   points.renderOrder = 8;
+  points.onBeforeRender = (renderer) => {
+    // A saved picture is larger than the screen, and the mirror in the water smaller.
+    uniforms.height.value = renderer.getRenderTarget()?.height ?? renderer.domElement.height;
+  };
   points.frustumCulled = false;
   return {
     points,
@@ -468,7 +474,7 @@ function createSpecks(vessel: Vessel) {
       if (!look) return;
       uniforms.speckColor.value.set(look.color);
       uniforms.glow.value = look.glow ?? 0;
-      uniforms.size.value = look.size * window.innerHeight * Math.min(window.devicePixelRatio, 2) * 0.5;
+      uniforms.size.value = look.size;
       uniforms.travel.value.set(FLOOR + look.from, look.to - look.from, look.moves ?? 0, look.sways ?? 0);
       const scatter = [look.count, look.from, look.to, !!look.moves].join();
       if (scatter === scattered) return;

@@ -3,6 +3,7 @@ import type { OrbitCamera } from "../render/camera";
 import { createPhoto } from "../render/photo";
 import type { JarState } from "../sim/state";
 import { ageOf } from "./age";
+import type { FilmBar, Filmed } from "./filmBar";
 import { nameOfJar, renameJar } from "./names";
 import { tint } from "./tint";
 
@@ -15,6 +16,8 @@ interface Options {
   under(event: MouseEvent): THREE.Vector3 | undefined;
   /** Called before it opens, to put everything down. */
   opening(): void;
+  /** Only with the experiment "film": lets the jar be filmed. */
+  filmed?: Filmed;
 }
 
 /** Width over height. The free one takes the shape of the window. */
@@ -28,9 +31,13 @@ const WIDEST = 0.16;
 const FURTHER = 3;
 /** Time for each frame of the preview, in milliseconds. */
 const BUDGET = 10;
+/** A postcard's paper, for each pixel of the picture's width: around it, and below. */
+const PAPER = { edge: 0.035, foot: 0.085 };
+/** Each picture of a film is made of this many, and of more the softer it is. */
+const FILM_SAMPLES = { least: 8, more: 40 };
 
 /** Hides everything but the jar, for taking a picture of it. */
-export function createPhotoMode({ renderer, scene, orbit, state, under, opening }: Options) {
+export function createPhotoMode({ renderer, scene, orbit, state, under, opening, filmed }: Options) {
   const canvas = renderer.domElement;
   const bar = document.querySelector<HTMLElement>("#photo")!;
   const blur = document.querySelector<HTMLInputElement>("#photo-blur")!;
@@ -63,17 +70,17 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
   });
 
   /** Where the whole vessel is on the page: its left, top, right and bottom. */
-  const outline = () => {
+  const outline = (camera = orbit.camera) => {
     const { vessel } = state.soil;
     const wide = Math.max(...vessel.outer.map(([radius]) => radius)) + (vessel.base ? 0.2 : 0);
     const [across, deep] = [vessel.half.x - vessel.innerRadius + wide, vessel.half.z - vessel.innerRadius + wide];
     const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
-    orbit.camera.updateMatrixWorld();
+    camera.updateMatrixWorld();
     for (const y of [-(vessel.base ?? 0), vessel.rim]) {
       for (let i = 0; i < 16; i++) {
         const angle = (i / 16) * Math.PI * 2;
-        const at = new THREE.Vector3(Math.cos(angle) * across, y, Math.sin(angle) * deep).project(orbit.camera);
-        const [px, py] = [((at.x + 1) / 2) * canvas.clientWidth, ((1 - at.y) / 2) * canvas.clientHeight + (orbit.camera.view?.offsetY ?? 0)];
+        const at = new THREE.Vector3(Math.cos(angle) * across, y, Math.sin(angle) * deep).project(camera);
+        const [px, py] = [((at.x + 1) / 2) * canvas.clientWidth, ((1 - at.y) / 2) * canvas.clientHeight + (camera.view?.offsetY ?? 0)];
         box.left = Math.min(box.left, px);
         box.right = Math.max(box.right, px);
         box.top = Math.min(box.top, py);
@@ -82,6 +89,8 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
     }
     return box;
   };
+  const isWhole = (seen: ReturnType<typeof outline>) =>
+    seen.left >= 0 && seen.right <= canvas.clientWidth && seen.top >= -20 && seen.bottom <= canvas.clientHeight + 20;
   /** How far the camera was moved back for a frame, and the picture up. */
   let [back, moved] = [1, 0];
   const undoFit = () => {
@@ -94,7 +103,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
     undoFit();
     if (chosen === "free") return;
     const seen = outline();
-    if (seen.left < 0 || seen.right > canvas.clientWidth || seen.top < -20 || seen.bottom > canvas.clientHeight + 20) return;
+    if (!isWhole(seen)) return;
     const part = area();
     const room = 0.92;
     back = Math.max((seen.right - seen.left) / (part.width * room), (seen.bottom - seen.top) / (part.height * room), 1);
@@ -124,6 +133,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
     if (next) opening();
     if (!next) undoFit();
     open = next;
+    if (!open && film?.open) film.close();
     // A small upright frame needs more distance than the game allows.
     orbit.controls.maxDistance *= open ? FURTHER : 1 / FURTHER;
     document.body.classList.toggle("photographing", open);
@@ -135,6 +145,8 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
       return;
     }
     photo ??= createPhoto(renderer, scene);
+    // Without it, taking pictures works as ever.
+    prepareFilm().catch(() => {});
     focus.copy(orbit.controls.target);
     name.value = nameOfJar(state.seed);
     fit();
@@ -151,11 +163,15 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
     const scale = most / Math.max(part.width, part.height);
     const [width, height] = [Math.round(part.width * scale), Math.round(part.height * scale)];
     const image = photo!.take({ ...shot(), frame: part }, width, height);
-    const edge = chosen === "card" ? Math.round(width * 0.035) : 0;
-    const foot = chosen === "card" ? Math.round(width * 0.085) : 0;
-    const paper = document.createElement("canvas");
-    paper.width = width + edge * 2;
-    paper.height = height + edge + foot;
+    const edge = chosen === "card" ? Math.round(width * PAPER.edge) : 0;
+    const foot = chosen === "card" ? Math.round(width * PAPER.foot) : 0;
+    const paper = Object.assign(document.createElement("canvas"), { width: width + edge * 2, height: height + edge + foot });
+    mount(image, paper, edge, foot);
+    return paper;
+  };
+  /** Lays a picture on its paper, with the caption below when there is room for one. */
+  const mount = (image: ImageData, paper: HTMLCanvasElement, edge: number, foot: number) => {
+    const { width, height } = image;
     const ink = paper.getContext("2d")!;
     ink.fillStyle = "#fbfaf4";
     ink.fillRect(0, 0, paper.width, paper.height);
@@ -167,25 +183,93 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
     ink.filter = filter || "none";
     ink.drawImage(plain, edge, edge);
     ink.filter = "none";
-    if (chosen === "card") {
+    if (foot > 0) {
       ink.fillStyle = "#5b594c";
       ink.textAlign = "center";
       ink.textBaseline = "middle";
       ink.font = `500 ${Math.round(foot * 0.3)}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`;
       ink.fillText(caption.textContent ?? "", paper.width / 2, height + edge + foot / 2);
     }
-    return paper;
   };
   const picture = async (): Promise<Blob> => {
     const paper = await develop();
     return new Promise((done, failed) => paper.toBlob((blob) => (blob ? done(blob) : failed(new Error("no picture"))), "image/png"));
   };
 
+  /** The name for a file. */
+  const title = () => name.value.trim().replace(/[^\p{L}\p{N} -]/gu, "") || "terrarium";
+  /** Films what the player sees now. The camera of the game stays where it is, and a copy of it goes round. */
+  const lens = (width: number, height: number, turns: boolean) => {
+    const card = chosen === "card";
+    const inner = card ? Math.round(width / (1 + PAPER.edge * 2)) : width;
+    const edge = Math.floor((width - inner) / 2);
+    const foot = card ? Math.round(inner * PAPER.foot) : 0;
+    const [wide, high] = [width - edge * 2, height - edge - foot];
+    const paper = Object.assign(document.createElement("canvas"), { width, height });
+    const still = { ...shot(), frame: area(), focus: focus.clone() };
+    const camera = orbit.camera.clone();
+    const around = orbit.controls.target.clone();
+    const samples = Math.round(FILM_SAMPLES.least + (still.aperture / WIDEST) * FILM_SAMPLES.more);
+    const up = new THREE.Vector3(0, 1, 0);
+    const from = orbit.camera.position.clone().sub(around);
+    const go = (turned: number) => {
+      camera.position.copy(from).applyAxisAngle(up, -turned).add(around);
+      camera.lookAt(around);
+      camera.updateMatrixWorld();
+    };
+    if (turns && isWhole(outline())) {
+      // A long tank is wider from its corner. It should stay in the picture all the way round.
+      const { x, y, width: across, height: tall } = still.frame;
+      const middle = { x: x + across / 2, y: y + tall / 2 + (camera.view?.offsetY ?? 0) };
+      let wider = 1;
+      for (let i = 0; i < 16; i++) {
+        go((i / 16) * Math.PI * 2);
+        const { left, right, top, bottom } = outline(camera);
+        wider = Math.max(wider, (Math.max(middle.x - left, right - middle.x) * 2) / across, (Math.max(middle.y - top, bottom - middle.y) * 2) / tall);
+      }
+      from.multiplyScalar(wider);
+    }
+    return (turned: number) => {
+      go(turned);
+      mount(photo!.take({ ...still, camera }, wide, high, samples), paper, edge, foot);
+      return paper;
+    };
+  };
+  let film: FilmBar | undefined;
+  const filmButton = document.querySelector<HTMLButtonElement>("#photo-film")!;
+  /** Finds out whether this browser can make films, the first time that somebody might want one. */
+  const prepareFilm = once(async () => {
+    if (!filmed) return;
+    const { createFilmBar } = await import("./filmBar");
+    film = await createFilmBar({
+      jar: {
+        ...filmed,
+        rest() {
+          filmed.rest();
+          photo?.restart();
+        },
+      },
+      ratio() {
+        const { width, height } = area();
+        return chosen === "card" ? (1 + PAPER.edge * 2) / (height / width + PAPER.edge + PAPER.foot) : width / height;
+      },
+      lens,
+      title,
+      closed: () => void (bar.hidden = !open),
+    });
+    filmButton.hidden = !film;
+  });
+  filmButton.addEventListener("click", () => {
+    message.textContent = "";
+    bar.hidden = true;
+    film?.choose();
+  });
+
   const save = async () => {
     try {
       const link = document.createElement("a");
       link.href = URL.createObjectURL(await picture());
-      link.download = `${name.value.trim().replace(/[^\p{L}\p{N} -]/gu, "") || "terrarium"}.png`;
+      link.download = `${title()}.png`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
       message.textContent = "Saved to your downloads";
@@ -246,7 +330,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
     toggle: () => show(!open),
     /** Draws the picture while it is open. The jar itself stands still. */
     step(moved: boolean) {
-      if (!photo) return;
+      if (!photo || film?.busy) return;
       if (moved) photo.restart();
       if (photo.done) return;
       const began = performance.now();
@@ -257,9 +341,18 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
     },
     /** Returns whether the key was one of ours. While it is open, all of them are. */
     key(event: KeyboardEvent): boolean {
+      if (film?.open && event.key !== "p") {
+        if (event.key === "Escape") film.escape();
+        return true;
+      }
       if (event.key === "p" || (open && event.key === "Escape")) show(!open);
       else if (open && event.key === "Enter") void save();
       return open || event.key === "p";
     },
   };
+}
+
+function once<T>(make: () => Promise<T>): () => Promise<T> {
+  let made: Promise<T> | undefined;
+  return () => (made ??= make());
 }
