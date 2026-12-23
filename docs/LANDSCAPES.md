@@ -197,7 +197,7 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
 | 87 | [Inside a geode](#87-inside-a-geode) | `crystal-geode` | Built |
-| 88 | [Floating islands](#88-floating-islands) | `floating-islands` | Idea |
+| 88 | [Floating islands](#88-floating-islands) | `floating-islands` | Built |
 | 89 | [Lighthouse rock](#89-lighthouse-rock) | `lighthouse-rock` | Built |
 | 90 | [Old bones](#90-old-bones) | `whale-fall` | Built |
 | 91 | [Above the clouds](#91-above-the-clouds) | `cloud-tops` | Built |
