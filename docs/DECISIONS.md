@@ -362,6 +362,10 @@ On the Mac this took ten layers close up from 14.2 to 10.9 ms, and bare ground f
 
 A material with a crisp edge is sand, and gets a finer grain than soil or clay. Its noise is turned off the grid, because grains in rows look like weave. White and yellow sand that was poured before looks finer too, and nothing about it is saved.
 
+## Shape, layers and mist share the Ground button
+
+With every experiment on, the bar grew too long to read. The three now open from **Ground**, and which of them is meant shows on top of the bar that is open. With `layers` and `dew` off there is only the one, and nothing of this shows.
+
 ## A paper boat floats
 
 `src/sim/floating.ts` lists the models that float and how deep they sit. The layout that puts everything stiff in its place now knows how high water stands. A floating thing lies level on it, and rests on the ground like anything else where the water is too shallow or gone. Nothing rests on it, and plants below it grow on the bed. The rowing boats don't float, because they are modelled lying on their side.
