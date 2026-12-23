@@ -28,8 +28,8 @@ describe("brushes", () => {
   it("stays within the limits of the jar, however long it is held", () => {
     for (const brush of ["raise", "lower", "terrace"] as const) {
       const soil = hold(start, brush, 6, { strength: 1 });
-      expect(Math.min(...soil)).toBeGreaterThanOrEqual(SOIL.lowest);
-      expect(Math.max(...soil)).toBeLessThanOrEqual(SOIL.highest);
+      expect(Math.min(...soil.heights)).toBeGreaterThanOrEqual(SOIL.lowest);
+      expect(Math.max(...soil.heights)).toBeLessThanOrEqual(SOIL.highest);
     }
   });
 

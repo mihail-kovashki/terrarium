@@ -145,7 +145,7 @@ export function createSoilTool(options: Options) {
       due += scatter.rate * (0.15 + 0.85 * dab.strength) * dab.seconds;
       const seeds = Array.from({ length: Math.floor(due) }, () => Math.floor(Math.random() * 2 ** 20));
       due -= seeds.length;
-      return { ...bed, scatter: strew(bed.scatter, scatter.name, dab, seeds) };
+      return { ...bed, scatter: strew(bed.soil.vessel, bed.scatter, scatter.name, dab, seeds) };
     }
     if (name === "paint" || (name === "pour" && material.onlyPainted)) return paint(bed, material.name, dab);
     return name === "pour" ? pour(bed, material.name, dab) : dabBed(bed, name, dab);

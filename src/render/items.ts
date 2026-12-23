@@ -19,10 +19,11 @@ import { boundsOf, cutPlant, type Bounds, type Cut } from "../sim/shapes/cut";
 import { fitPlant } from "../sim/shapes/fit";
 import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
+import type { Vessel } from "../sim/vessel";
 import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
 import { groundOf, onWater } from "../sim/surface";
-import { materialsFor, setShape, shapeGeometry } from "./shape";
+import { materialsFor, setMoss, setShape, shapeGeometry } from "./shape";
 
 const HELD_LIFT = 0.13;
 /** Growing less than this is not worth drawing yet. */
@@ -70,6 +71,8 @@ interface Node {
   /** Has been in hand, and has not touched down since. */
   aloft: boolean;
   shape: Shape;
+  /** How mossy it is drawn. */
+  moss: number;
   /** How something stiff lies as drawn. */
   pose?: { y: number; up: THREE.Vector3 };
   plant?: Plant;
@@ -117,7 +120,10 @@ export class ItemsView {
   /** Where the next round of reshaping starts. */
   private turn = 0;
 
+  private readonly vessel: Vessel;
+
   constructor(state: JarState) {
+    this.vessel = state.soil.vessel;
     this.layout = layOut(state.soil, []);
     this.shown = this.layout.ground;
     this.sync(state);
@@ -196,6 +202,11 @@ export class ItemsView {
       const stretch = THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
       const scale = (node.plant ? 1 : item.scale) * Math.max(size.value, 0.001);
       mesh.scale.set(scale * (1 - stretch / 2), scale * (1 + stretch), scale * (1 - stretch / 2));
+      if (node.moss !== item.moss) {
+        node.moss = item.moss;
+        setMoss(mesh.geometry, item.moss);
+        busy = true;
+      }
       const materials = materialsFor(node.shape);
       mesh.material =
         selected?.has(id) || id === held
@@ -317,13 +328,13 @@ export class ItemsView {
 
   /** Where something in hand would go when it is put down on top of the rest. Undefined when there is no room for it. */
   placeInHand(item: Item, wanted: Placement): Placement | undefined {
-    if (isPlant(item.kind)) return fitPlacement(item.kind, wanted);
+    if (isPlant(item.kind)) return fitPlacement(this.vessel, item.kind, wanted);
     return placeOnTop(this.layoutWithout(item.id).tops, this.thing(item), wanted);
   }
 
   /** The same for turning or resizing something where it lies, with others perhaps on top of it. */
   placeInJar(item: Item, wanted: Placement): Placement | undefined {
-    if (isPlant(item.kind)) return fitPlacement(item.kind, wanted);
+    if (isPlant(item.kind)) return fitPlacement(this.vessel, item.kind, wanted);
     const found = placeAmong(this.layout, this.stiff, item.id, wanted);
     if (!found) return undefined;
     [this.stiff, this.layout] = [found.things, found.layout];
@@ -343,7 +354,7 @@ export class ItemsView {
       for (const { id, kind, model } of items) {
         const place = wanted.get(id)!;
         const moved = { ...place, x: place.x + shift.x, z: place.z + shift.z };
-        const fitted = fitPlacement(kind, moved, model);
+        const fitted = fitPlacement(this.vessel, kind, moved, model);
         const [dx, dz] = [fitted.x - moved.x, fitted.z - moved.z];
         if (Math.hypot(dx, dz) > furthest) {
           furthest = Math.hypot(dx, dz);
@@ -369,7 +380,7 @@ export class ItemsView {
   /** Whether new things fit where they are: inside the glass, on top of what is there. */
   hasRoom(items: readonly Item[]): boolean {
     for (const item of items) {
-      const fitted = fitPlacement(item.kind, item, item.model);
+      const fitted = fitPlacement(this.vessel, item.kind, item, item.model);
       if (Math.hypot(fitted.x - item.x, fitted.z - item.z) > 1e-3) return false;
     }
     const things = items.filter(({ kind }) => !isPlant(kind)).map((item) => this.thing(item));
@@ -440,6 +451,7 @@ export class ItemsView {
       leaving: false,
       aloft: false,
       shape,
+      moss: 0,
       ...(isPlant(item.kind) && { plant: { geometry, shape, growth: growthAt(looksAge(item)), shownAge: looksAge(item) } }),
     });
   }

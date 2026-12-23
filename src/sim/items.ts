@@ -1,10 +1,10 @@
 import { footprintOf } from "./footprints";
-import { JAR } from "./jar";
 import { createRandom, deriveSeed } from "./random";
 import { soilHeight, type Soil } from "./soil";
 import { SPECIES } from "./species";
 import type { Cut } from "./shapes/cut";
 import type { JarState } from "./state";
+import { fromCore, pullIn, type Vessel } from "./vessel";
 
 /** Where the player put something. Nothing but the player ever changes this. */
 export interface Placement {
@@ -33,6 +33,8 @@ export interface Item extends Placement {
   age: number;
   /** A trimmed plant looks no older than this, in milliseconds. Its age still goes on. */
   trim: number | null;
+  /** How far moss has grown over something stiff, from 0 to 1. */
+  moss: number;
   /** The shape a plant is kept to, or null when it grows as it likes. */
   cut: Cut | null;
   /** The ready-made model it is drawn with, such as "rock-river-tall". Null when it is made in code. */
@@ -104,7 +106,7 @@ function fitTilt(kind: ItemKind, tilt: Tilt | null): Tilt | null {
 }
 
 /** The nearest placement to the one asked for that is allowed: a sensible size, and inside the glass. */
-export function fitPlacement(kind: ItemKind, wanted: Placement, model?: string | null): Placement {
+export function fitPlacement(vessel: Vessel, kind: ItemKind, wanted: Placement, model?: string | null): Placement {
   const scale = Math.min(Math.max(wanted.scale, SCALE.smallest), SCALE.largest);
   const cos = Math.cos(wanted.turn) * scale;
   const sin = Math.sin(wanted.turn) * scale;
@@ -113,21 +115,21 @@ export function fitPlacement(kind: ItemKind, wanted: Placement, model?: string |
   let { x, z } = wanted;
   // Each round pushes the point that is furthest out back to the glass.
   for (let round = 0; round < 100; round++) {
-    let furthest = JAR.innerRadius;
+    let furthest = vessel.innerRadius;
     let pushX = 0;
     let pushZ = 0;
     for (const [px, pz] of outline) {
       const pointX = x + px * cos + pz * sin;
       const pointZ = z - px * sin + pz * cos;
-      const distance = Math.hypot(pointX, pointZ);
+      const distance = fromCore(vessel, pointX, pointZ);
       if (distance > furthest) {
         furthest = distance;
-        const excess = 1 - JAR.innerRadius / distance;
-        pushX = pointX * excess;
-        pushZ = pointZ * excess;
+        const [inX, inZ] = pullIn(vessel, pointX, pointZ, vessel.innerRadius);
+        pushX = pointX - inX;
+        pushZ = pointZ - inZ;
       }
     }
-    if (furthest === JAR.innerRadius) break;
+    if (furthest === vessel.innerRadius) break;
     x -= pushX;
     z -= pushZ;
   }
@@ -169,9 +171,10 @@ export function nextItem(
     age: 0,
     trim: null,
     cut: null,
+    moss: 0,
     model,
     group: null,
-    ...fitPlacement(kind, { x: 0, z: 0, turn, scale, tilt: null, lift: 0, ...wanted }, model),
+    ...fitPlacement(state.soil.vessel, kind, { x: 0, z: 0, turn, scale, tilt: null, lift: 0, ...wanted }, model),
   };
 }
 

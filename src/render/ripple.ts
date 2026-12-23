@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { innerRadiusAt } from "../sim/jar";
+import { innerRadiusAt, type Vessel } from "../sim/vessel";
 
 /** How long a ring takes to spread and fade, in seconds, and how far it gets. */
 const LASTS = 2.4;
@@ -15,8 +15,8 @@ export interface Ripple {
 }
 
 /** One soft ring on still water. It lies just above the surface, and the ground and the glass cut it off. */
-export function createRipple(): Ripple {
-  const uniforms = { age: { value: 0 }, wall: { value: 0 }, strength: { value: 1 } };
+export function createRipple(vessel: Vessel): Ripple {
+  const uniforms = { age: { value: 0 }, wall: { value: 0 }, core: { value: new THREE.Vector2(vessel.core.x, vessel.core.z) }, strength: { value: 1 } };
   const mesh = new THREE.Mesh(
     new THREE.CircleGeometry(REACH, 48).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
@@ -35,11 +35,12 @@ export function createRipple(): Ripple {
       fragmentShader: /* glsl */ `
         uniform float age;
         uniform float wall;
+        uniform vec2 core;
         uniform float strength;
         varying vec2 from;
         varying vec2 inJar;
         void main() {
-          if (length(inJar) > wall) discard;
+          if (length(max(abs(inJar) - core, 0.0)) > wall) discard;
           float away = length(from) / ${REACH.toFixed(2)};
           // It slows down as it widens, with a fainter one behind it.
           float front = 1.0 - pow(1.0 - age, 1.8);
@@ -65,7 +66,7 @@ export function createRipple(): Ripple {
     start(x, level, z, size) {
       mesh.position.set(x, level + 0.0015, z);
       uniforms.age.value = 0;
-      uniforms.wall.value = innerRadiusAt(level);
+      uniforms.wall.value = innerRadiusAt(vessel, level);
       uniforms.strength.value = Math.min(0.6 + size * 0.4, 1);
       mesh.visible = true;
     },

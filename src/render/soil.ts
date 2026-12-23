@@ -9,8 +9,9 @@ import {
   type GroundUniforms,
 } from "./groundShader";
 import { createPouredUniforms, POURED_COLOR, POURED_FUNCTIONS } from "./pouredShader";
-import { innerRadiusAt, JAR } from "../sim/jar";
 import type { Layer } from "../sim/layers";
+import { FLOOR, innerRadiusAt } from "../sim/vessel";
+import { goAround, spread, wayAround } from "./around";
 import { SOIL, soilHeight, type Soil } from "../sim/soil";
 
 const SEGMENTS = 128;
@@ -18,10 +19,7 @@ const RINGS = 48;
 /** Rows of points down the side, following the rounded corner of the jar. */
 const SIDE = 10;
 
-/**
- * Real glass bends the soil outwards until it seems to touch the outside of the
- * jar. The glass here bends nothing, so the soil is drawn a little wider.
- */
+/** How much wider than it is the soil is drawn. */
 const SPREAD = 1.035;
 
 export interface SoilView {
@@ -44,15 +42,19 @@ export interface SoilView {
 }
 
 export function createSoilView(soil: Soil): SoilView {
-  const columns = SEGMENTS + 1;
+  const { vessel } = soil;
+  const steps = goAround(vessel, SEGMENTS);
+  const wide = spread(vessel, SPREAD);
+  const columns = steps.length;
   const rows = RINGS + 1 + SIDE;
   const positions = new Float32Array(columns * rows * 3);
   const normals = new Float32Array(columns * rows * 3);
   /** How high the surface is straight above each point. */
   const surface = new Float32Array(columns * rows);
+  const turns = new Float32Array(columns * rows).map((_, i) => steps[i % columns]!.turn);
   const indices: number[] = [];
   for (let row = 0; row < rows - 1; row++) {
-    for (let column = 0; column < SEGMENTS; column++) {
+    for (let column = 0; column < columns - 1; column++) {
       const a = row * columns + column;
       const b = a + columns;
       indices.push(a, b, a + 1, b, b + 1, a + 1);
@@ -63,14 +65,16 @@ export function createSoilView(soil: Soil): SoilView {
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
   geometry.setAttribute("surface", new THREE.BufferAttribute(surface, 1));
+  geometry.setAttribute("turn", new THREE.BufferAttribute(turns, 1));
   geometry.setIndex(indices);
 
   const brush = { value: new THREE.Vector4(0, 0, SOIL.reach, 0) };
   const ring = { value: new THREE.Vector4(0, 0, 0, 0) };
   const guide = { value: 0 };
   const ground = createGroundUniforms();
-  const poured = createPouredUniforms();
-  const mesh = new THREE.Mesh(geometry, createMaterial({ ...ground, ...poured.uniforms, brush, ring, guide }));
+  ground.wayAround.value = wayAround(vessel);
+  const poured = createPouredUniforms(vessel);
+  const mesh = new THREE.Mesh(geometry, createMaterial({ ...ground, ...poured.uniforms, brush, ring, guide, wider: { value: new THREE.Vector2(wide.x, wide.z) } }));
   mesh.receiveShadow = true;
   mesh.castShadow = true;
 
@@ -78,18 +82,17 @@ export function createSoilView(soil: Soil): SoilView {
     let i = 0;
     const put = (x: number, y: number, z: number, nx: number, ny: number, nz: number, top = y) => {
       const length = Math.hypot(nx, ny, nz) || 1;
-      positions.set([x * SPREAD, y, z * SPREAD], i);
+      positions.set([x * wide.x, y, z * wide.z], i);
       surface[i / 3] = top;
       normals.set([nx / length, ny / length, nz / length], i);
       i += 3;
     };
     const step = 0.04;
     for (let ring = 0; ring <= RINGS; ring++) {
-      const radius = (ring / RINGS) * JAR.innerRadius;
-      for (let segment = 0; segment <= SEGMENTS; segment++) {
-        const angle = (segment / SEGMENTS) * Math.PI * 2;
-        const x = Math.sin(angle) * radius;
-        const z = Math.cos(angle) * radius;
+      const part = ring / RINGS;
+      for (const { cx, cz, nx, nz } of steps) {
+        const x = (cx + nx * vessel.innerRadius) * part;
+        const z = (cz + nz * vessel.innerRadius) * part;
         put(
           x,
           soilHeight(next, x, z),
@@ -102,14 +105,11 @@ export function createSoilView(soil: Soil): SoilView {
     }
     for (let row = 0; row < SIDE; row++) {
       const down = row / (SIDE - 1);
-      for (let segment = 0; segment <= SEGMENTS; segment++) {
-        const angle = (segment / SEGMENTS) * Math.PI * 2;
-        const x = Math.sin(angle);
-        const z = Math.cos(angle);
-        const top = soilHeight(next, x * JAR.innerRadius, z * JAR.innerRadius);
-        const y = top + (JAR.floor + 0.002 - top) * Math.sqrt(down);
-        const radius = innerRadiusAt(y);
-        put(x * radius, y, z * radius, x, 0, z, top);
+      for (const { cx, cz, nx, nz } of steps) {
+        const top = soilHeight(next, cx + nx * vessel.innerRadius, cz + nz * vessel.innerRadius);
+        const y = top + (FLOOR + 0.002 - top) * Math.sqrt(down);
+        const radius = innerRadiusAt(vessel, y);
+        put(cx + nx * radius, y, cz + nz * radius, nx, 0, nz, top);
       }
     }
     geometry.attributes.position!.needsUpdate = true;
@@ -126,7 +126,7 @@ export function createSoilView(soil: Soil): SoilView {
     lay: poured.lay,
     dress(look) {
       mesh.material.color.set(look.ground.color);
-      setGround(ground, look);
+      setGround(ground, look, vessel);
     },
     guides: (shown) => void (guide.value = shown ? 1 : 0),
     setWater(level) {
@@ -157,16 +157,19 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
     shader.vertexShader = shader.vertexShader.replace(
       "void main() {",
       `attribute float surface;
+      attribute float turn;
+      varying float soilTurn;
       varying vec3 soilPoint;
       varying float soilUp;
       varying float soilTop;
       void main() {
         soilPoint = position;
         soilUp = normal.y;
-        soilTop = surface;`,
+        soilTop = surface;
+        soilTurn = turn;`,
     );
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `${GROUND_FUNCTIONS}\n${POURED_FUNCTIONS}\nuniform vec4 brush;\nuniform vec4 ring;\nuniform float guide;\nvoid main() {`)
+      .replace("void main() {", `${GROUND_FUNCTIONS}\n${POURED_FUNCTIONS}\nuniform vec4 brush;\nuniform vec4 ring;\nuniform float guide;\nuniform vec2 wider;\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         /* glsl */ `
@@ -177,7 +180,7 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
         diffuseColor.rgb *= 1.0 + brush.w * 0.55 * pow(max(1.0 - away * away, 0.0), 2.0);
         if (guide > 0.0 && soilUp > 0.2) {
           // Drawn a little wider like the soil, so that it agrees with where things are.
-          vec2 cm = soilPoint.xz / ${SPREAD} * 10.0;
+          vec2 cm = soilPoint.xz / wider * 10.0;
           vec2 thin = abs(fract(cm + 0.5) - 0.5) / fwidth(cm);
           vec2 strong = abs(fract(cm / 5.0 + 0.5) - 0.5) / fwidth(cm / 5.0);
           float lines = max(0.16 * (1.0 - min(min(thin.x, thin.y), 1.0)), 0.42 * (1.0 - min(min(strong.x, strong.y) / 1.4, 1.0)));
