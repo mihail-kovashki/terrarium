@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { waterLook, type Landscape } from "../landscape";
+import { AQUARIUM, waterLook, type Landscape } from "../landscape";
 import { createBrook } from "./brook";
 import { FLOOR, innerRadiusAt, type Vessel } from "../sim/vessel";
 import { soilHeight, type Soil } from "../sim/soil";
@@ -94,6 +94,18 @@ function createWater(vessel: Vessel) {
   surface.mesh.renderOrder = 5;
   group.add(surface.mesh, side.mesh);
 
+  let own: ReturnType<typeof waterLook> = AQUARIUM;
+  /** How far the water covers all the land, from 0 to 1. */
+  let flooded = 0;
+  const other = new THREE.Color();
+  /** A dark little pool would be a dark jar once it is full, so water that covers everything turns clear. */
+  const tint = () => {
+    const share = own.clear < 1 ? flooded : 0;
+    uniforms.shallow.value.set(own.shallow).lerp(other.set(AQUARIUM.shallow), share);
+    uniforms.deep.value.set(own.deep).lerp(other.set(AQUARIUM.deep), share);
+    uniforms.clear.value = own.clear * (AQUARIUM.clear / own.clear) ** share;
+  };
+
   return {
     group,
     leaveOut: mirror.leaveOut,
@@ -102,14 +114,16 @@ function createWater(vessel: Vessel) {
       const look = waterLook(landscape, vessel);
       const { r, g, b } = uniforms.daylight.value.set(light.color).multiplyScalar(light.strength * 0.27);
       uniforms.daylight.value.setRGB(Math.min(r + fill * 0.6, 1.1), Math.min(g + fill * 0.6, 1.1), Math.min(b + fill * 0.6, 1.1));
-      uniforms.shallow.value.set(look.shallow);
-      uniforms.deep.value.set(look.deep);
-      uniforms.clear.value = look.clear;
+      own = look;
+      tint();
       uniforms.mirrors.value = look.mirror ?? 0;
     },
     update(soil: Soil, level: number) {
       group.visible = level > 0;
       if (level <= 0) return;
+      const above = level - soil.heights.reduce((most, height) => Math.max(most, height), 0);
+      flooded = Math.min(Math.max(above / 0.5, 0), 1);
+      tint();
       const radius = innerRadiusAt(vessel, level);
       surface.fill((row, { cx, cz, nx, nz }, put) => {
         const [x, z] = [(cx + nx * radius) * (row / RINGS), (cz + nz * radius) * (row / RINGS)];

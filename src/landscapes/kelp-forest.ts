@@ -26,6 +26,7 @@ export default {
     layers: [{ to: 0.2, color: "#33362f", wavy: 0.03, stones: { size: 0.08, dark: "#454a45", light: "#84897c" } }],
   },
   water: { level: 1.78, shallow: "#8fb884", deep: "#1f4f49", clear: 1.7, ripples: 0.6 },
+  fish: "clown",
   sounds: ["underwater"],
   first: ["kelp", "sea-fan", "anemone", "brain-coral", "rock-river", "rock-craggy"],
   sample: [
