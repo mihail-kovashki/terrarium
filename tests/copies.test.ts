@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { copyName } from "../src/app/jarMenu";
 import { ASIDE_PREFIX, BEFORE_KEY, openJar, SAVE_KEY, type Store } from "../src/app/storage";
+import { newJar } from "../src/landscape";
 import { catchUp, DAY_MS } from "../src/sim/growth";
+import { nextItem, placeItem } from "../src/sim/items";
 import { SAVE_VERSION, serialize } from "../src/sim/save";
+import { pullSoil } from "../src/sim/soil";
 import { createJar, type JarState } from "../src/sim/state";
 
 /** A store that can be told to refuse writes, as a full one does. */
@@ -16,7 +19,12 @@ function memoryStore(initial: Record<string, string> = {}) {
       items.set(key, value);
     },
   };
-  const visit = () => openJar(() => store, 0, 1);
+  /** Every jar here has something done to it, because one without is not kept. */
+  const visit = () => {
+    const jar = openJar(() => store, 0, 1);
+    if (jar.state.items.length === 0) jar.state.water = 0.5;
+    return jar;
+  };
   return { items, refuse, store, visit };
 }
 
@@ -191,6 +199,26 @@ describe("saying whether the jar is kept", () => {
 
 it("names a copy after the day", () => {
   expect(copyName(new Date(2026, 0, 5, 23, 59))).toBe("terrarium-2026-01-05.json");
+});
+
+describe("a jar nothing was done to", () => {
+  const swapFor = (change: (state: JarState) => void) => {
+    const { store } = memoryStore();
+    const jar = openJar(() => store, 0, 7);
+    change(jar.state);
+    jar.save(jar.state);
+    expect(jar.open(serialize(newJar("dry-sands", 8, 0)), jar.state, 0)).toBe("opened");
+    return openJar(() => store, 0, 9).shelf(0).map(({ state }) => state.seed);
+  };
+
+  it("is not kept when another takes its place", () => {
+    expect(swapFor((state) => void (state.view.distance = 5))).toEqual([]);
+  });
+
+  it("is kept once anything was done to it", () => {
+    expect(swapFor((state) => void (state.soil = pullSoil(state.soil, 0, 0, 0.1)))).toEqual([7]);
+    expect(swapFor((state) => placeItem(state, nextItem(state, "moss")))).toEqual([7]);
+  });
 });
 
 describe("the shelf of earlier jars", () => {

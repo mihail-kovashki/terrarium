@@ -48,6 +48,16 @@ const LAYOUTS: readonly Layout[] = [
     },
   },
   {
+    label: "Same across",
+    hint: "One behind the other, as far across as the first you chose",
+    places: (items) => items.map(() => ({ x: items[0]!.x })),
+  },
+  {
+    label: "Same forward",
+    hint: "Side by side, as far forward as the first you chose",
+    places: (items) => items.map(() => ({ z: items[0]!.z })),
+  },
+  {
     label: "In a ring",
     hint: "Evenly spaced around their middle, as far out as they are on average",
     places(items) {
@@ -103,11 +113,10 @@ const LAYOUTS: readonly Layout[] = [
 ];
 
 /** Numbers for the one thing that is chosen, for whoever wants to be exact. */
-export function createExactPanel(tool: ArrangeTool, guides: (shown: boolean) => void) {
+export function createExactPanel(tool: ArrangeTool, sizeOf: (item: Item) => string) {
   const { edit } = tool;
   const panel = document.querySelector<HTMLElement>("#exact")!;
   const list = document.querySelector<HTMLElement>("#exact-fields")!;
-  let wanted = false;
 
   const tilt = (item: Item, axis: 0 | 1, value: number) => {
     const now = edit.tiltOf(item);
@@ -178,6 +187,8 @@ export function createExactPanel(tool: ArrangeTool, guides: (shown: boolean) => 
     refresh(true);
   });
 
+  const size = document.querySelector<HTMLElement>("#exact-size")!;
+  const hint = document.querySelector<HTMLElement>("#exact-hint")!;
   const several = document.querySelector<HTMLElement>("#exact-several")!;
   const rest = document.querySelector<HTMLElement>("#rest")!;
   for (const { label, hint, places } of LAYOUTS) {
@@ -191,11 +202,13 @@ export function createExactPanel(tool: ArrangeTool, guides: (shown: boolean) => 
 
   const refresh = (all = false) => {
     const [item, another] = tool.chosen;
-    panel.hidden = !wanted || !item;
-    guides(!panel.hidden);
-    list.hidden = rest.hidden = !!another;
+    if (panel.hidden) return;
+    size.hidden = !item || !!another;
+    hint.hidden = !!item;
+    list.hidden = rest.hidden = !item || !!another;
     several.hidden = !another;
-    if (panel.hidden || !item || another) return;
+    if (!item || another) return;
+    size.textContent = sizeOf(item);
     for (const { field, row, input } of inputs) {
       row.hidden = !(field.for?.(item) ?? true);
       if (!all && document.activeElement === input) continue;
@@ -204,11 +217,5 @@ export function createExactPanel(tool: ArrangeTool, guides: (shown: boolean) => 
     }
   };
 
-  return {
-    refresh,
-    toggle() {
-      wanted = !wanted;
-      refresh(true);
-    },
-  };
+  return { refresh };
 }
