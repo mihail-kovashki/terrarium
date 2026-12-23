@@ -15,8 +15,8 @@ const vectors = (count: number) => ({ value: Array.from({ length: count }, () =>
 export function createGroundUniforms() {
   return {
     crumbColor: { value: new THREE.Color() },
-    /** How much crumbs show, and how fine the ground is. */
-    grain: { value: new THREE.Vector2(0, 1) },
+    /** How much crumbs show, how fine the ground is, and how it shines. */
+    grain: { value: new THREE.Vector3(0, 1, 0) },
     patchColor: colors(PATCHES),
     /** Amount, size, whether it keeps to level ground, whether it is fuzzy. */
     patchShape: vectors(PATCHES),
@@ -44,14 +44,31 @@ export function createGroundUniforms() {
     layerShape: vectors(LAYERS),
     /** The height of the water, or 0. */
     waterLevel: { value: 0 },
+    waterRipples: { value: 0 },
   };
 }
+
+/** Light bent by the surface of the water into a bright net, on whatever lies below. */
+export const RIPPLES_OF_LIGHT = /* glsl */ `
+  float ripplesOfLight(vec2 p) {
+    // Two nets of bright lines laid over each other.
+    vec2 q = p * 7.0;
+    float net = 0.0;
+    for (int i = 0; i < 2; i++) {
+      q = mat2(0.8, 0.6, -0.6, 0.8) * q + 3.7;
+      vec2 bent = q + 0.55 * vec2(sin(q.y * 1.3), sin(q.x * 1.1 + 1.0)) + 0.3 * vec2(sin(q.y * 2.9), cos(q.x * 2.3));
+      net += pow(1.0 - abs(sin(bent.x) * sin(bent.y)), 6.0) * 0.5;
+      q *= 1.35;
+    }
+    return net;
+  }
+`;
 
 export type GroundUniforms = ReturnType<typeof createGroundUniforms>;
 
 export function setGround(uniforms: GroundUniforms, { ground, water }: Landscape): void {
   uniforms.crumbColor.value.set(ground.crumbs);
-  uniforms.grain.value.set(ground.crumbsShow, ground.fine ?? 1);
+  uniforms.grain.value.set(ground.crumbsShow, ground.fine ?? 1, ground.gloss ?? 0);
   for (let i = 0; i < PATCHES; i++) setPatch(uniforms, i, ground.patches?.[i]);
   const { ripples, raked, litter, cracks, pebbles } = ground;
   setLines(uniforms.ripples.value, ripples);
@@ -76,7 +93,7 @@ export function setGround(uniforms: GroundUniforms, { ground, water }: Landscape
       layer?.streaks ? 1 : 0,
     );
   }
-  uniforms.waterLevel.value = water ? JAR.floor + water.level : 0;
+  uniforms.waterRipples.value = water?.ripples ?? 0;
 }
 
 function setLines(uniform: THREE.Vector4, lines: Ground["ripples"]): void {
@@ -93,11 +110,13 @@ function setPatch(uniforms: GroundUniforms, i: number, patch: NonNullable<Ground
 
 /** Everything the ground's fragments need before `main`. */
 export const GROUND_FUNCTIONS = /* glsl */ `
+  ${RIPPLES_OF_LIGHT}
+  uniform float waterRipples;
   varying vec3 soilPoint;
   varying float soilUp;
   varying float soilTop;
   uniform vec3 crumbColor;
-  uniform vec2 grain;
+  uniform vec3 grain;
   uniform vec3 patchColor[${PATCHES}];
   uniform vec4 patchShape[${PATCHES}];
   uniform vec4 patchRange[${PATCHES}];
@@ -122,6 +141,8 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   vec3 groundTilt = vec3(0.0);
   vec3 groundGlow = vec3(0.0);
   float groundShine = 0.0;
+  /** How much of the ground itself lies under moss or snow. */
+  float groundCover = 0.0;
 
   float soilHash(vec3 p) {
     p = fract(p * 0.1031);
@@ -253,6 +274,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       float tufts = soilNoise(soilPoint * 90.0) * 0.6 + soilNoise(soilPoint * 210.0) * 0.4;
       vec3 patchLook = patchColor[i] * mix(0.93 + 0.14 * tufts, 0.45 + 1.0 * tufts, shape.w);
       color = mix(color, patchLook, cover);
+      groundCover = max(groundCover, cover);
       groundTilt = mix(groundTilt, (vec3(tufts, 0.5, soilNoise(soilPoint * 90.0 + 9.0)) - 0.5) * shape.w * 1.4, cover);
       groundGlow *= 1.0 - cover;
     }
@@ -333,11 +355,13 @@ export const GROUND_FUNCTIONS = /* glsl */ `
 /** Sets the colour of the finished ground, along with its tilt and glow. */
 export const GROUND_COLOR = /* glsl */ `
   diffuseColor.rgb = soilUp < 0.2 ? sideColor(diffuseColor.rgb) : surfaceColor(diffuseColor.rgb);
+  groundShine = grain.z * step(0.2, soilUp) * (1.0 - groundCover);
   if (waterLevel > 0.0) {
     // Wet ground is darker, a little way above the water too.
     float wet = 1.0 - smoothstep(waterLevel, waterLevel + 0.05, soilPoint.y + 0.02 * soilNoise(soilPoint * 20.0));
     diffuseColor.rgb *= 1.0 - 0.38 * wet;
-    groundShine = wet * step(0.2, soilUp) * step(waterLevel, soilPoint.y);
+    if (soilUp > 0.2 && soilPoint.y < waterLevel) diffuseColor.rgb *= 1.0 + waterRipples * (ripplesOfLight(soilPoint.xz) - 0.25);
+    groundShine = max(groundShine, wet * step(0.2, soilUp) * step(waterLevel, soilPoint.y));
   }
 `;
 

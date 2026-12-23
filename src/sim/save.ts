@@ -9,7 +9,7 @@ import type { JarState, View } from "./state";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 type Json = Record<string, unknown>;
 
@@ -39,9 +39,10 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
     ...save,
     items: list(save.items, "items").map((item) => ({ ...object(item, "item"), group: null, tilt: null, lift: 0 })),
   }),
-  10: (save) => ({ ...save, layers: [] }),
-  11: (save) => ({ ...save, scatter: { kinds: [], pieces: [] } }),
-  12: (save) => ({
+  10: (save) => ({ ...save, water: null }),
+  11: (save) => ({ ...save, layers: [] }),
+  12: (save) => ({ ...save, scatter: { kinds: [], pieces: [] } }),
+  13: (save) => ({
     ...save,
     items: list(save.items, "items").map((item) => ({ ...object(item, "item"), cut: null })),
   }),
@@ -52,7 +53,7 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, landscape, soil, layers, scatter, items, nextId, lastSeen, view } = state;
+  const { seed, landscape, soil, layers, scatter, water, items, nextId, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
@@ -60,6 +61,7 @@ export function serialize(state: JarState): string {
     soil: writeSoil(soil),
     layers: layers.map(({ material, thickness }) => ({ material, thickness: writeThickness(thickness) })),
     scatter: writeScatter(scatter),
+    water,
     items,
     nextId,
     lastSeen,
@@ -88,6 +90,7 @@ export function deserialize(json: string, now: number): LoadResult {
         soil: readSoil(save.soil),
         layers: list(save.layers, "layers").map(readLayer),
         scatter: readScatter(save.scatter),
+        water: save.water === null ? null : number(save.water, "water"),
         items: list(save.items, "items").map(readItem),
         nextId: number(save.nextId, "nextId"),
         lastSeen: number(save.lastSeen, "lastSeen"),

@@ -30,5 +30,5 @@ it("saves the shape, and gives older jars none", () => {
   expect(deserialize(text, 0)).toEqual({ ok: true, state });
   const old = JSON.parse(text);
   delete old.items[0].cut;
-  expect(deserialize(JSON.stringify({ ...old, version: 12 }), 0)).toEqual({ ok: true, state: { ...state, items: [{ ...state.items[0], cut: null }] } });
+  expect(deserialize(JSON.stringify({ ...old, version: 13 }), 0)).toEqual({ ok: true, state: { ...state, items: [{ ...state.items[0], cut: null }] } });
 });

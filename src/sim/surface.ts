@@ -1,4 +1,4 @@
-import { groundHeight, layOut, LIFT_SIZE, raise, type Ground, type Layout } from "./ground";
+import { footing, groundHeight, layOut, LIFT_SIZE, raise, type Ground, type Layout } from "./ground";
 import { looksAge } from "./growth";
 import { isPlant, type Item } from "./items";
 import { JAR } from "./jar";
@@ -12,6 +12,10 @@ export interface Surface extends Ground {
   /** Where cushions are, on the same grid as `lift`. */
   cushions?: Uint8Array;
 }
+
+/** The ground a plant is shaped to. Plants that cling follow every slope, and the others stand on their foot. */
+export const groundOf = (item: Item, ground: Ground): Ground =>
+  SPECIES.get(item.kind)?.clings ? ground : footing(ground, item);
 
 export const isCover = (item: Item): boolean => SPECIES.get(item.kind)?.group === "ground cover";
 
@@ -31,8 +35,9 @@ const SPRINGY = 0.016;
 function raisePlants(lift: Float32Array, ground: Ground, plants: readonly Item[]): void {
   for (const item of plants) {
     const shape = itemShape(item.kind, item.seed, looksAge(item));
-    const { positions } = fitPlant(shape, item, ground);
-    const foot = groundHeight(ground, item.x, item.z);
+    const own = groundOf(item, ground);
+    const { positions } = fitPlant(shape, item, own);
+    const foot = groundHeight(own, item.x, item.z);
     for (let i = 0; i < positions.length; i += 3) {
       positions[i]! += item.x;
       positions[i + 1]! += foot;

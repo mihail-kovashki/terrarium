@@ -22,6 +22,7 @@ import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
 import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
+import { reachWater } from "../sim/water";
 import { materialsFor, setShape, shapeGeometry } from "./shape";
 
 const HELD_LIFT = 0.13;
@@ -85,7 +86,7 @@ interface Plant {
   grown?: Bounds;
   /** The shape after it was cut, and what it was cut from. */
   cut?: { from: Shape; by: Cut; shape: Shape };
-  fitted?: { place: Placement; cut: Cut | null; ground: Ground };
+  fitted?: { place: Placement; cut: Cut | null; ground: Ground; water: number | undefined };
 }
 
 export interface Attention {
@@ -112,6 +113,8 @@ export class ItemsView {
   /** The ground as drawn, which catches up when something is put down or taken away. */
   private shown: Ground;
   private stiff: Thing[] = [];
+  /** How high water stands, or undefined when there is none. Floating leaves rise and sink with it. */
+  water: number | undefined;
   /** Where the next round of reshaping starts. */
   private turn = 0;
 
@@ -226,7 +229,7 @@ export class ItemsView {
           ? age
           : plant.shownAge + behind * (1 - Math.exp(-(behind < 0 ? SNIP : UNFOLD) * seconds));
       if (plant.shownAge !== age) busy = true;
-      if (item.id === held || selected?.has(item.id)) busy = reshapePlant(item, plant, this.shown) || busy;
+      if (item.id === held || selected?.has(item.id)) busy = reshapePlant(item, plant, this.shown, this.water) || busy;
     }
     for (let i = 0; i < nodes.length; i++) {
       const { item, plant } = nodes[(this.turn + i) % nodes.length]!;
@@ -237,7 +240,7 @@ export class ItemsView {
         this.turn = (this.turn + i) % nodes.length;
         return true;
       }
-      busy = reshapePlant(item, plant, this.shown) || busy;
+      busy = reshapePlant(item, plant, this.shown, this.water) || busy;
     }
     return busy;
   }
@@ -464,24 +467,31 @@ function cutShape({ kind, seed, cut }: Item, plant: Plant): Shape {
 }
 
 /** Returns whether there was anything to change. */
-function reshapePlant(item: Item, plant: Plant, ground: Ground): boolean {
+function reshapePlant(item: Item, plant: Plant, ground: Ground, water?: number): boolean {
   const growth = growthAt(plant.shownAge);
   const grown =
     Math.abs(growth - plant.growth) > GROWTH_STEP || (growth === 1 && plant.growth !== 1);
   const { fitted } = plant;
+  const floats = SPECIES.get(item.kind)?.floats;
   const moved =
     !fitted ||
     !samePlacement(fitted.place, item) ||
     fitted.cut !== item.cut ||
+    (floats !== undefined && fitted.water !== water) ||
     !sameGround(fitted.ground, ground, item.x, item.z, reachOf(plant));
   if (!grown && !moved) return false;
   if (grown) {
     plant.growth = growth;
     plant.shape = itemShape(item.kind, item.seed, plant.shownAge);
   }
-  const shape = cutShape(item, plant);
-  setShape(plant.geometry, { ...shape, ...fitPlant(shape, item, groundFor(item, ground)) });
-  plant.fitted = { place: placementOf(item), cut: item.cut, ground };
+  const under = groundFor(item, ground);
+  const cut = cutShape(item, plant);
+  const shape =
+    floats === undefined || water === undefined
+      ? cut
+      : reachWater(cut, floats, (water - groundHeight(under, item.x, item.z)) / item.scale);
+  setShape(plant.geometry, { ...cut, ...fitPlant(shape, item, under) });
+  plant.fitted = { place: placementOf(item), cut: item.cut, ground, water };
   return true;
 }
 

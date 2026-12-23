@@ -9,11 +9,11 @@
  */
 import * as THREE from "three";
 import { offers } from "./app/offers";
-import { landscapeOf, newJar } from "./landscape";
+import { isWinter, landscapeOf, newJar, waterOf } from "./landscape";
 import { createAir } from "./render/air";
 import { createGlass, loadGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
-import { loadModels, dressItems } from "./render/shape";
+import { loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createCarpetView } from "./render/carpet";
 import { createScatterView } from "./render/scatter";
 import { createSoilView } from "./render/soil";
@@ -22,6 +22,7 @@ import { VisitorsView } from "./render/visitors";
 import { MATURE_MS } from "./sim/growth";
 import { nextItem, placeItem, placementOf, rocksIn } from "./sim/items";
 import { FRONT } from "./sim/terrain";
+import { standingWater } from "./sim/water";
 import { visitorsOf } from "./sim/visitors";
 
 const params = new URLSearchParams(location.search);
@@ -71,7 +72,15 @@ const air = createAir(state.soil);
 air.dress(landscape);
 dressItems(landscape);
 soil.rakeAround(rocksIn(state));
-stage.scene.add(soil.mesh, items.group, air.group, createGlass());
+// &water=0.55 sets a level as the player would.
+const level = standingWater(params.has("water") ? Number(params.get("water")) : null, waterOf(landscape));
+items.water = level;
+air.setLevel(level);
+soil.setWater(level);
+setItemsWater(level);
+const glass = createGlass();
+air.leaveOut([glass]);
+stage.scene.add(soil.mesh, items.group, air.group, glass);
 for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
 const scatter = createScatterView();
 scatter.step(state.scatter, items.lying.tops);
@@ -92,7 +101,7 @@ camera.position
 camera.lookAt(target);
 if (params.has("visitors")) {
   const visitors = new VisitorsView();
-  const guests = visitorsOf(state, Number(params.get("visitors")), 0);
+  const guests = visitorsOf(state, Number(params.get("visitors")), 0, isWinter(landscape));
   const at = Number(params.get("at") ?? 600);
   visitors.show(guests);
   stage.scene.add(visitors.group);

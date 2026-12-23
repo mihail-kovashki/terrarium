@@ -31,6 +31,8 @@ export interface SoilView {
   lay(layers: readonly Layer[]): void;
   /** Gives the ground the look of a landscape, without changing its shape. */
   dress(look: Landscape): void;
+  /** How high the water stands, which leaves the ground wet, or undefined for none. */
+  setWater(level: number | undefined): void;
   /** Shows where a brush would reach, or hides it. */
   highlight(point: { x: number; z: number } | null, reach?: number): void;
   /** Draws a soft ring around the chosen item, or hides it. */
@@ -127,6 +129,9 @@ export function createSoilView(soil: Soil): SoilView {
       setGround(ground, look);
     },
     guides: (shown) => void (guide.value = shown ? 1 : 0),
+    setWater(level) {
+      ground.waterLevel.value = level ?? 0;
+    },
     highlight(point, reach = SOIL.reach) {
       if (point) brush.value.set(point.x, point.z, reach, 1);
       else brush.value.w = 0;
@@ -182,7 +187,7 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.68, 0.5), ring.w * 0.6 * step(0.2, soilUp) * exp(-fromRing * fromRing));
         `,
       )
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.35, groundShine);")
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.22, groundShine);")
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${GROUND_NORMAL}`)
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += groundGlow;");
   };

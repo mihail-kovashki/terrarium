@@ -71,5 +71,5 @@ it("saves layers exactly, and gives older jars none", () => {
   expect(deserialize(text, 0)).toEqual({ ok: true, state });
   const { layers, ...old } = JSON.parse(text);
   expect(layers).toHaveLength(2);
-  expect(deserialize(JSON.stringify({ ...old, version: 10 }), 0)).toEqual({ ok: true, state: { ...state, layers: [] } });
+  expect(deserialize(JSON.stringify({ ...old, version: 11 }), 0)).toEqual({ ok: true, state: { ...state, layers: [] } });
 });

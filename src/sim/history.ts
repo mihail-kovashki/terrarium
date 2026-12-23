@@ -90,6 +90,14 @@ export function setLandscape(state: JarState, landscape: JarState["landscape"]):
   };
 }
 
+/** Gives the water another level, or leaves it to the landscape. Nothing in the jar moves. */
+export function waterChange(before: JarState["water"], after: JarState["water"]): Change {
+  return {
+    undo: (state) => void (state.water = before),
+    redo: (state) => void (state.water = after),
+  };
+}
+
 export function placedChange(id: number): Change {
   let taken: Taken | undefined;
   return {

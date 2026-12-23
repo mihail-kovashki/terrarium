@@ -1,3 +1,4 @@
+import { JAR } from "./sim/jar";
 import type { Feature } from "./sim/terrain";
 import { layTerrain } from "./sim/terrain";
 import { createJar, type JarState } from "./sim/state";
@@ -33,6 +34,17 @@ export interface Landscape {
   terrain: readonly Feature[];
   /** One colour, or one at the top that turns into another at the bottom. */
   backdrop: string | { top: string; bottom: string };
+  /** What is far behind the jar. Keep it faint: the jar is the only sharp thing in the picture. */
+  sky?: {
+    /** A skyline in three rows, each paler than the one before it. Heights are parts of the screen. */
+    horizon?: { shape: "hills" | "peaks" | "trees" | "dunes" | "sea"; color: string; height: number; shows?: number; from?: number };
+    /** Also for a low sun. x is from the middle of the first view, y up from the bottom, both in heights of the screen. */
+    moon?: { x: number; y: number; size: number; color: string; halo?: number };
+    /** How many stars, from 0 to 1. */
+    stars?: number;
+    /** Northern lights. */
+    lights?: { low: string; high: string; strength: number };
+  };
   /** The one light that casts shadows. It comes from the front when z is above 0, and lower means longer shadows. */
   light: { color: string; strength: number; from: readonly [x: number, y: number, z: number] };
   /** The even light from all around, which is also what the glass reflects. About 0.6 in daylight. */
@@ -70,6 +82,8 @@ export interface Ground {
   crumbsShow: number;
   /** How fine it is: 1 for crumbly soil, 3 for sand. */
   fine?: number;
+  /** Wet or icy ground shines, from 0 for dry to 1 for ice. */
+  gloss?: number;
   /** Something else that covers part of it, such as moss, snow or salt. Later ones lie on top. At most three. */
   patches?: readonly Patch[];
   /** Ripples left by wind or water. */
@@ -124,6 +138,8 @@ export interface Water {
   deep: string;
   /** How far one can see into it, in jar units. */
   clear: number;
+  /** How strongly the bright lines that light draws through ripples show on what lies under it. */
+  ripples?: number;
 }
 
 const files = import.meta.glob<{ default: Landscape }>("./landscapes/*.ts", { eager: true });
@@ -138,6 +154,12 @@ export const FIRST_LANDSCAPE = "forest";
 export const landscapeOf = (name: string): Landscape =>
   LANDSCAPES.get(name) ?? LANDSCAPES.get(FIRST_LANDSCAPE)!;
 
+/** Whether snow lies there. */
+export const isWinter = ({ ground }: Landscape): boolean => ground.sound === "snow";
+
 /** A new, empty jar, with the ground of its landscape. */
 export const newJar = (name: string, seed: number, now: number): JarState =>
   createJar(seed, now, name, layTerrain(seed, landscapeOf(name).terrain));
+
+/** The level a landscape gives its water, in jar units as the simulation counts them. */
+export const waterOf = ({ water }: Landscape): number | undefined => water && JAR.floor + water.level;

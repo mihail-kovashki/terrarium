@@ -33,5 +33,5 @@ it("saves pieces exactly, and gives older jars none", () => {
   expect(deserialize(saved, 0)).toEqual({ ok: true, state });
   const { scatter, ...old } = JSON.parse(saved);
   expect(scatter.kinds).toHaveLength(2);
-  expect(deserialize(JSON.stringify({ ...old, version: 11 }), 0)).toEqual({ ok: true, state: { ...state, scatter: [] } });
+  expect(deserialize(JSON.stringify({ ...old, version: 12 }), 0)).toEqual({ ok: true, state: { ...state, scatter: [] } });
 });

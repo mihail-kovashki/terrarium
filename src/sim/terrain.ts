@@ -22,6 +22,14 @@ export type Feature =
   | { kind: "terraces"; towards: number; steps: number; height: number }
   /** A rise all around the edge, with the middle left low. */
   | { kind: "bowl"; height: number; width: number }
+  /** A steep mountain with a rounded top. */
+  | { kind: "peak"; x: number; z: number; height: number; width: number }
+  /** Round pits in rows, or round hills when the height is positive. */
+  | { kind: "pits"; height: number; width: number; apart: number }
+  /** Straight rows, as in a field. */
+  | { kind: "furrows"; towards: number; height: number; apart: number }
+  /** A flat top with sloping sides. */
+  | { kind: "table"; x: number; z: number; height: number; width: number }
   /** Unevenness of about this size across. */
   | { kind: "rough"; height: number; size: number };
 
@@ -95,6 +103,40 @@ function rise(feature: Feature, random: Random): (x: number, z: number, height: 
     }
     case "bowl":
       return (x, z, height) => height + feature.height * smooth((Math.hypot(x, z) - 1.1 + feature.width) / feature.width);
+    case "peak": {
+      const [cx, cz] = [about(feature.x, 0.05), about(feature.z, 0.05)];
+      const spur = random() * Math.PI * 2;
+      return (x, z, height) => {
+        const [ox, oz] = [x - cx, z - cz];
+        const away = Math.hypot(ox, oz) / (feature.width * (1 + 0.14 * Math.sin(Math.atan2(oz, ox) * 3 + spur)));
+        // Rounded where it would be sharp, and running out softly at its foot.
+        return height + feature.height * Math.max(1.06 - Math.hypot(away, 0.12) ** 0.85, 0) ** 1.25;
+      };
+    }
+    case "pits": {
+      const [ox, oz] = [random() * feature.apart, random() * feature.apart];
+      return (x, z, height) => {
+        // Every other row is shifted by half a step.
+        const row = Math.round((z + oz) / (feature.apart * 0.87));
+        const shift = row % 2 === 0 ? 0 : feature.apart / 2;
+        const across = x + ox - shift - Math.round((x + ox - shift) / feature.apart) * feature.apart;
+        const away = Math.hypot(across, z + oz - row * feature.apart * 0.87);
+        return height + feature.height * (1 - smooth((away - feature.width * 0.35) / (feature.width * 0.65)));
+      };
+    }
+    case "furrows": {
+      const angle = about(feature.towards, 3) * TURN;
+      const phase = random() * Math.PI * 2;
+      return (x, z, height) =>
+        height + (feature.height / 2) * Math.sin(((x * Math.cos(angle) - z * Math.sin(angle)) / feature.apart) * Math.PI * 2 + phase);
+    }
+    case "table": {
+      const [cx, cz] = [about(feature.x, 0.05), about(feature.z, 0.05)];
+      return (x, z, height) => {
+        const away = Math.hypot(x - cx, z - cz) / feature.width;
+        return height + feature.height * (1 - smooth((away - 0.72) / 0.5));
+      };
+    }
     case "rough": {
       const waves = Array.from({ length: 6 }, () => {
         const angle = random() * Math.PI * 2;
