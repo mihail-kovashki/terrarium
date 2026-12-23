@@ -105,3 +105,7 @@ Measured on 2026-12-23 on the owner's M1 Max in headless Chromium at 3024 × 196
 | Close up | 3.1 ms | 3.3 ms |
 
 The differences are within the noise. Dragging a rock, a piece of wood or a plant through that jar at 1200 × 900 kept 95 of 100 frames at 16.8 ms or less.
+
+## Turn, resize and trim open a slider when clicked
+
+They first worked only by dragging the button itself, and the owner took the lack of response to a click for a bug. A click now opens a slider, and dragging the button still works as a shortcut. Trim is greyed out on a plant too young to cut.
