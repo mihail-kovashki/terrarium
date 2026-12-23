@@ -208,9 +208,9 @@ The cut is a form and a size (save version 14), measured against how large that 
 
 `src/render/sky.ts` draws the backdrop in a single pass: a fade, and in some landscapes a far horizon in three pale rows, a moon or low sun, stars or northern lights. It turns with the camera and repeats after a whole turn, so it feels like a place without any far scenery to model. It stays faint on purpose, because the jar is meant to be the only sharp thing in the picture.
 
-## Snow and fireflies move for two minutes after the last touch
+## Snow, fireflies and wind move for a minute after the last touch
 
-The jar is otherwise drawn only when something moves. Falling snow, rising bubbles and fireflies would keep it drawing for ever, so they move at about 30 frames a second while the player is there and for two minutes afterwards, and then rest where they are. For players who ask their computer for less movement they stay still.
+The jar is otherwise drawn only when something moves. Falling snow, rising bubbles and fireflies would keep it drawing for ever, so they move while the player is there and for a minute afterwards, and then rest where they are. Moving the pointer wakes them again. How often the jar is drawn meanwhile depends on what moves (`src/app/stir.ts`): 30 times a second for fish, snow, rain, brooks and storms, 20 for fireflies and a fresh wind, and 15 for a light breeze, where even the fastest leaf moves by less than a point between two pictures. On a MacBook Pro a full forest jar takes about 4.7 ms to draw, so in a light breeze this and the shorter wait leave a quarter of the drawing there was after each touch. For players who ask their computer for less movement they stay still.
 
 ## Lanterns light up as it gets dark
 
@@ -242,7 +242,7 @@ One and the same jar can take 5 ms or 10 ms here, depending on what else the Mac
 
 ## Plants move in the wind on the graphics card
 
-Each plant bends a little by its height, in the vertex shader, so nothing about its shape is worked out again. How easily it moves comes from its group, or from `sways` in its file, and how windy it is from the landscape. Rocks, wood and cacti stand still. Shadows don't follow, which doesn't show at these small distances. It comes to rest with the snow, two minutes after the last touch, and stays still for players who ask for less movement.
+Each plant bends a little by its height, in the vertex shader, so nothing about its shape is worked out again. How easily it moves comes from its group, or from `sways` in its file, and how windy it is from the landscape. Rocks, wood and cacti stand still. Shadows don't follow, which doesn't show at these small distances. It comes to rest with the snow, a minute after the last touch, and stays still for players who ask for less movement.
 
 ## A picture is the average of many, taken through different parts of a lens
 
