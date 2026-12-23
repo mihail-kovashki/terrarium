@@ -47,6 +47,7 @@ export function createPouredUniforms({ grid, half }: Vessel) {
       uniforms.pouredCount.value = layers.length;
       shown = layers;
     },
+    dispose: () => sheets.forEach(({ sheet }) => sheet.dispose()),
   };
 }
 

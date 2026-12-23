@@ -35,9 +35,9 @@ export default {
       { to: 0.32, color: "#454246", streaks: "#5e5a5c", wavy: 0.02 },
     ],
   },
-  first: ["fern", "moss", "poppy", "lichen", "rock-crag", "wood-driftwood"],
+  first: ["fern", "moss", "poppy", "lichen", "rock-lava", "wood-driftwood"],
   sample: [
-    ["rock-crag-ridge", 0.62, -0.46, 0.95],
+    ["rock-lava-spire", 0.52, -0.42, 1.5],
     ["wood-driftwood", 0.42, 0.28, 1.1, 0.5],
     ["fern", 0.08, 0.46, 0.75],
     ["fern", -0.5, 0.4, 0.6],
@@ -45,6 +45,6 @@ export default {
     ["moss", 0.24, 0.62, 0.6],
     ["moss", -0.66, 0.16, 0.6],
     ["poppy", -0.2, 0.62, 0.8],
-    ["rock-craggy", -0.76, -0.2, 0.7],
+    ["rock-lava-ropes", -0.62, -0.26, 1.1],
   ],
 } satisfies Landscape;

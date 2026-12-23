@@ -206,10 +206,10 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 | 94 | [Sugar hills](#94-sugar-hills) | `candy-hills` | Built |
 | 95 | [Moon garden](#95-moon-garden) | `moon-garden` | Built |
 | 96 | [Sunken machine](#96-sunken-machine) | `clockwork-moss` | Idea |
-| 97 | [Village at dusk](#97-village-at-dusk) | `tiny-village` | Idea |
+| 97 | [Village at dusk](#97-village-at-dusk) | `tiny-village` | Built |
 | 98 | [Paper boat](#98-paper-boat) | `paper-boat` | Idea |
-| 99 | [The empty jar](#99-the-empty-jar) | `seed-of-everything` | Idea |
-| 100 | [Fossil dig](#100-fossil-dig) | `fossil-dig` | Idea |
+| 99 | [The empty jar](#99-the-empty-jar) | `seed-of-everything` | Built |
+| 100 | [Fossil dig](#100-fossil-dig) | `fossil-dig` | Built |
 
 ## The landscapes
 
