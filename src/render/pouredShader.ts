@@ -119,12 +119,18 @@ export const POURED_FUNCTIONS = /* glsl */ `
     ${Array.from({ length: SHEETS }, (_, i) => `sheets[${i}] = texture2D(pouredSheets[${i}], at);`).join("\n    ")}
     float depth = max(soilTop - from.y, 0.0);
     // Grains of one layer lie among those of the next, so that the border is not a drawn line.
-    float mixed = (soilNoise(soilPoint * 46.0) - 0.5) * 0.7 + (soilNoise(soilPoint * 120.0) - 0.5) * 0.5;
+    // Only near a border does it matter how they lie.
+    float mixed = 9.0;
     for (int i = pouredCount - 1; i >= 0; i--) {
       vec4 sheet = sheets[i / 4];
       int part = i - (i / 4) * 4;
       float thick = part == 0 ? sheet.x : part == 1 ? sheet.y : part == 2 ? sheet.z : sheet.w;
-      if (thick > 0.0015 && depth < thick - 0.008 + mixed * 0.026 * pouredGrain[i].z) return i;
+      float inside = thick - 0.008 - depth;
+      float stray = 0.026 * pouredGrain[i].z;
+      if (thick > 0.0015 && inside > -0.6 * stray) {
+        if (inside < 0.6 * stray && mixed > 8.0) mixed = (soilNoise(soilPoint * 46.0) - 0.5) * 0.7 + (soilNoise(soilPoint * 120.0) - 0.5) * 0.5;
+        if (inside >= 0.6 * stray || inside + mixed * stray > 0.0) return i;
+      }
       depth -= thick;
     }
     return -1;
@@ -164,10 +170,12 @@ export const POURED_FUNCTIONS = /* glsl */ `
   }
 `;
 
-/** Covers the jar's own ground, whose colour is in `diffuseColor` by now. */
-export const POURED_COLOR = /* glsl */ `
-  if (pouredCount > 0) {
-    int which = pouredHere();
-    if (which >= 0) diffuseColor.rgb = pouredColor(which) * (1.0 - 0.38 * groundShine);
+/** Colours a point as the poured layer it belongs to, or else as the jar's own ground, by `own`. */
+export const colorOfLayers = (own: string) => /* glsl */ `
+  int which = pouredCount > 0 ? pouredHere() : -1;
+  // From above, a poured layer still has to know how wet the ground is. At the glass, nothing of what it covers shows.
+  if (which < 0 || soilUp >= 0.2) {
+    ${own}
   }
+  if (which >= 0) diffuseColor.rgb = pouredColor(which) * (1.0 - 0.38 * groundShine);
 `;
