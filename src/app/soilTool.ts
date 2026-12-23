@@ -9,6 +9,8 @@ interface Options {
   view: SoilView;
   pick(event: PointerEvent): THREE.Raycaster;
   soil(): Soil;
+  /** Whether the soil may take this shape. */
+  allows(soil: Soil): boolean;
   /** Called as the soil moves under the pointer. */
   change(soil: Soil): void;
   /** Called with how far the ground really moved, which is less near its limits. */
@@ -22,7 +24,7 @@ export function createSoilTool(options: Options) {
   const { canvas, camera, view, pick } = options;
   let active = false;
   let drag:
-    | { pointer: number; x: number; z: number; startY: number; scale: number; before: Soil }
+    | { pointer: number; x: number; z: number; startY: number; scale: number; before: Soil; amount: number }
     | undefined;
 
   /** Ends a drag where it is and records it. */
@@ -58,6 +60,7 @@ export function createSoilTool(options: Options) {
         startY: event.clientY,
         scale: unitsPerPixel(camera, hit.distance, canvas.clientHeight),
         before: options.soil(),
+        amount: 0,
       };
       return true;
     },
@@ -70,12 +73,18 @@ export function createSoilTool(options: Options) {
       if (event.pointerId !== drag.pointer) return;
       // The release happened somewhere we could not see it.
       if (event.buttons === 0) return settle();
-      const { x, z } = drag;
+      const { x, z, before } = drag;
       const was = soilHeight(options.soil(), x, z);
       const amount = (drag.startY - event.clientY) * drag.scale;
-      options.change(
-        amount === 0 ? drag.before : pullSoil(drag.before, x, z, amount),
-      );
+      // Where it can't follow the pointer all the way, it goes as far as it can.
+      for (const part of [1, 0.6, 0.3]) {
+        const reached = drag.amount + (amount - drag.amount) * part;
+        const next = reached === 0 ? before : pullSoil(before, x, z, reached);
+        if (!options.allows(next)) continue;
+        drag.amount = reached;
+        options.change(next);
+        break;
+      }
       options.moved(Math.abs(soilHeight(options.soil(), x, z) - was));
     },
     release(event: PointerEvent) {

@@ -76,6 +76,10 @@ Each rock or piece of wood tips to where its middle sits lowest without passing 
 
 This works from the triangles of whatever shape an item has, so a new model needs no special handling here. Only `OUTLINES` in `src/sim/items.ts`, the ground it covers, and `STANCE` in `src/sim/ground.ts`, how it lies on bare soil, are set for each kind by hand.
 
+## A tall pile is kept clear of the neck when it is touched
+
+Low down, a thing stays inside by the ground it covers. Where the jar narrows, `src/sim/ground.ts` looks at its real shape in the place it would come to rest, and moves the spot inwards until nothing reaches through the glass. This happens only while the player places, moves, turns or resizes that thing. Resizing something low in a pile, or raising the soil under it, stops where it would push the rest through the glass. Nothing already placed is ever moved by this, so a pile from before that reaches through stays as it is until it is picked up.
+
 ## A jar can be kept as a file, because Safari may clear it
 
 Safari deletes what a site has stored after seven days of browser use without a visit. `navigator.storage.persist()` does not prevent this in an ordinary tab: in WebKit's source (read on 2026-12-23) it is granted only to sites that are already exempt, such as web apps added to the Home Screen or Dock ([bug 209563](https://bugs.webkit.org/show_bug.cgi?id=209563) asks for more). We still call it, because it helps in other browsers when space runs short. Firefox shows the player a question, so there we ask only when they save a copy. Not tested: Safari itself, including the seven-day deletion, and Firefox's prompt.

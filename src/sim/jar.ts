@@ -65,6 +65,8 @@ export const JAR = {
   floor: BASE,
   /** Height of the open rim. */
   rim: RIM_HEIGHT,
+  /** Up to this height the inside is at its widest. Above it, it narrows towards the neck. */
+  shoulder: SHOULDER_START,
   /** Widest inside radius. */
   innerRadius: BODY_RADIUS - WALL,
   outer: outerProfile() as readonly ProfilePoint[],
