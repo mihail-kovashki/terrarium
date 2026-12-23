@@ -4,7 +4,7 @@ import { openJar } from "./app/storage";
 import { createPicker } from "./app/pointer";
 import { createSoilTool } from "./app/soilTool";
 import { createOrbitCamera } from "./render/camera";
-import { createGlass, type GlassKind } from "./render/glass";
+import { createGlass } from "./render/glass";
 import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
 import { History, soilChange } from "./sim/history";
@@ -23,20 +23,7 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 const scene = createStage(renderer);
 const soilView = createSoilView(state.soil);
 scene.add(soilView.mesh);
-
-// Press G to switch between the two kinds of glass, or open with ?glass=real.
-const glass = { real: createGlass("real"), fake: createGlass("fake") };
-function showGlass(kind: GlassKind) {
-  glass.real.visible = kind === "real";
-  glass.fake.visible = kind === "fake";
-}
-showGlass(
-  new URLSearchParams(location.search).get("glass") === "real" ? "real" : "fake",
-);
-scene.add(glass.real, glass.fake);
-window.addEventListener("keydown", (event) => {
-  if (event.key === "g") showGlass(glass.real.visible ? "fake" : "real");
-});
+scene.add(createGlass());
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -128,5 +115,7 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  Object.assign(window, { terrarium: { renderer, scene, orbit, showGlass, state } });
+const soilView = createSoilView(state.soil);
+scene.add(soilView.mesh);
+scene.add(createGlass());
 }
