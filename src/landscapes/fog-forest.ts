@@ -22,6 +22,7 @@ export default {
     litter: { colors: ["#6d5234", "#86683f", "#4a3827"], amount: 0.5, size: 0.07, narrow: 0.12 },
     layers: [{ to: 0.16, color: "#2a231d", stones: { size: 0.075, dark: "#4a4c48", light: "#8f918a" } }, { to: 0.3, color: "#332a22", streaks: "#4d3f31" }],
   },
+  sounds: ["birds"],
   first: ["pine", "fern", "moss", "birch", "wood-forest", "rock-river"],
   sample: [
     ["pine", -0.45, -0.5, 1.6],

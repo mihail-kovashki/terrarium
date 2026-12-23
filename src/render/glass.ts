@@ -61,6 +61,70 @@ function outline(): THREE.Vector2[] {
   return points;
 }
 
+/** How much it rains on the glass, and the time that moves the drops. */
+const rain = { value: new THREE.Vector2() };
+
+/** Lets it rain on the outside of the jar. */
+export function setRain(amount: number): void {
+  rain.value.x = amount;
+}
+
+export function stepRain(time: number): void {
+  rain.value.y = time;
+}
+
+/**
+ * Drops on the glass, as a slope of its surface and how much of a drop there is.
+ * Most hang still, and in some columns one runs down and leaves a trail of small ones.
+ */
+const DROPS = /* glsl */ `
+  varying vec3 onGlass;
+  uniform vec2 rain;
+  float dropHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  /** One round drop in each cell. */
+  vec3 dropIn(vec2 p, float share, float least, float most) {
+    vec2 cell = floor(p);
+    float chance = dropHash(cell);
+    if (chance > share) return vec3(0.0);
+    float size = mix(least, most, dropHash(cell + 3.1));
+    vec2 from = fract(p) - mix(vec2(size), vec2(1.0 - size), vec2(dropHash(cell + 5.7), dropHash(cell + 9.2)));
+    // A little heavier at the bottom.
+    from.y *= from.y > 0.0 ? 0.78 : 1.0;
+    float away = length(from) / size;
+    return vec3(from / size, 1.0) * step(away, 1.0) * smoothstep(1.0, 0.82, away);
+  }
+  vec3 dropsAt(vec3 place) {
+    float turn = atan(place.x, place.z) / 6.2831853 + 0.5;
+    float up = place.y;
+    vec3 drops = dropIn(vec2(turn * 150.0, up * 20.0), 0.26 * rain.x, 0.16, 0.42);
+    vec3 fine = dropIn(vec2(turn * 420.0 + 7.0, up * 56.0), 0.2 * rain.x, 0.15, 0.4);
+    if (fine.z > drops.z) drops = fine;
+    // Running drops, each in a column of its own.
+    float column = floor(turn * 58.0);
+    float own = dropHash(vec2(column, 2.0));
+    if (own < 0.55 * rain.x) {
+      float pace = 0.12 + 0.2 * dropHash(vec2(column, 4.0));
+      float cycle = rain.y * pace / 3.4 + own * 9.0;
+      // It hesitates now and then on its way.
+      float fallen = fract(cycle) + 0.02 * sin(fract(cycle) * 40.0);
+      float head = 2.75 - fallen * 3.2;
+      float wander = 0.5 + 0.22 * sin(up * 7.0 + own * 20.0 + floor(cycle));
+      vec2 from = vec2((fract(turn * 58.0) - wander) * 0.128, up - head);
+      vec2 bead = from / vec2(0.02, from.y > 0.0 ? 0.034 : 0.022);
+      float away = length(bead);
+      if (away < 1.0) drops = vec3(bead, smoothstep(1.0, 0.8, away));
+      else if (from.y > 0.0 && from.y < 0.7 && abs(from.x) < 0.011) {
+        float dries = 1.0 - from.y / 0.7;
+        vec3 left = dropIn(vec2(from.x * 45.0 + 0.5, up * 34.0), 0.75 * dries, 0.2, 0.42);
+        if (left.z > drops.z) drops = left;
+        drops.xy += vec2(from.x * 60.0, 0.0) * dries * 0.5;
+        drops.z = max(drops.z, 0.22 * dries);
+      }
+    }
+    return drops;
+  }
+`;
+
 function createMaterial(side: THREE.Side): THREE.Material {
   const material = new THREE.MeshStandardMaterial({
     color: "#000000",
@@ -69,10 +133,13 @@ function createMaterial(side: THREE.Side): THREE.Material {
     depthWrite: false,
     side,
   });
+  material.customProgramCacheKey = () => `glass ${side}`;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.tint = tint;
+    shader.uniforms.rain = rain;
+    shader.vertexShader = shader.vertexShader.replace("void main() {", "varying vec3 onGlass;\nvoid main() {\n  onGlass = position;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", "uniform vec3 tint;\nvoid main() {")
+      .replace("void main() {", `uniform vec3 tint;\n${DROPS}\nvoid main() {`)
       .replace(
         "#include <opaque_fragment>",
         /* glsl */ `
@@ -85,6 +152,15 @@ function createMaterial(side: THREE.Side): THREE.Material {
         float cover = density + shine * (1.0 - density);
         vec3 glint = totalSpecular / max(strength, 1e-4);
         gl_FragColor = vec4(mix(tint, glint, shine / cover), cover);
+        if (rain.x > 0.0) {
+          vec3 drop = dropsAt(onGlass);
+          // A drop shows the bright sky upside down: light at its foot and dark at its top.
+          float light = smoothstep(-0.75, 0.75, -drop.y);
+          vec3 seen = mix(vec3(0.24, 0.28, 0.3), vec3(0.86, 0.9, 0.92), light);
+          float spark = smoothstep(0.3, 0.0, length(drop.xy - vec2(-0.32, 0.42)));
+          seen = mix(seen, vec3(1.0), spark);
+          gl_FragColor = mix(gl_FragColor, vec4(seen, 0.62), drop.z * ${side === THREE.FrontSide ? "0.9" : "0.35"});
+        }
         `,
       );
   };

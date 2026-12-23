@@ -14,7 +14,7 @@ import { isWinter, landscapeOf, newJar, waterOf } from "./landscape";
 import { createAir } from "./render/air";
 import { atHour } from "./render/daylight";
 import { createFireflies } from "./render/fireflies";
-import { createGlass, loadGlass } from "./render/glass";
+import { createGlass, loadGlass, setRain, stepRain } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createLamps } from "./render/lamps";
 import { loadModels, dressItems, setItemsWater } from "./render/shape";
@@ -39,7 +39,8 @@ const all = [...first, ...more];
 const state = newJar(name, Number(params.get("seed") ?? 7), 0);
 const planting = params.has("empty") ? [] : landscape.sample;
 const wanted = planting.map(([offer, x, z, scale = 1, turn]) => {
-  const found = all.find((one) => one.name === offer);
+  const shape = all.find((one) => one.models.includes(offer));
+  const found = shape ? { ...shape, models: [offer] } : all.find((one) => one.name === offer);
   if (!found) throw new Error(`${offer} is unknown`);
   return { found, x, z, scale, turn };
 });
@@ -79,6 +80,8 @@ soil.dress(landscape);
 const air = createAir(state.soil);
 air.dress(day?.look ?? landscape);
 dressItems(landscape);
+setRain(landscape.rain ?? 0);
+stepRain(7);
 soil.rakeAround(rocksIn(state));
 // &water=0.55 sets a level as the player would.
 const level = standingWater(params.has("water") ? Number(params.get("water")) : null, waterOf(landscape));

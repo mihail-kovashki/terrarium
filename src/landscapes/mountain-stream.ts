@@ -28,6 +28,7 @@ export default {
     ],
   },
   water: { level: 0.31, shallow: "#a7c9c4", deep: "#38646a", clear: 0.3, ripples: 0.4 },
+  sounds: ["stream"],
   first: ["fern", "moss", "grass", "birch", "rock-river", "rock-craggy", "wood-root"],
   sample: [
     ["rock-craggy", -0.5, -0.5, 1.5, 0.8],
