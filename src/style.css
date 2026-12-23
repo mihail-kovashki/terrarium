@@ -390,3 +390,13 @@ body {
 .watching {
   cursor: none;
 }
+
+/* On a dark backdrop, what is written straight on it turns light. */
+[data-tone="dark"] :is(.time, .jar):not([open]) summary,
+[data-tone="dark"] #hint {
+  color: #eceae0;
+}
+
+[data-tone="dark"] :is(.time, .jar):not([open]) summary {
+  opacity: 0.75;
+}

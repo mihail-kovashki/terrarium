@@ -16,14 +16,15 @@ import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
 import { landscapeOf } from "./landscape";
 import { createWatchLife } from "./app/watchLife";
+import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createSoilView } from "./render/soil";
-import { loadModels } from "./render/shape";
-import { createStage } from "./render/stage";
+import { loadModels, setDusting } from "./render/shape";
+import { createStage, isDark } from "./render/stage";
 import { History, soilChange, type Change } from "./sim/history";
-import { findItem, reachOf } from "./sim/items";
+import { findItem, reachOf, rocksIn } from "./sim/items";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
@@ -46,7 +47,8 @@ const { scene } = stage;
 const soilView = createSoilView(state.soil);
 const itemsView = new ItemsView(state);
 itemsView.onLand = (item) => sounds.land(item.kind, item.scale);
-scene.add(soilView.mesh, itemsView.group, createGlass());
+const air = createAir(state.soil);
+scene.add(soilView.mesh, itemsView.group, air.group, createGlass());
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -76,6 +78,7 @@ const arrange = createArrangeTool({
   record,
   change() {
     const chosen = findItem(state, arrange.selected ?? -1);
+    rake();
     soilView.ring(chosen ? { x: chosen.x, z: chosen.z, radius: reachOf(chosen) + 0.05 } : null);
     refreshBar();
     autosave.changed();
@@ -93,6 +96,7 @@ const soilTool = createSoilTool({
   change(soil) {
     state.soil = soil;
     soilView.update(soil);
+    air.update(soil);
   },
   moved: sounds.soil,
   finish: (before) => record(soilChange(before, state.soil)),
@@ -123,11 +127,21 @@ const itemBar = createItemBar({
   drop: arrange.drop,
 });
 
+/** Raked lines flow around the rocks, wherever they are by now. */
+function rake() {
+  soilView.rakeAround(rocksIn(state));
+}
+
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
   const look = landscapeOf(state.landscape);
   stage.dress(look);
   soilView.dress(look);
+  air.dress(look);
+  setDusting(look.dusting);
+  sounds.setGround(look.ground.sound);
+  rake();
+  document.body.dataset.tone = isDark(look) ? "dark" : "light";
   itemBar.offer(offers(state.landscape));
 }
 showLandscape();
@@ -160,6 +174,7 @@ function stepHistory(direction: "undo" | "redo") {
   history[direction](state);
   if (state.landscape !== landscape) showLandscape();
   soilView.update(state.soil);
+  air.update(state.soil);
   arrange.refresh();
 }
 
@@ -267,6 +282,7 @@ for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", 
   window.addEventListener(type, () => void (touched = performance.now()), { capture: true, passive: true });
 }
 
+let drift = 0;
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   // After a long pause, such as a hidden tab, carry on as if no time had passed.
@@ -276,6 +292,9 @@ renderer.setAnimationLoop((now) => {
   const turning = watchLife.step(seconds) || orbit.step(seconds);
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
+  // Specks drift while the picture is drawn for some other reason, and never keep it awake.
+  drift += seconds;
+  air.step(drift);
   if (!turning && !shaping && !moving && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
   drawn = now;
   handles.follow(orbit.camera);

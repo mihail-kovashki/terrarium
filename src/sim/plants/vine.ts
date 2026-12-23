@@ -6,6 +6,7 @@ export default {
   label: "Vine",
   group: "ferns and leaves",
   foot: 0.11,
+  clings: true,
   rustle: { brushes: 5, spread: 0.42, frequency: 1900, fade: 0.05, level: 0.12 },
   grow: vine,
 } satisfies Species;
