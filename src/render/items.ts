@@ -274,11 +274,12 @@ export class ItemsView {
     }
     const same =
       soil === this.layout.ground.soil &&
+      this.water === this.layout.tops.water &&
       stiff.length === this.stiff.length &&
       stiff.every(({ item }, i) => sameItem(item, this.stiff[i]!.item));
     if (same) return;
     this.stiff = stiff;
-    this.layout = layOut(soil, stiff);
+    this.layout = layOut(soil, stiff, this.water);
   }
 
   private drape(seconds: number): boolean {
@@ -329,7 +330,7 @@ export class ItemsView {
     const others = this.stiff.filter(({ item }) => item.id !== id);
     return others.length === this.stiff.length
       ? this.layout
-      : layOut(this.layout.ground.soil, others);
+      : layOut(this.layout.ground.soil, others, this.water);
   }
 
   private thing(item: Item): Thing {
@@ -382,7 +383,7 @@ export class ItemsView {
       const place = places.get(item.id);
       return { item: place ? { ...item, ...place } : item, shape };
     });
-    const layout = layOut(this.layout.ground.soil, moved);
+    const layout = layOut(this.layout.ground.soil, moved, this.water);
     if (pushesOut(this.layout, layout)) return undefined;
     [this.stiff, this.layout] = [moved, layout];
     return places;
@@ -396,7 +397,7 @@ export class ItemsView {
     }
     const things = items.filter(({ kind }) => !isPlant(kind)).map((item) => this.thing(item));
     if (things.length === 0) return true;
-    const { outside } = layOut(this.layout.ground.soil, [...this.stiff, ...things]);
+    const { outside } = layOut(this.layout.ground.soil, [...this.stiff, ...things], this.water);
     return !things.some(({ item }) => outside.has(item.id));
   }
 
@@ -419,7 +420,7 @@ export class ItemsView {
 
   /** Whether the soil can take this shape without pushing a tall pile through the glass. */
   allows(soil: Soil): boolean {
-    const next = layOut(soil, this.stiff);
+    const next = layOut(soil, this.stiff, this.water);
     if (pushesOut(this.layout, next)) return false;
     // It is about to be needed, and takes a while to work out.
     this.layout = next;

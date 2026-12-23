@@ -29,12 +29,13 @@ export function onWater(shape: Shape, item: Item, under: Ground, water: number |
 export const isCover = (item: Item): boolean => SPECIES.get(item.kind)?.group === "ground cover";
 
 /** How the stiff things in a jar lie. */
-export const layOutItems = (soil: Soil, items: readonly Item[]): Layout =>
+export const layOutItems = (soil: Soil, items: readonly Item[], water?: number): Layout =>
   layOut(
     soil,
     items
       .filter(({ kind }) => !isPlant(kind))
       .map((item) => ({ item, shape: itemShape(item.kind, item.seed, 0, item.model) })),
+    water,
   );
 
 /** Blades of moss stand up this far above the cushion itself, and carry whatever walks over them. */
