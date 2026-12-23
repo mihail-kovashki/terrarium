@@ -115,7 +115,7 @@ const YEAR: Record<SeasonName, Turn> = {
 
 const LITTER = { colors: ["#8f4a2a", "#b98a48", "#6b3324"], size: 0.075, narrow: 0.6 } as const;
 const SPROUTS = { color: "#6f8a45", size: 0.24, fuzzy: true } as const;
-const SNOW = { color: "#c9d4e0", size: 0.5, level: true } as const;
+const SNOW = { color: "#c9d4e0", size: 0.5, level: true, thins: true } as const;
 const FLAKES = { color: "#ffffff", count: 90, size: 0.018, from: 0.5, to: 2.2, moves: -0.11, sways: 0.05 } as const;
 /** From here on it counts as winter: a step sounds like snow, and no fireflies come out. */
 const SNOW_IS_HEARD = 0.3;

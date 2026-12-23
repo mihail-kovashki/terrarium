@@ -108,7 +108,7 @@ function setPatch(uniforms: GroundUniforms, i: number, patch: NonNullable<Ground
   uniforms.patchColor.value[i]!.set(patch?.color ?? "#000000");
   uniforms.patchShape.value[i]!.set(patch?.amount ?? 0, patch?.size ?? 1, patch?.level ? 1 : 0, patch?.fuzzy ? 1 : 0);
   const [low, high] = patch?.between ?? [-1, 9];
-  uniforms.patchRange.value[i]!.set(FLOOR + low, FLOOR + high, soft, 0);
+  uniforms.patchRange.value[i]!.set(FLOOR + low, FLOOR + high, soft, patch?.thins ? 1 : 0);
 }
 
 /** Everything the ground's fragments need before `main`. */
@@ -273,6 +273,12 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       float n = soilNoise(vec3(flat2 / shape.y, float(i) * 7.0 + 2.0)) * 0.7 + soilNoise(vec3(flat2 / shape.y * 3.7, float(i) * 5.0)) * 0.3;
       float edge = soilNoise(vec3(flat2 * 40.0, 4.0)) * 0.12;
       float cover = smoothstep(0.0, mix(0.07, 0.16, shape.w), n + edge - 1.06 + shape.x * 1.02);
+      if (patchRange[i].w > 0.0) {
+        // It gets thinner first, and then only lies between the crumbs.
+        float grain = soilNoise(soilPoint * 75.0) * 0.45 + soilNoise(soilPoint * 170.0) * 0.55;
+        float depth = smoothstep(-0.16, 0.2, n - 1.06 + shape.x * 1.02);
+        cover = smoothstep(0.0, 0.3, depth * 1.3 - grain);
+      }
       cover *= mix(1.0, smoothstep(0.72, 0.9, soilUp + edge * 0.6), shape.z);
       cover *= smoothstep(patchRange[i].x - patchRange[i].z, patchRange[i].x + patchRange[i].z, soilPoint.y + edge * 7.0 * patchRange[i].z);
       cover *= 1.0 - smoothstep(patchRange[i].y - patchRange[i].z, patchRange[i].y + patchRange[i].z, soilPoint.y + edge * 7.0 * patchRange[i].z);

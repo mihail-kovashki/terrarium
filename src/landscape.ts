@@ -137,6 +137,8 @@ export interface Patch {
   level?: boolean;
   /** Soft and deep like moss, rather than flat like a stain. */
   fuzzy?: boolean;
+  /** Whether it grows thin towards its edge, as melting snow does, instead of ending there. */
+  thins?: boolean;
 }
 
 export interface Stones {
