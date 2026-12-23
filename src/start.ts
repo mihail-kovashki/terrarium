@@ -8,5 +8,7 @@ const jar = peekJar(() => window.localStorage, Date.now());
 const inJar = jar?.items.flatMap(({ model }) => model ?? []) ?? [];
 const onOffer = offers(jar?.landscape ?? FIRST_LANDSCAPE).first.flatMap(({ models }) => models);
 
-// Models have to be there before the first item is drawn. The rest follow once the jar is showing.
-void Promise.all([loadGlass(), loadModels([...inJar, ...onOffer])]).then(() => import("./main"));
+// What is in the jar has to be there before it is drawn. What is on offer is fetched once the jar is showing, or as soon as it is wanted.
+void Promise.all([loadGlass(), loadModels(inJar)])
+  .then(() => import("./main"))
+  .then(() => loadModels(onOffer));
