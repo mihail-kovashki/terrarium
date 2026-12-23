@@ -20,7 +20,7 @@ const WILLOW: Tree = {
   rise: 0.95,
   bow: 0.12,
   crooked: 0.04,
-  twig: 0.0044,
+  twig: 0.0037,
   thicken: 0.54,
   sides: 10,
   trunk(random) {
@@ -67,8 +67,8 @@ function curtain(shape: ShapeBuilder, { at, size, age, light, growth, tint }: Bu
   for (let i = 0; i < shoots; i++) {
     const heading = middle + (i - (shoots - 1) / 2) * lerp(1.2, 0.55, clamp(reach / 0.2)) + between(random, -0.25, 0.25);
     const long = (at[1] - clamp(size * between(random, 0.5, 1.7), 0.02, at[1] * 0.8)) * ease(0, 0.7, age) * 1.13;
-    const [over, sway, phase] = [between(random, 0.1, 0.6), between(random, 0.03, 0.12), random() * 6];
-    const path = bend(at, STEPS, long, (t) => heading + t * 0.6, (t) => lerp(over, -1.5, ease(0, 0.36, t)) + sway * Math.sin(phase + t * 6));
+    const [over, sway, phase] = [between(random, 0.3, 1.1), between(random, 0.03, 0.12), random() * 6];
+    const path = bend(at, STEPS, long, (t) => heading + t * 0.6, (t) => lerp(over, -1.5, ease(0, 0.4, t)) + sway * Math.sin(phase + t * 6));
     thread(shape, path, 0.0013 * lerp(0.6, 1, growth), TWIG);
     const bright = clamp(lerp(0.4, 1, light) * between(random, 0.65, 1.15) + tint * 0.1);
     const count = 21;

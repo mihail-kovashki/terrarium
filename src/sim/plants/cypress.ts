@@ -1,6 +1,6 @@
 import { createRandom, deriveSeed } from "../random";
 import { along, between, clamp, cross, ease, lerp, tube, unit } from "../shapes/kit";
-import { type Body, cover, heart, lifted } from "../shapes/clipped";
+import { cover, heart, lifted, measured } from "../shapes/clipped";
 import { linear, mix, noise, ShapeBuilder, type Shape } from "../shapes/shape";
 import { facet } from "../shapes/tree";
 import type { Species } from "../species";
@@ -14,7 +14,7 @@ export default {
 } satisfies Species;
 
 const [BARK, INSIDE] = [linear("#77695b"), linear("#1f2f20")];
-const [SHADE, GREEN, TIP] = [linear("#2b4229"), linear("#4a6638"), linear("#87995a")];
+const [SHADE, GREEN, TIP] = [linear("#304a2d"), linear("#53703f"), linear("#90a263")];
 
 /** A tall narrow flame of upright sprays, on hardly any trunk. */
 function cypress(seed: number, growth: number): Shape {
@@ -29,7 +29,7 @@ function cypress(seed: number, growth: number): Shape {
   const tint = between(random, -1, 1);
   /** Long upright folds, where one branch lies against the next. 0 in a hollow, 1 on a ridge. */
   const folds = (t: number, angle: number) => ease(0.2, 0.8, noise(seed, Math.cos(angle) * 2.3 + 7, t * 4.5, Math.sin(angle) * 2.3 + 7));
-  const body: Body = {
+  const body = measured({
     axis(t) {
       const out = (lean * t + nod * t ** 4) * size;
       return [Math.cos(heading) * out, lerp(0.04 * size, high, t), Math.sin(heading) * out];
@@ -40,7 +40,7 @@ function cypress(seed: number, growth: number): Shape {
     },
     rings: 16,
     sides: 11,
-  };
+  });
 
   shape.leaf([0, 0, 0], () => {
     tube(shape, [[0, -0.03, 0], [0, 0.02 * size, 0], [0, 0.12 * size, 0]], {
@@ -49,7 +49,7 @@ function cypress(seed: number, growth: number): Shape {
       color: (t) => mix(BARK, INSIDE, 0.55 - t * 0.3),
     });
     heart(shape, body, 0.8, ({ t }) => mix(INSIDE, SHADE, 0.35 + t * 0.4));
-    cover(body, 1700, random, (place) => {
+    cover(body, 1450, random, (place) => {
       const { at, out, t, angle } = place;
       const way = lifted(place, between(random, -0.35, 0.35), between(random, 0.08, 0.4));
       const side = unit(cross(out, way));

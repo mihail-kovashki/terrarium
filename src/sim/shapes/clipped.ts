@@ -24,6 +24,24 @@ export interface Place {
   angle: number;
 }
 
+/** Heights and directions that the outside is measured at. */
+const [SLICES, AROUND] = [48, 24];
+
+/** Measures a body once and reads its radius off between those points, because working it out can be slow. */
+export function measured(body: Body): Body {
+  const radii = Array.from({ length: SLICES + 1 }, (_, i) => Array.from({ length: AROUND }, (_unused, a) => body.radius(i / SLICES, (a / AROUND) * Math.PI * 2)));
+  return {
+    ...body,
+    radius(t, angle) {
+      const y = Math.min(t * SLICES, SLICES - 1e-6);
+      const x = (((angle / (Math.PI * 2)) % 1) + 1) * AROUND;
+      const [i, a] = [Math.floor(y), Math.floor(x) % AROUND];
+      const beside = (a + 1) % AROUND;
+      return lerp(lerp(radii[i]![a]!, radii[i]![beside]!, x % 1), lerp(radii[i + 1]![a]!, radii[i + 1]![beside]!, x % 1), y % 1);
+    },
+  };
+}
+
 function place(body: Body, t: number, angle: number): Place {
   const point = (s: number, a: number) => along(body.axis(s), [Math.cos(a), 0, Math.sin(a)], body.radius(s, a));
   const rise = subtract(point(Math.min(t + 0.015, 1), angle), point(Math.max(t - 0.015, 0), angle));
@@ -52,28 +70,19 @@ export function heart(shape: ShapeBuilder, body: Body, inset: number, color: (pl
   }
 }
 
-/** Heights and directions that the outside is measured at. */
-const [SLICES, AROUND] = [48, 24];
-
 /** Spreads leaves evenly over the outside, however its shape swells and narrows. */
 export function cover(body: Body, count: number, random: Random, draw: (place: Place, index: number) => void): void {
-  // Measured once and then read off between those points, because working out a radius can be slow.
-  const radii = Array.from({ length: SLICES + 1 }, (_, i) => Array.from({ length: AROUND }, (_unused, a) => body.radius(i / SLICES, (a / AROUND) * Math.PI * 2)));
-  const measured: Body = {
-    ...body,
-    radius(t, angle) {
-      const [y, x] = [Math.min(t * SLICES, SLICES - 1e-6), ((angle / (Math.PI * 2)) % 1 + 1) % 1 * AROUND];
-      const [i, a] = [Math.floor(y), Math.floor(x) % AROUND];
-      const beside = (a + 1) % AROUND;
-      return lerp(lerp(radii[i]![a]!, radii[i]![beside]!, x % 1), lerp(radii[i + 1]![a]!, radii[i + 1]![beside]!, x % 1), y % 1);
-    },
-  };
   // How much of the surface lies below each height.
-  const wide = radii.map((ring) => ring.reduce((sum, r) => sum + r, 0) / AROUND);
   const areas = [0];
   for (let i = 0; i < SLICES; i++) {
     const rise = body.axis((i + 1) / SLICES)[1] - body.axis(i / SLICES)[1];
-    areas.push(areas[i]! + (wide[i]! + wide[i + 1]!) * Math.hypot(wide[i + 1]! - wide[i]!, rise));
+    let area = 0;
+    for (let a = 0; a < AROUND; a++) {
+      const angle = (a / AROUND) * Math.PI * 2;
+      const [low, high] = [body.radius(i / SLICES, angle), body.radius((i + 1) / SLICES, angle)];
+      area += (low + high) * Math.hypot(high - low, rise);
+    }
+    areas.push(areas[i]! + area);
   }
   const turn = random() * Math.PI * 2;
   let slice = 0;
@@ -81,7 +90,7 @@ export function cover(body: Body, count: number, random: Random, draw: (place: P
     const wanted = ((i + random()) / count) * areas[SLICES]!;
     while (slice < SLICES - 1 && areas[slice + 1]! < wanted) slice++;
     const part = (wanted - areas[slice]!) / (areas[slice + 1]! - areas[slice]! || 1);
-    draw(place(measured, Math.min((slice + part) / SLICES, 1), turn + i * GOLDEN + between(random, -0.3, 0.3)), i);
+    draw(place(body, Math.min((slice + part) / SLICES, 1), turn + i * GOLDEN + between(random, -0.3, 0.3)), i);
   }
 }
 
