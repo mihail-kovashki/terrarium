@@ -209,3 +209,11 @@ The jar is otherwise drawn only when something moves. Falling snow, rising bubbl
 ## Lanterns light up as it gets dark
 
 `src/render/lamps.ts` puts a flame and a warm light in every model that has one. Up to three give light, because each light costs time for every point on the screen. How dark it is comes from the landscape's `fill`, so a lantern also comes on when the day in the jar turns to evening.
+
+## Places can be heard, at a whisper
+
+`src/app/ambience.ts` makes wind, waves, a stream, rain, crickets, birds, drips, leaves and the sound of being under water, all in code. A landscape names one or two of them, or none. Measured in an offline render, the steady ones lie at about -37 to -44 dB, where a rock landing peaks at -13 dB. The mute button covers them too. They fade away two minutes after the last touch and as soon as the page is hidden, because running audio can keep a Mac awake.
+
+## Rain is drawn on the glass itself
+
+The drops are part of the glass's own shader, on its outside, so they cost nothing where it doesn't rain. They move for as long as snow does.

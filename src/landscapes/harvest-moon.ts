@@ -24,6 +24,7 @@ export default {
     litter: { colors: ["#c79a4e", "#dab86a", "#9a733a"], amount: 0.7, size: 0.07, narrow: 0.12 },
     layers: [{ to: 0.14, color: "#3a2b20", stones: { size: 0.06, dark: "#5b4f43", light: "#94836e" } }, { to: 0.32, color: "#523c2a", streaks: "#6e533a" }],
   },
+  sounds: ["crickets"],
   first: ["wheat", "pumpkin", "dry-grass", "poppy", "apple", "rock-river"],
   sample: [
     ["apple", -0.45, -0.48, 1.4],

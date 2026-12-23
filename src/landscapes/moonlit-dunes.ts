@@ -31,6 +31,7 @@ export default {
       { to: 0.25, color: "#a3a5b3", wavy: 0.02 },
     ],
   },
+  sounds: ["crickets"],
   first: ["saguaro", "cactus", "dry-grass", "agave", "rock-layered", "wood-driftwood"],
   sample: [
     ["saguaro", -0.42, -0.36, 1.5],

@@ -25,6 +25,7 @@ export default {
       { to: 0.3, color: "#33281f", streaks: "#4e3d2e" },
     ],
   },
+  sounds: ["crickets"],
   first: ["fern", "grass", "glowcap", "moss", "poppy", "wood-forest", "rock-river"],
   sample: [
     ["wood-forest", 0.1, -0.12, 1.25, 0.4],

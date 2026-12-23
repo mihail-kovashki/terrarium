@@ -1,6 +1,7 @@
-import type { GroundSound } from "../landscape";
+import type { GroundSound, PlaceSound } from "../landscape";
 import type { ItemKind } from "../sim/items";
 import { SPECIES } from "../sim/species";
+import { createAmbience, type Ambience } from "./ambience";
 import type { Store } from "./storage";
 
 export const MUTE_KEY = "terrarium.muted";
@@ -11,6 +12,8 @@ const MOST_VOICES = 8;
 const TOO_LATE_MS = 200;
 /** Audio left running keeps the computer awake, so it rests after this long without a sound. */
 const REST_MS = 15_000;
+/** A place that can be heard goes on for this long after the last touch. */
+const LINGER_MS = 120_000;
 /** The output never goes above this, whatever is played together. */
 const CEILING = 0.4;
 
@@ -27,16 +30,36 @@ export function createSounds(getStore: () => Store) {
   let audio: { context: AudioContext; master: ReturnType<typeof createMaster> } | undefined;
   let soilBed: SoilBed | undefined;
   let ground: GroundSound = "soil";
+  let places: readonly PlaceSound[] = [];
+  let ambience: Ambience | undefined;
   let voices = 0;
   let resting = false;
   let timer: number | undefined;
 
+  const hush = () => {
+    ambience?.stop();
+    ambience = undefined;
+  };
+
+  /** Lets the place be heard, once the audio is awake and while somebody is looking. */
+  const listen = () => {
+    if (ambience || muted || !touched || !audio || places.length === 0 || document.hidden) return;
+    ambience = createAmbience(audio.context, audio.master.input, places);
+  };
+
   const restLater = () => {
     window.clearTimeout(timer);
-    timer = window.setTimeout(() => {
-      resting = true;
-      audio?.context.suspend().catch(() => {});
-    }, REST_MS);
+    timer = window.setTimeout(
+      () => {
+        hush();
+        // Time for the place to fade away first.
+        timer = window.setTimeout(() => {
+          resting = true;
+          audio?.context.suspend().catch(() => {});
+        }, REST_MS / 4);
+      },
+      places.length > 0 ? LINGER_MS : REST_MS,
+    );
   };
 
   const prepare = () => {
@@ -64,6 +87,7 @@ export function createSounds(getStore: () => Store) {
       if (resting || audio.context.state !== "running") audio.context.resume().catch(() => {});
       resting = false;
       restLater();
+      listen();
     } catch (error) {
       console.warn("There will be no sound.", error);
     }
@@ -77,6 +101,11 @@ export function createSounds(getStore: () => Store) {
   };
   for (const type of ["pointerdown", "pointerup", "keydown", "click"]) {
     window.addEventListener(type, touch, { capture: true, passive: true });
+  }
+
+  // Nothing should be heard from a page that nobody sees.
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => (document.hidden ? hush() : !resting && listen()));
   }
 
   /** Runs once the audio is awake, unless that takes so long that the moment has passed. */
@@ -126,12 +155,20 @@ export function createSounds(getStore: () => Store) {
       ground = sound;
       soilBed = undefined;
     },
+    /** What can be heard in the place that is showing. */
+    setPlace(sounds: readonly PlaceSound[] = []) {
+      if (sounds.join() === places.join()) return;
+      places = sounds;
+      hush();
+      if (!resting) listen();
+    },
     get muted() {
       return muted;
     },
     setMuted(on: boolean) {
       muted = on;
       audio?.master.setOpen(!on);
+      if (on) hush();
       wake();
       try {
         getStore().setItem(MUTE_KEY, String(on));
