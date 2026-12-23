@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import type { Landscape } from "../landscape";
-import { JAR } from "../sim/jar";
+import { spread } from "./around";
 import { soilHeight, type Soil } from "../sim/soil";
-import { FRONT } from "../sim/terrain";
+import { placeIn } from "../sim/terrain";
+import { pullIn } from "../sim/vessel";
 
 const ALONG = 72;
 const ACROSS = 8;
@@ -23,6 +24,8 @@ export interface Brook {
  * is steep. Like all water here it is only drawn.
  */
 export function createBrook(soil: Soil): Brook {
+  const { vessel } = soil;
+  const wide = spread(vessel, 1.03);
   const columns = ACROSS + 1;
   const positions = new Float32Array((ALONG + 1) * columns * 3);
   /** Across from -1 to 1, along in jar units, and how steep it is. */
@@ -115,8 +118,8 @@ export function createBrook(soil: Soil): Brook {
         const at = (row * columns + column) * 3;
         // It lies on the ground at its edges, however uneven that is.
         const y = Math.max(heights[row]!, soilHeight(ground, px, pz)) + 0.006;
-        const inside = Math.min(1, JAR.innerRadius / (Math.hypot(px, pz) || 1));
-        positions.set([px * inside * 1.03, y, pz * inside * 1.03], at);
+        const [ix, iz] = pullIn(vessel, px, pz, vessel.innerRadius);
+        positions.set([ix * wide.x, y, iz * wide.z], at);
         flow.set([side, along, fall], at);
       }
     });
@@ -148,9 +151,11 @@ export function createBrook(soil: Soil): Brook {
 
 /** Follows the given points, straying to lower ground on either side. */
 function findWay(soil: Soil, path: readonly (readonly [x: number, z: number])[]): { x: number; z: number }[] {
-  const [cos, sin] = [Math.cos(FRONT), Math.sin(FRONT)];
   const curve = new THREE.CatmullRomCurve3(
-    path.map(([x, z]) => new THREE.Vector3(x * cos + z * sin, 0, z * cos - x * sin)),
+    path.map(([px, pz]) => {
+      const { x, z } = placeIn(soil.vessel, px, pz);
+      return new THREE.Vector3(x, 0, z);
+    }),
     false,
     "centripetal",
   );

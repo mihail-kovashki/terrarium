@@ -1,18 +1,17 @@
 import * as THREE from "three";
 import { materialOf } from "../materials";
 import { groundHeight, type Ground } from "../sim/ground";
-import { JAR } from "../sim/jar";
 import { surfaceAt, type Layer } from "../sim/layers";
 import { createRandom } from "../sim/random";
-import { SOIL, soilHeight, soilPoint } from "../sim/soil";
+import { soilHeight, soilPoint } from "../sim/soil";
+import { CELL, fromCore, type Vessel } from "../sim/vessel";
 
 /** Tufts around each point of the ground's grid. */
 const EACH = 4;
-const CELL = (2 * JAR.innerRadius) / (SOIL.size - 1);
 
 /** Little tufts that stand up from painted moss, so that it is soft from close by and at its edges. */
-export function createCarpetView() {
-  const most = SOIL.size ** 2 * EACH;
+export function createCarpetView(vessel: Vessel) {
+  const most = vessel.grid.columns * vessel.grid.rows * EACH;
   const material = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, side: THREE.DoubleSide });
   const mesh = new THREE.InstancedMesh(tuft(), material, most);
   mesh.count = 0;
@@ -51,17 +50,17 @@ export function createCarpetView() {
       }
       const { soil } = ground;
       let count = 0;
-      for (let at = 0; at < soil.length; at++) {
+      for (let at = 0; at < soil.heights.length; at++) {
         const name = surfaceAt(layers, at);
         const look = name === undefined ? undefined : materialOf(name);
         if (look?.kind !== "carpet") continue;
         const thick = layers.findLast(({ material }) => material === name)!.thickness[at]!;
         if (thick < 0.012) continue;
-        const { x, z } = soilPoint(at);
+        const { x, z } = soilPoint(vessel, at);
         for (let i = 0; i < EACH; i++) {
           const mine = own[at * EACH + i]!;
           const [px, pz] = [x + mine.x, z + mine.z];
-          if (Math.hypot(px, pz) > JAR.innerRadius - 0.01) continue;
+          if (fromCore(vessel, px, pz) > vessel.innerRadius - 0.01) continue;
           const height = soilHeight(soil, px, pz);
           if (groundHeight(ground, px, pz) - height > 0.012) continue;
           up.set(soilHeight(soil, px - 0.03, pz) - soilHeight(soil, px + 0.03, pz), 0.06, soilHeight(soil, px, pz - 0.03) - soilHeight(soil, px, pz + 0.03));
