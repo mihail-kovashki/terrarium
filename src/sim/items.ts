@@ -1,6 +1,7 @@
 import { JAR } from "./jar";
 import { createRandom, deriveSeed } from "./random";
 import { soilHeight, type Soil } from "./soil";
+import { SPECIES } from "./species";
 import type { JarState } from "./state";
 
 /** Where the player put something. Nothing but the player ever changes this. */
@@ -25,10 +26,13 @@ export interface Item extends Placement {
   model: string | null;
 }
 
-export type ItemKind = "moss" | "fern" | "vine" | "rock" | "wood";
+/** Things that lie where they are put and never grow. */
+export type StiffKind = "rock" | "wood" | "ornament";
 
-const PLANTS: ReadonlySet<ItemKind> = new Set(["moss", "fern", "vine"]);
-export const isPlant = (kind: ItemKind): boolean => PLANTS.has(kind);
+/** A stiff kind, or the name of one of the `SPECIES`. */
+export type ItemKind = string;
+
+export const isPlant = (kind: ItemKind): boolean => SPECIES.has(kind);
 
 type Outline = readonly (readonly [x: number, z: number])[];
 
@@ -45,20 +49,29 @@ const bar = (halfWidth: number, halfDepth: number): Outline =>
     return [x * size * halfWidth, z * size * halfDepth] as const;
   });
 
+const STIFF: Record<StiffKind, Outline> = {
+  rock: oval(0.3, 0.26),
+  wood: bar(0.56, 0.13),
+  ornament: oval(0.2, 0.2),
+};
+
 /**
  * The ground each kind covers at normal size, which has to stay inside the
  * glass. For plants this is only the foot, because their leaves bend at the glass.
  */
-const OUTLINES: Record<ItemKind, Outline> = {
-  moss: oval(0.2, 0.2),
-  fern: oval(0.13, 0.13),
-  vine: oval(0.11, 0.11),
-  rock: oval(0.3, 0.26),
-  wood: bar(0.56, 0.13),
-};
+const OUTLINES: ReadonlyMap<ItemKind, Outline> = new Map([
+  ...Object.entries(STIFF),
+  ...[...SPECIES].map(([kind, { foot }]) => [kind, oval(foot, foot)] as const),
+]);
 
 export const isItemKind = (value: unknown): value is ItemKind =>
-  typeof value === "string" && Object.hasOwn(OUTLINES, value);
+  typeof value === "string" && OUTLINES.has(value);
+
+function outlineOf(kind: ItemKind): Outline {
+  const outline = OUTLINES.get(kind);
+  if (!outline) throw new Error(`item kind ${kind} is unknown`);
+  return outline;
+}
 
 export const SCALE = { smallest: 0.6, largest: 1.7 } as const;
 
@@ -67,13 +80,14 @@ export function fitPlacement(kind: ItemKind, wanted: Placement): Placement {
   const scale = Math.min(Math.max(wanted.scale, SCALE.smallest), SCALE.largest);
   const cos = Math.cos(wanted.turn) * scale;
   const sin = Math.sin(wanted.turn) * scale;
+  const outline = outlineOf(kind);
   let { x, z } = wanted;
   // Each round pushes the point that is furthest out back to the glass.
   for (let round = 0; round < 100; round++) {
     let furthest = JAR.innerRadius;
     let pushX = 0;
     let pushZ = 0;
-    for (const [px, pz] of OUTLINES[kind]) {
+    for (const [px, pz] of outline) {
       const pointX = x + px * cos + pz * sin;
       const pointZ = z - px * sin + pz * cos;
       const distance = Math.hypot(pointX, pointZ);
@@ -140,7 +154,7 @@ export const placementOf = ({ x, z, turn, scale }: Placement): Placement => ({
 
 /** The distance from an item's middle to its furthest edge. */
 export const reachOf = ({ kind, scale }: Item): number =>
-  scale * Math.max(...OUTLINES[kind].map(([x, z]) => Math.hypot(x, z)));
+  scale * Math.max(...outlineOf(kind).map(([x, z]) => Math.hypot(x, z)));
 
 /** Height always comes from the soil, so reshaping it carries everything along. */
 export function restingHeight(soil: Soil, { x, z }: Placement): number {

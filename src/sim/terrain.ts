@@ -1,0 +1,109 @@
+import { createRandom, deriveSeed, type Random } from "./random";
+import { createSoil, shapeSoil, type Soil } from "./soil";
+
+/**
+ * One part of the shape of a new jar's ground. Places are as the player first
+ * sees them: x to the right, z towards the player, and the jar's inside reaches
+ * a little past 1 in every direction. Angles are in degrees, anticlockwise from
+ * the right as seen from above. Heights are in jar units, where the level bed is
+ * 0.22 above the lowest and 0.53 below the highest that soil can be.
+ */
+export type Feature =
+  | { kind: "level"; height: number }
+  /** A round rise, or a hollow when the height is negative. */
+  | { kind: "mound"; x: number; z: number; height: number; width: number }
+  /** A long rise or, when negative, a channel along a line through x, z. */
+  | { kind: "ridge"; x: number; z: number; angle: number; height: number; width: number; winding?: number }
+  /** The ground climbs towards this direction. */
+  | { kind: "slope"; towards: number; height: number }
+  /** Rows of dunes, steeper on the side they move towards. */
+  | { kind: "dunes"; towards: number; height: number; length: number }
+  /** Flat steps, one above the other, climbing towards this direction. */
+  | { kind: "terraces"; towards: number; steps: number; height: number }
+  /** A rise all around the edge, with the middle left low. */
+  | { kind: "bowl"; height: number; width: number }
+  /** Unevenness of about this size across. */
+  | { kind: "rough"; height: number; size: number };
+
+/** Where the player looks from in a new jar. It turns the places above into the jar's own. */
+export const FRONT = 0.45;
+
+const TURN = Math.PI / 180;
+const smooth = (t: number) => {
+  const c = Math.min(Math.max(t, 0), 1);
+  return c * c * (3 - 2 * c);
+};
+
+/** The ground of a new jar. Each seed shifts the features a little, so that no two jars start alike. */
+export function layTerrain(seed: number, features: readonly Feature[]): Soil {
+  const random = createRandom(deriveSeed(seed, 2));
+  const parts = features.map((feature) => rise(feature, random));
+  const [cos, sin] = [Math.cos(FRONT), Math.sin(FRONT)];
+  return shapeSoil(createSoil(seed), (x, z, height) => {
+    const [px, pz] = [x * cos - z * sin, z * cos + x * sin];
+    return parts.reduce((sum, part) => part(px, pz, sum), height);
+  });
+}
+
+function rise(feature: Feature, random: Random): (x: number, z: number, height: number) => number {
+  const about = (value: number, by: number) => value + (random() * 2 - 1) * by;
+  switch (feature.kind) {
+    case "level":
+      return (_x, _z, height) => height + feature.height;
+    case "mound": {
+      const [cx, cz] = [about(feature.x, 0.07), about(feature.z, 0.07)];
+      const top = feature.height * about(1, 0.12);
+      return (x, z, height) => height + top * Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / feature.width ** 2);
+    }
+    case "ridge": {
+      const angle = about(feature.angle, 6) * TURN;
+      const [dx, dz] = [Math.cos(angle), -Math.sin(angle)];
+      const phase = random() * Math.PI * 2;
+      return (x, z, height) => {
+        const [ox, oz] = [x - feature.x, z - feature.z];
+        const along = ox * dx + oz * dz;
+        const across = ox * -dz + oz * dx + (feature.winding ?? 0) * Math.sin(along * 3.2 + phase);
+        return height + feature.height * Math.exp(-((across / feature.width) ** 2));
+      };
+    }
+    case "slope": {
+      const angle = about(feature.towards, 8) * TURN;
+      return (x, z, height) =>
+        height + feature.height * (smooth((x * Math.cos(angle) - z * Math.sin(angle)) / 2.2 + 0.5) - 0.5);
+    }
+    case "dunes": {
+      const angle = about(feature.towards, 10) * TURN;
+      const phase = random();
+      const bend = random() * Math.PI * 2;
+      return (x, z, height) => {
+        const along = x * Math.cos(angle) - z * Math.sin(angle);
+        const across = x * Math.sin(angle) + z * Math.cos(angle);
+        const t = (((along + 0.12 * Math.sin(across * 2.6 + bend)) / feature.length + phase) % 1 + 1) % 1;
+        // A long climb and a short fall.
+        const crest = t < 0.68 ? smooth(t / 0.68) : 1 - smooth((t - 0.68) / 0.32);
+        return height + feature.height * (crest - 0.4) * (0.75 + 0.25 * Math.sin(across * 1.7 + bend * 2));
+      };
+    }
+    case "terraces": {
+      const angle = about(feature.towards, 6) * TURN;
+      const bend = random() * Math.PI * 2;
+      return (x, z, height) => {
+        const along = (x * Math.cos(angle) - z * Math.sin(angle) + 0.1 * Math.sin(x * 2.4 + z * 1.9 + bend)) / 2.1 + 0.5;
+        const step = Math.min(Math.max(along, 0), 0.999) * feature.steps;
+        return height + feature.height * ((Math.floor(step) + smooth((step % 1) / 0.3)) / feature.steps - 0.5);
+      };
+    }
+    case "bowl":
+      return (x, z, height) => height + feature.height * smooth((Math.hypot(x, z) - 1.1 + feature.width) / feature.width);
+    case "rough": {
+      const waves = Array.from({ length: 6 }, () => {
+        const angle = random() * Math.PI * 2;
+        const often = (Math.PI * 2 * (0.7 + random() * 0.8)) / feature.size;
+        return { x: Math.cos(angle) * often, z: Math.sin(angle) * often, phase: random() * 7 };
+      });
+      return (x, z, height) =>
+        height +
+        waves.reduce((sum, wave) => sum + Math.sin(wave.x * x + wave.z * z + wave.phase), 0) * (feature.height / 3);
+    }
+  }
+}

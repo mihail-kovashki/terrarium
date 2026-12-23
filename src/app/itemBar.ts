@@ -19,11 +19,11 @@ export function createItemBar({ carrying, take, letGo, drop }: Options) {
   const waiting = new Set<Offer>();
   let further: readonly Offer[] = [];
 
-  const add = (offer: Offer, label: string) => {
+  const add = (offer: Offer) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "item";
-    button.textContent = label;
+    button.textContent = offer.label;
     button.disabled = waiting.has(offer);
     button.title = "Drag into the jar, or click and then click in the jar";
     button.addEventListener("pointerdown", (event) => {
@@ -61,8 +61,8 @@ export function createItemBar({ carrying, take, letGo, drop }: Options) {
     offer(offers: Offers) {
       buttons.clear();
       further = offers.more;
-      first.replaceChildren(...offers.first.map((offer) => add(offer, offer.label)));
-      panel.replaceChildren(...offers.more.map((offer) => add(offer, offer.fullLabel)));
+      first.replaceChildren(...offers.first.map((offer) => add(offer)));
+      panel.replaceChildren(...offers.more.map((offer) => add(offer)));
     },
     close: () => show(false),
     refresh() {

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Look } from "./landscapes";
+import type { Landscape } from "../landscape";
 import { innerRadiusAt, JAR } from "../sim/jar";
 import { SOIL, soilHeight, type Soil } from "../sim/soil";
 
@@ -18,7 +18,7 @@ export interface SoilView {
   mesh: THREE.Mesh;
   update(soil: Soil): void;
   /** Gives the ground the look of a landscape, without changing its shape. */
-  dress(look: Look): void;
+  dress(look: Landscape): void;
   /** Shows where a brush would reach, or hides it. */
   highlight(point: { x: number; z: number } | null, reach?: number): void;
   /** Draws a soft ring around the chosen item, or hides it. */
@@ -98,7 +98,7 @@ export function createSoilView(soil: Soil): SoilView {
   };
   update(soil);
 
-  const materials = new Map<Look, THREE.Material>();
+  const materials = new Map<Landscape, THREE.Material>();
 
   return {
     mesh,
@@ -183,7 +183,7 @@ const ROUND_STONES = /* glsl */ `
 `;
 
 /** Soil in one colour, broken up by crumbs of lighter and darker soil. */
-function createMaterial({ ground }: Look, uniforms: Record<"brush" | "ring", { value: THREE.Vector4 }>): THREE.Material {
+function createMaterial({ ground }: Landscape, uniforms: Record<"brush" | "ring", { value: THREE.Vector4 }>): THREE.Material {
   const material = new THREE.MeshStandardMaterial({
     color: ground.color,
     roughness: 1,

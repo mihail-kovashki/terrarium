@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import type { Look } from "./landscapes";
+import type { Landscape } from "../landscape";
 
 export interface Stage {
   scene: THREE.Scene;
   /** Gives the backdrop and the light the look of a landscape. */
-  dress(look: Look): void;
+  dress(look: Landscape): void;
 }
 
 /** The plain backdrop, the table's soft shadow and the lighting. */
