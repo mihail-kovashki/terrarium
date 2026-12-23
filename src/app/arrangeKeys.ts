@@ -40,6 +40,10 @@ export function createArrangeKeys(tool: ArrangeTool, camera: THREE.Camera, exact
       else return false;
       return true;
     }
+    if (key === "e") {
+      exact();
+      return true;
+    }
     if (tool.chosen.length === 0) return false;
     // A slider moves with the arrows itself.
     if (event.target instanceof HTMLInputElement) return false;
@@ -55,7 +59,6 @@ export function createArrangeKeys(tool: ArrangeTool, camera: THREE.Camera, exact
     else if (key === "-" || key === "=" || key === "+") edit.brief(() => edit.grow(key === "-" ? 1 / GROW : GROW));
     else if (key === "g") tool.group();
     else if (key === "r") void edit.another();
-    else if (key === "e") exact();
     else return false;
     return true;
   };

@@ -3,6 +3,7 @@ import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
 import { createClipboard } from "./app/clipboard";
+import { createPrecise } from "./app/precise";
 import { createExactPanel } from "./app/exactPanel";
 import { createHandles } from "./app/handles";
 import { createGroundBar } from "./app/groundBar";
@@ -10,8 +11,10 @@ import { createHelp } from "./app/help";
 import { createHourControl } from "./app/hourControl";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed } from "./app/jarMenu";
-import { offers } from "./app/offers";
+import { offerNamed, offers } from "./app/offers";
 import { followOtherTabs } from "./app/otherTabs";
+import { createKeptViews } from "./app/keptViews";
+import { createPhotoMode } from "./app/photoMode";
 import { createPicker } from "./app/pointer";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
@@ -107,6 +110,18 @@ function record(change: Change, label: string) {
   autosave.changed();
 }
 
+const precise = createPrecise({
+  canvas,
+  orbit,
+  state,
+  items: itemsView,
+  arrange: () => arrange,
+  under,
+  guides: soilView.guides,
+  offer: offerNamed,
+  fetch: loadModels,
+});
+
 const arrange = createArrangeTool({
   canvas,
   camera: orbit.camera,
@@ -116,6 +131,8 @@ const arrange = createArrangeTool({
   clipboard: createClipboard(() => window.localStorage),
   pick,
   record,
+  snap: precise.snap,
+  plan: precise.plan,
   change() {
     const chosen = findItem(state, arrange.selected ?? -1);
     rake();
@@ -124,9 +141,9 @@ const arrange = createArrangeTool({
     autosave.changed();
   },
 });
-const exactPanel = createExactPanel(arrange, soilView.guides);
-const handles = createHandles(arrange, itemsView, orbit.camera, exactPanel.toggle);
-const arrangeKey = createArrangeKeys(arrange, orbit.camera, exactPanel.toggle);
+const exactPanel = createExactPanel(arrange, precise.sizeOf);
+const handles = createHandles(arrange, itemsView, orbit.camera, precise.toggle, precise.snapTurn);
+const arrangeKey = createArrangeKeys(arrange, orbit.camera, precise.toggle);
 
 const soilTool = createSoilTool({
   canvas,
@@ -167,20 +184,31 @@ const waterControl = hasWater
   ? createWaterControl({ state, level: () => itemsView.water, change: showWater, record })
   : undefined;
 
+/** What the pointer is on, if it is on anything in the jar. */
+function under(event: MouseEvent) {
+  const ray = pick(event);
+  const ground = ray.intersectObject(soilView.mesh)[0];
+  const item = itemsView.pick(ray);
+  return item && (!ground || ray.ray.origin.distanceTo(item.point) < ground.distance) ? item.point : ground?.point;
+}
+
 const views = createViews({
   canvas,
   orbit,
   state,
   items: itemsView,
   selected: () => arrange.selected,
-  under(event) {
-    const ray = pick(event);
-    const ground = ray.intersectObject(soilView.mesh)[0];
-    const item = itemsView.pick(ray);
-    return item && (!ground || ray.ray.origin.distanceTo(item.point) < ground.distance) ? item.point : ground?.point;
-  },
-  free: () => !soilTool.active && !arrange.carrying,
-  draw: () => renderer.render(scene, orbit.camera),
+  under,
+  free: () => !photoMode.open && !soilTool.active && !arrange.carrying,
+});
+createKeptViews(orbit, state);
+const photoMode = createPhotoMode({
+  renderer,
+  scene,
+  orbit,
+  state,
+  under,
+  opening: () => shapeSoil(false),
 });
 
 const itemBar = createItemBar({
@@ -207,7 +235,7 @@ const fireflies =
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
 if (fireflies) scene.add(fireflies.points);
-let night = 0;
+let dark = 0;
 /** Glowing specks of the landscape's own fade by day. */
 let speckLight = 1;
 
@@ -240,8 +268,7 @@ function showLight() {
   air.dress(look);
   dressItems(look, vessel);
   lamps.dress(look);
-  // A landscape can have fireflies of its own.
-  night = own.specks?.glow ? 0 : (day?.night ?? 0);
+  dark = day?.fireflies ?? 0;
   speckLight = day && own.specks?.glow ? Math.max(day.night, 0.2) : 1;
   // Words stand at the top of the screen, and the hint at the bottom.
   document.body.dataset.tone = needsLightWords(look, "top") ? "dark" : "light";
@@ -303,7 +330,7 @@ canvas.addEventListener(
   "pointerdown",
   (event) => {
     if (event.button !== 0) return;
-    const taken = soilTool.active ? soilTool.press(event) : arrange.press(event);
+    const taken = precise.press(event) || (soilTool.active ? soilTool.press(event) : arrange.press(event));
     if (!taken) return;
     orbit.controls.enabled = false;
     canvas.setPointerCapture(event.pointerId);
@@ -311,11 +338,13 @@ canvas.addEventListener(
   { capture: true },
 );
 window.addEventListener("pointermove", (event) => {
+  precise.move(event);
   if (soilTool.active) soilTool.move(event);
   else arrange.move(event);
 });
 for (const end of ["pointerup", "pointercancel"] as const) {
   window.addEventListener(end, (event) => {
+    precise.release(event);
     if (soilTool.active) soilTool.release(event);
     else arrange.release(event);
     orbit.controls.enabled = true;
@@ -340,6 +369,7 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   if (event.defaultPrevented) return;
+  if (!event.metaKey && !event.ctrlKey && photoMode.key(event)) return;
   if (!soilTool.active && arrangeKey(event)) {
     event.preventDefault();
   } else if (event.metaKey || event.ctrlKey) {
@@ -408,6 +438,8 @@ const SETTLE_MS = 6000;
 const LIVELY_FRAME_MS = 32;
 /** Fireflies drift slowly enough for about 20 pictures a second. A little less than 50, because frames never come exactly on time. */
 const FIREFLIES_MS = 45;
+/** Once nobody has touched the page for a minute, half as many pictures will do. After ten, the fireflies go to sleep until someone is back. */
+const UNWATCHED = { after: 60_000, every: 95, asleep: 600_000 };
 let touched = performance.now();
 let drawn = -Infinity;
 let lit = performance.now();
@@ -422,6 +454,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
+  if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
   const shaping = soilTool.step(seconds);
@@ -441,16 +474,18 @@ renderer.setAnimationLoop((now) => {
   stepRain(drift);
   blow(drift);
   const spreading = ripple.step(seconds);
-  const rest = fireflies?.out ? FIREFLIES_MS : STILL_MS;
-  if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;
+  const quiet = now - touched;
+  const rest = !fireflies?.out ? STILL_MS : quiet > UNWATCHED.after ? UNWATCHED.every : FIREFLIES_MS;
+  if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && quiet > AFTER_INPUT_MS && now - drawn < rest) return;
   if (hours && now - lit >= STILL_MS) {
     lit = now;
     showLight();
   }
-  fireflies?.step(plantsIn(state), night, Math.min((now - drawn) / 1000, 0.2));
+  fireflies?.step(plantsIn(state), quiet > UNWATCHED.asleep ? 0 : dark, Math.min((now - drawn) / 1000, 0.2));
   drawn = now;
   handles.follow();
   exactPanel.refresh();
+  precise.follow();
   renderer.render(scene, orbit.camera);
 });
 

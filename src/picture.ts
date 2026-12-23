@@ -88,7 +88,7 @@ if (day) {
     heightAt: (x, z) => Math.max(soilHeight(state.soil, x, z), level ?? 0),
   });
   stage.scene.add(fireflies.points);
-  for (let i = 0; i < 200; i++) fireflies.step(plantsIn(state), landscape.specks?.glow ? 0 : day.night, 0.05);
+  for (let i = 0; i < 200; i++) fireflies.step(plantsIn(state), day.fireflies, 0.05);
 }
 
 const close = params.has("close");

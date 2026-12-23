@@ -1,6 +1,6 @@
 import { Color } from "three";
 import { expect, it } from "vitest";
-import { LANDSCAPES, type Landscape } from "../src/landscape";
+import { isWinter, LANDSCAPES, type Landscape } from "../src/landscape";
 import { atHour } from "../src/render/daylight";
 import { createFireflies, flight, MOST_FIREFLIES } from "../src/render/fireflies";
 import { isDark } from "../src/render/stage";
@@ -44,6 +44,11 @@ it("has a moon and stars at night, and no sun of a landscape's own", () => {
     expect(atHour(look, 20).look.sky?.moon?.size ?? 0).toBeCloseTo(0);
     expect(sky?.horizon?.shape).toBe(look.sky?.horizon?.shape);
   }
+});
+
+it("brings no fireflies to the snow", () => {
+  for (const look of all.filter(isWinter)) expect(atHour(look, 23).fireflies).toBe(0);
+  expect(atHour(LANDSCAPES.get("forest")!, 23).fireflies).toBe(1);
 });
 
 it("leaves a landscape alone that is dark by design, and still brings out what comes at night", () => {
