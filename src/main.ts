@@ -16,6 +16,7 @@ import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
 import { createVisitors } from "./app/visitors";
 import { landscapeOf } from "./landscape";
+import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
@@ -258,6 +259,18 @@ showTryouts(tryouts, () => {
   window.location.reload();
 });
 
+const watchLife = createWatchLife({
+  state,
+  view: itemsView,
+  orbit,
+  settle() {
+    shapeSoil(false);
+    itemBar.close();
+  },
+  done: arrange.refresh,
+});
+if (tryouts.on("grow")) watchLife.show();
+
 const visitors = tryouts.on("visitors") ? createVisitors(state, itemsView, time.skipped) : undefined;
 if (visitors) scene.add(visitors.group);
 
@@ -278,10 +291,13 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  const turning = orbit.step(seconds);
+  const watching = watchLife.step(seconds);
+  const turning = watching || orbit.step(seconds);
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
-  const visiting = visitors?.step(Date.now(), shaping || moving) ?? false;
+  // The jar of long ago had none of today's visitors.
+  if (visitors) visitors.group.visible = !watching;
+  const visiting = !watching && (visitors?.step(Date.now(), shaping || moving) ?? false);
   // Specks drift while the picture is drawn for some other reason, and never keep it awake.
   drift += seconds;
   air.step(drift);
