@@ -37,21 +37,21 @@ describe("soil", () => {
   });
 
   it("survives a reload exactly", () => {
-    const state = createJar(3);
+    const state = createJar(3, 0);
     state.soil = pullSoil(pullSoil(state.soil, 0.31, 0.2, 0.3), -0.5, 0.1, -0.13);
-    expect(deserialize(serialize(state))).toEqual({ ok: true, state });
+    expect(deserialize(serialize(state), 0)).toEqual({ ok: true, state });
   });
 
   it("is added to saves from before there was soil", () => {
-    const { seed, view } = createJar(4);
+    const { seed, view } = createJar(4, 0);
     const old = JSON.stringify({ version: 1, seed, view });
-    expect(deserialize(old)).toEqual({ ok: true, state: createJar(4) });
+    expect(deserialize(old, 0)).toEqual({ ok: true, state: createJar(4, 0) });
   });
 });
 
 describe("history", () => {
   it("takes a pull back and puts it on again", () => {
-    const state = createJar(5);
+    const state = createJar(5, 0);
     const history = new History();
     const before = state.soil;
     const after = pullSoil(before, 0, 0, 0.3);

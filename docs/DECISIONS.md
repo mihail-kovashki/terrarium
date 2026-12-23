@@ -41,3 +41,11 @@ An item stores where it is, its turn and its size. How high it sits and how it l
 ## Plants bend to the soil and the glass when drawn
 
 A plant is generated for flat ground from its seed and age alone. `fitPlant` then lets its low parts follow the soil and leans anything that would reach through the glass along it. Only its foot has to fit inside the jar, so growing never has to move it.
+
+## Growth is worked out from the time, not saved as it happens
+
+The save holds each plant's age and the time up to which it has grown. On return, the time since then is added once. A clock that has moved backwards adds nothing, and growth carries on from the new time, so a wrong clock can neither shrink a plant nor stop it growing.
+
+## Only one tab writes the jar
+
+When another tab saves, this one stops saving and opens the newer jar. Otherwise an old tab could write over a newer arrangement.

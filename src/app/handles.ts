@@ -61,6 +61,7 @@ export function createHandles(
 
   const point = new THREE.Vector3();
   return {
+    settle: finish,
     /** Keeps the bar above the chosen item as the camera or the item moves. */
     follow(camera: THREE.Camera) {
       const top =

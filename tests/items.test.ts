@@ -15,7 +15,7 @@ import { pullSoil } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
 
 function jarWithItems() {
-  const state = createJar(9);
+  const state = createJar(9, 0);
   const kinds: ItemKind[] = ["rock", "wood", "rock", "wood", "rock"];
   for (const [i, kind] of kinds.entries()) {
     const wanted = { x: Math.sin(i * 2) * 0.6, z: Math.cos(i * 2) * 0.6, turn: i * 1.1, scale: 0.8 + i * 0.1 };
@@ -47,7 +47,7 @@ describe("placing", () => {
 
   it("survives a reload exactly", () => {
     const state = jarWithItems();
-    expect(deserialize(serialize(state))).toEqual({ ok: true, state });
+    expect(deserialize(serialize(state), 0)).toEqual({ ok: true, state });
   });
 
   it("rides on the soil and nothing else about it changes", () => {

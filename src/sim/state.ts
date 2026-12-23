@@ -9,6 +9,8 @@ export interface JarState {
   /** Everything in the jar, in the order it was put there. */
   items: Item[];
   nextId: number;
+  /** The time up to which everything has grown, in milliseconds since 1970. */
+  lastSeen: number;
   /** Where the player was last looking from. */
   view: View;
 }
@@ -27,13 +29,14 @@ export const DEFAULT_VIEW: Readonly<View> = {
   distance: 7.6,
 };
 
-/** The seed comes from outside, so that the simulation holds no chance of its own. */
-export function createJar(seed: number): JarState {
+/** The seed and the time come from outside, so that the simulation holds no chance or clock of its own. */
+export function createJar(seed: number, now: number): JarState {
   return {
     seed: seed >>> 0,
     soil: createSoil(seed),
     items: [],
     nextId: 1,
+    lastSeen: now,
     view: { ...DEFAULT_VIEW },
   };
 }

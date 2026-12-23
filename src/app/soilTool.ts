@@ -23,14 +23,24 @@ export function createSoilTool(options: Options) {
     | { pointer: number; x: number; z: number; startY: number; scale: number; before: Soil }
     | undefined;
 
+  /** Ends a drag where it is and records it. */
+  const settle = () => {
+    if (!drag) return;
+    const { before } = drag;
+    drag = undefined;
+    if (options.soil() !== before) options.finish(before);
+  };
+
   const find = (event: PointerEvent) =>
     pick(event).intersectObject(view.mesh)[0];
 
   return {
+    settle,
     get active() {
       return active;
     },
     set active(next: boolean) {
+      settle();
       active = next;
       if (!next) view.highlight(null);
     },
@@ -56,14 +66,15 @@ export function createSoilTool(options: Options) {
         return;
       }
       if (event.pointerId !== drag.pointer) return;
+      // The release happened somewhere we could not see it.
+      if (event.buttons === 0) return settle();
       const amount = (drag.startY - event.clientY) * drag.scale;
-      options.change(pullSoil(drag.before, drag.x, drag.z, amount));
+      options.change(
+        amount === 0 ? drag.before : pullSoil(drag.before, drag.x, drag.z, amount),
+      );
     },
     release(event: PointerEvent) {
-      if (!drag || event.pointerId !== drag.pointer) return;
-      const { before } = drag;
-      drag = undefined;
-      if (options.soil() !== before) options.finish(before);
+      if (event.pointerId === drag?.pointer) settle();
     },
   };
 }

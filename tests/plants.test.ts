@@ -68,7 +68,7 @@ describe.each(["moss", "fern", "vine"] as const)("%s", (kind) => {
   });
 
   it("stays inside the glass and out of the soil wherever it stands", () => {
-    const state = createJar(1);
+    const state = createJar(1, 0);
     state.soil = pullSoil(pullSoil(state.soil, 0.7, 0.3, 0.5), -0.6, 0, -0.2);
     for (let i = 0; i < 24; i++) {
       state.nextId = i + 1;
