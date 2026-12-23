@@ -166,6 +166,16 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       f.z);
   }
 
+  /** The same as soilNoise at a whole z, for half the work. */
+  float flatNoise(vec2 p, float z) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(soilHash(vec3(i, z)), soilHash(vec3(i + vec2(1, 0), z)), f.x),
+      mix(soilHash(vec3(i + vec2(0, 1), z)), soilHash(vec3(i + vec2(1, 1), z)), f.x), f.y);
+  }
+
   /** The cell a point is in, among scattered middles. Cells repeat after \`around\` steps across. */
   struct Cell { vec2 from; vec2 middle; vec2 own; float nearest; float second; };
   Cell cellAt(vec2 p, float around) {
@@ -184,6 +194,24 @@ export const GROUND_FUNCTIONS = /* glsl */ `
         found.middle = middle;
         found.own = own;
       } else found.second = min(found.second, away);
+    }
+    found.from = p - found.middle;
+    return found;
+  }
+  /** The nearest middle of cells like those of cellAt, for what stays close to its own. Looks only at the four that can be near. */
+  Cell nearCell(vec2 p) {
+    Cell found = Cell(vec2(0.0), vec2(0.0), vec2(0.0), 9.0, 9.0);
+    vec2 base = floor(p - 0.5);
+    for (int i = 0; i <= 1; i++) for (int j = 0; j <= 1; j++) {
+      vec2 at = base + vec2(i, j);
+      vec3 key = vec3(at, 4.7);
+      vec2 middle = at + 0.12 + 0.76 * vec2(soilHash(key), soilHash(key + 17.3));
+      float away = distance(p, middle);
+      if (away < found.nearest) {
+        found.nearest = away;
+        found.middle = middle;
+        found.own = at;
+      }
     }
     found.from = p - found.middle;
     return found;
@@ -223,10 +251,10 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     vec2 flat2 = soilPoint.xz;
 
     if (ripples.w > 0.0) {
-      float bend = soilNoise(vec3(flat2 * 2.2, 1.0)) * 2.2 + soilNoise(vec3(flat2 * 6.0, 3.0)) * 0.5;
+      float bend = flatNoise(flat2 * 2.2, 1.0) * 2.2 + flatNoise(flat2 * 6.0, 3.0) * 0.5;
       float wave = dot(flat2, ripples.xy) / ripples.z * 6.2831853 + bend * 2.4;
       // Fades here and there, as wind does.
-      float strength = ripples.w * smoothstep(0.15, 0.6, soilNoise(vec3(flat2 * 1.7, 8.0))) * smoothstep(0.7, 0.95, soilUp);
+      float strength = ripples.w * smoothstep(0.15, 0.6, flatNoise(flat2 * 1.7, 8.0)) * smoothstep(0.7, 0.95, soilUp);
       groundTilt += vec3(ripples.x, 0.0, ripples.y) * cos(wave) * strength;
       color *= 1.0 + 0.16 * strength * sin(wave);
     }
@@ -251,7 +279,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     }
 
     if (cracks.y > 0.0) {
-      vec2 wander = vec2(soilNoise(vec3(flat2 * 7.0, 2.0)), soilNoise(vec3(flat2 * 7.0, 6.0))) - 0.5;
+      vec2 wander = vec2(flatNoise(flat2 * 7.0, 2.0), flatNoise(flat2 * 7.0, 6.0)) - 0.5;
       Cell plate = cellAt(flat2 / cracks.x + wander * 0.5 + 40.0, 4096.0);
       float gap = plate.second - plate.nearest;
       float width = cracks.y / cracks.x * (0.6 + 0.8 * soilHash(vec3(plate.own, 3.0)));
@@ -265,45 +293,54 @@ export const GROUND_FUNCTIONS = /* glsl */ `
 
     if (pebbles.y > 0.0) {
       Cell cell = cellAt(flat2 / pebbles.x + 80.0, 4096.0);
-      float there = step(soilHash(vec3(cell.own, 12.9)), pebbles.y * smoothstep(0.1, 0.55, soilNoise(vec3(cell.middle * pebbles.x * 2.4, 5.0)) + pebbles.y * 0.5));
+      float there = step(soilHash(vec3(cell.own, 12.9)), pebbles.y * smoothstep(0.1, 0.55, flatNoise(cell.middle * pebbles.x * 2.4, 5.0) + pebbles.y * 0.5));
       float shown = layStone(color, cell, insideStone(cell) * there, pebbleDark, pebbleLight);
       groundTilt += vec3(cell.from.x, 0.0, cell.from.y) * 1.3 * shown;
     }
 
+    // The noise is the dear part, so patches share what they can and work out the rest only where they show.
+    float edge = patchShape[0].x > 0.0 ? flatNoise(flat2 * 40.0, 4.0) * 0.12 : 0.0;
+    float tufts = -1.0;
+    float across = 0.0;
     float snowed = 0.0;
     for (int i = 0; i < ${PATCHES}; i++) {
       vec4 shape = patchShape[i];
       if (shape.x <= 0.0) continue;
       float wet = step(shape.w, -0.5);
       shape.w = max(shape.w, 0.0);
-      float n = soilNoise(vec3(flat2 / shape.y, float(i) * 7.0 + 2.0)) * 0.7 + soilNoise(vec3(flat2 / shape.y * 3.7, float(i) * 5.0)) * 0.3;
-      float edge = soilNoise(vec3(flat2 * 40.0, 4.0)) * 0.12;
-      float cover = smoothstep(0.0, mix(0.07, 0.16, shape.w), n + edge - 1.06 + shape.x * 1.02);
-      if (patchRange[i].w > 0.0) {
+      vec4 range = patchRange[i];
+      float up = soilPoint.y + edge * 7.0 * range.z;
+      float cover = mix(1.0, smoothstep(0.72, 0.9, soilUp + edge * 0.6), shape.z);
+      cover *= smoothstep(range.x - range.z, range.x + range.z, up) * (1.0 - smoothstep(range.y - range.z, range.y + range.z, up));
+      if (cover <= 0.0) continue;
+      float n = flatNoise(flat2 / shape.y, float(i) * 7.0 + 2.0) * 0.7 + flatNoise(flat2 / shape.y * 3.7, float(i) * 5.0) * 0.3;
+      if (range.w > 0.0) {
         // It gets thinner first, and then only lies between the crumbs.
-        float grain = soilNoise(soilPoint * 75.0) * 0.45 + soilNoise(soilPoint * 170.0) * 0.55;
         float depth = smoothstep(-0.16, 0.2, n - 1.06 + shape.x * 1.02);
-        cover = smoothstep(0.0, 0.3, depth * 1.3 - grain);
+        if (depth <= 0.0) continue;
+        float grain = soilNoise(soilPoint * 75.0) * 0.45 + soilNoise(soilPoint * 170.0) * 0.55;
+        cover *= smoothstep(0.0, 0.3, depth * 1.3 - grain);
+      } else cover *= smoothstep(0.0, mix(0.07, 0.16, shape.w), n + edge - 1.06 + shape.x * 1.02);
+      if (cover <= 0.0) continue;
+      if (tufts < 0.0) {
+        tufts = soilNoise(soilPoint * 90.0) * 0.6 + soilNoise(soilPoint * 210.0) * 0.4;
+        across = soilNoise(soilPoint * 90.0 + 9.0);
       }
-      cover *= mix(1.0, smoothstep(0.72, 0.9, soilUp + edge * 0.6), shape.z);
-      cover *= smoothstep(patchRange[i].x - patchRange[i].z, patchRange[i].x + patchRange[i].z, soilPoint.y + edge * 7.0 * patchRange[i].z);
-      cover *= 1.0 - smoothstep(patchRange[i].y - patchRange[i].z, patchRange[i].y + patchRange[i].z, soilPoint.y + edge * 7.0 * patchRange[i].z);
-      float tufts = soilNoise(soilPoint * 90.0) * 0.6 + soilNoise(soilPoint * 210.0) * 0.4;
       vec3 patchLook = patchColor[i] * mix(0.93 + 0.14 * tufts * (1.0 - wet), 0.45 + 1.0 * tufts, shape.w);
       color = mix(color, patchLook, cover);
       groundCover = mix(max(groundCover, cover), 0.0, wet * cover);
-      snowed = max(snowed * (1.0 - cover), cover * patchRange[i].w);
-      groundTilt = mix(groundTilt, (vec3(tufts, 0.5, soilNoise(soilPoint * 90.0 + 9.0)) - 0.5) * shape.w * 1.4, cover);
+      snowed = max(snowed * (1.0 - cover), cover * range.w);
+      groundTilt = mix(groundTilt, (vec3(tufts, 0.5, across) - 0.5) * shape.w * 1.4, cover);
       groundGlow *= 1.0 - cover;
     }
     if (litter.x > 0.0) {
+      float where = flatNoise(flat2 * 2.6, 11.0) + 0.25 * (1.0 - smoothstep(0.45, 0.75, soilPoint.y));
       // Three loose layers, each with its own cells, so that leaves lie over each other.
       for (int i = 0; i < 3; i++) {
         float turned = float(i) * 1.1;
         vec2 p = mat2(cos(turned), sin(turned), -sin(turned), cos(turned)) * flat2 / litter.y + float(i) * 31.0 + 60.0;
-        Cell cell = cellAt(p, 4096.0);
+        Cell cell = nearCell(p);
         float chance = soilHash(vec3(cell.own, 3.0 + float(i)));
-        float where = soilNoise(vec3(flat2 * 2.6, 11.0)) + 0.25 * (1.0 - smoothstep(0.45, 0.75, soilPoint.y));
         if (chance > litter.x * (0.35 + 1.1 * where)) continue;
         float angle = soilHash(vec3(cell.own, 7.0)) * 6.2831853;
         vec2 leaf = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * cell.from / 0.5;
