@@ -1,6 +1,6 @@
 # Style
 
-What a Blender model has to keep to. The palette for each type of terrarium is still to come.
+What a Blender model has to keep to. Plants are made in code and keep to the palettes and the plant budget below.
 
 - **Look:** natural and calm, a little softer than real. Surface detail comes from texture, and nothing is glossy or outlined.
 - **Scale:** one unit is ten centimetres. A model's foot is a little below y = 0, so that it sits in the soil.
@@ -8,6 +8,24 @@ What a Blender model has to keep to. The palette for each type of terrarium is s
 - **Budget:** about 2,400 triangles for a rock, with one colour and one normal texture of 1024 × 1024 as WebP. A file stays under 0.5 MB.
 - **Material:** roughness about 0.88 and no metal. Some of the shade in cracks is painted into the colour, because the game's lights cannot reach it.
 - **Colour:** muted, so that the plants stay the brightest thing in the jar.
+
+## Landscapes
+
+Starting colours, from the mock-ups the owner saw on 2026-12-23. Each may be adjusted when its landscape is built, with a picture for the owner.
+
+| | Mossy forest | Dry sands | Highlands |
+|---|---|---|---|
+| Backdrop | `#cfd3c4` | `#e6d8c0` | `#cfd8dd` |
+| Main light | `#f3f0d2`, soft, from the front right | `#ffdba8`, strong and low, from the right | `#f2f4f6`, soft, from the front left |
+| Ground | `#43322a` | `#c7a678` | `#3a322c` with mossy green patches |
+| Seen through the glass | Grey pebbles at the bottom | Bands of rust, ochre and cream | Blue-grey gravel at the bottom |
+| Rock | River | Layered | Craggy |
+| Wood | Dark brown with moss | Pale, warm grey | Cool grey |
+| Plants | Fresh greens | Grey-green, dry gold, a touch of dusty pink | Olive green, muted purple |
+
+## Plants
+
+- **Budget:** at most 6,000 triangles for a mature plant. The moss, fern and vine have about 3,700 to 5,700. Each is drawn twice, once for its shadow, so 30 of them stay near the 300,000 a frame measured in `docs/DECISIONS.md`.
 
 ## Rocks
 

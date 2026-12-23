@@ -8,7 +8,7 @@ A calm browser game about building small terrariums in glass jars and aquariums.
  
 **It should feel like** tending something small on a windowsill: quiet, tactile, unhurried.
  
-**Core loop:** choose a jar → layer soil and stones → place and arrange → watch it settle and grow → return, trim, rearrange.
+**Core loop:** choose a landscape for the jar → layer soil and stones → place and arrange → watch it settle and grow → return, trim, rearrange.
  
 ## Design principles
  
@@ -54,6 +54,27 @@ Milestone 1 was played on 2026-12-23 and the decision was to continue. In build 
 5. Quiet sounds
 6. Trimming
 7. Measure, play and choose what comes next
+
+## Milestone 3: three landscapes
+
+Agreed on 2026-12-23. A jar gets one of three landscapes, finished one at a time in this order:
+
+| | Mossy forest | Dry sands | Highlands |
+|---|---|---|---|
+| Feels like | Close, damp and lush | Warm, still and spare | Wide and airy |
+| Ground | Dark soil over pebbles, low mound | Pale sand in coloured bands, a dune | Dark peat with mossy patches over gravel, a ridge |
+| Rock | River stone | Layered sandstone | Craggy blue-grey |
+| Wood | Dark, mossy log | Bleached driftwood | Grey, weathered root |
+| Plants | Moss, fern, vine | Succulent, cactus, dry grass | Heather, green grass, moss |
+| Light | Soft, slightly green | Low, warm sun | Cool and clear |
+
+- A landscape sets how the ground looks, the light and what is offered first. It never limits what can be placed, and every plant grows the same way everywhere.
+- It is chosen when a new jar is started and can be changed later. Changing it moves nothing and leaves the shape of the ground alone.
+- Starting a new jar keeps the present one, and the player can go back to it.
+- It stops at these three landscapes and four new plants. All three share one jar shape.
+- The owner plays the forest, then the dry sands, then all three, and each time decides: continue, change or stop.
+
+The steps are the GitHub issues marked "Milestone 3, step n of 14".
 
 ## Technical direction
  
