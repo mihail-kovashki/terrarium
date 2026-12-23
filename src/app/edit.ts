@@ -1,24 +1,35 @@
+import { FAMILIES, modelsOf } from "./models";
 import type { ItemsView } from "../render/items";
 import { trimPlant } from "../sim/growth";
 import { arrangedChange, arrangementOf, type Arrangement, type Change } from "../sim/history";
 import { isPlant, placementOf, SCALE, tiltedUp, tiltOf, type Item, type Placement, type Tilt } from "../sim/items";
+import type { Cut } from "../sim/shapes/cut";
+import { deriveSeed } from "../sim/random";
 import type { JarState } from "../sim/state";
 
 interface Options {
   state: JarState;
   view: ItemsView;
   chosen(): readonly Item[];
-  record(change: Change): void;
+  /** Called with what was done to them, such as "Turned". */
+  record(change: Change, what: string): void;
   changed(): void;
+  /** Fetches models that may not be here yet. */
+  fetch(models: readonly string[]): Promise<void>;
 }
+
+/** Every shape of the family that a model belongs to. */
+const siblings = (model: string | null): readonly string[] =>
+  model === null ? [] : (FAMILIES.map(modelsOf).find((models) => models.includes(model)) ?? []);
 
 /**
  * Changes to whatever is chosen, one thing or several. Any number of changes
  * between `begin` and `finish` make up a single step to undo.
  */
-export function createEdit({ view, chosen, record, changed }: Options) {
+export function createEdit({ state, view, chosen, record, changed, fetch }: Options) {
   let before: Arrangement | undefined;
   let waiting: number | undefined;
+  let what = "";
 
   const finish = () => {
     window.clearTimeout(waiting);
@@ -27,7 +38,7 @@ export function createEdit({ view, chosen, record, changed }: Options) {
     before = undefined;
     const items = chosen().filter(({ id }) => was.has(id));
     const change = items.length === was.size ? arrangedChange(was, arrangementOf(items)) : undefined;
-    if (change) record(change);
+    if (change) record(change, what || "Changed");
   };
 
   /** Moves the chosen things, if there is room for them. */
@@ -46,7 +57,8 @@ export function createEdit({ view, chosen, record, changed }: Options) {
     return !!found;
   };
   /** Goes as far as there is room. */
-  const attempt = (next: (part: number) => (item: Item) => Partial<Placement>) => {
+  const attempt = (name: string, next: (part: number) => (item: Item) => Partial<Placement>) => {
+    what ||= name;
     const done = [1, 0.5, 0.25].some((part) => place(next(part)));
     if (done) changed();
     return done;
@@ -62,24 +74,27 @@ export function createEdit({ view, chosen, record, changed }: Options) {
     get busy() {
       return before !== undefined;
     },
-    begin() {
+    /** What is done after this is called by its name in the list of steps, unless one is given. */
+    begin(name = "") {
       finish();
+      what = name;
       before = arrangementOf(chosen());
     },
     finish,
     /** For keys: presses in quick succession become one step. */
     brief(change: () => void) {
       window.clearTimeout(waiting);
+      if (!before) what = "";
       before ??= arrangementOf(chosen());
       change();
       waiting = window.setTimeout(finish, 700);
     },
 
-    move: (dx: number, dz: number) => attempt((part) => ({ x, z }) => ({ x: x + dx * part, z: z + dz * part })),
+    move: (dx: number, dz: number) => attempt("Moved", (part) => ({ x, z }) => ({ x: x + dx * part, z: z + dz * part })),
     /** Several things turn around the middle between them. */
     turn(angle: number) {
       const { x, z } = middle();
-      return attempt((part) => (item) => {
+      return attempt("Turned", (part) => (item) => {
         const [cos, sin] = [Math.cos(angle * part), Math.sin(angle * part)];
         const [dx, dz] = [item.x - x, item.z - z];
         return { turn: item.turn + angle * part, x: x + dx * cos + dz * sin, z: z + dz * cos - dx * sin };
@@ -91,7 +106,7 @@ export function createEdit({ view, chosen, record, changed }: Options) {
       // Together they stop at the first that can't get any bigger or smaller.
       const least = Math.max(...items.map(({ scale }) => SCALE.smallest / scale));
       const most = Math.min(...items.map(({ scale }) => SCALE.largest / scale));
-      return attempt((part) => {
+      return attempt("Resized", (part) => {
         const by = Math.min(Math.max(factor ** part, least), most);
         return (item) => ({
           scale: Math.min(Math.max(item.scale * by, SCALE.smallest), SCALE.largest),
@@ -100,25 +115,73 @@ export function createEdit({ view, chosen, record, changed }: Options) {
         });
       });
     },
-    lift: (by: number) => attempt((part) => ({ lift }) => ({ lift: lift + by * part })),
+    lift: (by: number) => attempt("Lifted", (part) => ({ lift }) => ({ lift: lift + by * part })),
     /** Tips things over, by angles in the jar and not in the thing's own directions. */
     tip(dx: number, dz: number) {
       const angle = Math.hypot(dx, dz);
       if (angle < 1e-9) return false;
-      return attempt((part) => (item) => {
+      return attempt("Tilted", (part) => (item) => {
         const [cos, sin] = [Math.cos(item.turn), Math.sin(item.turn)];
         const [x, z] = [(dx * cos - dz * sin) / angle, (dx * sin + dz * cos) / angle];
         return { tilt: tiltOf(tipped(tiltedUp(view.tiltNow(item)), x, z, angle * part)) };
       });
     },
+    /** Gives each of the chosen things a place of its own, worked out from where they all are. */
+    arrange(name: string, places: (items: readonly Item[]) => readonly Partial<Placement>[]) {
+      this.begin(name);
+      const items = chosen();
+      const next = places(items);
+      const done = attempt(name, (part) => (item) => {
+        const to = next[items.indexOf(item)] ?? {};
+        return {
+          ...to,
+          ...(to.x !== undefined && { x: item.x + (to.x - item.x) * part }),
+          ...(to.z !== undefined && { z: item.z + (to.z - item.z) * part }),
+        };
+      });
+      finish();
+      return done;
+    },
     /** Sets anything about the chosen things to an exact value. */
-    set: (values: Partial<Placement>) => attempt(() => () => values),
+    set: (values: Partial<Placement>) => attempt("Adjusted", () => () => values),
     /** Lets things lie as they would by themselves again. */
-    rest: () => attempt(() => () => ({ tilt: null, lift: 0 })),
+    rest: () => attempt("Let rest", () => () => ({ tilt: null, lift: 0 })),
     /** Trims the chosen plants, or lets them grow back when the amount is negative. */
     trim(amount: number) {
+      what ||= "Trimmed";
       for (const item of chosen()) if (isPlant(item.kind)) trimPlant(item, amount);
       changed();
+    },
+    /** Keeps the chosen plants to a shape, or lets them grow as they like. */
+    cut(cut: Cut | null) {
+      what ||= cut ? "Cut" : "Let grow";
+      for (const item of chosen()) if (isPlant(item.kind)) item.cut = cut;
+      changed();
+    },
+    /** Swaps the chosen things for others of their kind, in the same places. */
+    async another() {
+      const now = chosen();
+      const shapes = now.map(({ model }) => siblings(model));
+      await fetch(shapes.flat());
+      // Something else was chosen or done meanwhile.
+      if (chosen().length !== now.length || chosen().some((item, i) => item !== now[i])) return;
+      this.begin("Swapped");
+      now.forEach((item, i) => {
+        item.seed = deriveSeed(item.seed, 3);
+        const models = shapes[i]!;
+        if (models.length > 0) item.model = models[(models.indexOf(item.model!) + 1) % models.length]!;
+      });
+      view.refresh(state);
+      // The new one may be larger, and has to fit where the old one was.
+      if (!place(() => ({}))) {
+        for (const item of now) {
+          const { seed, model } = before!.get(item.id)!;
+          Object.assign(item, { seed, model });
+        }
+        view.refresh(state);
+      }
+      changed();
+      finish();
     },
     tiltOf: (item: Item): Tilt => view.tiltNow(item),
   };

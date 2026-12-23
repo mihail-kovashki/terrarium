@@ -170,6 +170,10 @@ The ground that plants grow over has the steep sides of rocks filled in, so that
 
 The shader does the same walk for every point, from three small pictures with four layers each. Materials are a table in `src/materials.ts`. A name that this version does not know looks like soil and is kept.
 
+## Scattered things are pieces, not items
+
+A leaf or a pebble can't be chosen or moved by itself. It is a place and a seed (save version 13), and its size, turn, shade and height follow from those and the ground below. Each kind is drawn in one go, so hundreds cost about as much as one plant.
+
 ## The hour bends the light and is never saved
 
 This is the experiment `day`. `atHour` in `src/render/daylight.ts` takes a landscape and an hour and gives back the same landscape with its light, backdrop and fill changed. From 10:30 to 15:30 it gives back the landscape itself. The hours are the same all year, so that an evening in December is as golden as one in June. The sun hands over to the moon at dawn and dusk, when there is almost no direct light, so that the shadows are never seen to turn. At night a moon stands where the light comes from, with stars, and a landscape's own low sun is gone by then. The room that the glass reflects is drawn again only when its colour has changed a little.
@@ -189,6 +193,10 @@ With only the reflection of the room, a pool in a dark forest looked like grey g
 ## What is put down on the side of a rock slides off it
 
 A thing whose middle has nothing under it would seem to hover beside the rock it touches. While it is in the player's hand, `placeOnTop` therefore moves it away from what it leans on until it stands firm on the rock, the soil or both. If the glass is in the way, it stays where it was asked for. This only happens in the hand. Things that already lie in a saved jar are never moved by it.
+
+## A cut plant is the whole plant, brought back inside a shape
+
+The cut is a form and a size (save version 14), measured against how large that very plant will be when it is grown. The plant is still made from its seed and age, and then `src/sim/shapes/cut.ts` brings back what reaches out of the shape. It needs nothing from the plant's own code, because it finds the separate leaves and stems from the triangles. Leaves outside are gone from low plants, and move into the crown of a tree. A cut therefore stays while the plant grows, and can always be taken back.
 
 ## What is behind the jar is drawn as one picture
 

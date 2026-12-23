@@ -1,4 +1,5 @@
 import { dabSoil, type Dab, type HeldBrush } from "./brushes";
+import type { Piece } from "./scatter";
 import { easeSoil, SOIL_PRECISION, soilPoint, shapeSoil, type Soil } from "./soil";
 
 /**
@@ -12,10 +13,11 @@ export interface Layer {
   thickness: readonly number[];
 }
 
-/** The ground: how high it is, and what it is made of from the top down. */
+/** The ground: how high it is, what was laid on it, and what is strewn on top. */
 export interface Bed {
   soil: Soil;
   layers: readonly Layer[];
+  scatter: readonly Piece[];
 }
 
 /** Drawing the ground takes longer with every layer. */
@@ -54,7 +56,7 @@ function without(layers: readonly Layer[], amount: (at: number) => number, lowes
 }
 
 /** Lays so much of a material on top. It joins a layer of the same kind if nothing lies on that here. */
-function withOnTop({ soil, layers }: Bed, material: string, amount: (at: number) => number): readonly Layer[] {
+function withOnTop({ soil, layers }: Pick<Bed, "soil" | "layers">, material: string, amount: (at: number) => number): readonly Layer[] {
   const added = soil.heights.map((_, at) => Math.max(amount(at), 0));
   if (!added.some((value) => value > 0)) return layers;
   let into = layers.findLastIndex((layer) => layer.material === material);
@@ -70,13 +72,15 @@ function withOnTop({ soil, layers }: Bed, material: string, amount: (at: number)
 }
 
 /** Works on the ground with a brush. What is lowered or cut away uncovers what lies below. */
-export function dabBed({ soil, layers }: Bed, brush: HeldBrush, dab: Dab): Bed {
+export function dabBed(bed: Bed, brush: HeldBrush, dab: Dab): Bed {
+  const { soil, layers } = bed;
   const after = dabSoil(soil, brush, dab);
-  return { soil: after, layers: dug(layers, soil, after) };
+  return { ...bed, soil: after, layers: dug(layers, soil, after) };
 }
 
 /** Pours a material on the ground around a point. */
-export function pour({ soil, layers }: Bed, material: string, dab: Dab): Bed {
+export function pour(bed: Bed, material: string, dab: Dab): Bed {
+  const { soil, layers } = bed;
   const speed = (0.08 + 0.5 * dab.strength) * dab.seconds;
   const after = shapeSoil(soil, (x, z, height) => {
     const away = Math.hypot(x - dab.x, z - dab.z) / dab.reach;
@@ -84,13 +88,15 @@ export function pour({ soil, layers }: Bed, material: string, dab: Dab): Bed {
   });
   // What slides off a steep side takes some of what was there with it.
   return {
+    ...bed,
     soil: after,
     layers: withOnTop({ soil, layers: dug(layers, soil, after) }, material, (at) => after.heights[at]! - soil.heights[at]!),
   };
 }
 
 /** Changes what the surface is made of around a point, and leaves its height alone. */
-export function paint({ soil, layers }: Bed, material: string, dab: Dab): Bed {
+export function paint(bed: Bed, material: string, dab: Dab): Bed {
+  const { soil, layers } = bed;
   const share = 1 - Math.exp(-(2 + 16 * dab.strength) * dab.seconds);
   const top = layers.findLastIndex((layer) => layer.material === material);
   const amount = (at: number) => {
@@ -106,7 +112,7 @@ export function paint({ soil, layers }: Bed, material: string, dab: Dab): Bed {
   const amounts = soil.heights.map((_, at) => amount(at));
   // Only what covers it makes room, because more of the same just grows thicker.
   const uncovered = without(layers, (at) => amounts[at]!, top + 1);
-  return { soil, layers: withOnTop({ soil, layers: uncovered }, material, (at) => amounts[at]!) };
+  return { ...bed, layers: withOnTop({ soil, layers: uncovered }, material, (at) => amounts[at]!) };
 }
 
 /** What the surface is made of at one of the grid's points, or nothing where it is the jar's own ground. */

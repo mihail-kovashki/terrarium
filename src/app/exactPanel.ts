@@ -1,5 +1,5 @@
 import { growthAt, looksAge } from "../sim/growth";
-import { isPlant, mostTilt, SCALE, type Item } from "../sim/items";
+import { isPlant, mostTilt, SCALE, type Item, type Placement } from "../sim/items";
 import type { ArrangeTool } from "./arrangeTool";
 
 const DEGREES = 180 / Math.PI;
@@ -17,8 +17,93 @@ interface Field {
   for?(item: Item): boolean;
 }
 
+interface Layout {
+  label: string;
+  hint: string;
+  places(items: readonly Item[]): Partial<Placement>[];
+}
+
+const average = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+const middleOf = (items: readonly Item[]) => ({ x: average(items.map(({ x }) => x)), z: average(items.map(({ z }) => z)) });
+
+/** Ways to lay out several things at once. */
+const LAYOUTS: readonly Layout[] = [
+  {
+    label: "In a line",
+    hint: "Evenly spaced between the two that are furthest apart",
+    places(items) {
+      let ends = [items[0]!, items[1]!] as const;
+      for (const a of items) {
+        for (const b of items) {
+          if (Math.hypot(a.x - b.x, a.z - b.z) > Math.hypot(ends[0].x - ends[1].x, ends[0].z - ends[1].z)) ends = [a, b];
+        }
+      }
+      const [from, to] = ends;
+      const along = ({ x, z }: Item) => (x - from.x) * (to.x - from.x) + (z - from.z) * (to.z - from.z);
+      const order = [...items].sort((a, b) => along(a) - along(b));
+      return items.map((item) => {
+        const part = order.indexOf(item) / (items.length - 1);
+        return { x: from.x + (to.x - from.x) * part, z: from.z + (to.z - from.z) * part };
+      });
+    },
+  },
+  {
+    label: "In a ring",
+    hint: "Evenly spaced around their middle, as far out as they are on average",
+    places(items) {
+      const { x, z } = middleOf(items);
+      const angle = (item: Item) => Math.atan2(item.x - x, item.z - z);
+      const reach = Math.max(average(items.map((item) => Math.hypot(item.x - x, item.z - z))), 0.12);
+      const order = [...items].sort((a, b) => angle(a) - angle(b));
+      const start = angle(order[0]!);
+      return items.map((item) => {
+        const at = start + (order.indexOf(item) / items.length) * Math.PI * 2;
+        return { x: x + Math.sin(at) * reach, z: z + Math.cos(at) * reach };
+      });
+    },
+  },
+  {
+    label: "Further apart",
+    hint: "A little more room between them",
+    places(items) {
+      const { x, z } = middleOf(items);
+      return items.map((item) => ({ x: x + (item.x - x) * 1.15, z: z + (item.z - z) * 1.15 }));
+    },
+  },
+  {
+    label: "Closer together",
+    hint: "A little less room between them",
+    places(items) {
+      const { x, z } = middleOf(items);
+      return items.map((item) => ({ x: x + (item.x - x) / 1.15, z: z + (item.z - z) / 1.15 }));
+    },
+  },
+  {
+    label: "Face outwards",
+    hint: "Turn each one's front away from their middle",
+    places(items) {
+      const { x, z } = middleOf(items);
+      return items.map((item) => ({ turn: Math.atan2(item.x - x, item.z - z) }));
+    },
+  },
+  {
+    label: "Vary them",
+    hint: "Turn, resize and shift each one a little, as nature would",
+    places: (items) =>
+      items.map((item) => {
+        const some = (most: number) => (Math.random() * 2 - 1) * most;
+        return {
+          turn: Math.random() * Math.PI * 2,
+          scale: Math.min(Math.max(item.scale * (1 + some(0.2)), SCALE.smallest), SCALE.largest),
+          x: item.x + some(0.04),
+          z: item.z + some(0.04),
+        };
+      }),
+  },
+];
+
 /** Numbers for the one thing that is chosen, for whoever wants to be exact. */
-export function createExactPanel(tool: ArrangeTool) {
+export function createExactPanel(tool: ArrangeTool, guides: (shown: boolean) => void) {
   const { edit } = tool;
   const panel = document.querySelector<HTMLElement>("#exact")!;
   const list = document.querySelector<HTMLElement>("#exact-fields")!;
@@ -93,10 +178,24 @@ export function createExactPanel(tool: ArrangeTool) {
     refresh(true);
   });
 
+  const several = document.querySelector<HTMLElement>("#exact-several")!;
+  const rest = document.querySelector<HTMLElement>("#rest")!;
+  for (const { label, hint, places } of LAYOUTS) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.title = hint;
+    button.addEventListener("click", () => void edit.arrange(label, places));
+    several.append(button);
+  }
+
   const refresh = (all = false) => {
     const [item, another] = tool.chosen;
-    panel.hidden = !wanted || !item || !!another;
-    if (panel.hidden || !item) return;
+    panel.hidden = !wanted || !item;
+    guides(!panel.hidden);
+    list.hidden = rest.hidden = !!another;
+    several.hidden = !another;
+    if (panel.hidden || !item || another) return;
     for (const { field, row, input } of inputs) {
       row.hidden = !(field.for?.(item) ?? true);
       if (!all && document.activeElement === input) continue;

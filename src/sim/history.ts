@@ -13,38 +13,57 @@ export interface Change {
 
 const LONGEST = 200;
 
+interface Step {
+  change: Change;
+  /** What the player did, in a word or two. */
+  label: string;
+}
+
 /** Lasts until the page is closed. It is not part of the save. */
 export class History {
-  private readonly done: Change[] = [];
-  private readonly undone: Change[] = [];
+  private readonly steps: Step[] = [];
+  /** How many of the steps are in effect. The ones after that were taken back. */
+  private at = 0;
 
   get canUndo(): boolean {
-    return this.done.length > 0;
+    return this.at > 0;
   }
 
   get canRedo(): boolean {
-    return this.undone.length > 0;
+    return this.at < this.steps.length;
+  }
+
+  /** What was done, oldest first, including what was taken back. */
+  get labels(): readonly string[] {
+    return this.steps.map(({ label }) => label);
+  }
+
+  /** How many of them are in effect. */
+  get position(): number {
+    return this.at;
   }
 
   /** Records a change that has already been made. */
-  record(change: Change): void {
-    this.done.push(change);
-    if (this.done.length > LONGEST) this.done.shift();
-    this.undone.length = 0;
+  record(change: Change, label = "Change"): void {
+    this.steps.length = this.at;
+    this.steps.push({ change, label });
+    if (this.steps.length > LONGEST) this.steps.shift();
+    this.at = this.steps.length;
   }
 
   undo(state: JarState): void {
-    const change = this.done.pop();
-    if (!change) return;
-    change.undo(state);
-    this.undone.push(change);
+    if (this.canUndo) this.steps[--this.at]!.change.undo(state);
   }
 
   redo(state: JarState): void {
-    const change = this.undone.pop();
-    if (!change) return;
-    change.redo(state);
-    this.done.push(change);
+    if (this.canRedo) this.steps[this.at++]!.change.redo(state);
+  }
+
+  /** Goes back or forward until this many steps are in effect. */
+  go(state: JarState, position: number): void {
+    const goal = Math.min(Math.max(position, 0), this.steps.length);
+    while (this.at > goal) this.undo(state);
+    while (this.at < goal) this.redo(state);
   }
 }
 
@@ -55,9 +74,9 @@ export function soilChange(before: JarState["soil"], after: JarState["soil"]): C
   };
 }
 
-/** A change to the height of the ground, to what it is made of, or to both. */
+/** A change to the height of the ground, to what it is made of or to what is strewn on it. */
 export function groundChange(before: Bed, after: Bed): Change {
-  const set = (state: JarState, { soil, layers }: Bed) => void Object.assign(state, { soil, layers });
+  const set = (state: JarState, { soil, layers, scatter }: Bed) => void Object.assign(state, { soil, layers, scatter });
   return { undo: (state) => set(state, before), redo: (state) => set(state, after) };
 }
 
@@ -130,22 +149,22 @@ export function together(changes: readonly Change[]): Change {
 }
 
 /** Everything the player decides about some items, to compare with later. */
-export type Arrangement = ReadonlyMap<number, { place: Placement; trim: Item["trim"]; group: Item["group"] }>;
+export type Arrangement = ReadonlyMap<number, { place: Placement; trim: Item["trim"]; cut: Item["cut"]; group: Item["group"]; seed: number; model: Item["model"] }>;
 
 export const arrangementOf = (items: readonly Item[]): Arrangement =>
-  new Map(items.map((item) => [item.id, { place: placementOf(item), trim: item.trim, group: item.group }]));
+  new Map(items.map((item) => [item.id, { place: placementOf(item), trim: item.trim, cut: item.cut, group: item.group, seed: item.seed, model: item.model }]));
 
 /** The step from one arrangement to another of the same items, or nothing if they are alike. */
 export function arrangedChange(before: Arrangement, after: Arrangement): Change | undefined {
   const same = [...before].every(([id, was]) => {
     const is = after.get(id);
-    return is && samePlacement(was.place, is.place) && was.trim === is.trim && was.group === is.group;
+    return is && samePlacement(was.place, is.place) && was.trim === is.trim && was.cut === is.cut && was.group === is.group && was.seed === is.seed && was.model === is.model;
   });
   if (same) return undefined;
   const set = (state: JarState, arrangement: Arrangement) => {
-    for (const [id, { place, trim, group }] of arrangement) {
+    for (const [id, { place, trim, cut, group, seed, model }] of arrangement) {
       const item = findItem(state, id);
-      if (item) Object.assign(item, place, { trim, group });
+      if (item) Object.assign(item, place, { trim, cut, group, seed, model });
     }
   };
   return { undo: (state) => set(state, before), redo: (state) => set(state, after) };

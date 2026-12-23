@@ -9,6 +9,7 @@ const item = (id: number, kind: string, age: number): Item => ({
   seed: id,
   age,
   trim: null,
+  cut: null,
   model: null,
   group: null,
   tilt: null,

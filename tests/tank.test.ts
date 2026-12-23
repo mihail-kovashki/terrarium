@@ -33,7 +33,7 @@ describe("the tank", () => {
 
   it("is not what older saves were in", () => {
     const { vessel: _, ...older } = JSON.parse(serialize(newJar("forest", 5, 0)));
-    expect(deserialize(JSON.stringify({ ...older, version: 12 }), 0)).toEqual({ ok: true, state: newJar("forest", 5, 0) });
+    expect(deserialize(JSON.stringify({ ...older, version: 14 }), 0)).toEqual({ ok: true, state: newJar("forest", 5, 0) });
   });
 
   it("has corners and long straight walls", () => {

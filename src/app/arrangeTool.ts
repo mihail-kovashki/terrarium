@@ -13,9 +13,11 @@ import {
   type Item,
   type Placement,
 } from "../sim/items";
+import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
 import { FLOOR, fromCore, pullIn } from "../sim/vessel";
 import { createEdit } from "./edit";
+import type { Clipboard } from "./clipboard";
 import type { Offer } from "./offers";
 import type { Picker } from "./pointer";
 
@@ -33,7 +35,11 @@ interface Options {
   pick: Picker;
   /** Called whenever something moved or was chosen. */
   change(): void;
-  record(change: Change): void;
+  record(change: Change, label: string): void;
+  /** Fetches models that may not be here yet. */
+  fetch(models: readonly string[]): Promise<void>;
+  /** What was copied, which outlives this jar. */
+  clipboard: Clipboard;
 }
 
 interface Drag {
@@ -53,6 +59,13 @@ interface Drag {
   at: { x: number; z: number } | undefined;
   /** Copies that were made to be dragged away. */
   copied: Change | undefined;
+}
+
+/** What to call some things in the list of steps. */
+function nameOf(items: readonly Item[]): string {
+  const [item] = items;
+  if (!item || items.length > 1) return `${items.length} things`;
+  return (SPECIES.get(item.kind)?.label ?? item.kind).toLowerCase();
 }
 
 /** Picking up, moving and choosing the things in the jar. */
@@ -98,7 +111,7 @@ export function createArrangeTool(options: Options) {
   const items = () => [...chosen].flatMap((id) => findItem(state, id) ?? []);
   /** The one chosen thing, if there is only one. */
   const only = () => (chosen.size === 1 ? items()[0] : undefined);
-  const edit = createEdit({ state, view, chosen: items, record: options.record, changed: () => show() });
+  const edit = createEdit({ state, view, chosen: items, record: (change, what) => options.record(change, `${what} ${nameOf(items())}`), changed: () => show(), fetch: options.fetch });
 
   /** A thing with everything it was grouped with. */
   const withGroup = (id: number): number[] => {
@@ -115,11 +128,11 @@ export function createArrangeTool(options: Options) {
   };
 
   /** Copies of what is chosen, moved a little, as new things. Their groups are new as well. */
-  const copies = (dx: number, dz: number): Item[] => {
+  const copies = (dx: number, dz: number, from: readonly Item[] = items()): Item[] => {
     const groups = new Map<number, number>();
     let group = Math.max(0, ...state.items.map((item) => item.group ?? 0));
     let id = state.nextId;
-    return items().map((item) => {
+    return from.map((item) => {
       if (item.group !== null && !groups.has(item.group)) groups.set(item.group, ++group);
       return { ...item, id: id++, x: item.x + dx, z: item.z + dz, group: groups.get(item.group ?? -1) ?? null };
     });
@@ -132,6 +145,23 @@ export function createArrangeTool(options: Options) {
   };
 
   const point = new THREE.Vector3();
+  /** Puts copies where they fit, starting in the same place or beside it. */
+  const putCopies = (from: readonly Item[], what: string, same: boolean) => {
+    const apart = Math.min(0.5, 1.7 * Math.max(...from.map(reachOf)));
+    let added = copies(0, 0, from);
+    for (let i = same ? -1 : 0; i < 24; i++) {
+      const angle = (i % 8) * (Math.PI / 4);
+      const far = i < 0 ? 0 : apart * (1 + Math.floor(i / 8) * 0.5);
+      const beside = copies(Math.cos(angle) * far, Math.sin(angle) * far, from);
+      const covers = beside.some((one) => state.items.some((other) => Math.hypot(one.x - other.x, one.z - other.z) < 0.03));
+      if (covers || !view.hasRoom(beside)) continue;
+      added = beside;
+      break;
+    }
+    options.record(add(added), `${what} ${nameOf(added)}`);
+    show();
+  };
+
   /** Everything whose middle is inside the frame that is being drawn. */
   const framed = (event: PointerEvent): number[] => {
     if (!frame) return [];
@@ -184,13 +214,15 @@ export function createArrangeTool(options: Options) {
     show();
   };
 
-  const putDown = () => {
+  /** Puts down what is in hand, and takes another like it if asked to. */
+  const putDown = (again = false) => {
     if (!carried) return;
-    const { item } = carried;
+    const { item, offer } = carried;
     carried = undefined;
     placeItem(state, item);
-    options.record(placedChange(item.id));
-    chosen = new Set([item.id]);
+    options.record(placedChange(item.id), `Placed ${nameOf([item])}`);
+    chosen = new Set(again ? [] : [item.id]);
+    if (again) carried = { offer, item: nextItem(state, offer.kind, {}, offer.models), over: false };
     show();
   };
 
@@ -209,7 +241,7 @@ export function createArrangeTool(options: Options) {
     if (item && moving && !at) {
       const raised = isPlant(item.kind) ? undefined : putOnTop(state, id);
       const moved = movedChange(id, before, placementOf(item), raised);
-      options.record(copied ? together([copied, moved]) : moved);
+      options.record(copied ? together([copied, moved]) : moved, `${copied ? "Copied" : "Moved"} ${nameOf([item])}`);
     }
     show();
   };
@@ -326,8 +358,8 @@ export function createArrangeTool(options: Options) {
         const on = pick(event).ray.intersectPlane(drag.level, point);
         if (!on) return;
         if (!drag.moving) {
-          if (drag.copied) options.record(drag.copied);
-          edit.begin();
+          if (drag.copied) options.record(drag.copied, `Copied ${nameOf(items())}`);
+          edit.begin("Moved");
           drag.moving = true;
         } else if (drag.at && !edit.move(on.x - drag.at.x, on.z - drag.at.z)) return;
         drag.at = { x: on.x, z: on.z };
@@ -355,7 +387,7 @@ export function createArrangeTool(options: Options) {
         press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < CLICK_SLOP;
       if (carried) {
         // Either dragged here from the bar, or clicked. A drag on the canvas turned the camera.
-        if (!cancelled && event.target === canvas && carried.over && (still || !press)) putDown();
+        if (!cancelled && event.target === canvas && carried.over && (still || !press)) putDown(event.shiftKey);
       } else if (frame && event.pointerId === frame.pointer) settle();
       else if (drag && event.pointerId === drag.pointer) {
         if (!drag.moving) choose(drag.id, event);
@@ -376,18 +408,19 @@ export function createArrangeTool(options: Options) {
     /** Puts copies of what is chosen beside it, or in the same place when there is no room. */
     copy() {
       settle();
-      if (chosen.size === 0) return;
-      const apart = Math.min(0.5, 1.7 * Math.max(...items().map(reachOf)));
-      for (let i = 0; i < 24; i++) {
-        const angle = (i % 8) * (Math.PI / 4);
-        const far = apart * (1 + Math.floor(i / 8) * 0.5);
-        const added = copies(Math.cos(angle) * far, Math.sin(angle) * far);
-        if (!view.hasRoom(added)) continue;
-        options.record(add(added));
-        return show();
-      }
-      options.record(add(copies(0, 0)));
-      show();
+      if (chosen.size > 0) putCopies(items(), "Copied", false);
+    },
+    /** Keeps what is chosen for pasting, here or in another jar. */
+    keep() {
+      settle();
+      if (chosen.size > 0) options.clipboard.write({ ...state, items: items(), layers: [], scatter: [] });
+    },
+    async paste() {
+      const kept = options.clipboard.read();
+      if (kept.length === 0) return;
+      await options.fetch(kept.flatMap(({ model }) => model ?? []));
+      settle();
+      putCopies(kept, "Pasted", true);
     },
     /** Makes a group of what is chosen, or takes it apart when it already is one. */
     group() {
@@ -400,7 +433,7 @@ export function createArrangeTool(options: Options) {
       const group = grouped ? null : Math.max(0, ...state.items.map((item) => item.group ?? 0)) + 1;
       for (const item of items()) item.group = group;
       const change = arrangedChange(before, arrangementOf(items()));
-      if (change) options.record(change);
+      if (change) options.record(change, grouped ? "Took a group apart" : "Made a group");
       show();
     },
     get grouped() {
@@ -410,7 +443,8 @@ export function createArrangeTool(options: Options) {
     remove() {
       settle();
       if (chosen.size === 0) return;
-      options.record(together(items().map(({ id }) => removeItem(state, id))));
+      const label = `Removed ${nameOf(items())}`;
+      options.record(together(items().map(({ id }) => removeItem(state, id))), label);
       show();
     },
   };
