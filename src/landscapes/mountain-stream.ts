@@ -14,6 +14,7 @@ export default {
   sky: { horizon: { shape: "peaks", color: "#7f98a8", height: 0.24, shows: 0.65, from: 0.4 } },
   light: { color: "#fffaf0", strength: 2.8, from: [-3.4, 5.4, 2] },
   fill: 0.68,
+  seasons: true,
   tint: { sky: "#b5d4ea", ground: "#7a8452", strength: 0.45 },
   ground: {
     sound: "pebbles",

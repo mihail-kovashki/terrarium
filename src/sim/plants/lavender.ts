@@ -7,6 +7,7 @@ import type { Species } from "../species";
 export default {
   label: "Lavender",
   group: "flowers",
+  turns: "evergreen",
   foot: 0.1,
   rustle: { brushes: 6, spread: 0.24, frequency: 3500, fade: 0.032, level: 0.1 },
   grow: lavender,
