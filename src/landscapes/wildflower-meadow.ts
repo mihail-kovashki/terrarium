@@ -4,6 +4,7 @@ export default {
   label: "Wildflower meadow",
   group: "Meadows and gardens",
   feel: "Open, breezy and cheerful",
+  vessel: "bowl",
   terrain: [
     { kind: "mound", x: -0.5, z: -0.4, height: 0.16, width: 0.5 },
     { kind: "mound", x: 0.5, z: -0.2, height: 0.12, width: 0.42 },

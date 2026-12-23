@@ -4,6 +4,7 @@ export default {
   label: "Cracked basin",
   group: "Dry places",
   feel: "Empty and patterned",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.14 },
     { kind: "bowl", height: 0.24, width: 0.55 },

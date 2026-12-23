@@ -4,6 +4,7 @@ export default {
   label: "Lichen tundra",
   group: "Winter",
   feel: "Low, soft and endless",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.02 },
     { kind: "mound", x: -0.4, z: -0.4, height: 0.14, width: 0.5 },

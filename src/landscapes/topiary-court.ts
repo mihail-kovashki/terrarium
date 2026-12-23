@@ -4,6 +4,7 @@ export default {
   label: "Topiary court",
   group: "Meadows and gardens",
   feel: "Formal, with a sense of humour",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.02 },
     { kind: "table", x: 0, z: 0, height: 0.09, width: 0.5 },
