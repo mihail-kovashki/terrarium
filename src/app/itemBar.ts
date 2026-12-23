@@ -1,3 +1,4 @@
+import { groupsOf, inGroup, matching } from "./catalogue";
 import type { Offer, Offers } from "./offers";
 
 interface Options {
@@ -8,75 +9,137 @@ interface Options {
   letGo(): void;
   /** Puts something straight into the jar, for when there is no pointer. */
   drop(offer: Offer): void;
+  /** Fetches what something is drawn with. Quick when it is here already. */
+  fetch(offer: Offer): Promise<void>;
 }
 
-/** The buttons for things to put in the jar, and the panel with the rest of them. */
-export function createItemBar({ carrying, take, letGo, drop }: Options) {
+/** The buttons for things to put in the jar, and the catalogue with the rest of them. */
+export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
   const first = document.querySelector<HTMLElement>("#items")!;
-  const panel = document.querySelector<HTMLElement>("#more-items")!;
+  const panel = document.querySelector<HTMLElement>("#catalogue")!;
+  const tiles = panel.querySelector<HTMLElement>("#tiles")!;
+  const groups = panel.querySelector<HTMLElement>("#groups")!;
+  const search = panel.querySelector<HTMLInputElement>("#search")!;
+  const none = panel.querySelector<HTMLElement>("#none")!;
   const more = document.querySelector<HTMLButtonElement>("#more")!;
   const buttons = new Map<Offer, HTMLButtonElement>();
-  const waiting = new Set<Offer>();
+  /** What was last asked for, while its models are still on their way. */
+  let wanted: Offer | undefined;
   let further: readonly Offer[] = [];
+  let group: string | undefined;
+
+  /** Does something with an offer as soon as it can be drawn, unless something else was chosen meanwhile. */
+  const once = async (offer: Offer, act: (offer: Offer) => void) => {
+    wanted = offer;
+    const button = buttons.get(offer);
+    button?.setAttribute("aria-busy", "true");
+    await fetch(offer);
+    button?.removeAttribute("aria-busy");
+    if (wanted !== offer) return;
+    wanted = undefined;
+    // Out of the way, because it covers most of the jar.
+    show(false);
+    act(offer);
+  };
 
   const add = (offer: Offer) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "item";
     button.textContent = offer.label;
-    button.disabled = waiting.has(offer);
     button.title = "Drag into the jar, or click and then click in the jar";
+    // Pointing at something is a good hint that it will be wanted.
+    button.addEventListener("pointerenter", () => void fetch(offer));
     button.addEventListener("pointerdown", (event) => {
       // Touch would otherwise keep sending the finger's movement to the button.
       button.releasePointerCapture(event.pointerId);
       const again = carrying() === offer;
+      wanted = undefined;
       letGo();
-      if (!again) take(offer);
+      if (!again) void once(offer, take);
     });
     button.addEventListener("click", (event) => {
       // A click made from the keyboard has no pointer to carry the item with.
-      if (event.detail === 0) drop(offer);
+      if (event.detail === 0) void once(offer, drop);
     });
     buttons.set(offer, button);
     return button;
   };
+
+  const addTile = (offer: Offer) => {
+    const button = add(offer);
+    const picture = document.createElement("img");
+    picture.src = `thumbs/${offer.name}.webp`;
+    picture.alt = "";
+    picture.loading = "lazy";
+    picture.draggable = false;
+    picture.addEventListener("error", () => picture.classList.add("missing"));
+    button.prepend(picture);
+    return button;
+  };
+
+  const list = () => {
+    const found = matching(inGroup(further, group), search.value);
+    tiles.replaceChildren(...found.map((offer) => buttons.get(offer)!));
+    tiles.scrollTop = 0;
+    none.hidden = found.length > 0;
+    for (const tab of groups.children) {
+      tab.setAttribute("aria-pressed", String((tab as HTMLElement).dataset.group === (group ?? "")));
+    }
+  };
+
+  const addGroup = (name: string | undefined, label: string) => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.dataset.group = name ?? "";
+    tab.textContent = label;
+    tab.addEventListener("click", () => {
+      group = name;
+      list();
+    });
+    return tab;
+  };
+
   const show = (open: boolean) => {
     panel.hidden = !open;
     more.setAttribute("aria-expanded", String(open));
   };
   show(false);
   more.addEventListener("click", () => show(!!panel.hidden));
-  // It closes once the player turns to something else, or has dragged something out of it.
-  for (const type of ["pointerdown", "pointerup"] as const) {
-    window.addEventListener(
-      type,
-      ({ target }) => {
-        if (!(target instanceof Node && (panel.contains(target) || more.contains(target)))) show(false);
-      },
-      { capture: true },
-    );
-  }
+  search.addEventListener("input", list);
+  // Letters typed here are not the game's shortcuts. Escape still closes the catalogue.
+  search.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") event.stopPropagation();
+  });
+  // It closes once the player turns to something else.
+  window.addEventListener(
+    "pointerdown",
+    ({ target }) => {
+      if (!(target instanceof Node && (panel.contains(target) || more.contains(target)))) show(false);
+    },
+    { capture: true },
+  );
 
   return {
     offer(offers: Offers) {
       buttons.clear();
       further = offers.more;
-      first.replaceChildren(...offers.first.map((offer) => add(offer)));
-      panel.replaceChildren(...offers.more.map((offer) => add(offer)));
+      first.replaceChildren(...offers.first.map(add));
+      further.forEach(addTile);
+      const names = groupsOf(further);
+      if (group !== undefined && !names.includes(group)) group = undefined;
+      groups.replaceChildren(
+        addGroup(undefined, "All"),
+        ...names.map((name) => addGroup(name, name[0]!.toUpperCase() + name.slice(1))),
+      );
+      list();
     },
     close: () => show(false),
     refresh() {
       const held = carrying();
       for (const [offer, button] of buttons) button.setAttribute("aria-pressed", String(offer === held));
-      // The panel may be closed by now, so its button shows that something from it is in hand.
+      // The catalogue may be closed by now, so its button shows that something from it is in hand.
       more.classList.toggle("holding", held !== undefined && further.includes(held));
-    },
-    /** Until its models are here, something can't be taken. */
-    setReady(offer: Offer, ready: boolean) {
-      if (ready) waiting.delete(offer);
-      else waiting.add(offer);
-      const button = buttons.get(offer);
-      if (button) button.disabled = !ready;
     },
   };
 }
