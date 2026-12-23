@@ -1,0 +1,74 @@
+/**
+ * One landscape with its sample planting, for pictures. Only the dev server
+ * serves it, and `npm run pictures` takes the pictures.
+ *
+ * /picture.html?landscape=forest&empty&close&polar=1.2&azimuth=0.45&distance=6.4
+ */
+import * as THREE from "three";
+import { offers } from "./app/offers";
+import { landscapeOf, newJar } from "./landscape";
+import { createGlass, loadGlass } from "./render/glass";
+import { ItemsView } from "./render/items";
+import { loadModels } from "./render/shape";
+import { createSoilView } from "./render/soil";
+import { createStage } from "./render/stage";
+import { MATURE_MS } from "./sim/growth";
+import { nextItem, placeItem } from "./sim/items";
+import { FRONT } from "./sim/terrain";
+
+const params = new URLSearchParams(location.search);
+const name = params.get("landscape") ?? "forest";
+const landscape = landscapeOf(name);
+const { first, more } = offers(name);
+const all = [...first, ...more];
+
+const state = newJar(name, Number(params.get("seed") ?? 7), 0);
+const planting = params.has("empty") ? [] : landscape.sample;
+const wanted = planting.map(([offer, x, z, scale = 1, turn]) => {
+  const found = all.find((one) => one.name === offer);
+  if (!found) throw new Error(`${offer} is unknown`);
+  return { found, x, z, scale, turn };
+});
+await Promise.all([loadGlass(), loadModels(wanted.flatMap(({ found }) => found.models))]);
+const [cos, sin] = [Math.cos(FRONT), Math.sin(FRONT)];
+for (const { found, x, z, scale, turn } of wanted) {
+  const item = nextItem(
+    state,
+    found.kind,
+    { x: x * cos + z * sin, z: z * cos - x * sin, scale, ...(turn !== undefined && { turn: turn + FRONT }) },
+    found.models,
+  );
+  item.age = item.age === 0 && found.models.length === 0 ? MATURE_MS * Number(params.get("age") ?? 0.75) : 0;
+  placeItem(state, item);
+}
+
+const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+const stage = createStage(renderer);
+stage.dress(landscape);
+const soil = createSoilView(state.soil);
+soil.dress(landscape);
+const items = new ItemsView(state);
+stage.scene.add(soil.mesh, items.group, createGlass());
+for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
+
+const close = params.has("close");
+const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);
+const target = new THREE.Vector3(0, close ? 0.75 : 1.2, 0);
+camera.position
+  .setFromSphericalCoords(
+    Number(params.get("distance") ?? (close ? 4 : 6.4)),
+    Number(params.get("polar") ?? (close ? 1.18 : 1.2)),
+    Number(params.get("azimuth") ?? FRONT),
+  )
+  .add(target);
+camera.lookAt(target);
+renderer.setAnimationLoop(() => {
+  renderer.render(stage.scene, camera);
+  document.body.dataset.ready = String(renderer.info.render.triangles);
+});

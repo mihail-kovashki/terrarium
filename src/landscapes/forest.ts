@@ -17,4 +17,17 @@ export default {
     stones: { dark: "#4f5049", light: "#a09c8f" },
   },
   first: ["moss", "fern", "vine", "rock-river", "wood-forest"],
+  sample: [
+    ["rock-river", -0.4, -0.35, 1.5, 0.4],
+    ["rock-river", 0.62, -0.42, 0.9],
+    ["wood-forest", 0.2, 0.02, 1.25, 0.35],
+    ["fern", -0.74, 0, 1.15],
+    ["fern", 0.2, -0.64, 1.35],
+    ["fern", 0.8, 0.12, 0.75],
+    ["moss", -0.42, 0.3, 1.15],
+    ["moss", 0.42, 0.44, 1.1],
+    ["moss", -0.2, -0.45, 1.1],
+    ["moss", -0.08, 0.74, 0.85],
+    ["vine", 0.1, 0.05, 1],
+  ],
 } satisfies Landscape;

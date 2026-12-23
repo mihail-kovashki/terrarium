@@ -35,6 +35,9 @@ Starting colours, from the mock-ups the owner saw on 2026-12-23. Each may be adj
 blender --background --factory-startup --python assets-src/jar.py -- --glb public/models/jar.glb
 ```
 
+- **Making one:** `src/sim/shapes/kit.ts` has stems, leaves and turned bodies to build with, and `shapes/tuft.ts` grows any grass from a few numbers. A mature plant is at most about 0.75 across and 0.9 high at normal size. It has to look good from every side and from above, and already be recognisable on the day it is planted.
+- **Colour:** real plants are never one flat colour. Vary it from root to tip, between leaves and between seeds, and keep it muted.
+
 ## Wood
 
 `assets-src/wood.py` makes three finishes (forest, driftwood, root) in two shapes each (long, short), with the same options as for the rocks below.

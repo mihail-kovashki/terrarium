@@ -28,6 +28,12 @@ export interface Landscape {
   };
   /** What comes first in the bar: plants by kind, and models by family, such as "rock-river". */
   first: readonly string[];
+  /**
+   * A planting that shows it at its best, for its picture. Each is a name as in
+   * `first`, then x and z as for `terrain`, and if wanted a size and a turn. Things
+   * rest on what comes before them.
+   */
+  sample: readonly (readonly [name: string, x: number, z: number, scale?: number, turn?: number])[];
 }
 
 const files = import.meta.glob<{ default: Landscape }>("./landscapes/*.ts", { eager: true });
