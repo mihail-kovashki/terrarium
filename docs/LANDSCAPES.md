@@ -111,7 +111,7 @@ Traces of people, never people themselves. Each ornament sits still and lets pla
 | 35 | [Walled garden](#35-walled-garden) | `walled-garden` | Idea |
 | 36 | [Lavender terraces](#36-lavender-terraces) | `lavender-terraces` | Built |
 | 37 | [Moss temple](#37-moss-temple) | `moss-temple` | Idea |
-| 38 | [Potting bench](#38-potting-bench) | `potting-bench` | Idea |
+| 38 | [Potting bench](#38-potting-bench) | `potting-bench` | Built |
 | 39 | [Stone circle](#39-stone-circle) | `stone-circle` | Built |
 | 40 | [Little bridge](#40-little-bridge) | `garden-bridge` | Idea |
 | 41 | [Orchard corner](#41-orchard-corner) | `orchard-corner` | Built |

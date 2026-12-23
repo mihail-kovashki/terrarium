@@ -98,10 +98,10 @@ createShade(renderer, stage.scene, vessel).update();
 
 const close = params.has("close");
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);
-const target = new THREE.Vector3(0, close ? 0.75 : vessel.view.at.y + 0.05, 0);
+const target = new THREE.Vector3(0, close ? 0.75 : vessel.view.at.y + 0.05 - (vessel.base ?? 0) * 0.6, 0);
 camera.position
   .setFromSphericalCoords(
-    Number(params.get("distance") ?? (close ? 4 : 6.4 + vessel.view.distance - JAR.view.distance + (vessel.base ?? 0) * 2)) / Number(params.get("zoom") ?? 1),
+    Number(params.get("distance") ?? (close ? 4 : 6.4 + vessel.view.distance - JAR.view.distance + (vessel.base ?? 0) * 3)) / Number(params.get("zoom") ?? 1),
     Number(params.get("polar") ?? (close ? 1.18 : 1.2)),
     Number(params.get("azimuth") ?? vessel.view.azimuth),
   )
