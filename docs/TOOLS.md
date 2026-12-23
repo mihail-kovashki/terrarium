@@ -7,6 +7,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | | Tools | State |
 |---|---|---|
 | Ground | Pull, raise, lower, smooth, level, slope and terrace, with size and strength | Built |
+| Water | A level, set with a slider beside the brushes. Behind the switch `water` | Trying out |
 | Layers | Pour sand, gravel, soil and moss, and dig down to what lies below | Planned |
 | Views | The whole jar, front, above and close-up, a double click to look closer, and taking a picture | Built |
 | Pose | Tilt freely, bury and lift | Planned |
@@ -19,6 +20,8 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 ## Ground
 
 `S` opens the brushes. `1` to `7` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and lowering.
+
+With the experiment on, Water sets how high the water stands. Pressing the ground down then makes a pond, and leaving a hill makes an island. Water lilies float on it, and a ring spreads when something lands in it.
 
 ## Views
 

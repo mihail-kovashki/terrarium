@@ -14,7 +14,7 @@ const MIST_SHEETS = 9;
 /** The colour of water where the landscape says nothing about it: a dark, still pool. */
 const POOL = { shallow: "#4a4f38", deep: "#0d1a18", clear: 0.11 };
 
-/** Water, mist and tiny things in the air. They are only drawn: nothing floats, sinks or gets wet. */
+/** Water, mist and tiny things in the air. They are only drawn, and move nothing in the jar. */
 export interface Air {
   group: THREE.Group;
   dress(look: Landscape): void;
