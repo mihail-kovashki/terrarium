@@ -1,0 +1,42 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Beaver dam",
+  group: "Water",
+  feel: "Busy, but nobody is home",
+  terrain: [
+    { kind: "level", height: -0.12 },
+    { kind: "slope", towards: 70, height: 0.1 },
+    { kind: "mound", x: -0.78, z: -0.45, height: 0.32, width: 0.42 },
+    { kind: "mound", x: 0.85, z: -0.3, height: 0.3, width: 0.38 },
+    { kind: "rough", height: 0.03, size: 0.5 },
+  ],
+  backdrop: { top: "#c4b98f", bottom: "#f2d9a0" },
+  sky: { moon: { x: 0.34, y: 0.58, size: 0.06, color: "#fff0c4", halo: 0.35 }, horizon: { shape: "trees", color: "#9c8f62", height: 0.16, shows: 0.6, from: 0.42 } },
+  light: { color: "#ffd691", strength: 3.2, from: [3.8, 3, -2.2] },
+  fill: 0.6,
+  tint: { sky: "#e6dcb8", ground: "#7d7040", strength: 0.5 },
+  ground: {
+    color: "#4d3d2b",
+    crumbs: "#8a7048",
+    crumbsShow: 0.4,
+    patches: [{ color: "#5f7034", amount: 1, size: 0.45, fuzzy: true, between: [0.42, 1] }],
+    litter: { colors: ["#b8955f", "#d6b880", "#8f7044"], amount: 0.4, size: 0.055, narrow: 0.4 },
+    layers: [{ to: 0.14, color: "#3a2f22", stones: { size: 0.07, dark: "#59523f", light: "#9a8f74" } }, { to: 0.24, color: "#4a3b2a", streaks: "#6e5a3f" }],
+  },
+  water: { level: 0.4, shallow: "#9a9260", deep: "#33402c", clear: 0.2, mirror: 0.35 },
+  sounds: ["stream"],
+  first: ["birch", "reed", "willow", "grass", "wood-stump", "wood-driftwood", "wood-root"],
+  sample: [
+    ["wood-root", 0.06, 0, 1.5, 0.1],
+    ["wood-driftwood", -0.02, 0.06, 1.5, 0.4],
+    ["wood-driftwood", 0.1, 0, 1.35, 2.8],
+    ["wood-driftwood", 0, -0.04, 1.2, 1.7],
+    ["wood-stump", 0.78, -0.3, 0.85],
+    ["birch", -0.74, -0.44, 1.45],
+    ["birch", 0.5, -0.74, 1.2],
+    ["reed", -0.4, -0.66, 0.95],
+    ["reed", 0.82, 0.12, 0.8],
+    ["grass", -0.86, -0.1, 0.75],
+  ],
+} satisfies Landscape;
