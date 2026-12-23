@@ -146,7 +146,7 @@ There are three places to fill: a snail where it is damp, something that walks o
 
 They walk on `src/sim/surface.ts`: the bare tops of rocks and wood, not the filled-in slopes that plants use, with moss on top. They rest where they are best seen, go around the feet of plants, and step aside for what is in hand. They keep to dry ground. If water is poured in over one, it is hidden until its spot is dry again.
 
-Someone walking has the jar drawn 5 (snail) or 15 times a second, a moth in flight every frame, and someone at rest not at all. In a full jar in the cloud that came to between 1 and 6 pictures a second, against 1 without visitors. Choosing who comes takes a while in a full jar, so when the day changes it is spread over several frames. With reduced motion they stay where they were when the jar was opened. **Skip a day** under Time also shows the next day's visitors.
+Someone walking has the jar drawn 5 (snail) or 15 times a second, a moth in flight every frame, and someone at rest not at all. In a full jar in the cloud that came to between 1 and 6 pictures a second, against 1 without visitors. Choosing who comes takes a while in a full jar, so when the day changes it is spread over several frames. So is working out the surface after the player has changed something. Until that is ready, visitors keep to the old one, raised or lowered with the ground. With reduced motion they stay where they were when the jar was opened. **Skip a day** under Time also shows the next day's visitors.
 
 ## Watching a jar grow needs nothing saved
 
