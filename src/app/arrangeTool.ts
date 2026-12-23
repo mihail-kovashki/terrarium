@@ -1,3 +1,4 @@
+import { modelsOnOffer } from "./models";
 import * as THREE from "three";
 import type { Attention, ItemsView } from "../render/items";
 import { groundHeight, type Ground } from "../sim/ground";
@@ -150,13 +151,13 @@ export function createArrangeTool(options: Options) {
 
     /** Takes a new item in hand, ready to be put down in the jar. */
     take(kind: ItemKind) {
-      carried = { item: nextItem(state, kind), over: false };
+      carried = { item: nextItem(state, kind, {}, modelsOnOffer(kind)), over: false };
       selected = undefined;
       show();
     },
     /** Puts a new item straight into the middle, for when there is no pointer to carry it with. */
     drop(kind: ItemKind) {
-      const item = nextItem(state, kind);
+      const item = nextItem(state, kind, {}, modelsOnOffer(kind));
       carried = { item, over: true };
       putDown();
       view.expectLanding(item.id);

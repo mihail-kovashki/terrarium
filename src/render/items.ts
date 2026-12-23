@@ -117,7 +117,7 @@ export class ItemsView {
     for (const item of carried ? [...state.items, carried] : state.items) {
       present.add(item.id);
       const node = this.nodes.get(item.id);
-      if (node && !node.leaving && node.item.kind === item.kind && node.item.seed === item.seed) node.item = item;
+      if (node && !node.leaving && sameLook(node.item, item)) node.item = item;
       else {
         if (node) this.drop(item.id, node);
         this.add(item);
@@ -178,7 +178,7 @@ export class ItemsView {
       const stretch = THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
       const scale = (node.plant ? 1 : item.scale) * Math.max(size.value, 0.001);
       mesh.scale.set(scale * (1 - stretch / 2), scale * (1 + stretch), scale * (1 - stretch / 2));
-      const materials = materialsFor(item.kind);
+      const materials = materialsFor(node.shape);
       mesh.material =
         id === selected || id === held
           ? materials.selected
@@ -294,9 +294,9 @@ export class ItemsView {
   }
 
   private add(item: Item): void {
-    const shape = itemShape(item.kind, item.seed, looksAge(item));
+    const shape = itemShape(item.kind, item.seed, looksAge(item), item.model);
     const geometry = shapeGeometry(shape);
-    const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(geometry, materialsFor(item.kind).plain);
+    const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(geometry, materialsFor(shape).plain);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.userData.id = item.id;
     this.group.add(mesh);
@@ -342,6 +342,8 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground): boolean {
   plant.fitted = { x, z, turn, scale, ground };
   return true;
 }
+
+const sameLook = (a: Item, b: Item) => a.kind === b.kind && a.seed === b.seed && a.model === b.model;
 
 const sameItem = (a: Item, b: Item) =>
   a.id === b.id && a.x === b.x && a.z === b.z && a.turn === b.turn && a.scale === b.scale;

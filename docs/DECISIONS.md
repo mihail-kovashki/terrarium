@@ -109,3 +109,7 @@ The differences are within the noise. Dragging a rock, a piece of wood or a plan
 ## Turn, resize and trim open a slider when clicked
 
 They first worked only by dragging the button itself, and the owner took the lack of response to a click for a bug. A click now opens a slider, and dragging the button still works as a shortcut. Trim is greyed out on a plant too young to cut.
+
+## Each rock keeps the name of its model
+
+A rock from Blender is saved with its model's name, such as `rock-craggy-tall`, picked when it is taken from the bar. One jar can mix looks, and adding models later never changes a rock that is already placed. Rocks from before this have no model and are still made in code. If a model cannot be loaded, its rock is drawn in code for that visit and the name is kept. Thirty items with ten of these rocks take 3.1 ms a frame, the same as with rocks made in code (M1 Max, 3024 × 1964, close up).

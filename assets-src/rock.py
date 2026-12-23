@@ -2,12 +2,12 @@
 Makes a rock and exports it as a GLB. This script is the source of truth.
 
   blender --background --factory-startup --python assets-src/rock.py -- \
-      --look river --glb public/models/rock-river.glb --render renders/
+      --look river --shape tall --glb public/models/rock-river-tall.glb --render renders/
 
 A finely detailed rock is built from numbers, simplified to a few thousand
 triangles, and its detail is baked into a colour and a normal texture.
-One unit is ten centimetres, as in the game, and the rock fits the same space
-as the code-made one: 0.6 wide, 0.52 deep, its foot a little below the ground.
+One unit is ten centimetres, as in the game. Every rock fits the space the game
+sets aside for one, 0.6 wide and 0.52 deep, and its foot is a little below the ground.
 """
 import argparse
 import math
@@ -17,8 +17,12 @@ import sys
 import bpy
 import numpy as np
 
-HALF = np.array([0.30, 0.26, 0.23])  # x, depth, height (z is up in Blender)
-LIFT = 0.115
+# Half the width, depth and height (z is up in Blender), and a step added to the look's seed.
+SHAPES = {
+    "round": (np.array([0.30, 0.26, 0.23]), 0),
+    "tall": (np.array([0.215, 0.20, 0.33]), 300),
+    "flat": (np.array([0.31, 0.26, 0.135]), 600),
+}
 TRIANGLES = 2400
 TEXTURE = 1024
 
@@ -106,9 +110,10 @@ def smoothstep(a, b, x):
 # The rock
 
 
-def sculpt(directions, look, name):
+def sculpt(directions, look, name, shape):
     """Where the surface is in each direction, and its colour."""
-    seed = look["seed"]
+    half, step = SHAPES[shape]
+    seed = look["seed"] + step
     random = np.random.default_rng(seed)
     warp = np.stack([fractal(directions * 1.4 + 5 * k, seed + 100 + k, 3) for k in range(3)], -1)
     d = directions + warp * 0.16
@@ -122,7 +127,7 @@ def sculpt(directions, look, name):
     for normal, depth in zip(normals, depths):
         total += np.maximum(d @ normal / depth, 0) ** power
     base = directions * (total ** (-1 / power))[:, None]
-    p = base * HALF
+    p = base * half
     dark, light, accent = (linear(look[k]) for k in ("dark", "light", "accent"))
 
     if name == "river":
@@ -177,10 +182,10 @@ def sculpt(directions, look, name):
     drift = fractal(p * 4, seed + 20, 2)[:, None]
     colour *= 1 + drift * np.array([0.10, 0.03, -0.07])
     # A stain where it has lain in the soil.
-    stain = smoothstep(0.05, -0.09, points[:, 2] + drift[:, 0] * 0.04)[:, None] * 0.45
+    stain = smoothstep(0.05, -0.09, (points[:, 2] + half[2] * 0.5 - 0.115) + drift[:, 0] * 0.04)[:, None] * 0.45
     colour += (linear("#4b382b") - colour) * stain
     # Keeps to the space the game sets aside for a rock.
-    points[:, 2] += LIFT
+    points[:, 2] += half[2] * 0.5
     return points, np.clip(colour, 0, 1)
 
 
@@ -190,7 +195,7 @@ def only(obj):
     bpy.context.view_layer.objects.active = obj
 
 
-def detailed(look, name, subdivisions=9):
+def detailed(look, name, shape, subdivisions=9):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdivisions, radius=1)
     obj = bpy.context.object
     obj.name = "detailed"
@@ -199,7 +204,7 @@ def detailed(look, name, subdivisions=9):
     mesh.vertices.foreach_get("co", at)
     at = at.reshape(-1, 3)
     at /= np.linalg.norm(at, axis=1, keepdims=True)
-    points, colour = sculpt(at, look, name)
+    points, colour = sculpt(at, look, name, shape)
     mesh.vertices.foreach_set("co", points.ravel())
     attribute = mesh.color_attributes.new("colour", "FLOAT_COLOR", "POINT")
     attribute.data.foreach_set("color", np.c_[colour, np.ones(len(colour))].ravel())
@@ -315,12 +320,12 @@ def render(rock, path, samples=96):
     bpy.context.collection.objects.link(lamp)
 
     lens = bpy.data.cameras.new("camera")
-    lens.lens = 85
+    lens.lens = 74
     camera = bpy.data.objects.new("camera", lens)
     bpy.context.collection.objects.link(camera)
     scene.camera = camera
     focus = bpy.data.objects.new("focus", None)
-    focus.location = (0, 0, 0.12)
+    focus.location = (0, 0, max(corner[2] for corner in rock.bound_box) * 0.36)
     bpy.context.collection.objects.link(focus)
     track = camera.constraints.new("TRACK_TO")
     track.target = focus
@@ -329,6 +334,7 @@ def render(rock, path, samples=96):
     scene.cycles.samples = samples
     scene.cycles.use_denoising = True
     scene.render.resolution_x, scene.render.resolution_y = 1000, 800
+    scene.render.resolution_percentage = 100 if samples > 50 else 50
     for index, turn in enumerate((-20, 100)):
         angle = math.radians(turn - 90)
         camera.location = (2.0 * math.cos(angle), 2.0 * math.sin(angle), 0.95)
@@ -340,6 +346,7 @@ def render(rock, path, samples=96):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--look", choices=LOOKS, required=True)
+    parser.add_argument("--shape", choices=SHAPES, default="round")
     parser.add_argument("--glb")
     parser.add_argument("--draft", action="store_true", help="only a quick picture of the detailed rock")
     parser.add_argument("--render", help="folder for pictures")
@@ -349,15 +356,15 @@ def main():
     bpy.context.scene.render.engine = "CYCLES"
     bpy.context.scene.cycles.device = "CPU"
     if options.draft:
-        high = detailed(LOOKS[options.look], options.look, 8)
+        high = detailed(LOOKS[options.look], options.look, options.shape, 8)
         paint(high)
-        render(high, os.path.join(os.path.abspath(options.render), options.look), 24)
+        render(high, os.path.join(os.path.abspath(options.render), f"{options.look}-{options.shape}"), 24)
         return
-    high = detailed(LOOKS[options.look], options.look)
+    high = detailed(LOOKS[options.look], options.look, options.shape)
     low = simplified(high)
     bake(high, low)
     size = np.array(low.bound_box)
-    print("ROCK", options.look, len(low.data.polygons), "triangles", size.min(0).round(3), size.max(0).round(3))
+    print("ROCK", options.look, options.shape, len(low.data.polygons), "triangles", size.min(0).round(3), size.max(0).round(3))
     bpy.data.objects.remove(high)
 
     os.makedirs(os.path.dirname(os.path.abspath(options.glb)), exist_ok=True)
@@ -372,7 +379,7 @@ def main():
     )
     if options.render:
         os.makedirs(options.render, exist_ok=True)
-        render(low, os.path.join(os.path.abspath(options.render), options.look))
+        render(low, os.path.join(os.path.abspath(options.render), f"{options.look}-{options.shape}"))
 
 
 main()

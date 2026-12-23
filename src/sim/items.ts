@@ -21,6 +21,8 @@ export interface Item extends Placement {
   age: number;
   /** A trimmed plant looks no older than this, in milliseconds. Its age still goes on. */
   trim: number | null;
+  /** The ready-made model it is drawn with, such as "rock-river-tall". Null when it is made in code. */
+  model: string | null;
 }
 
 export type ItemKind = "moss" | "fern" | "vine" | "rock" | "wood";
@@ -82,11 +84,12 @@ export function fitPlacement(kind: ItemKind, wanted: Placement): Placement {
   return { x, z, turn: wanted.turn, scale };
 }
 
-/** The next item of a kind, not yet in the jar. Each comes turned and sized a little differently. */
+/** The next item of a kind, not yet in the jar. Each comes turned and sized a little differently, as one of the models on offer. */
 export function nextItem(
   state: JarState,
   kind: ItemKind,
   wanted: Partial<Placement> = {},
+  models: readonly string[] = [],
 ): Item {
   const seed = deriveSeed(state.seed, state.nextId);
   const random = createRandom(seed);
@@ -98,6 +101,7 @@ export function nextItem(
     seed,
     age: 0,
     trim: null,
+    model: models[Math.floor(random() * models.length)] ?? null,
     ...fitPlacement(kind, { x: 0, z: 0, turn, scale, ...wanted }),
   };
 }

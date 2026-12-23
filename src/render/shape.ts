@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import type { ItemKind } from "../sim/items";
-import { useModel } from "../sim/shapes";
+import { addModel } from "../sim/shapes";
 import type { Shape } from "../sim/shapes/shape";
 
 export function shapeGeometry(shape: Shape): THREE.BufferGeometry {
@@ -60,31 +59,45 @@ export const MATERIALS: Materials = {
 };
 
 /** Models made in Blender bring their own pictures. */
-const modelled: Partial<Record<ItemKind, Materials>> = {};
+const modelled = new WeakMap<Shape, Materials>();
 
-export const materialsFor = (kind: ItemKind): Materials => modelled[kind] ?? MATERIALS;
+export const materialsFor = (shape: Shape): Materials => modelled.get(shape) ?? MATERIALS;
 
-/** Loads a model and uses it for every item of a kind. */
-export async function loadModel(kind: ItemKind, url: string): Promise<void> {
-  const { scene } = await new GLTFLoader().loadAsync(url);
+/** Loads models by name. One that fails is left out, and its items are drawn as if made in code. */
+export async function loadModels(names: readonly string[]): Promise<void> {
+  const loader = new GLTFLoader();
+  await Promise.all(
+    names.map(async (name) => {
+      try {
+        addModel(name, await loadModel(loader, `models/${name}.glb`));
+      } catch (error) {
+        console.warn(`The model ${name} could not be loaded`, error);
+      }
+    }),
+  );
+}
+
+async function loadModel(loader: GLTFLoader, url: string): Promise<Shape> {
+  const { scene } = await loader.loadAsync(url);
   const mesh = scene.getObjectByProperty("type", "Mesh") as THREE.Mesh<
     THREE.BufferGeometry,
     THREE.MeshStandardMaterial
   >;
   const values = (name: string) => new Float32Array(mesh.geometry.getAttribute(name).array);
   const positions = values("position");
-  useModel(kind, {
+  const shape: Shape = {
     positions,
     normals: values("normal"),
     colors: new Float32Array(positions.length).fill(1),
     uvs: values("uv"),
     indices: new Uint32Array(mesh.geometry.index!.array),
-  });
+  };
+  if (mesh.material.map) mesh.material.map.anisotropy = 8;
   const lit = (brightness: number) => {
     const copy = mesh.material.clone();
     copy.color.setScalar(brightness);
-    if (copy.map) copy.map.anisotropy = 8;
     return copy;
   };
-  modelled[kind] = { plain: lit(1), hovered: lit(1.14), selected: lit(1.2) };
+  modelled.set(shape, { plain: lit(1), hovered: lit(1.14), selected: lit(1.2) });
+  return shape;
 }
