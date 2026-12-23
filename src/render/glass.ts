@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { JAR } from "../sim/jar";
 import type { Vessel } from "../sim/vessel";
 import { goAround } from "./around";
 
@@ -13,15 +12,28 @@ export function shadeGlass(light: THREE.ColorRepresentation): void {
   tint.value.set(light).multiply(TINT);
 }
 
-let model: THREE.BufferGeometry | undefined;
+interface Made {
+  glass: THREE.BufferGeometry;
+  /** What is not glass, such as a wooden base or a cork. */
+  trim: THREE.Mesh | undefined;
+}
+const made = new Map<string, Made>();
 
-/** Loads the jar made in Blender. Without it, a plain one is made from the same shape. */
-export async function loadGlass(): Promise<void> {
+/** Loads the glass made in Blender for a vessel. Without it, a plain one is made from the same shape. */
+export async function loadGlass({ glass: file }: Vessel): Promise<void> {
+  if (!file) return;
   try {
-    const { scene } = await new GLTFLoader().loadAsync("models/jar.glb");
-    model = (scene.getObjectByProperty("type", "Mesh") as THREE.Mesh).geometry;
+    const { scene } = await new GLTFLoader().loadAsync(`models/${file}.glb`);
+    let glass: THREE.BufferGeometry | undefined;
+    let trim: THREE.Mesh | undefined;
+    scene.traverse((part) => {
+      if (!(part instanceof THREE.Mesh)) return;
+      if (part.name === "trim") trim = part;
+      else glass = part.geometry;
+    });
+    if (glass) made.set(file, { glass, trim });
   } catch (error) {
-    console.warn("The jar could not be loaded", error);
+    console.warn("The glass could not be loaded", error);
   }
 }
 
@@ -32,13 +44,17 @@ export async function loadGlass(): Promise<void> {
  * that bends nothing shows up as a stray line across the soil.
  */
 export function createGlass(vessel: Vessel): THREE.Object3D {
-  const geometry = (vessel === JAR && model) || swept(vessel);
+  const { glass: geometry, trim } = made.get(vessel.glass ?? "") ?? { glass: swept(vessel), trim: undefined };
   const glass = new THREE.Group();
   // The far wall first, then the near one, so that both blend over the contents.
   for (const [order, side] of [THREE.BackSide, THREE.FrontSide].entries()) {
     const mesh = new THREE.Mesh(geometry, createMaterial(side));
     mesh.renderOrder = 10 + order;
     glass.add(mesh);
+  }
+  if (trim) {
+    trim.castShadow = trim.receiveShadow = true;
+    glass.add(trim);
   }
   return glass;
 }

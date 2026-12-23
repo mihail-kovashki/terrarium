@@ -70,7 +70,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
 
-const stage = createStage(renderer);
+const stage = createStage(renderer, vessel.base);
 const { scene } = stage;
 const soilView = createSoilView(state.soil);
 soilView.lay(state.layers);
