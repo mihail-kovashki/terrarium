@@ -87,6 +87,33 @@ body {
   pointer-events: none;
 }
 
+#hint[hidden] {
+  display: none;
+}
+
+#hint button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+#hint button:hover {
+  text-decoration-color: currentColor;
+}
+
+#hint button:focus-visible {
+  outline: 2px solid #6c7f58;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .divider {
   width: 1px;
   height: 20px;
@@ -115,9 +142,26 @@ body {
   flex: 0 0 calc(100% - 20px);
   width: 0;
   display: grid;
-  gap: 8px;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
   margin: 8px 10px 6px;
 }
+
+#amounts label {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  color: #4b4a3f;
+  font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+/* What is chosen would stand in front of the open catalogue. */
+body:has(#catalogue:not([hidden])) :is(#handles, #exact) {
+  visibility: hidden;
+}
+
 
 #amounts[hidden] {
   display: none;
@@ -553,7 +597,7 @@ body {
 
 /* On a dark backdrop, what is written straight on it turns light. */
 [data-tone="dark"] :is(.time, .jar):not([open]) summary,
-[data-tone="dark"] #hint {
+[data-foot="dark"] #hint {
   color: #eceae0;
 }
 

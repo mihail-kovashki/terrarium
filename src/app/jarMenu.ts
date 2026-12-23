@@ -84,6 +84,8 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
   askToKeepQuietly();
 
   return {
+    /** Shows the landscapes a new jar can start in. */
+    choose: choose("new"),
     /** Tells the player when the jar is not being kept, and stops once it is again. */
     saved(kept: boolean) {
       const text = kept

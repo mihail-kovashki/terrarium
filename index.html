@@ -10,7 +10,12 @@
   </head>
   <body>
     <canvas id="scene" aria-label="A glass jar on a table"></canvas>
-    <p id="hint" hidden>Drag something into the jar</p>
+    <div id="hint" hidden>
+      <span>Drag something into the jar, or</span>
+      <button id="plant-pictured" type="button" title="Put in what stands in this landscape's picture. Undo takes it out again.">start with it planted</button>
+      <span>or</span>
+      <button id="other-landscape" type="button" title="Start in one of the other landscapes">choose a landscape</button>
+    </div>
     <div class="bar" role="toolbar" aria-label="Tools">
       <div id="items" role="group" aria-label="Things to put in the jar"></div>
       <div class="more">
