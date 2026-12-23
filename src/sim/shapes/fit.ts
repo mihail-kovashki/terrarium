@@ -101,7 +101,7 @@ export function fitPlant(
 
     const distance = fromCore(vessel, px, pz);
     const high = py + lift;
-    const wall = (high < vessel.rim ? innerRadiusAt(vessel, Math.max(high, FLOOR)) : Infinity) - GAP;
+    const wall = (high < vessel.rim ? innerRadiusAt(vessel, Math.max(high, FLOOR)) : vessel.closed ? GAP : Infinity) - GAP;
     const bendsAt = wall - BEND;
     if (distance > bendsAt) {
       const bent = bendsAt + BEND * (1 - Math.exp(-(distance - bendsAt) / BEND));

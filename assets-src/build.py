@@ -140,7 +140,7 @@ def build_vessels(names):
     with tempfile.TemporaryDirectory() as folder:
         shapes = Path(folder) / "shapes.json"
         shapes.write_text(subprocess.run(["node", str(HERE / "profiles.mjs")], capture_output=True, text=True, check=True).stdout)
-        names = names or [name for name in json.loads(shapes.read_text()) if name != "jar"]
+        names = names or list(json.loads(shapes.read_text()))
 
         def make(name):
             target = MODELS / f"vessel-{name}.glb"
