@@ -336,3 +336,9 @@ Only the layers are dragged, never the landscape's own ground. Lines keep their 
 At the glass, a point first finds out which poured layer it is in, and works out the landscape's own ground only where there is none. All layers of the ground share one lookup of the noise, and stones are only looked for near their own layer. The glass is black and scatters no light, so it no longer looks up how bright the room is all around. Pictures of five kinds of ground before and after are the same to the pixel.
 
 Before this, on the Mac (3024 × 1964, a jar without plants, medians): bare ground 8.5 ms, and 14.8 close up; with ten layers 9.0 and 16.8. Lines of the stick cost nothing measurable.
+
+On the Mac this took ten layers close up from 14.2 to 10.9 ms, and bare ground from 12.1 to 11.4, in one session with the builds drawn turn by turn.
+
+## Sand is told apart by its edge
+
+A material with a crisp edge is sand, and gets a finer grain than soil or clay. Its noise is turned off the grid, because grains in rows look like weave. White and yellow sand that was poured before looks finer too, and nothing about it is saved.

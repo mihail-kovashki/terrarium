@@ -21,8 +21,8 @@ export interface Material {
 
 export const MATERIALS: readonly Material[] = [
   { name: "soil", label: "Soil", dark: "#2b1f18", light: "#5a4434", kind: "grains", scale: 42 },
-  { name: "sand", label: "Sand", dark: "#b79a6c", light: "#dcc498", kind: "grains", scale: 110 },
-  { name: "white-sand", label: "White sand", dark: "#cdc7b9", light: "#f0ebdf", kind: "grains", scale: 110 },
+  { name: "sand", label: "Sand", dark: "#b79a6c", light: "#dcc498", kind: "grains", scale: 110, edge: 0.18 },
+  { name: "white-sand", label: "White sand", dark: "#cdc7b9", light: "#f0ebdf", kind: "grains", scale: 110, edge: 0.18 },
   { name: "red-clay", label: "Red clay", dark: "#7c3f28", light: "#ab6240", kind: "grains", scale: 24 },
   { name: "gravel", label: "Gravel", dark: "#5c5e5b", light: "#a9a89e", kind: "stones", scale: 24 },
   { name: "pebbles", label: "Pebbles", dark: "#6b655a", light: "#cbc1ac", kind: "stones", scale: 11 },
