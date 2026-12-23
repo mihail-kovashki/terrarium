@@ -116,11 +116,11 @@ camera.position
 camera.lookAt(target);
 if (params.has("visitors")) {
   const visitors = new VisitorsView();
-  const guests = visitorsOf(state, Number(params.get("visitors")), 0, isWinter(landscape));
+  const guests = visitorsOf(state, Number(params.get("visitors")), 0, isWinter(landscape), level);
   const at = Number(params.get("at") ?? 600);
   visitors.show(guests);
   stage.scene.add(visitors.group);
-  visitors.step(state, items.lying, undefined, at, true);
+  visitors.step(state, items.lying, undefined, at, true, level);
   console.info(guests.map(({ kind }) => kind).join(", ") || "nobody", `on day ${params.get("visitors")}`);
   const near = visitors.group.children[Number(params.get("near") ?? NaN)];
   if (near) {
@@ -129,7 +129,7 @@ if (params.has("visitors")) {
     camera.updateProjectionMatrix();
     camera.lookAt(near.position);
   }
-  Object.assign(window, { visitors: (time: number) => visitors.step(state, items.lying, undefined, time, true) });
+  Object.assign(window, { visitors: (time: number) => visitors.step(state, items.lying, undefined, time, true, level) });
 }
 renderer.setAnimationLoop(() => {
   renderer.render(stage.scene, camera);
