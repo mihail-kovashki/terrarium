@@ -19,6 +19,7 @@ Statuses: **Wanted**, **Making**, **Made** (the file is in `public/models`), **I
 | 11 | Broken arch and wall in worn limestone blocks | `ornament-arch`, `ornament-wall`, `ornament-block` | Arch 0.8 × 0.25 × 0.95 | Ruined abbey, Moss temple, Sunken temple | In the game |
 | 12 | Clay pots: upright, tipped over, broken | `ornament-pot-up`, `-tipped`, `-broken` | 0.24 × 0.24 × 0.24 | Potting bench, Walled garden | In the game |
 | 13 | Shells: spiral, scallop, a small group | `ornament-shell-a`, `-b`, `-c` | 0.16 × 0.14 × 0.08 | All shores | In the game |
+| 14 | Floating islands: turf on craggy rock, carried by thin roots with clear air below | `rock-island-wide`, `-small`, `-high` | 0.75, 0.47 and 0.45 wide. Tops at 0.6, 0.45 and 0.95 | Floating islands | In the game |
 
 ## Notes for making them
 

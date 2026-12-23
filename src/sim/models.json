@@ -32,6 +32,7 @@
   {"kind": "rock", "look": "craggy", "label": "Craggy rock", "shapes": ["round", "tall", "flat"]},
   {"kind": "rock", "look": "dripstone", "label": "Dripstone", "shapes": ["cluster", "column", "shelf", "pools"]},
   {"kind": "rock", "look": "ice", "label": "Ice", "shapes": ["block", "shards", "slabs"]},
+  {"kind": "rock", "look": "island", "label": "Floating island", "shapes": ["wide", "small", "high"]},
   {"kind": "rock", "look": "lava", "label": "Lava rock", "shapes": ["lump", "spire", "ropes"]},
   {"kind": "rock", "look": "layered", "label": "Layered rock", "shapes": ["round", "tall", "flat"]},
   {"kind": "rock", "look": "limestone", "label": "Limestone", "shapes": ["round", "tall", "arch"]},
