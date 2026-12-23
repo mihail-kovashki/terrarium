@@ -42,6 +42,14 @@ class Spring {
     this.speed += ((target - this.value) * this.stiffness - this.speed * this.damping) * seconds;
     this.value += this.speed * seconds;
   }
+
+  /** Whether it is still moving. Once it has all but stopped, it is set to its target. */
+  busy(target: number): boolean {
+    if (Math.abs(this.value - target) > 1e-4 || Math.abs(this.speed) > 1e-3) return true;
+    this.value = target;
+    this.speed = 0;
+    return false;
+  }
 }
 
 interface Node {
@@ -78,6 +86,7 @@ export class ItemsView {
   attention: Attention = {};
   private readonly nodes = new Map<number, Node>();
   private readonly lean = new THREE.Quaternion();
+  private readonly last = new THREE.Vector3();
   /** How everything lies, once it has settled. */
   private layout: Layout;
   /** The ground as drawn, which catches up when something is put down or taken away. */
@@ -125,11 +134,12 @@ export class ItemsView {
     return target.copy(mesh.position).setY(mesh.position.y + height);
   }
 
-  step(soil: Soil, seconds: number): void {
+  /** Moves everything on, and returns whether anything still has to move. */
+  step(soil: Soil, seconds: number): boolean {
     const { hovered, selected, held } = this.attention;
     this.survey(soil);
-    this.drape(seconds);
-    this.reshape(seconds);
+    const draping = this.drape(seconds);
+    let busy = this.reshape(seconds) || draping;
     // Springs stay calm only in small steps, even after a slow frame.
     const steps = Math.max(1, Math.ceil(seconds / 0.008));
     for (const [id, node] of this.nodes) {
@@ -138,11 +148,14 @@ export class ItemsView {
         lift.step(id === held ? HELD_LIFT : 0, seconds / steps);
         size.step(node.leaving ? 0 : 1, seconds / steps);
       }
+      const raised = lift.busy(id === held ? HELD_LIFT : 0);
+      if (size.busy(node.leaving ? 0 : 1) || raised) busy = true;
       if (node.leaving && size.value < 0.05) {
         this.drop(id, node);
         continue;
       }
       const height = node.plant ? groundHeight(this.shown, item.x, item.z) : this.rest(node, seconds);
+      if (!mesh.position.equals(this.last.set(item.x, height + lift.value, item.z))) busy = true;
       mesh.position.set(item.x, height + lift.value, item.z);
       // Falling stretches it a little and landing squashes it, about its base.
       const stretch = THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
@@ -155,6 +168,7 @@ export class ItemsView {
             ? MATERIALS.hovered
             : MATERIALS.plain;
     }
+    return busy;
   }
 
   /**
@@ -162,19 +176,22 @@ export class ItemsView {
    * being handled come first. The rest take turns, so that none is left behind
    * when there are too many for one frame.
    */
-  private reshape(seconds: number): void {
+  private reshape(seconds: number): boolean {
     const started = performance.now();
     const { held, selected } = this.attention;
     const nodes = [...this.nodes.values()];
+    let busy = false;
     for (const { item, plant } of nodes) {
       if (!plant) continue;
       const behind = item.age - plant.shownAge;
       // Ordinary growth is far slower than this, so it is simply followed.
       plant.shownAge =
-        Math.abs(behind) < 60_000
+        Math.abs(behind) < 60_000 ||
+        Math.abs(growthAt(item.age) - growthAt(plant.shownAge)) < GROWTH_STEP / 2
           ? item.age
           : plant.shownAge + behind * (1 - Math.exp(-UNFOLD * seconds));
-      if (item.id === held || item.id === selected) reshapePlant(item, plant, this.shown);
+      if (plant.shownAge !== item.age) busy = true;
+      if (item.id === held || item.id === selected) busy = reshapePlant(item, plant, this.shown) || busy;
     }
     for (let i = 0; i < nodes.length; i++) {
       const { item, plant } = nodes[(this.turn + i) % nodes.length]!;
@@ -183,10 +200,11 @@ export class ItemsView {
       // A new plant has nothing to show until it has been fitted once.
       if (late && plant.fitted) {
         this.turn = (this.turn + i) % nodes.length;
-        return;
+        return true;
       }
-      reshapePlant(item, plant, this.shown);
+      busy = reshapePlant(item, plant, this.shown) || busy;
     }
+    return busy;
   }
 
   /** Works out the ground again when the soil or something stiff has changed. What is in hand is not on the ground. */
@@ -204,9 +222,9 @@ export class ItemsView {
     this.layout = layOut(soil, stiff);
   }
 
-  private drape(seconds: number): void {
+  private drape(seconds: number): boolean {
     const { ground } = this.layout;
-    if (this.shown === ground) return;
+    if (this.shown === ground) return false;
     const { soil, lift } = ground;
     const from = this.shown.lift;
     const size = (lift ?? from)?.length ?? 0;
@@ -221,6 +239,7 @@ export class ItemsView {
       furthest = Math.max(furthest, Math.abs(left));
     }
     this.shown = furthest < 0.0005 ? ground : { soil, lift: next };
+    return true;
   }
 
   /** The ground under something, as if it were not there itself. */
@@ -244,8 +263,12 @@ export class ItemsView {
     const up = new THREE.Vector3(...pose.up);
     if (!node.pose) node.pose = { y: pose.y, up };
     const part = 1 - Math.exp(-TIP * seconds);
-    node.pose.y += (pose.y - node.pose.y) * part;
-    node.pose.up.lerp(up, part).normalize();
+    const there = Math.abs(pose.y - node.pose.y) < 1e-4 && node.pose.up.distanceTo(up) < 1e-3;
+    if (there) node.pose = { y: pose.y, up };
+    else {
+      node.pose.y += (pose.y - node.pose.y) * part;
+      node.pose.up.lerp(up, part).normalize();
+    }
     this.lean.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, node.pose.up);
     mesh.quaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, item.turn).multiply(this.lean);
     return node.pose.y;
@@ -276,7 +299,8 @@ export class ItemsView {
   }
 }
 
-function reshapePlant(item: Item, plant: Plant, ground: Ground): void {
+/** Returns whether there was anything to change. */
+function reshapePlant(item: Item, plant: Plant, ground: Ground): boolean {
   const growth = growthAt(plant.shownAge);
   const grown =
     Math.abs(growth - plant.growth) > GROWTH_STEP || (growth === 1 && plant.growth !== 1);
@@ -289,13 +313,14 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground): void {
     fitted.turn !== turn ||
     fitted.scale !== scale ||
     !sameGround(fitted.ground, ground, x, z, reachOf(plant));
-  if (!grown && !moved) return;
+  if (!grown && !moved) return false;
   if (grown) {
     plant.growth = growth;
     plant.shape = itemShape(item.kind, item.seed, plant.shownAge);
   }
   setShape(plant.geometry, { ...plant.shape, ...fitPlant(plant.shape, item, ground) });
   plant.fitted = { x, z, turn, scale, ground };
+  return true;
 }
 
 const sameItem = (a: Item, b: Item) =>

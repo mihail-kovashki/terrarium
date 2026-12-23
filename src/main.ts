@@ -185,14 +185,26 @@ resize();
 
 const time = createTimeControl(state, () => autosave.changed());
 
+/** Anything the player does may change the picture, so it is drawn for this long afterwards. */
+const AFTER_INPUT_MS = 300;
+/** A still jar is drawn this often, in case of something that nobody announced. */
+const STILL_MS = 1000;
+let touched = performance.now();
+let drawn = -Infinity;
+for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "keydown", "click", "resize", "focus"]) {
+  window.addEventListener(type, () => void (touched = performance.now()), { capture: true, passive: true });
+}
+
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   // After a long pause, such as a hidden tab, carry on as if no time had passed.
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  orbit.controls.update();
-  itemsView.step(state.soil, seconds);
+  const turning = orbit.controls.update();
+  const moving = itemsView.step(state.soil, seconds);
+  if (!turning && !moving && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
+  drawn = now;
   handles.follow(orbit.camera);
   renderer.render(scene, orbit.camera);
 });
