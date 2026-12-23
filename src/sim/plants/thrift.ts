@@ -8,6 +8,7 @@ export default {
   label: "Sea thrift",
   group: "flowers",
   foot: 0.11,
+  sways: 0.6,
   rustle: { brushes: 5, spread: 0.18, frequency: 4000, fade: 0.028, level: 0.09 },
   grow: thrift,
 } satisfies Species;

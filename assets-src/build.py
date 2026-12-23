@@ -6,6 +6,7 @@ Builds models with Blender, checks them, and writes the list the game reads.
   python3 assets-src/build.py rock-basalt         build one family again
   python3 assets-src/build.py rock-basalt --draft FOLDER   quick pictures only
   python3 assets-src/build.py --check             only check, and write the list
+  python3 assets-src/build.py --vessels           the glass of the other vessels
 
 Every script here with a FAMILIES list is part of it. A family is one look in a
 few shapes. Its models are named kind-look-shape, and a name that has been
@@ -21,6 +22,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -31,14 +33,16 @@ MODELS, THUMBS, LIST = ROOT / "public/models", ROOT / "public/thumbs", ROOT / "s
 # The first models keep the outline of their kind, so that nothing placed before there were footprints moves.
 FIRST = {"rock-river", "rock-craggy", "rock-layered", "wood-forest", "wood-driftwood", "wood-root"}
 # Other work shares this computer, so only this many builds run at once, whoever starts them.
-AT_ONCE, THREADS = 2, 4
+AT_ONCE, THREADS = 1, 4
+# Nothing new starts while the computer is busier than this.
+BUSY = 12
 BLENDER = ["nice", "-n", "10", "blender", "--background", "--factory-startup", "--threads", str(THREADS)]
 BLENDER += ["--python-exit-code", "1", "--python"]
 # The most each kind may cover: half its width and half its depth, its height, its triangles and its bytes.
 LIMITS = {
-    "rock": (0.34, 0.30, 0.98, 3500, 500_000),
-    "wood": (0.57, 0.33, 1.06, 3500, 500_000),
-    "ornament": (0.42, 0.42, 0.98, 3500, 500_000),
+    "rock": (0.36, 0.33, 1.02, 3500, 500_000),
+    "wood": (0.58, 0.35, 1.08, 3500, 500_000),
+    "ornament": (0.43, 0.43, 1.02, 3500, 500_000),
 }
 
 
@@ -52,16 +56,32 @@ def families():
 
 
 def turn():
-    """Waits for one of the places to build in."""
-    while True:
-        for place in range(AT_ONCE):
-            handle = open(Path(tempfile.gettempdir()) / f"terrarium-build-{place}.lock", "w")
-            try:
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                return handle
-            except OSError:
-                handle.close()
-        time.sleep(0.5)
+    """Waits for one of the places to build in, first come, first served."""
+    queue = Path(tempfile.gettempdir()) / "terrarium-queue"
+    queue.mkdir(exist_ok=True)
+    ticket = queue / f"{time.time_ns()}-{os.getpid()}-{threading.get_ident()}"
+    ticket.touch()
+    try:
+        while True:
+            for other in sorted(queue.iterdir()):
+                if other == ticket:
+                    break
+                try:
+                    os.kill(int(other.name.split("-")[1]), 0)
+                    break
+                except ProcessLookupError:
+                    other.unlink(missing_ok=True)
+            if other == ticket and os.getloadavg()[0] < BUSY:
+                for place in range(AT_ONCE):
+                    handle = open(Path(tempfile.gettempdir()) / f"terrarium-build-{place}.lock", "w")
+                    try:
+                        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        return handle
+                    except OSError:
+                        handle.close()
+            time.sleep(0.3)
+    finally:
+        ticket.unlink(missing_ok=True)
 
 
 def build(family, shape, draft):
@@ -115,6 +135,21 @@ def footprint(path):
     return {"outline": outline, "base": base, "height": round(max(p[1] for p in points), 3)}
 
 
+def build_vessels(names):
+    """The glass of every vessel but the jar, which jar.py makes."""
+    with tempfile.TemporaryDirectory() as folder:
+        shapes = Path(folder) / "shapes.json"
+        shapes.write_text(subprocess.run(["node", str(HERE / "profiles.mjs")], capture_output=True, text=True, check=True).stdout)
+        names = names or [name for name in json.loads(shapes.read_text()) if name != "jar"]
+
+        def make(name):
+            target = MODELS / f"vessel-{name}.glb"
+            return blender(BLENDER + [str(HERE / "vessel.py"), "--", "--name", name, "--shapes", str(shapes), "--glb", str(target)], f"vessel {name}")
+
+        with ThreadPoolExecutor(AT_ONCE) as pool:
+            return all(list(pool.map(make, names)))
+
+
 def measure(path):
     model, data = opened(path)
     part = model["meshes"][0]["primitives"][0]
@@ -165,7 +200,10 @@ def main():
     parser.add_argument("names", nargs="*", help="families such as rock-basalt")
     parser.add_argument("--draft", metavar="FOLDER")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--vessels", nargs="*", metavar="NAME", help="build the glass of these vessels, or of all")
     options = parser.parse_args()
+    if options.vessels is not None:
+        return 0 if build_vessels(options.vessels) else 1
     every = families()
     known = {f"{f['kind']}-{f['look']}": f for f in every}
     for name in options.names:

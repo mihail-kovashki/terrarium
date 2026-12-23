@@ -5,6 +5,7 @@ export default {
   label: "Dry grass",
   group: "grasses",
   foot: 0.09,
+  sways: 1,
   rustle: { brushes: 5, spread: 0.24, frequency: 4400, fade: 0.03, level: 0.1 },
   grow: (seed, growth) =>
     growTuft(seed, growth, {

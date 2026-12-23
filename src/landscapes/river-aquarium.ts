@@ -12,6 +12,7 @@ export default {
   light: { color: "#ffffff", strength: 3.1, from: [0.3, 7, 0.6] },
   fill: 0.8,
   specks: { color: "#ffffff", count: 30, size: 0.012, from: 0.5, to: 1.7, moves: 0.1, sways: 0.02 },
+  wind: { strength: 2, pace: 0.6 },
   ground: {
     sound: "sand",
     color: "#46382c",
