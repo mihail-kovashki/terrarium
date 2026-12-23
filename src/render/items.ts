@@ -305,22 +305,38 @@ export class ItemsView {
 
   /**
    * Puts several things in new places at once, if every one of them fits there.
-   * Nothing is pushed aside, so that they keep their places among each other.
+   * At the glass they all move inwards alike, so that they keep their places
+   * among each other. Gives back where they went.
    */
-  placeTogether(items: readonly Item[], places: ReadonlyMap<number, Placement>): boolean {
-    for (const item of items) {
-      const wanted = places.get(item.id)!;
-      const fitted = fitPlacement(item.kind, wanted);
-      if (Math.hypot(fitted.x - wanted.x, fitted.z - wanted.z) > 1e-3 || fitted.scale !== wanted.scale) return false;
+  placeTogether(items: readonly Item[], wanted: ReadonlyMap<number, Placement>): Map<number, Placement> | undefined {
+    const [shift, places] = [{ x: 0, z: 0 }, new Map<number, Placement>()];
+    for (let round = 0; ; round++) {
+      let furthest = 1e-4;
+      const push = { x: 0, z: 0 };
+      for (const { id, kind } of items) {
+        const place = wanted.get(id)!;
+        const moved = { ...place, x: place.x + shift.x, z: place.z + shift.z };
+        const fitted = fitPlacement(kind, moved);
+        const [dx, dz] = [fitted.x - moved.x, fitted.z - moved.z];
+        if (Math.hypot(dx, dz) > furthest) {
+          furthest = Math.hypot(dx, dz);
+          Object.assign(push, { x: dx * 1.02, z: dz * 1.02 });
+        }
+        places.set(id, { ...fitted, x: moved.x, z: moved.z });
+      }
+      if (furthest === 1e-4) break;
+      if (round === 12) return undefined;
+      shift.x += push.x;
+      shift.z += push.z;
     }
     const moved = this.stiff.map(({ item, shape }) => {
       const place = places.get(item.id);
       return { item: place ? { ...item, ...place } : item, shape };
     });
     const layout = layOut(this.layout.ground.soil, moved);
-    if (pushesOut(this.layout, layout)) return false;
+    if (pushesOut(this.layout, layout)) return undefined;
     [this.stiff, this.layout] = [moved, layout];
-    return true;
+    return places;
   }
 
   /** Whether new things fit where they are: inside the glass, on top of what is there. */

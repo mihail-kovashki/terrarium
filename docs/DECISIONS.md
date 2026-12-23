@@ -129,3 +129,11 @@ Changing the landscape is one undo step that touches only the name. A jar whose 
 ## Ground brushes work on a copy of the heights, and only a terrace may be steep
 
 `src/sim/brushes.ts` turns the soil into new soil and knows nothing of the pointer. Brushes that are held work once a frame by the time that has passed, so the frame rate does not change how fast they are. One press is one undo step. Soil slides from slopes steeper than 1.15, but the side of a terrace may stand at 2.6, and an edge that is already there is left alone by the other brushes unless they work on it.
+
+## Tilt and lift are on top of how a thing comes to rest
+
+An item saves the tilt the player gave it, or none, and how far it was lifted or buried (save version 10). Without a tilt a stiff thing still finds its own way to lie. With one it keeps that angle and comes down until it touches something. The lift is added after that, so both still follow the soil and whatever is underneath. Something tipped over is kept inside the glass by its real shape, because the ground it covers is no longer its outline. What floats well clear of the ground carries nothing, and plants do not climb to it.
+
+## Several things move as one, or not at all
+
+What is chosen keeps its places among each other: at the glass all of it moves inwards alike, and where a pile would be pushed through the neck it stays where it was. All tools change things through `src/app/edit.ts`, where everything between `begin` and `finish` is one undo step.

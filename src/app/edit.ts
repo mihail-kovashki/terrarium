@@ -41,9 +41,9 @@ export function createEdit({ view, chosen, record, changed }: Options) {
       if (found) Object.assign(item, found);
       return !!found;
     }
-    if (!view.placeTogether(items, places)) return false;
-    for (const item of items) Object.assign(item, places.get(item.id));
-    return true;
+    const found = view.placeTogether(items, places);
+    for (const item of items) Object.assign(item, found?.get(item.id));
+    return !!found;
   };
   /** Goes as far as there is room. */
   const attempt = (next: (part: number) => (item: Item) => Partial<Placement>) => {
