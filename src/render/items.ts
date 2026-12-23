@@ -273,6 +273,16 @@ export class ItemsView {
     return true;
   }
 
+  /** How everything stiff lies, apart from what is in hand. */
+  get lying(): Layout {
+    return this.layout;
+  }
+
+  /** What the player is holding over the jar. */
+  get inHand(): Item | undefined {
+    return this.attention.held === undefined ? undefined : this.nodes.get(this.attention.held)?.item;
+  }
+
   /** The ground under something, as if it were not there itself. */
   groundUnder(id: number): Ground {
     return this.layoutWithout(id).ground;
