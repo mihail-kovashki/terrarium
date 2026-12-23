@@ -7,6 +7,10 @@ const FLAMES: ReadonlyMap<string, number> = new Map([
   ["ornament-lantern-tall", 0.342],
   ["ornament-lantern-snow", 0.19],
 ]);
+/** Plants that light up what stands around them, with the colour of their light and how high it sits. */
+const GLOWING: ReadonlyMap<string, { color: THREE.Color; height: number; strength: number }> = new Map([
+  ["glowcap", { color: new THREE.Color("#6fe6dc"), height: 0.3, strength: 0.42 }],
+]);
 /** More would cost time for every point on the screen. Any further ones still show their flame. */
 const LIGHTS = 3;
 const FLAME = new THREE.Color("#ffb65c");
@@ -19,7 +23,7 @@ export interface Lamps {
   follow(items: THREE.Group, state: JarState): void;
 }
 
-/** The light of lanterns. The lights are always there, because adding one later makes every material start again. */
+/** The light of lanterns and of glowing plants. The lights are always there, because adding one later makes every material start again. */
 export function createLamps(): Lamps {
   const group = new THREE.Group();
   const lights = Array.from({ length: LIGHTS }, () => {
@@ -56,6 +60,7 @@ export function createLamps(): Lamps {
           flame.scale.copy(mesh.scale);
           const light = lights[used];
           if (light) {
+            light.color.copy(FLAME);
             light.position.copy(flame.position);
             light.intensity = 0.6 * dark * mesh.scale.y;
           }
@@ -63,6 +68,17 @@ export function createLamps(): Lamps {
         }
       }
       for (let i = used; i < flames.length; i++) flames[i]!.visible = false;
+      // Lanterns come first. The biggest of the glowing plants get what is left.
+      const glowing = state.items.filter(({ kind }) => GLOWING.has(kind)).sort((a, b) => b.scale - a.scale);
+      for (const { id, kind, scale } of used < LIGHTS ? glowing.slice(0, LIGHTS - used) : []) {
+        const mesh = items.children.find((child) => child.userData.id === id);
+        if (!mesh) continue;
+        const { color, height, strength } = GLOWING.get(kind)!;
+        const light = lights[used++]!;
+        light.color.copy(color);
+        light.position.copy(mesh.position).y += height * scale;
+        light.intensity = strength * dark * scale;
+      }
       for (let i = used; i < lights.length; i++) lights[i]!.intensity = 0;
     },
   };

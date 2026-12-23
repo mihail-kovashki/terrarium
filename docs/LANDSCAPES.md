@@ -196,7 +196,7 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 | 96 | [Sunken machine](#96-sunken-machine) | `clockwork-moss` | Idea |
 | 97 | [Village at dusk](#97-village-at-dusk) | `tiny-village` | Idea |
 | 98 | [Paper boat](#98-paper-boat) | `paper-boat` | Idea |
-| 99 | [The empty jar](#99-the-empty-jar) | `seed-of-everything` | Built |
+| 99 | [The empty jar](#99-the-empty-jar) | `seed-of-everything` | Idea |
 | 100 | [Fossil dig](#100-fossil-dig) | `fossil-dig` | Idea |
 
 ## The landscapes
