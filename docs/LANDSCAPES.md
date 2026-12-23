@@ -13,14 +13,15 @@ One hundred places a jar can be. This is the design list for building them, best
 
 ## How to build one
 
-Each landscape should be a short recipe made of shared parts, so that the twentieth takes minutes:
+A landscape is one file in `src/landscapes/`, and its file name is the name in the save. Keep it a short recipe made of shared parts, so that the twentieth takes minutes:
 
-- **Starting shape** in `src/sim/landscapes.ts`, from a few shared forms: mound, dune, ridge, bowl, steps, channel, peak, pits, plain.
-- **Cover** and **layers** in `src/render/landscapes.ts`, from shared kinds with their own colours. Covers: crumbs, patches by height or slope, ripples, litter, snow, raked lines, chips, cracks. Layers: pebbles, bands, gravel, plates.
-- **Light and backdrop** in the same place. Vary the direction and the softness, not only the colour. A backdrop may fade gently from top to bottom.
-- **What is offered first** in `src/app/offers.ts`: about five things, the hero first.
+- **Terrain** from the named features in `src/sim/terrain.ts`. Add a feature there when a new form is needed: bowl, steps, channel, peak, pits.
+- **Cover** and **layers** as shared kinds with their own colours. Covers: crumbs, patches by height or slope, ripples, litter, snow, raked lines, chips, cracks. Layers: pebbles, bands, gravel, plates.
+- **Light and backdrop.** Vary the direction and the softness, not only the colour. A backdrop may fade gently from top to bottom.
+- **First:** about five things, the hero first.
+- **Sample:** the planting that shows the design below, with the hero at about a third of the width and open ground left somewhere.
 
-The name in the save is permanent once it is merged, because saved jars hold it. Before merging, look at the empty jar and a planted one from the default view, from above and close up, and put the planted one in the pull request. Then set the status here.
+The name in the save is permanent once it is merged, because saved jars hold it. Before merging, look at `npm run pictures` for the empty jar and the sample, also from above and close up, and put the sample in the pull request. Then set the status here.
 
 Statuses: **Idea**, **Next**, **Building**, **Built**, and **Needs work** with an issue number. Parts from Blender are listed in [MODELS.md](MODELS.md).
 

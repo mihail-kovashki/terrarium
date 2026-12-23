@@ -17,19 +17,9 @@ export interface Air {
   dress(look: Landscape): void;
   /** The water's depth and its edge follow the ground. */
   update(soil: Soil): void;
-  /** Puts the water at this height above the jar's floor, whatever the landscape says. Null leaves it to the landscape. */
-  setLevel(level: number | null): void;
   /** Moves the specks on to this time, in seconds, and sets how bright they are. */
   step(time: number, brightness?: number): void;
 }
-
-/** For water in a landscape that has none of its own. */
-const PLAIN_WATER: NonNullable<Landscape["water"]> = {
-  level: 0,
-  shallow: "#8fb3a8",
-  deep: "#2f5552",
-  clear: 0.4,
-};
 
 export function createAir(soil: Soil): Air {
   const group = new THREE.Group();
@@ -38,35 +28,21 @@ export function createAir(soil: Soil): Air {
   const specks = createSpecks();
   group.add(water.group, mist.group, specks.points);
   let ground = soil;
-  let look: Landscape | undefined;
-  let set: number | null = null;
-  /** The height the water was last laid at. */
-  let laid = NaN;
-
-  const pour = () => {
-    if (!look) return;
-    const height = set ?? look.water?.level ?? 0;
-    water.dress(look, height > 0 ? (look.water ?? PLAIN_WATER) : undefined);
-    if (laid !== height) water.update(ground, height > 0 ? JAR.floor + height : 0);
-    laid = height;
-  };
+  let level = 0;
 
   return {
     group,
-    dress(next) {
-      look = next;
-      pour();
+    dress(look) {
+      const next = look.water ? JAR.floor + look.water.level : 0;
+      water.dress(look);
+      if (next !== level) water.update(ground, next);
+      level = next;
       mist.dress(look.mist);
       specks.dress(look.specks);
     },
     update(next) {
       ground = next;
-      laid = NaN;
-      pour();
-    },
-    setLevel(level) {
-      set = level;
-      pour();
+      water.update(ground, level);
     },
     step: specks.step,
   };
@@ -89,7 +65,7 @@ function createWater() {
 
   return {
     group,
-    dress({ light, fill }: Landscape, look: Landscape["water"]) {
+    dress({ water: look, light, fill }: Landscape) {
       group.visible = !!look;
       if (!look) return;
       const { r, g, b } = uniforms.daylight.value.set(light.color).multiplyScalar(light.strength * 0.27);

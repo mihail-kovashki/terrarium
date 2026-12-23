@@ -10,26 +10,13 @@
  * They land in pictures/, which git ignores. It needs Playwright with Chromium, installed for
  * the project or globally, and starts a server of its own.
  */
-import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { join } from "node:path";
 import { createServer } from "vite";
-
-function findPlaywright() {
-  for (const from of [import.meta.url, join(execFileSync("npm", ["root", "-g"], { encoding: "utf8" }).trim(), "x.js")]) {
-    try {
-      return createRequire(from)("playwright");
-    } catch {
-      // Try the next place.
-    }
-  }
-  throw new Error("Playwright is missing. Install it with: npm install -g playwright && playwright install chromium");
-}
+import { findPlaywright } from "./playwright.mjs";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.find((arg) => arg === `--${name}` || arg.startsWith(`--${name}=`));
-const value = (name) => flag(name)?.split("=")[1];
+const value = (name) => flag(name)?.split("=").slice(1).join("=");
 const all = readdirSync("src/landscapes").map((file) => file.replace(/\.ts$/, "")).sort();
 const chosen = args.filter((arg) => !arg.startsWith("--"));
 const names = chosen.length ? chosen : all;
@@ -99,7 +86,7 @@ try {
     const kinds = (value("plants") || readdirSync("src/sim/plants").map((file) => file.replace(/\.ts$/, "")).join()).split(",");
     const extra = value("view") ? `&${value("view")}` : "";
     const pictures = await each(kinds, (kind) =>
-      shoot(`/gallery.html?kind=${kind}&seeds=1,2,3&days=0,1,4,14&distance=4.5&polar=1.1&gap=1${extra}`, { width: 900, height: 640 }, `${out}/plant-${kind}.jpg`),
+      shoot(`/gallery.html?kind=${kind}${extra}&seeds=1,2,3&days=0,1,4,14&distance=5.4&polar=1.1&gap=1`, { width: 900, height: 640 }, `${out}/plant-${kind}.jpg`),
     );
     if (kinds.length > 1) await sheet(pictures, kinds, Math.min(3, kinds.length), 560, `${out}/plants.jpg`);
   } else if (thumbs) {
