@@ -1,6 +1,6 @@
-import { LIFT_SIZE, type Ground } from "./ground";
 import { JAR } from "./jar";
-import { SOIL, soilHeight, type Soil } from "./soil";
+import type { Shape } from "./shapes/shape";
+import { SOIL, type Soil } from "./soil";
 
 /**
  * How high still water stands in a jar, in jar units like the height of the
@@ -52,25 +52,20 @@ export function partOf(soil: Soil, level: number | undefined): number {
   return Math.min(Math.max((level - low) / (high - low), 0), 1);
 }
 
-/**
- * What a floating plant lies on. In the water it lies level and passes over
- * whatever is below, and a rock beside it does not lift its leaves. On a bank or
- * on something that stands out of the water, it lies there and hangs over it.
- */
-export interface Floating {
-  afloat: Ground;
-  ashore: Ground;
-}
+/** On land, floating leaves lie this close to the ground. */
+const LYING = 0.012;
 
-export function floatingGround(ground: Ground, level: number): Floating {
-  const soil = ground.soil.map((height) => Math.max(height, level));
-  const afloat: Ground = { soil };
-  if (!ground.lift) return { afloat, ashore: afloat };
-  const cell = (2 * HALF) / (LIFT_SIZE - 1);
-  const lift = ground.lift.map((rise, i) => {
-    if (rise === 0) return 0;
-    const [x, z] = [(i % LIFT_SIZE) * cell - HALF, Math.floor(i / LIFT_SIZE) * cell - HALF];
-    return Math.max(soilHeight(ground.soil, x, z) + rise - soilHeight(soil, x, z), 0);
-  });
-  return { afloat, ashore: { soil, lift } };
+/**
+ * Stretches a plant's stalks so that leaves drawn for water of one depth lie on
+ * water of another. Everything above the water, such as a flower, keeps its shape.
+ */
+export function reachWater<S extends Pick<Shape, "positions">>(shape: S, drawnFor: number, depth: number): S {
+  const real = Math.max(depth, LYING);
+  const positions = shape.positions.slice();
+  for (let i = 1; i < positions.length; i += 3) {
+    const y = positions[i]!;
+    // What is below the ground stays there.
+    if (y > 0) positions[i] = y < drawnFor ? (y * real) / drawnFor : y + real - drawnFor;
+  }
+  return { ...shape, positions };
 }

@@ -1,125 +1,112 @@
 import { createRandom, deriveSeed } from "../random";
-import { bend, between, blade, ease, GOLDEN, lathe, lerp } from "../shapes/kit";
+import { between, ease, GOLDEN, lathe, lerp, tube } from "../shapes/kit";
+import { bloom, pad, stalk } from "../shapes/pond";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
 import type { Species } from "../species";
+
+/** Still water stands this far above the ground it grows on, until the jar says otherwise. */
+const WATER = 0.16;
 
 export default {
   label: "Water lily",
   group: "water",
-  foot: 0.12,
-  floats: true,
-  rustle: { brushes: 2, spread: 0.08, frequency: 700, fade: 0.05, level: 0.12 },
+  foot: 0.08,
+  rustle: { brushes: 3, spread: 0.24, frequency: 1500, fade: 0.06, level: 0.09 },
+  floats: WATER,
   grow: waterLily,
 } satisfies Species;
+/**
+ * Leaves attached this far up do not follow the ground at all. Pads lie on the
+ * water, which is level however uneven the ground below it is.
+ */
+const LEVEL = 4;
 
-const PADS = 9;
-/** Pads that are already open when it is planted. */
-const PLANTED = 3;
-const AROUND = 18;
-
-const LEAF = linear("#5d7f45");
-const DEEP = linear("#3f5f3a");
-const VEIN = linear("#8fa765");
-const BRONZE = linear("#7a5a42");
-const BLUSH = linear("#d9a3ad");
-const WHITE = linear("#f3ebe2");
-const SEPAL = linear("#7d8a58");
-const GOLD = linear("#dba83c");
+const STALK = linear("#6d6a42");
+const DEEP = linear("#446a48");
+const LEAF = linear("#678c4e");
+const VEIN = linear("#a3b778");
+const FRESH = linear("#a3a75c");
+const BRONZE = linear("#8c5560");
+const BLUSH = linear("#d98fa6");
+const PETAL = linear("#f0cfd6");
+const WHITE = linear("#fbf1ee");
+const STAMEN = linear("#e0ac3f");
+const STAMEN_TIP = linear("#f1cf73");
 
 function waterLily(seed: number, growth: number): Shape {
   const shape = new ShapeBuilder();
-  const random = createRandom(deriveSeed(seed, 0));
-  const turn = random() * Math.PI * 2;
-  const spread = lerp(0.62, 1, growth);
+  const whole = createRandom(deriveSeed(seed, 0));
+  const pads = 11 + Math.floor(whole() * 4);
+  const flowers = 1 + Math.floor(whole() * 2);
+  const turn = whole() * Math.PI * 2;
+  const reach = between(whole, 0.25, 0.28);
+  const tint = between(whole, -0.15, 0.2);
+  const pink = between(whole, 0, 0.7);
 
-  for (let i = 0; i < PADS; i++) {
-    const own = createRandom(deriveSeed(seed, i + 1));
-    const birth = i < PLANTED ? 0 : lerp(0.02, 0.7, (i - PLANTED + own()) / (PADS - PLANTED));
-    const full = between(own, 0.085, 0.13) * (i < PLANTED ? 1 : 0.92);
-    const size = full * (i < PLANTED ? lerp(0.55, 1, growth) : ease(birth, birth + 0.3, growth));
-    const angle = turn + i * GOLDEN + between(own, -0.25, 0.25);
-    const away = (0.1 + 0.085 * Math.sqrt(i) * 1.15) * spread;
-    const middle: Vec3 = [Math.cos(angle) * away, 0.005 + i * 0.0016, Math.sin(angle) * away];
-    const facing = angle + Math.PI + between(own, -0.7, 0.7);
-    const young = 1 - ease(birth + 0.1, birth + 0.5, growth);
-    const tint = own();
-    if (size > 0.002) shape.leaf(middle, () => pad(shape, middle, size, facing, i < PLANTED ? 0.15 : young, tint));
+  for (let i = 0; i < pads; i++) {
+    const random = createRandom(deriveSeed(seed, i + 1));
+    // The oldest pads have drifted furthest out, and new ones come up in the middle.
+    const out = Math.sqrt((pads - i - 0.5) / pads);
+    const born = (i / pads) * 1.05 - 0.55;
+    const age = ease(born, born + 0.6, growth);
+    const around = turn + i * GOLDEN + between(random, -0.2, 0.2);
+    const radius = between(random, 0.074, 0.1) * lerp(0.8, 1.06, out);
+    const heading = around + between(random, -0.9, 0.9);
+    const bronze = random() < 0.18 ? 0.3 : 0.04;
+    const shade = tint + between(random, -0.2, 0.2);
+    const [tiltX, tiltZ] = [between(random, -0.035, 0.035), between(random, -0.035, 0.035)];
+    if (age <= 0) continue;
+    const far = reach * out * lerp(0.42, 1, age) * lerp(0.72, 1, growth);
+    // Each a little higher than the one before, where they overlap.
+    const height = (WATER + i * 0.0016) * ease(0, 0.3, age);
+    const at: Vec3 = [Math.cos(around) * far, height, Math.sin(around) * far];
+    const foot: Vec3 = [Math.cos(around) * 0.02, -0.02, Math.sin(around) * 0.02];
+    const young = 1 - ease(0.3, 1, age);
+    shape.leaf([at[0], LEVEL, at[2]], () => {
+      tube(shape, stalk(foot, [at[0], at[1] - 0.001, at[2]]), { sides: 4, radius: () => 0.0042 * lerp(0.4, 1, age), color: () => STALK });
+      pad(shape, at, {
+        radius: radius * lerp(0.12, 1, age),
+        up: [tiltX, 1, tiltZ],
+        heading,
+        notch: 0.17,
+        cup: 0.03 + 1.1 * (1 - ease(0.05, 0.5, age)),
+        wave: 0.018,
+        veins: 11,
+        color: (r, vein) => {
+          const green = mix(mix(DEEP, LEAF, 0.45 + shade + r * 0.3), FRESH, young * 0.7);
+          const lined = mix(green, VEIN, (vein ? 0.75 : 0) * (1 - r * 0.6) + (r < 0.1 ? 0.6 : 0));
+          return mix(lined, BRONZE, bronze + ease(0.88, 1, r) * 0.3);
+        },
+      });
+    });
   }
 
-  const open = ease(0.4, 0.95, growth);
-  if (open > 0) flower(shape, deriveSeed(seed, 50), open);
+  for (let i = 0; i < flowers; i++) {
+    const random = createRandom(deriveSeed(seed, 100 + i));
+    const swell = ease(0.58 + i * 0.1, 0.9 + i * 0.1, growth);
+    if (swell <= 0) continue;
+    const around = turn + 1.1 + i * 2.7 + between(random, -0.4, 0.4);
+    const far = i ? between(random, 0.15, 0.2) : between(random, 0.03, 0.09);
+    const size = between(random, 0.082, 0.098) * (i ? 0.85 : 1) * lerp(0.05, 1, swell);
+    const at: Vec3 = [Math.cos(around) * far, WATER + 0.018 + size * 0.06, Math.sin(around) * far];
+    shape.leaf([at[0], LEVEL, at[2]], () => {
+      tube(shape, stalk([at[0] * 0.2, -0.02, at[2] * 0.2], at), { sides: 4, radius: () => 0.005 * swell, color: () => STALK });
+      bloom(shape, random, at, {
+        size,
+        open: ease(0.35, 1, swell),
+        rings: [8, 8, 8, 6],
+        width: 0.2,
+        stands: [0.16, 1.05],
+        base: mix(WHITE, BLUSH, 0.5 + pink),
+        middle: mix(WHITE, PETAL, 0.4 + pink),
+        tip: mix(WHITE, PETAL, pink * 0.7),
+      });
+      lathe(shape, at, [[0.14, 0], [0.2, 0.12], [0.2, 0.3], [0.1, 0.27], [0, 0.22]].map(([r, h]) => [r! * size, h! * size] as const), {
+        sides: 12,
+        shape: (angle, t) => 1 + 0.16 * Math.cos(angle * 6) * t,
+        color: (t) => mix(STAMEN, STAMEN_TIP, t < 0.7 ? t * 1.3 : 0),
+      });
+    });
+  }
   return shape.build();
-}
-
-/** A round leaf with a slit towards its stalk, flat on the water, and a rim that turns up a little. */
-function pad(shape: ShapeBuilder, [x, y, z]: Vec3, size: number, facing: number, young: number, tint: number): void {
-  const slit = 0.2;
-  const body = mix(mix(LEAF, DEEP, tint * 0.7), BRONZE, young * 0.6);
-  const at = (part: number, i: number): number => {
-    const angle = facing + slit + (i / AROUND) * (Math.PI * 2 - slit * 2);
-    const wave = 1 + 0.03 * Math.sin(i * 1.9 + tint * 9);
-    const r = size * part * wave;
-    const rim = part === 1 ? size * 0.035 : 0;
-    const vein = i % 3 === 0 ? 0.3 * (1 - part * 0.6) : 0;
-    const color = mix(mix(body, VEIN, vein), BRONZE, part === 1 ? 0.35 : 0);
-    return shape.vertex(
-      [x + Math.cos(angle) * r, y + rim, z + Math.sin(angle) * r],
-      [-Math.cos(angle) * 0.12 * part, 1, -Math.sin(angle) * 0.12 * part],
-      color,
-    );
-  };
-  const heart = shape.vertex([x, y, z], [0, 1, 0], mix(body, VEIN, 0.5));
-  let inner = Array.from({ length: AROUND + 1 }, (_, i) => at(0.5, i));
-  for (let i = 0; i < AROUND; i++) shape.triangle(heart, inner[i + 1]!, inner[i]!);
-  for (const part of [0.93, 1]) {
-    const outer = inner.map((_, i) => at(part, i));
-    for (let i = 0; i < AROUND; i++) {
-      shape.triangle(inner[i]!, inner[i + 1]!, outer[i]!);
-      shape.triangle(inner[i + 1]!, outer[i + 1]!, outer[i]!);
-    }
-    inner = outer;
-  }
-}
-
-/** One flower in the middle, which opens from a bud. */
-function flower(shape: ShapeBuilder, seed: number, open: number): void {
-  const random = createRandom(seed);
-  const pink = random();
-  const start: Vec3 = [0, 0.012, 0];
-  const size = lerp(0.35, 1, open) * between(random, 0.9, 1.1);
-  const rows = [
-    { petals: 5, length: 0.105, width: 0.021, pitch: 0.2, sepal: true },
-    { petals: 9, length: 0.105, width: 0.02, pitch: 0.42, sepal: false },
-    { petals: 8, length: 0.092, width: 0.018, pitch: 0.8, sepal: false },
-    { petals: 6, length: 0.074, width: 0.015, pitch: 1.12, sepal: false },
-  ];
-  for (const [row, { petals, length, width, pitch, sepal }] of rows.entries()) {
-    for (let i = 0; i < petals; i++) {
-      const heading = (i / petals) * Math.PI * 2 + row * 0.5 + between(random, -0.08, 0.08);
-      // Closed petals stand up together.
-      const up = lerp(1.45, pitch + between(random, -0.06, 0.06), open);
-      const from: Vec3 = [Math.cos(heading) * 0.012, 0.012, Math.sin(heading) * 0.012];
-      const path = bend(from, 5, length * size, () => heading, (t) => up + t * 0.35);
-      const heart = sepal ? SEPAL : mix(WHITE, BLUSH, 0.35 + pink * 0.65);
-      const tip = sepal ? mix(SEPAL, WHITE, 0.4) : mix(WHITE, BLUSH, pink * 0.35);
-      shape.leaf(start, () =>
-        blade(shape, path, {
-          width: (t) => width * size * Math.sin(Math.PI * Math.min(0.16 + t * 0.84, 1)) ** 0.7,
-          color: (t) => mix(heart, tip, t * 1.2),
-          fold: 0.35,
-          soften: [0, 0.8, 0],
-          // Petals let light through, so their shaded side is never dark.
-          glow: sepal ? 0.1 : 0.32,
-        }),
-      );
-    }
-  }
-  const gold = 0.022 * size * open;
-  shape.leaf(start, () =>
-    lathe(shape, [0, 0.014, 0], [[gold * 0.7, 0], [gold, gold], [gold * 0.6, gold * 1.7], [0, gold * 1.8]], {
-      color: (t) => mix(GOLD, WHITE, t * 0.2),
-      sides: 9,
-      shape: (angle) => 1 + 0.14 * Math.cos(angle * 9),
-    }),
-  );
 }

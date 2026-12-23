@@ -298,6 +298,7 @@ for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", 
   window.addEventListener(type, () => void (touched = performance.now()), { capture: true, passive: true });
 }
 
+let drift = 0;
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   // After a long pause, such as a hidden tab, carry on as if no time had passed.
@@ -307,6 +308,9 @@ renderer.setAnimationLoop((now) => {
   const turning = orbit.step(seconds);
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
+  // Specks drift while the picture is drawn for some other reason, and never keep it awake.
+  drift += seconds;
+  air.step(drift);
   const spreading = ripple.step(seconds);
   if (!turning && !shaping && !moving && !spreading && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
   drawn = now;

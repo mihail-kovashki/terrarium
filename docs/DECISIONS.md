@@ -134,7 +134,7 @@ Changing the landscape is one undo step that touches only the name. A jar whose 
 
 `src/render/groundShader.ts` turns a landscape's data into numbers for a single shader: patches such as moss or snow, ripples, raked lines, cracks, fallen leaves, stones on top, and up to five layers seen through the glass. Changing the landscape only changes numbers, so it is instant and nothing has to compile. Raked lines get the places of the eight largest rocks and flow around them.
 
-Water, mist and specks are in `src/render/air.ts`. They are only drawn, and things rest where they would without them. Only plants that float take notice of the water.
+Water, mist and specks are in `src/render/air.ts`. They are only drawn, and things rest where they would without them. Only plants with floating leaves take notice of the water.
 
 Measured with 30 grown items on the owner's M1 Max at 3024 × 1964 while the Mac was very busy: 3.8 to 4.7 ms a frame for the forest, 4.7 ms for the dry sands, and at most 5.8 ms with water, mist, leaves and snow all at once. 60 fps allows 16.7 ms.
 
@@ -146,7 +146,7 @@ The ground that plants grow over has the steep sides of rocks filled in, so that
 
 A jar stores `water`: a height, 0 for none, or null while the player leaves it to the landscape. So a pool stays where the player put it when the landscape changes, and a jar that nobody touched follows its landscape. The slider runs from the lowest to just under the highest ground, or a little above a level bed. Shaping the ground never changes the level, only where the slider stands. While the experiment `water` is off, a level the player set is kept but not used, and a landscape's own water shows as always.
 
-`floats` in a plant's file says that it lies on the water. Where it lies follows from the level and is not saved, as with everything else that rests on something.
+`floats` in a plant's file says how deep the water is that its leaves are drawn for. Its stalks are stretched to where the water really stands. That follows from the level and is not saved, as with everything else that rests on something. In a jar without water it stands as it is drawn.
 
 ## Water mirrors the jar with a second, smaller picture
 

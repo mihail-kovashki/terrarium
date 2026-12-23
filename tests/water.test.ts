@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { groundHeight, layOut } from "../src/sim/ground";
 import { History, waterChange } from "../src/sim/history";
-import { nextItem } from "../src/sim/items";
 import { deserialize, serialize } from "../src/sim/save";
-import { itemShape } from "../src/sim/shapes";
+import type { Shape } from "../src/sim/shapes/shape";
+import { SPECIES } from "../src/sim/species";
 import { createSoil, pullSoil, SOIL, soilHeight } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
-import { DRY, floatingGround, levelAt, partOf, standingWater, waterRange } from "../src/sim/water";
+import { DRY, levelAt, partOf, reachWater, standingWater, waterRange } from "../src/sim/water";
 
 /** A hollow on one side and a hill on the other. */
 const shaped = pullSoil(pullSoil(createSoil(4), -0.4, 0, -0.3), 0.5, 0, 0.3);
@@ -62,24 +61,27 @@ describe("the level of the water", () => {
   });
 });
 
-describe("what floats", () => {
-  const level = 0.55;
+describe("floating leaves", () => {
+  const { grow, floats } = SPECIES.get("water-lily")!;
+  const lily = grow(3, 1);
+  const heights = (shape: Pick<Shape, "positions">) => [...shape.positions].filter((_, i) => i % 3 === 1);
+  /** How many points lie within a finger's breadth of a height. */
+  const lying = (shape: Pick<Shape, "positions">, at: number) => heights(shape).filter((y) => Math.abs(y - at) < 0.03).length;
 
-  it("lies level on the water, and on the ground where that stands out", () => {
-    const ground = floatingGround({ soil: shaped }, level).afloat;
-    expect(groundHeight(ground, -0.4, 0)).toBeCloseTo(level, 6);
-    expect(groundHeight(ground, -0.5, 0.1)).toBeCloseTo(level, 6);
-    expect(groundHeight(ground, 0.5, 0)).toBeCloseTo(soilHeight(shaped, 0.5, 0), 6);
+  it.each([0.05, 0.3])("lie on water %d deep", (depth) => {
+    expect(lying(reachWater(lily, floats!, depth), depth)).toBeGreaterThan(heights(lily).length / 2);
   });
 
-  it("is not lifted by a rock beside it, but can lie on one that stands out", () => {
-    const state = createJar(1, 0);
-    const item = nextItem(state, "rock", { x: -0.4, z: 0, scale: 0.6 });
-    const { ground } = layOut(shaped, [{ item, shape: itemShape("rock", item.seed, 0) }]);
-    const top = groundHeight(ground, -0.4, 0);
-    expect(groundHeight(floatingGround(ground, top + 0.1).ashore, -0.4, 0)).toBeCloseTo(top + 0.1, 5);
-    const low = floatingGround(ground, top - 0.1);
-    expect(groundHeight(low.ashore, -0.4, 0)).toBeCloseTo(top, 1);
-    expect(groundHeight(low.afloat, -0.4, 0)).toBeCloseTo(top - 0.1, 5);
+  it("lie on the ground out of the water", () => {
+    const ashore = heights(reachWater(lily, floats!, -0.2));
+    expect(ashore.filter((y) => y < 0.05).length).toBeGreaterThan(ashore.length / 2);
+  });
+
+  it("leave the plant itself as it was, with its foot in the ground", () => {
+    const before = lily.positions.slice();
+    const deep = reachWater(lily, floats!, 0.4);
+    expect(lily.positions).toEqual(before);
+    expect(Math.min(...heights(deep))).toBe(Math.min(...heights(lily)));
+    expect(reachWater(lily, floats!, floats!).positions).toEqual(before);
   });
 });

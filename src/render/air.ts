@@ -17,6 +17,7 @@ const POOL = { shallow: "#3f4537", deep: "#0d1a18", clear: 0.11 };
 /** Water, mist and tiny things in the air. They are only drawn, and move nothing in the jar. */
 export interface Air {
   group: THREE.Group;
+  /** Quick enough to call on every frame, for light that changes. */
   dress(look: Landscape): void;
   /** How high the water stands, or undefined for none. A jar whose landscape has no water of its own gets that of a pool. */
   setLevel(level: number | undefined): void;
@@ -24,6 +25,8 @@ export interface Air {
   leaveOut(things: readonly THREE.Object3D[]): void;
   /** The water's depth and its edge follow the ground. */
   update(soil: Soil): void;
+  /** Moves the specks on to this time, in seconds, and sets how bright they are. */
+  step(time: number, brightness?: number): void;
 }
 
 export function createAir(soil: Soil): Air {
@@ -44,6 +47,7 @@ export function createAir(soil: Soil): Air {
       specks.dress(look.specks);
     },
     setLevel(next) {
+      if ((next ?? 0) === level) return;
       level = next ?? 0;
       water.update(ground, level);
     },
@@ -52,11 +56,14 @@ export function createAir(soil: Soil): Air {
       ground = next;
       water.update(ground, level);
     },
+    step: specks.step,
   };
 }
 
 function createWater() {
   const group = new THREE.Group();
+  // Dry until it is given a level, because its sheets have no shape before that.
+  group.visible = false;
   const uniforms = {
     shallow: { value: new THREE.Color() },
     deep: { value: new THREE.Color() },
@@ -289,7 +296,10 @@ function createSpecks() {
     speckColor: { value: new THREE.Color() },
     size: { value: 1 },
     glow: { value: 0 },
+    time: { value: 0 },
+    brightness: { value: 1 },
   };
+  let scattered = "";
   const material = new THREE.ShaderMaterial({
     uniforms,
     transparent: true,
@@ -297,10 +307,17 @@ function createSpecks() {
     vertexShader: /* glsl */ `
       attribute float chance;
       uniform float size;
+      uniform float glow;
+      uniform float time;
+      uniform float brightness;
       varying float bright;
       void main() {
-        vec4 seen = viewMatrix * vec4(position, 1.0);
-        bright = 0.45 + 0.55 * chance;
+        float own = chance * 40.0;
+        // Each wanders around its own place, and the glowing ones come and go.
+        vec3 place = position + 0.05 * vec3(sin(time * 0.31 + own), sin(time * 0.43 + own * 1.7), cos(time * 0.27 + own * 2.3));
+        vec4 seen = viewMatrix * vec4(place, 1.0);
+        float pulse = smoothstep(-0.5, 0.7, sin(time * (0.5 + 0.4 * chance) + own * 3.0));
+        bright = (0.45 + 0.55 * chance) * mix(1.0, pulse, glow) * brightness;
         gl_Position = projectionMatrix * seen;
         gl_PointSize = size * (0.6 + 0.8 * fract(chance * 7.0)) * projectionMatrix[1][1] / -seen.z;
       }`,
@@ -328,6 +345,9 @@ function createSpecks() {
       uniforms.speckColor.value.set(look.color);
       uniforms.glow.value = look.glow ?? 0;
       uniforms.size.value = look.size * window.innerHeight * Math.min(window.devicePixelRatio, 2) * 0.5;
+      const scatter = [look.count, look.from, look.to].join();
+      if (scatter === scattered) return;
+      scattered = scatter;
       const positions = new Float32Array(look.count * 3);
       const chances = new Float32Array(look.count);
       for (let i = 0; i < look.count; i++) {
@@ -340,6 +360,10 @@ function createSpecks() {
       }
       points.geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       points.geometry.setAttribute("chance", new THREE.BufferAttribute(chances, 1));
+    },
+    step(time: number, brightness = 1) {
+      uniforms.time.value = time;
+      uniforms.brightness.value = brightness;
     },
   };
 }
