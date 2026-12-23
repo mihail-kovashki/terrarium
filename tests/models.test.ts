@@ -8,10 +8,15 @@ import { createJar } from "../src/sim/state";
 const MODELS = ["rock-river-round", "rock-craggy-tall", "rock-layered-flat"];
 
 describe("ready-made models", () => {
-  it("gives each new rock one of those on offer, and all of them in time", () => {
-    const state = createJar(1, 0);
-    for (let i = 0; i < 40; i++) placeItem(state, nextItem(state, "rock", {}, MODELS));
-    expect(new Set(state.items.map(({ model }) => model))).toEqual(new Set(MODELS));
+  it("gives rocks placed in a row different models, starting anywhere", () => {
+    const first = new Set<string | null>();
+    for (let seed = 0; seed < 30; seed++) {
+      const state = createJar(seed, 0);
+      for (let i = 0; i < 3; i++) placeItem(state, nextItem(state, "rock", {}, MODELS));
+      expect(new Set(state.items.map(({ model }) => model))).toEqual(new Set(MODELS));
+      first.add(state.items[0]!.model);
+    }
+    expect(first).toEqual(new Set(MODELS));
   });
 
   it("keeps each rock's model across a reload, whatever is on offer by then", () => {
