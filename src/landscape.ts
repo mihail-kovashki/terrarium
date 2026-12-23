@@ -58,7 +58,7 @@ export interface Landscape {
   /** Low mist, thickest at its foot. Heights are from the jar's floor, as for water. */
   mist?: { color: string; amount: number; from: number; to: number };
   /** Tiny things in the air or the water: snow, spores, fireflies or bubbles. */
-  specks?: { color: string; count: number; size: number; from: number; to: number; glow?: number };
+  specks?: { color: string; count: number; size: number; from: number; to: number; glow?: number; /** How fast they rise, or fall when negative, in jar units a second. */ moves?: number; sways?: number };
   /** What comes first in the bar: plants by kind, and models by family, such as "rock-river". */
   first: readonly string[];
   /**

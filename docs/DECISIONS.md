@@ -144,9 +144,9 @@ An experiment behind the switch `visitors`. `src/sim/visitors.ts` works out from
 
 There are three places to fill: a snail where it is damp, something that walks on wood and rocks (a beetle, or a ladybird among grass, flowers and trees), and something with wings (a moth, a butterfly among flowers, trees and dry plants, or a damselfly on reeds and lilies). So a jar never has more than three, however much grows in it. Where snow lies, only the moth is about.
 
-They walk on `src/sim/surface.ts`: the bare tops of rocks and wood, not the filled-in slopes that plants use, with moss on top. They rest where they are best seen, go around the feet of plants, and step aside for what is in hand.
+They walk on `src/sim/surface.ts`: the bare tops of rocks and wood, not the filled-in slopes that plants use, with moss on top. They rest where they are best seen, go around the feet of plants, and step aside for what is in hand. They keep to dry ground. If water is poured in over one, it is hidden until its spot is dry again.
 
-Someone walking has the jar drawn 8 (snail) or 15 times a second, a moth in flight every frame, and someone at rest not at all. In a full jar in the cloud that came to between 1 and 7 pictures a second, against 1 without visitors. With reduced motion they stay where they were when the jar was opened. **Skip a day** under Time also shows the next day's visitors.
+Someone walking has the jar drawn 5 (snail) or 15 times a second, a moth in flight every frame, and someone at rest not at all. In a full jar in the cloud that came to between 1 and 6 pictures a second, against 1 without visitors. Choosing who comes takes a while in a full jar, so when the day changes it is spread over several frames. So is working out the surface after the player has changed something. Until that is ready, visitors keep to the old one, raised or lowered with the ground. With reduced motion they stay where they were when the jar was opened. **Skip a day** under Time also shows the next day's visitors.
 
 ## Watching a jar grow needs nothing saved
 
@@ -201,3 +201,11 @@ The cut is a form and a size (save version 14), measured against how large that 
 ## What is behind the jar is drawn as one picture
 
 `src/render/sky.ts` draws the backdrop in a single pass: a fade, and in some landscapes a far horizon in three pale rows, a moon or low sun, stars or northern lights. It turns with the camera and repeats after a whole turn, so it feels like a place without any far scenery to model. It stays faint on purpose, because the jar is meant to be the only sharp thing in the picture.
+
+## Snow and fireflies move for two minutes after the last touch
+
+The jar is otherwise drawn only when something moves. Falling snow, rising bubbles and fireflies would keep it drawing for ever, so they move at about 30 frames a second while the player is there and for two minutes afterwards, and then rest where they are. For players who ask their computer for less movement they stay still.
+
+## Lanterns light up as it gets dark
+
+`src/render/lamps.ts` puts a flame and a warm light in every model that has one. Up to three give light, because each light costs time for every point on the screen. How dark it is comes from the landscape's `fill`, so a lantern also comes on when the day in the jar turns to evening.
