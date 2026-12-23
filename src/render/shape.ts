@@ -116,7 +116,7 @@ function material(brightness: number): THREE.Material {
     );
     shader.fragmentShader = shader.fragmentShader
       .replace("void main() {", "varying float vGlow;\nuniform float daylight;\nvoid main() {")
-      .replace("#include <emissivemap_fragment>", "// A little glow is only daylight coming through a thin leaf, so it goes when the day does.\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * mix(smoothstep(0.5, 0.65, vGlow), 1.0, daylight);");
+      .replace("#include <emissivemap_fragment>", "// A little glow is only daylight coming through a thin leaf, so it goes when the day does.\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * mix(smoothstep(0.5, 0.65, vGlow) * 2.4, 1.0, daylight);");
   };
   addDusting(made);
   return made;

@@ -1,4 +1,5 @@
 import { findItem, placementOf, samePlacement, type Item, type Placement } from "./items";
+import type { Bed } from "./layers";
 import type { JarState } from "./state";
 
 /**
@@ -52,6 +53,12 @@ export function soilChange(before: JarState["soil"], after: JarState["soil"]): C
     undo: (state) => void (state.soil = before),
     redo: (state) => void (state.soil = after),
   };
+}
+
+/** A change to the height of the ground, to what it is made of, or to both. */
+export function groundChange(before: Bed, after: Bed): Change {
+  const set = (state: JarState, { soil, layers }: Bed) => void Object.assign(state, { soil, layers });
+  return { undo: (state) => set(state, before), redo: (state) => set(state, after) };
 }
 
 /** Gives the jar another landscape and returns the step that did it. Nothing in the jar moves. */

@@ -1,10 +1,10 @@
 import type { Shape } from "./shapes/shape";
-import type { Soil } from "./soil";
-import { CELL, FLOOR, fromCore } from "./vessel";
+import { soilPoint, type Soil } from "./soil";
+import { FLOOR, fromCore } from "./vessel";
 
 /**
  * How high still water stands in a jar, in jar units like the height of the
- * soil. Null leaves it to the vessel and the landscape, and `DRY` is a jar the player keeps
+ * soil. Null leaves it to the landscape and the vessel, and `DRY` is a jar the player keeps
  * without water wherever it is.
  */
 export type WaterLevel = number | null;
@@ -18,7 +18,7 @@ const LEAST_DEPTH = 0.15;
 
 /** Where water really stands, or undefined when the jar is dry. */
 export function standingWater({ vessel }: Soil, chosen: WaterLevel, landscape: number | undefined): number | undefined {
-  const level = chosen ?? vessel.water ?? landscape ?? DRY;
+  const level = chosen ?? landscape ?? vessel.water ?? DRY;
   return level > FLOOR ? level : undefined;
 }
 
@@ -27,10 +27,10 @@ export function waterRange(soil: Soil): { low: number; high: number } {
   let low = Infinity;
   let high = -Infinity;
   const { vessel, heights } = soil;
-  const { grid, half } = vessel;
   heights.forEach((height, i) => {
     // The corners of the grid are outside the glass.
-    if (fromCore(vessel, (i % grid.columns) * CELL - half.x, Math.floor(i / grid.columns) * CELL - half.z) > vessel.innerRadius) return;
+    const { x, z } = soilPoint(vessel, i);
+    if (fromCore(vessel, x, z) > vessel.innerRadius) return;
     low = Math.min(low, height);
     high = Math.max(high, height);
   });

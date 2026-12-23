@@ -224,6 +224,10 @@ export const rocksIn = ({ items }: JarState): { x: number; z: number; radius: nu
     .map((item) => ({ x: item.x, z: item.z, radius: reachOf(item) * 0.85 }))
     .sort((a, b) => b.radius - a.radius);
 
+/** The plants in the jar, by their ids. */
+export const plantsIn = ({ items }: JarState): number[] =>
+  items.filter(({ kind }) => isPlant(kind)).map(({ id }) => id);
+
 /** Height always comes from the soil, so reshaping it carries everything along. */
 export function restingHeight(soil: Soil, { x, z }: Placement): number {
   return soilHeight(soil, x, z);

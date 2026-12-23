@@ -6,6 +6,7 @@
     <title>Terrarium</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/tools.css" />
   </head>
   <body>
     <canvas id="scene" aria-label="A glass jar on a table"></canvas>
@@ -30,11 +31,14 @@
       </button>
     </div>
     <div id="ground" class="bar" role="toolbar" aria-label="Shaping the ground" hidden>
+      <div id="materials" role="group" aria-label="What to pour or paint" hidden></div>
+      <div id="brush-row">
       <div id="brushes" role="group" aria-label="Brush"></div>
       <span class="divider"></span>
       <label title="Size of the brush ([ and ])">Size <input id="brush-size" type="range" min="0.12" max="1" step="0.01" /></label>
       <label id="brush-strength-label" title="How quickly the brush works">Strength <input id="brush-strength" type="range" min="0" max="1" step="0.05" /></label>
       <label id="water-label" title="How high the water stands" hidden>Water <input id="water" type="range" min="0" max="1" step="0.005" /></label>
+      </div>
     </div>
     <div id="handles" class="bar" role="toolbar" aria-label="Chosen item" hidden>
       <div id="amounts" hidden></div>
@@ -128,6 +132,10 @@
       <div role="group" aria-label="Jump ahead">
         <button type="button" data-days="1">Skip a day</button>
         <button type="button" data-days="14">Skip two weeks</button>
+      </div>
+      <div id="hour" role="group" aria-label="Hour of the day" hidden>
+        <label>Light at <output id="hour-shown"></output><input id="hour-set" type="range" min="0" max="24" step="0.05" /></label>
+        <button id="hour-now" type="button" title="Follow the clock again">Now</button>
       </div>
       <div id="try" role="group" aria-label="Try" hidden></div>
       <output id="frames"></output>

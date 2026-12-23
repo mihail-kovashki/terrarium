@@ -29,6 +29,12 @@ const round = (height: number) =>
 const limit = (value: number, low: number, high: number) =>
   Math.min(Math.max(value, low), high);
 
+/** Where one of the grid's points is in its vessel. */
+export const soilPoint = ({ grid, half }: Vessel, index: number) => ({
+  x: (index % grid.columns) * CELL - half.x,
+  z: Math.floor(index / grid.columns) * CELL - half.z,
+});
+
 /** A nearly level bed, with a little unevenness so that it looks poured. */
 export function createSoil(seed: number, vessel: Vessel = JAR): Soil {
   const random = createRandom(seed);

@@ -10,7 +10,7 @@ const SEGMENTS = 96;
 const SIDE = 20;
 /** As the soil, water is drawn a little wider than the inside of the glass. */
 const SPREAD = 1.03;
-const MIST_SHEETS = 9;
+const MIST_SHEETS = 15;
 
 /** Water, mist and tiny things in the air. They are only drawn, and move nothing in the jar. */
 export interface Air {
@@ -212,7 +212,7 @@ function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean):
         float murk = 1.0 - exp(-vDepth / slant / clear);
         ${side ? "murk = 1.0 - exp(-(0.25 + vDepth) / clear);" : ""}
         vec3 tint = mix(shallow, deep, clamp(murk * 1.15, 0.0, 1.0));
-        ${side ? "tint = mix(shallow, deep, smoothstep(-0.12, max(0.3, clear * 0.3), vDepth));" : ""}
+        ${side ? "tint = mix(shallow, deep, smoothstep(-0.12, 0.3, vDepth));" : ""}
         float strength = max(max(totalSpecular.r, totalSpecular.g), totalSpecular.b);
         float shine = ${side ? "0.0" : "1.0 - exp(-2.2 * strength)"};
         float edge = smoothstep(0.0, 0.02, vDepth);
@@ -260,7 +260,9 @@ function createMist(vessel: Vessel) {
       }
       void main() {
         float cloud = noise(place * vec3(2.3, 5.0, 2.3) + 3.0) * 0.65 + noise(place * vec3(5.5, 9.0, 5.5)) * 0.35;
-        float alpha = amount * thick * smoothstep(0.25, 0.75, cloud) * (1.0 - smoothstep(0.8, 1.0, rim));
+        // Thick enough, it closes into a sea of cloud that reaches the glass.
+        float closed = smoothstep(0.36, 0.58, amount);
+        float alpha = amount * thick * mix(smoothstep(0.25, 0.75, cloud), 0.55 + 0.45 * cloud, closed) * (1.0 - smoothstep(0.8, 1.0, rim) * (1.0 - closed));
         gl_FragColor = vec4(mistColor, alpha);
         #include <colorspace_fragment>
       }`,
@@ -286,7 +288,7 @@ function createMist(vessel: Vessel) {
       group.visible = !!look;
       if (!look) return;
       uniforms.mistColor.value.set(look.color);
-      uniforms.amount.value = look.amount * 0.55;
+      uniforms.amount.value = look.amount * 0.36;
       const lies = [look.from, look.to].join();
       if (lies === laid) return;
       laid = lies;

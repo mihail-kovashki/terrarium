@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { newJar } from "../src/landscape";
 import { layOut } from "../src/sim/ground";
 import { fitPlacement, nextItem, placeItem, reachOf } from "../src/sim/items";
+import { pour } from "../src/sim/layers";
 import { deserialize, serialize } from "../src/sim/save";
 import { itemShape } from "../src/sim/shapes";
 import { fitPlant } from "../src/sim/shapes/fit";
-import { pullSoil, SOIL, soilHeight } from "../src/sim/soil";
+import { pullSoil, SOIL, soilHeight, soilPoint } from "../src/sim/soil";
 import { TANK } from "../src/sim/tank";
 import { CELL, fromCore, innerRadiusAt, pullIn } from "../src/sim/vessel";
 import { VESSELS } from "../src/sim/vessels";
@@ -32,7 +33,7 @@ describe("the tank", () => {
 
   it("is not what older saves were in", () => {
     const { vessel: _, ...older } = JSON.parse(serialize(newJar("forest", 5, 0)));
-    expect(deserialize(JSON.stringify({ ...older, version: 11 }), 0)).toEqual({ ok: true, state: newJar("forest", 5, 0) });
+    expect(deserialize(JSON.stringify({ ...older, version: 12 }), 0)).toEqual({ ok: true, state: newJar("forest", 5, 0) });
   });
 
   it("has corners and long straight walls", () => {
@@ -55,6 +56,16 @@ describe("the tank", () => {
       expect(Math.abs(place.z)).toBeLessThan(TANK.half.z - 0.2);
       expect(Math.abs(place.x)).toBeLessThan(TANK.half.x - 0.2);
     }
+  });
+
+  it("takes layers of sand at its far end", () => {
+    const dab = { x: 1.4, z: 0.3, reach: 0.4, strength: 1, seconds: 0.3, level: 0 };
+    const { soil, layers } = pour(state, "sand", dab);
+    const top = layers[0]!.thickness.indexOf(Math.max(...layers[0]!.thickness));
+    const { x, z } = soilPoint(TANK, top);
+    expect(Math.hypot(x - 1.4, z - 0.3)).toBeLessThan(0.15);
+    const poured = { ...state, soil, layers };
+    expect(deserialize(serialize(poured), 0)).toEqual({ ok: true, state: poured });
   });
 
   it("lets a stone rest on another near the far end", () => {
@@ -81,6 +92,7 @@ describe("the tank", () => {
 
   it("comes filled, and can be filled almost to the rim or emptied", () => {
     expect(standingWater(state.soil, null, undefined)).toBe(TANK.water);
+    expect(standingWater(state.soil, null, 0.5)).toBe(0.5);
     expect(levelAt(state.soil, 1)).toBeGreaterThan(TANK.rim - 0.2);
     expect(standingWater(state.soil, levelAt(state.soil, 0), 0.6)).toBeUndefined();
   });

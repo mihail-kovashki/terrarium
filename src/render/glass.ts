@@ -5,6 +5,13 @@ import type { Vessel } from "../sim/vessel";
 import { goAround } from "./around";
 
 const TINT = new THREE.Color("#5f7a70");
+/** What the edges of the glass look like now. Darker at night, when there is little light to catch. */
+const tint = { value: TINT.clone() };
+
+/** Makes the edges of the glass darker, for a light other than that of the day. */
+export function shadeGlass(light: THREE.ColorRepresentation): void {
+  tint.value.set(light).multiply(TINT);
+}
 
 let model: THREE.BufferGeometry | undefined;
 
@@ -90,7 +97,7 @@ function createMaterial(side: THREE.Side): THREE.Material {
     side,
   });
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.tint = { value: TINT };
+    shader.uniforms.tint = tint;
     shader.fragmentShader = shader.fragmentShader
       .replace("void main() {", "uniform vec3 tint;\nvoid main() {")
       .replace(
