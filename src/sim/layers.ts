@@ -1,6 +1,6 @@
 import { dabSoil, type Dab, type HeldBrush } from "./brushes";
 import type { Piece } from "./scatter";
-import { easeSoil, SOIL, SOIL_PRECISION, soilPoint, shapeSoil, type Soil } from "./soil";
+import { easeSoil, SOIL_PRECISION, soilPoint, shapeSoil, type Soil } from "./soil";
 
 /**
  * Something the player laid on the jar's own ground. Its thickness is given on
@@ -28,18 +28,18 @@ export const SKIN = 0.035;
 const TRACE = 0.0005;
 
 const round = (value: number) => Math.round(value * SOIL_PRECISION) / SOIL_PRECISION;
-const EMPTY: readonly number[] = new Array<number>(SOIL.size ** 2).fill(0);
 
 /** How `layers` are left when the ground is dug away from one height to a lower one. Where it rose they stay whole. */
 export function dug(layers: readonly Layer[], before: Soil, after: Soil): readonly Layer[] {
-  return layers.length === 0 ? layers : without(layers, (at) => before[at]! - after[at]!);
+  return without(layers, (at) => before.heights[at]! - after.heights[at]!);
 }
 
 /** Takes so much off the top everywhere, through as many layers as that takes, down to `lowest`. */
 function without(layers: readonly Layer[], amount: (at: number) => number, lowest = 0): readonly Layer[] {
+  if (layers.length === 0) return layers;
   const left = layers.map(({ thickness }) => [...thickness]);
   let changed = false;
-  for (let at = 0; at < EMPTY.length; at++) {
+  for (let at = 0; at < layers[0]!.thickness.length; at++) {
     let rest = amount(at);
     for (let i = layers.length - 1; i >= lowest && rest > 0; i--) {
       const taken = Math.min(rest, left[i]![at]!);
@@ -56,8 +56,8 @@ function without(layers: readonly Layer[], amount: (at: number) => number, lowes
 }
 
 /** Lays so much of a material on top. It joins a layer of the same kind if nothing lies on that here. */
-function withOnTop(layers: readonly Layer[], material: string, amount: (at: number) => number): readonly Layer[] {
-  const added = EMPTY.map((_, at) => Math.max(amount(at), 0));
+function withOnTop({ soil, layers }: Pick<Bed, "soil" | "layers">, material: string, amount: (at: number) => number): readonly Layer[] {
+  const added = soil.heights.map((_, at) => Math.max(amount(at), 0));
   if (!added.some((value) => value > 0)) return layers;
   let into = layers.findLastIndex((layer) => layer.material === material);
   const covered = layers
@@ -66,7 +66,7 @@ function withOnTop(layers: readonly Layer[], material: string, amount: (at: numb
   if (into < 0 || (covered && layers.length < MOST_LAYERS)) into = layers.length;
   // With no room for another layer, it mixes into the topmost one.
   into = Math.min(into, MOST_LAYERS - 1);
-  const under = layers[into] ?? { material, thickness: EMPTY };
+  const under = layers[into] ?? { material, thickness: added.map(() => 0) };
   const thickness = under.thickness.map((value, at) => round(value + added[at]!));
   return Object.assign([...layers], { [into]: { ...under, thickness } });
 }
@@ -90,17 +90,17 @@ export function pour(bed: Bed, material: string, dab: Dab): Bed {
   return {
     ...bed,
     soil: after,
-    layers: withOnTop(dug(layers, soil, after), material, (at) => after[at]! - soil[at]!),
+    layers: withOnTop({ soil, layers: dug(layers, soil, after) }, material, (at) => after.heights[at]! - soil.heights[at]!),
   };
 }
 
 /** Changes what the surface is made of around a point, and leaves its height alone. */
 export function paint(bed: Bed, material: string, dab: Dab): Bed {
-  const { layers } = bed;
+  const { soil, layers } = bed;
   const share = 1 - Math.exp(-(2 + 16 * dab.strength) * dab.seconds);
   const top = layers.findLastIndex((layer) => layer.material === material);
   const amount = (at: number) => {
-    const { x, z } = soilPoint(at);
+    const { x, z } = soilPoint(soil.vessel, at);
     const away = Math.hypot(x - dab.x, z - dab.z) / dab.reach;
     if (away >= 1) return 0;
     const bare = layers.slice(top + 1).every(({ thickness }) => thickness[at]! <= TRACE);
@@ -109,10 +109,10 @@ export function paint(bed: Bed, material: string, dab: Dab): Bed {
     // Quick to arrive in full, so that a stroke leaves no thin places.
     return missing <= 0 ? 0 : round(Math.min(missing, SKIN * share * Math.min((1 - away) * 3, 1)));
   };
-  const amounts = EMPTY.map((_, at) => amount(at));
+  const amounts = soil.heights.map((_, at) => amount(at));
   // Only what covers it makes room, because more of the same just grows thicker.
   const uncovered = without(layers, (at) => amounts[at]!, top + 1);
-  return { ...bed, layers: withOnTop(uncovered, material, (at) => amounts[at]!) };
+  return { ...bed, layers: withOnTop({ soil, layers: uncovered }, material, (at) => amounts[at]!) };
 }
 
 /** What the surface is made of at one of the grid's points, or nothing where it is the jar's own ground. */

@@ -1,17 +1,16 @@
 import * as THREE from "three";
 import { materialOf } from "../materials";
-import { JAR } from "../sim/jar";
 import { MOST_LAYERS, type Layer } from "../sim/layers";
-import { SOIL } from "../sim/soil";
+import type { Vessel } from "../sim/vessel";
 
 const SHEETS = Math.ceil(MOST_LAYERS / 4);
 const KINDS = { grains: 0, stones: 1, carpet: 2 } as const;
 
 /** What the ground's shader has to know about the layers on it. Four layers share one picture. */
-export function createPouredUniforms() {
+export function createPouredUniforms({ grid, half }: Vessel) {
   const sheets = Array.from({ length: SHEETS }, () => {
-    const data = new Uint16Array(SOIL.size ** 2 * 4);
-    const sheet = new THREE.DataTexture(data, SOIL.size, SOIL.size, THREE.RGBAFormat, THREE.HalfFloatType);
+    const data = new Uint16Array(grid.columns * grid.rows * 4);
+    const sheet = new THREE.DataTexture(data, grid.columns, grid.rows, THREE.RGBAFormat, THREE.HalfFloatType);
     sheet.magFilter = sheet.minFilter = THREE.LinearFilter;
     sheet.needsUpdate = true;
     return { data, sheet };
@@ -19,6 +18,8 @@ export function createPouredUniforms() {
   const each = <T>(make: () => T) => Array.from({ length: MOST_LAYERS }, make);
   const uniforms = {
     pouredSheets: { value: sheets.map(({ sheet }) => sheet) },
+    pouredSize: { value: new THREE.Vector2(grid.columns, grid.rows) },
+    pouredHalf: { value: new THREE.Vector2(half.x, half.z) },
     pouredCount: { value: 0 },
     pouredDark: { value: each(() => new THREE.Color()) },
     pouredLight: { value: each(() => new THREE.Color()) },
@@ -55,6 +56,8 @@ export function createPouredUniforms() {
  */
 export const POURED_FUNCTIONS = /* glsl */ `
   uniform sampler2D pouredSheets[${SHEETS}];
+  uniform vec2 pouredSize;
+  uniform vec2 pouredHalf;
   uniform int pouredCount;
   uniform vec3 pouredDark[${MOST_LAYERS}];
   uniform vec3 pouredLight[${MOST_LAYERS}];
@@ -62,8 +65,7 @@ export const POURED_FUNCTIONS = /* glsl */ `
 
   /** Which layer is here, or -1 where the jar's own ground shows. */
   int pouredHere() {
-    const float SIZE = ${SOIL.size}.0;
-    vec2 at = (clamp(soilPoint.xz / ${(2 * JAR.innerRadius).toFixed(4)} + 0.5, 0.0, 1.0) * (SIZE - 1.0) + 0.5) / SIZE;
+    vec2 at = (clamp(soilPoint.xz / pouredHalf * 0.5 + 0.5, 0.0, 1.0) * (pouredSize - 1.0) + 0.5) / pouredSize;
     vec4 sheets[${SHEETS}];
     ${Array.from({ length: SHEETS }, (_, i) => `sheets[${i}] = texture2D(pouredSheets[${i}], at);`).join("\n    ")}
     float depth = max(soilTop - soilPoint.y, 0.0);
@@ -93,14 +95,14 @@ export const POURED_FUNCTIONS = /* glsl */ `
     }
     if (kind < 1.5) {
       bool side = soilUp < 0.2;
-      float around = side ? floor(6.2831853 * ${JAR.innerRadius.toFixed(4)} * scale) : 4096.0;
+      float around = side ? floor(wayAround * scale) : 4096.0;
       vec2 p = side
-        ? vec2((atan(soilPoint.x, soilPoint.z) / 6.2831853 + 0.5) * around, soilPoint.y * scale)
+        ? vec2((soilTurn / 6.2831853 + 0.5) * around, soilPoint.y * scale)
         : soilPoint.xz * scale + 100.0;
       Cell cell = cellAt(p, around);
       vec3 color = dark * 0.4;
       float shown = layStone(color, cell, insideStone(cell), dark, light);
-      vec2 outwards = normalize(soilPoint.xz + 1e-5);
+      vec2 outwards = vec2(sin(soilTurn), cos(soilTurn));
       groundTilt = 1.2 * shown * (side
         ? cell.from.x * vec3(outwards.y, 0.0, -outwards.x) + cell.from.y * vec3(0.0, 1.0, 0.0)
         : vec3(cell.from.x, 0.0, cell.from.y));
