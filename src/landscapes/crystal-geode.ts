@@ -1,0 +1,46 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Inside a geode",
+  group: "Imagined",
+  feel: "Precious and inward",
+  vessel: "bell",
+  terrain: [
+    { kind: "level", height: -0.06 },
+    { kind: "bowl", height: 0.1, width: 0.3 },
+    { kind: "rough", height: 0.02, size: 0.3 },
+  ],
+  backdrop: { top: "#1d1430", bottom: "#6a4f86" },
+  light: { color: "#f3e6ff", strength: 3.2, from: [-1.6, 6, 3] },
+  fill: 0.36,
+  tint: { sky: "#a98be0", ground: "#5b3f7a", strength: 0.55 },
+  wind: { strength: 0.1 },
+  ground: {
+    sound: "grit",
+    color: "#8d7ba8",
+    crumbs: "#e6d8f7",
+    crumbsShow: 0.7,
+    fine: 1.4,
+    gloss: 0.35,
+    patches: [{ color: "#4f7043", amount: 0.32, size: 0.24, fuzzy: true }],
+    layers: [
+      { to: 0.12, color: "#3d3550", streaks: "#6a5f86", wavy: 0.03 },
+      { to: 0.26, color: "#d9cfe4", streaks: "#f4eefa", wavy: 0.03 },
+      { to: 0.4, color: "#7c6aa6", streaks: "#a48fd0", wavy: 0.03 },
+      { to: 0.56, color: "#cbbfdc", streaks: "#8f7db5", wavy: 0.03 },
+    ],
+  },
+  specks: { color: "#efe2ff", count: 26, size: 0.012, from: 0.3, to: 1.4, glow: 0.8 },
+  sounds: ["drips"],
+  first: ["ornament-geode", "ornament-amethyst", "ornament-crystal", "fern", "moss", "lichen"],
+  sample: [
+    ["ornament-geode-open", -0.04, -0.4, 1.8, 0],
+    ["ornament-amethyst-large", -0.58, 0.04, 0.9, 0.4],
+    ["ornament-crystal-single", 0.62, 0.12, 0.75, 0.5],
+    ["ornament-amethyst-small", 0.3, 0.46, 1.1],
+    ["ornament-crystal-cluster", -0.24, 0.52, 0.5],
+    ["fern", 0.08, 0.2, 0.5],
+    ["fern", -0.72, 0.46, 0.45],
+    ["lichen", 0.02, 0.68, 0.45],
+  ],
+} satisfies Landscape;
