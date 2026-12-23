@@ -217,8 +217,8 @@ function setting(near: Cushion[], own: Cushion, position: Vec3) {
 }
 
 function addDome(shape: ShapeBuilder, near: Cushion[], cushion: Cushion): void {
-  const around = cushion.full > 0.1 ? 18 : 12;
-  const rings = 6;
+  const around = cushion.full > 0.1 ? 24 : 14;
+  const rings = 5;
   const colorAt = (p: Vec3) => blend(DEEP, BODY, mix(0.35, 0.95, setting(near, cushion, p).light));
 
   const crown = locate(cushion, spotOn(cushion, 0, 0).offset);
@@ -332,7 +332,7 @@ function addStalk(shape: ShapeBuilder, cushions: Cushion[], seed: number, growth
     [along(1.6, 1.2), fat * 0.25, TIP_WARM],
   ];
   const sides = 4;
-  shape.leaf([cushion.x, 0, cushion.z], () => {
+  shape.leaf(position, () => {
     let below: number[] = [];
     for (const [center, radius, color] of rings) {
       const row = Array.from({ length: sides }, (_, i) => {

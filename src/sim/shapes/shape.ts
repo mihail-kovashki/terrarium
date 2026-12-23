@@ -21,7 +21,8 @@ export interface Shape {
   anchors?: Float32Array;
   /**
    * What hangs on each anchor is a cushion that lies on the ground. It stands
-   * out from a slope and follows what is under it, and never stretches.
+   * out from a slope and follows what is under it, and never stretches. An
+   * anchor above the ground is where a stalk starts, which grows straight up.
    */
   drapes?: boolean;
 }

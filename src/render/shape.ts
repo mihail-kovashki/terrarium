@@ -199,9 +199,11 @@ function addDusting(made: THREE.Material): void {
         if (vMoss < 0.0) {
           // Between the blades there are countless smaller ones.
           float tufts = mossNoise(vOwn * 130.0) * 0.55 + mossNoise(vOwn * 290.0) * 0.45;
-          diffuseColor.rgb *= 0.3 + 1.45 * tufts * tufts + 0.5 * tufts;
+          // Not on the brown stalks.
+          float green = smoothstep(0.95, 1.1, diffuseColor.g / max(diffuseColor.r, 0.001));
+          diffuseColor.rgb *= mix(1.0, 0.3 + 1.45 * tufts * tufts + 0.5 * tufts, green);
           vec3 rough = vec3(tufts, mossNoise(vOwn * 150.0 + 9.0), mossNoise(vOwn * 150.0 + 23.0)) - 0.5;
-          normal = normalize(normal + rough * 1.1);
+          normal = normalize(normal + rough * 1.1 * green);
         }
         if (folded > 0.0) {
           // One flat face for each triangle, in one of a few plain colours, with a little grain.
