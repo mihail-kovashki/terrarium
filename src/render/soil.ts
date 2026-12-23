@@ -18,6 +18,8 @@ export interface SoilView {
   update(soil: Soil): void;
   /** Shows where a pull would reach, or hides it. */
   highlight(point: THREE.Vector3 | null): void;
+  /** Draws a soft ring around the chosen item, or hides it. */
+  ring(around: { x: number; z: number; radius: number } | null): void;
 }
 
 export function createSoilView(soil: Soil): SoilView {
@@ -40,7 +42,8 @@ export function createSoilView(soil: Soil): SoilView {
   geometry.setIndex(indices);
 
   const brush = { value: new THREE.Vector4(0, 0, SOIL.reach, 0) };
-  const mesh = new THREE.Mesh(geometry, createMaterial(brush));
+  const ring = { value: new THREE.Vector4() };
+  const mesh = new THREE.Mesh(geometry, createMaterial({ brush, ring }));
   mesh.receiveShadow = true;
   mesh.castShadow = true;
 
@@ -94,26 +97,32 @@ export function createSoilView(soil: Soil): SoilView {
       if (point) brush.value.set(point.x, point.z, SOIL.reach, 1);
       else brush.value.w = 0;
     },
+    ring(around) {
+      if (around) ring.value.set(around.x, around.z, around.radius, 1);
+      else ring.value.w = 0;
+    },
   };
 }
 
 /** Plain brown broken up by crumbs of lighter and darker soil. */
-function createMaterial(brush: { value: THREE.Vector4 }): THREE.Material {
+function createMaterial(uniforms: Record<"brush" | "ring", { value: THREE.Vector4 }>): THREE.Material {
   const material = new THREE.MeshStandardMaterial({
     color: "#5a4133",
     roughness: 1,
     envMapIntensity: 0.6,
   });
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.brush = brush;
+    Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace("void main() {", "varying vec3 soilPoint;\nvoid main() {\n  soilPoint = position;")
+      .replace("void main() {", "varying vec3 soilPoint;\nvarying float soilUp;\nvoid main() {\n  soilPoint = position;\n  soilUp = normal.y;");
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
         /* glsl */ `
         varying vec3 soilPoint;
+        varying float soilUp;
         uniform vec4 brush;
+        uniform vec4 ring;
         float soilHash(vec3 p) {
           p = fract(p * 0.1031);
           p += dot(p, p.zyx + 31.32);
@@ -141,6 +150,8 @@ function createMaterial(brush: { value: THREE.Vector4 }): THREE.Material {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.2, 0.13), 0.4 * smoothstep(0.7, 0.82, crumbs));
         float away = distance(soilPoint.xz, brush.xy) / brush.z;
         diffuseColor.rgb *= 1.0 + brush.w * 0.55 * pow(max(1.0 - away * away, 0.0), 2.0);
+        float fromRing = (distance(soilPoint.xz, ring.xy) - ring.z) / 0.014;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.68, 0.5), ring.w * 0.6 * step(0.2, soilUp) * exp(-fromRing * fromRing));
         `,
       );
   };

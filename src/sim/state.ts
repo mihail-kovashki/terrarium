@@ -1,3 +1,4 @@
+import type { Item } from "./items";
 import { createSoil, type Soil } from "./soil";
 
 /** Everything about a jar that is worth keeping between visits. */
@@ -5,6 +6,9 @@ export interface JarState {
   /** Source of all chance in this jar. Never changes once the jar is made. */
   seed: number;
   soil: Soil;
+  /** Everything in the jar, in the order it was put there. */
+  items: Item[];
+  nextId: number;
   /** Where the player was last looking from. */
   view: View;
 }
@@ -28,6 +32,8 @@ export function createJar(seed: number): JarState {
   return {
     seed: seed >>> 0,
     soil: createSoil(seed),
+    items: [],
+    nextId: 1,
     view: { ...DEFAULT_VIEW },
   };
 }
