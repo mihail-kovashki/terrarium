@@ -184,6 +184,14 @@ Measured on 2026-12-23 on the owner's M1 Max in Chrome at 3024 × 1964 with 30 g
 
 A landscape that is dark by design, such as moonlit dunes, keeps its own light all day.
 
+## A season bends the look, and lays only what it can take away
+
+This is the experiment `seasons`. `atSeason` in `src/render/seasons.ts` takes a landscape and a moment of the year and gives back the same landscape with its light, backdrop, ground, dusting and specks changed. Summer gives back the landscape itself. The hour is applied after it, so an autumn night works without either knowing of the other. A landscape has seasons only when its file says `seasons: true`. Those that are dark, dry, tropical, under water or already one season stay as they are.
+
+Leaves turn in the shader. Each plant carries one number for what it turns to (`turns` on a species, or what its group usually does), and only green is changed, so bark, petals and shapes stay. Fallen leaves, spring flowers and small mushrooms are drawn apart from the jar's own things, in a place that follows from the jar's seed. They can't be picked up, are in nobody's way and are never saved. The chosen season is kept in the browser and not in the jar.
+
+Flowers the player planted keep their petals in winter. That looks odd in a meadow, so the wildflower meadow has no seasons yet.
+
 ## The player's water level is saved, and the landscape's is not
 
 A jar stores `water`: a height, 0 for none, or null while the player leaves it to the landscape. So a pool stays where the player put it when the landscape changes, and a jar that nobody touched follows its landscape. The first two thirds of the slider run from the lowest to just under the highest ground, or a little above a level bed, where small steps matter. The rest covers the land, up to a full jar, and a dark pool turns clear on the way. Shaping the ground never changes the level, only where the slider stands. While the experiment `water` is off, a level the player set is kept but not used, and a landscape's own water shows as always.

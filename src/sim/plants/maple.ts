@@ -7,6 +7,7 @@ import type { Species } from "../species";
 export default {
   label: "Japanese maple",
   group: "trees",
+  turns: "crimson",
   foot: 0.06,
   rustle: { brushes: 7, spread: 0.3, frequency: 3400, fade: 0.035, level: 0.1 },
   grow: (seed, growth) => growTree(seed, growth, MAPLE),

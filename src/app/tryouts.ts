@@ -14,6 +14,7 @@ export const TRYOUTS: readonly Tryout[] = [
   { name: "water", label: "Still water", where: "Set its height under Ground" },
   { name: "visitors", label: "Visitors", where: "They like a planted jar, and change by the day" },
   { name: "day", label: "Day and night", where: "Follows the clock, or the slider above" },
+  { name: "seasons", label: "Seasons", where: "Choose one above, in the mossy forest and nine others" },
   { name: "tank", label: "Aquarium", where: "Choose it with a new jar" },
 ];
 

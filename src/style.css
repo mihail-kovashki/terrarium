@@ -626,8 +626,18 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   z-index: 1;
 }
 
-#hour[hidden] {
+#hour[hidden],
+#season[hidden] {
   display: none;
+}
+
+#season {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+#season button {
+  text-align: center;
 }
 
 #hour label {

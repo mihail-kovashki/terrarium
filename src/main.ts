@@ -10,6 +10,7 @@ import { createGestures } from "./app/gestures";
 import { createGroundBar } from "./app/groundBar";
 import { createHelp } from "./app/help";
 import { createHourControl } from "./app/hourControl";
+import { createSeasonControl } from "./app/seasonControl";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed } from "./app/jarMenu";
 import { offerNamed, offers } from "./app/offers";
@@ -46,6 +47,8 @@ import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
 import { blow, loadModels, dressItems, setItemsWater } from "./render/shape";
+import { createSeasonal } from "./render/seasonal";
+import { atSeason, hasSeasons } from "./render/seasons";
 import { createShade } from "./render/shade";
 import { createStage, needsLightWords } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
@@ -250,6 +253,12 @@ const fireflies =
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
 if (fireflies) scene.add(fireflies.points);
+/** Only with the experiment "seasons": the time of the year, and what it lays in the jar. */
+const seasons = tryouts.on("seasons") ? createSeasonControl(() => window.localStorage, () => calm.matches) : undefined;
+const seasonal = seasons && createSeasonal(vessel, state.seed);
+if (seasonal) scene.add(seasonal.group);
+/** The jar's landscape, in its season. */
+let inSeason: ReturnType<typeof atSeason>;
 /** A few fish come by themselves, as soon as there is water enough. */
 const fish = hasWater ? createFish(state.seed) : undefined;
 if (fish) scene.add(fish.mesh);
@@ -270,24 +279,32 @@ let stirEvery = 0;
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
   const look = landscapeOf(state.landscape);
-  soilView.dress(look);
+  seasons?.offer(hasSeasons(look));
   fish?.dress(look);
-  sounds.setGround(look.ground.sound);
-  sounds.setPlace(look.sounds);
   setRain(look.rain ?? 0);
   canvas.style.filter = look.filter ?? "";
   raining = !!look.rain;
   windy = look.wind?.strength !== 0;
-  stirEvery = drawEvery(look);
   rake();
-  showLight();
+  showSeason();
   showWater();
   itemBar.offer(offers(state.landscape));
 }
 
+/** Shows the landscape in its season, or as it was made when that is not being tried. */
+function showSeason() {
+  const own = landscapeOf(state.landscape);
+  inSeason = seasons ? atSeason(own, seasons.year) : own;
+  soilView.dress(inSeason);
+  sounds.setGround(inSeason.ground.sound);
+  sounds.setPlace(inSeason.sounds);
+  stirEvery = drawEvery(inSeason);
+  showLight();
+}
+
 /** Lights the landscape: as it was made, or as it is at this hour when that is being tried. */
 function showLight() {
-  const own = landscapeOf(state.landscape);
+  const own = inSeason;
   const day = hours && atHour(own, hours.hour());
   if (day) stage.light(day);
   else stage.dress(own);
@@ -558,6 +575,8 @@ renderer.setAnimationLoop((now) => {
   const turning = watching || orbit.step(seconds);
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
+  const turningYear = seasons?.step(seconds) ?? false;
+  if (turningYear) showSeason();
   const falling = scatterView.step(state.scatter, itemsView.lying.tops);
   carpet.step(state.layers, itemsView.lying.tops);
   lamps.follow(itemsView.group, state);
@@ -566,16 +585,22 @@ renderer.setAnimationLoop((now) => {
   const visiting = !watching && (visitors?.step(Date.now(), shaping || moving) ?? false);
   // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
   const awake = calm.matches ? 0 : Math.min(Math.max((LIVELY_MS - (now - touched)) / SETTLE_MS, 0), 1);
-  const lively = air.lively || raining || fish?.out || (windy && plantsIn(state).length > 0);
+  const lively = air.lively || seasonal?.lively || raining || fish?.out || (windy && plantsIn(state).length > 0);
   const floating = lively && awake > 0 && now - drawn >= (fish?.out ? FISH_FRAME_MS : stirEvery);
   drift += seconds * awake;
   air.step(drift, speckLight);
+  if (seasonal) {
+    const { water, lying: { tops } } = itemsView;
+    const strewn = "strewn" in inSeason ? inSeason.strewn : undefined;
+    seasonal.show(strewn, tops, water);
+    seasonal.step(drift, strewn, tops, water);
+  }
   stepRain(drift);
   blow(drift);
   const spreading = ripple.step(seconds);
   const quiet = now - touched;
   const rest = !fireflies?.out ? STILL_MS : quiet > UNWATCHED.after ? UNWATCHED.every : FIREFLIES_MS;
-  if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && quiet > AFTER_INPUT_MS && now - drawn < rest) return;
+  if (!turning && !turningYear && !shaping && !falling && !moving && !spreading && !visiting && !floating && quiet > AFTER_INPUT_MS && now - drawn < rest) return;
   if (hours && now - lit >= STILL_MS) {
     lit = now;
     showLight();

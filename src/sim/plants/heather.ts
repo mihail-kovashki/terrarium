@@ -7,6 +7,7 @@ import type { Species } from "../species";
 export default {
   label: "Heather",
   group: "flowers",
+  turns: "evergreen",
   foot: 0.1,
   sways: 0.4,
   rustle: { brushes: 6, spread: 0.2, frequency: 3900, fade: 0.026, level: 0.1 },
