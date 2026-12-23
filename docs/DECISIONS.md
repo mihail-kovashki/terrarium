@@ -137,3 +137,21 @@ An item saves the tilt the player gave it, or none, and how far it was lifted or
 ## Several things move as one, or not at all
 
 What is chosen keeps its places among each other: at the glass all of it moves inwards alike, and where a pile would be pushed through the neck it stays where it was. All tools change things through `src/app/edit.ts`, where everything between `begin` and `finish` is one undo step.
+
+## One program draws every ground
+
+`src/render/groundShader.ts` turns a landscape's data into numbers for a single shader: patches such as moss or snow, ripples, raked lines, cracks, fallen leaves, stones on top, and up to five layers seen through the glass. Changing the landscape only changes numbers, so it is instant and nothing has to compile. Raked lines get the places of the eight largest rocks and flow around them.
+
+Water, mist and specks are in `src/render/air.ts`. They are only drawn. Nothing floats or gets wet, and things rest where they would without them.
+
+Measured with 30 grown items on the owner's M1 Max at 3024 × 1964 while the Mac was very busy: 3.8 to 4.7 ms a frame for the forest, 4.7 ms for the dry sands, and at most 5.8 ms with water, mist, leaves and snow all at once. 60 fps allows 16.7 ms.
+
+## Plants that don't climb stand on their own foot
+
+The ground that plants grow over has the steep sides of rocks filled in, so that moss and vines can climb. A plant that stands, such as grass or a tree, would seem to float there. It therefore stands on the bare soil beside a rock, or level on top of it. `clings` in a plant's file says that it climbs.
+
+## Layers are how thick each material lies, on top of the landscape's own ground
+
+`JarState.soil` is still the height of the surface. `layers` (save version 11) lists what the player poured or painted, from the bottom up, as a thickness for each point of the same grid. To find what is at a height, one goes down from the surface through the layers, and whatever is left is the landscape's own ground. That is why digging uncovers the right material without storing anything else, and why changing the landscape leaves the layers alone. A jar has at most 12, and pouring adds to a layer of the same material wherever nothing covers it.
+
+The shader does the same walk for every point, from three small pictures with four layers each. Materials are a table in `src/materials.ts`. A name that this version does not know looks like soil and is kept.

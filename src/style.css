@@ -459,3 +459,49 @@ body {
 #frame[hidden] {
   display: none;
 }
+
+/* On a dark backdrop, what is written straight on it turns light. */
+[data-tone="dark"] :is(.time, .jar):not([open]) summary,
+[data-tone="dark"] #hint {
+  color: #eceae0;
+}
+
+[data-tone="dark"] :is(.time, .jar):not([open]) summary {
+  opacity: 0.75;
+}
+
+#ground:not([hidden]) {
+  flex-direction: column;
+  border-radius: 24px;
+}
+
+#brush-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#materials {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+#materials[hidden] {
+  display: none;
+}
+
+#materials button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px 6px 7px;
+}
+
+.swatch {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--light), var(--dark));
+}

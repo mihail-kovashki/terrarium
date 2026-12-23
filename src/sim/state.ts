@@ -1,4 +1,5 @@
 import type { Item } from "./items";
+import type { Layer } from "./layers";
 import { createSoil, type Soil } from "./soil";
 
 /** Everything about a jar that is worth keeping between visits. */
@@ -8,6 +9,8 @@ export interface JarState {
   /** The name of its landscape, which decides how the jar looks and never what is in it. */
   landscape: string;
   soil: Soil;
+  /** What the player poured and painted on the jar's own ground, from the bottom up. */
+  layers: readonly Layer[];
   /** Everything in the jar, in the order it was put there. */
   items: Item[];
   nextId: number;
@@ -45,6 +48,7 @@ export function createJar(
     seed: seed >>> 0,
     landscape,
     soil,
+    layers: [],
     items: [],
     nextId: 1,
     lastSeen: now,

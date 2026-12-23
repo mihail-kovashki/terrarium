@@ -16,6 +16,8 @@ export interface OrbitCamera {
   view(): View;
   /** Travels to another view. What is left out stays as it is. */
   travel(to: Partial<View>): void;
+  /** Moves the picture up by some pixels, to make room for a bar below. */
+  raise(pixels: number): void;
   /** Moves the camera on, and returns whether it moved. */
   step(seconds: number): boolean;
 }
@@ -72,6 +74,17 @@ export function createOrbitCamera(
     camera.position.add(shift);
   };
 
+  const room = { wanted: 0, given: 0 };
+  /** Returns whether the picture is still on its way up or down. */
+  const makeRoom = (seconds: number) => {
+    const { clientWidth: width, clientHeight: height } = canvas;
+    const left = room.wanted - room.given;
+    if (left === 0 && camera.view?.fullWidth === width && camera.view.fullHeight === height) return false;
+    room.given = Math.abs(left) < 0.5 || calm.matches ? room.wanted : room.given + left * (1 - Math.exp(-9 * seconds));
+    camera.setViewOffset(width, height, 0, room.given, width, height);
+    return left !== 0;
+  };
+
   return {
     camera,
     controls,
@@ -83,11 +96,13 @@ export function createOrbitCamera(
       const azimuth = from.azimuth + Math.atan2(Math.sin(turn), Math.cos(turn));
       trip = { from, to: { ...from, ...to, azimuth }, part: calm.matches ? 1 : 0 };
     },
+    raise: (pixels) => void (room.wanted = pixels),
     step(seconds) {
+      const raising = makeRoom(seconds);
       if (!trip) {
         const moved = controls.update();
         stayInside();
-        return moved;
+        return moved || raising;
       }
       const { from, to } = trip;
       trip.part = Math.min(trip.part + seconds / TRAVEL, 1);

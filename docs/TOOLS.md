@@ -7,7 +7,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | | Tools | State |
 |---|---|---|
 | Ground | Pull, raise, lower, smooth, level, slope and terrace, with size and strength | Built |
-| Layers | Pour sand, gravel, soil and moss, and dig down to what lies below | Planned |
+| Layers | Pour or paint soil, sand, white sand, red clay, gravel, pebbles and charcoal, paint moss, and dig down to what lies below | Built |
 | Views | The whole jar, front, above and close-up, a double click to look closer, and taking a picture | Built |
 | Pose | Tilt freely, bury and lift | Built |
 | Exactness | Nudge with the arrow keys, and numbers for place, turn, tilt, height and size | Built |
@@ -18,7 +18,9 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 
 ## Ground
 
-`S` opens the brushes. `1` to `7` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and lowering.
+`S` opens the brushes. `1` to `9` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and lowering.
+
+Pour adds a layer on top, and every layer shows through the glass. Paint changes only the surface and leaves the height alone. Lower, smooth, level, slope and terrace cut into the layers and uncover what lies below, while pull and raise carry them along. A new material is one line in `src/materials.ts`.
 
 ## Views
 

@@ -1,4 +1,5 @@
 import { isItemKind, type Item } from "./items";
+import type { Layer } from "./layers";
 import { createSoil, SOIL, SOIL_PRECISION, type Soil } from "./soil";
 import type { JarState, View } from "./state";
 
@@ -6,7 +7,7 @@ import type { JarState, View } from "./state";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 type Json = Record<string, unknown>;
 
@@ -36,6 +37,7 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
     ...save,
     items: list(save.items, "items").map((item) => ({ ...object(item, "item"), group: null, tilt: null, lift: 0 })),
   }),
+  10: (save) => ({ ...save, layers: [] }),
 };
 
 export type LoadResult =
@@ -43,12 +45,13 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, landscape, soil, items, nextId, lastSeen, view } = state;
+  const { seed, landscape, soil, layers, items, nextId, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
     landscape,
     soil: writeSoil(soil),
+    layers: layers.map(({ material, thickness }) => ({ material, thickness: writeThickness(thickness) })),
     items,
     nextId,
     lastSeen,
@@ -75,6 +78,7 @@ export function deserialize(json: string, now: number): LoadResult {
         seed: number(save.seed, "seed"),
         landscape: text(save.landscape, "landscape"),
         soil: readSoil(save.soil),
+        layers: list(save.layers, "layers").map(readLayer),
         items: list(save.items, "items").map(readItem),
         nextId: number(save.nextId, "nextId"),
         lastSeen: number(save.lastSeen, "lastSeen"),
@@ -100,6 +104,31 @@ function readSoil(value: unknown): Soil {
     throw new Error("soil has the wrong size");
   }
   return heights.map((height) => number(height, "soil height") / SOIL_PRECISION);
+}
+
+/** Most of a layer is empty, so each run of nothing is stored as how long it is, below zero. */
+function writeThickness(thickness: readonly number[]): number[] {
+  const stored: number[] = [];
+  for (const value of thickness) {
+    const whole = Math.round(value * SOIL_PRECISION);
+    if (whole !== 0) stored.push(whole);
+    else if (stored.at(-1)! < 0) stored[stored.length - 1]! -= 1;
+    else stored.push(-1);
+  }
+  return stored;
+}
+
+function readLayer(value: unknown): Layer {
+  const layer = object(value, "layer");
+  const thickness: number[] = [];
+  for (const entry of list(layer.thickness, "layer.thickness")) {
+    const stored = number(entry, "layer.thickness");
+    if (stored >= 0) thickness.push(stored / SOIL_PRECISION);
+    // A broken file must not ask for more than a jar can hold.
+    else for (let i = 0; i > stored && thickness.length <= SOIL.size ** 2; i--) thickness.push(0);
+  }
+  if (thickness.length !== SOIL.size ** 2) throw new Error("layer has the wrong size");
+  return { material: text(layer.material, "layer.material"), thickness };
 }
 
 function readItem(value: unknown): Item {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dabBed, MOST_LAYERS, paint, pour, SKIN, surfaceAt, type Bed } from "../src/sim/layers";
+import { deserialize, serialize } from "../src/sim/save";
+import { createJar } from "../src/sim/state";
 import { createSoil, SOIL, soilHeight, soilPoint } from "../src/sim/soil";
 
 const soil = createSoil(1);
@@ -59,4 +61,15 @@ describe("layers of ground", () => {
     bed = hold(bed, painted("sand"));
     expect(surfaceAt(bed.layers, middle)).toBe("sand");
   });
+});
+
+it("saves layers exactly, and gives older jars none", () => {
+  const state = createJar(1, 0);
+  Object.assign(state, hold(hold(state, poured("sand")), painted("something newer")));
+  expect(state.layers).toHaveLength(2);
+  const text = serialize(state);
+  expect(deserialize(text, 0)).toEqual({ ok: true, state });
+  const { layers, ...old } = JSON.parse(text);
+  expect(layers).toHaveLength(2);
+  expect(deserialize(JSON.stringify({ ...old, version: 10 }), 0)).toEqual({ ok: true, state: { ...state, layers: [] } });
 });
