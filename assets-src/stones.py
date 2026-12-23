@@ -8,11 +8,12 @@ Rocks with a shape of their own: basalt columns, desert sandstone and split slat
 import os
 import sys
 
+import bmesh
 import numpy as np
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from kit import chips, fractal, hashed, linear, noise, run, smoothstep  # noqa: E402
-from solids import ball, below, bent, box, carve, common, cut, finish, join, moved, tube, turning  # noqa: E402
+from solids import ball, below, bent, box, carve, common, cut, finish, join, moved, surface, tube, turning  # noqa: E402
 
 FAMILIES = [
     {"kind": "rock", "look": "basalt", "label": "Basalt columns", "shapes": ["cluster", "low", "broken"], "triangles": 3300, "cage": 0.014, "quality": 70},
@@ -50,6 +51,33 @@ def near(solid, detail, band=0.05):
         return d
 
     return field
+
+
+def without_crumbs(obj, least=0.02):
+    """Takes away loose bits that hang in the air, and gives the points and the way out again."""
+    mesh = obj.data
+    ends = np.empty(len(mesh.edges) * 2, np.int32)
+    mesh.edges.foreach_get("vertices", ends)
+    a, b = ends.reshape(-1, 2).T
+    group = np.arange(len(mesh.vertices))
+    while True:
+        low = np.minimum(group[a], group[b])
+        after = group.copy()
+        np.minimum.at(after, group[a], low)
+        np.minimum.at(after, group[b], low)
+        after = after[after]
+        if (after == group).all():
+            break
+        group = after
+    small = np.bincount(group, minlength=len(group))[group] < least * len(group)
+    if small.any():
+        work = bmesh.new()
+        work.from_mesh(mesh)
+        work.verts.ensure_lookup_table()
+        bmesh.ops.delete(work, geom=[work.verts[k] for k in np.flatnonzero(small)], context="VERTS")
+        work.to_mesh(mesh)
+        work.free()
+    return surface(obj)
 
 
 def warp(p, scale, seed, octaves=2):
@@ -198,7 +226,7 @@ def beds(p, seed):
 
 def sandstone(shape, draft):
     seed = {"arch": 71, "hoodoo": 88}[shape]
-    lumps = lambda p: warp(p, 5, seed + 10) * 0.03 + warp(p, 11, seed + 16) * 0.016
+    lumps = lambda p: warp(p, 5, seed + 10) * 0.03 + warp(p, 11, seed + 16) * 0.011
     if shape == "arch":
         # One leg is a broad wall, the other nearly worn through.
         body = join(
@@ -229,10 +257,11 @@ def sandstone(shape, draft):
         much = 0.35 + 0.9 * smoothstep(-0.3, 0.35, noise(p * 6.5, seed + 17))
         upright = fractal(p * np.array([11, 11, 1.6]), seed + 18, 3, ridged=True)
         faces = chips(p * np.array([8, 8, 5]) + warp(p, 5, seed + 19) * 0.3, seed + 20)[0]
-        return (d - beds(p, seed)[0] * wear * much + np.maximum(upright, 0) * 0.022 - faces * 0.030) * 0.85
+        return (d - beds(p, seed)[0] * wear * much + np.maximum(upright, 0) * 0.022 - faces * 0.020) * 0.85
 
     solid = near(warped, carved, 0.06)
-    obj, p, out = carve(solid, (-0.34, -0.29, -0.07), (0.34, 0.29, top), 0.0044, 1, draft)
+    obj, _, _ = carve(solid, (-0.34, -0.29, -0.07), (0.34, 0.29, top), 0.0044, 1, draft)
+    p, out = without_crumbs(obj)
     worn_edge, crease = edges(solid, p, out, 0.02)
     hard, level = beds(p, seed)
     line = np.stack([level * 0, level * 0 + 4.2, level], -1)
@@ -301,7 +330,7 @@ class Slab:
 def slate(shape, draft):
     seed = {"wide": 15, "stack": 39, "standing": 28}[shape]
     random = np.random.default_rng(seed)
-    parts, z = [], -0.06
+    parts, z = [], -0.045
     if shape == "standing":
         # Sheets on edge with their tops broken off level, and one lying at their foot.
         for x, y, wide, long, thick, heading, lean in (
@@ -314,7 +343,7 @@ def slate(shape, draft):
             slab.out = np.vstack([slab.out, level[:2] / np.linalg.norm(level[:2])])
             slab.leaves = [(low, high, np.r_[reach, long * (0.80 - random.random() ** 2 * 0.12)]) for low, high, reach in slab.leaves]
             parts.append(slab)
-        parts.append(Slab(random, 0.20, 0.12, 0.05, (0.06, -0.155, 0.0), turning((0, 0, 1), 12), 3, 8))
+        parts.append(Slab(random, 0.20, 0.12, 0.05, (0.06, -0.17, 0.0), turning((0, 0, 1), 12), 3, 8))
         top = 0.74
     else:
         # Every sheet lies level, so that other things can stand on it.
@@ -325,10 +354,9 @@ def slate(shape, draft):
                 thick, size = (0.05, 0.042, 0.04, 0.036)[k], (1.0, 1.02, 0.93, 0.74)[k]
             else:
                 thick, size = 0.03 + random.random() * 0.02, 1 - k * 0.042 - (0.13 if k in (3, 6) else 0)
-            thick += 0.03 * (k == 0)
-            m = turning((0, 0, 1), random.random() * 50 - 25 + (k % 2) * 180) @ turning((1, random.random() - 0.5, 0), 0 if last or k == 0 else (random.random() - 0.5) * 4)
+            m = turning((0, 0, 1), random.random() * 50 - 25 + (k % 2) * 180) @ turning((1, random.random() - 0.5, 0), 0 if last else (random.random() - 0.5) * 4)
             loose = 0.10 if last and shape == "wide" else 0.055
-            parts.append(Slab(random, 0.318 * size, 0.264 * size, thick, ((random.random() - 0.5) * loose, (random.random() - 0.5) * loose * 0.8, z + thick / 2), m, 3, 9))
+            parts.append(Slab(random, 0.33 * size, 0.275 * size, thick, ((random.random() - 0.5) * loose, (random.random() - 0.5) * loose * 0.8, z + thick / 2), m, 3, 9))
             z += thick * 0.95
         top = z + 0.03
     solid = join(*parts)
@@ -483,10 +511,10 @@ def pebbles(shape, draft):
 # Granite: big boulders that weathered round, made of crystals one can tell apart.
 
 
-def boulder(random, half, at, degrees=(0, 0), square=2.6):
+def boulder(random, half, at, degrees=(0, 0), square=2.6, whole=0.0):
     half, key, planes = np.array(half, float), random.random(3) * 40, random.normal(size=(6, 3))
     planes /= np.linalg.norm(planes, axis=1, keepdims=True)
-    depths = 0.90 + random.random(6) * 0.2
+    depths = 0.90 + random.random(6) * 0.2 + whole
 
     def field(p):
         q = p / half
@@ -523,11 +551,12 @@ def granite(shape, draft):
     else:
         # A tor: what is left standing after the softer rock around it has gone.
         solid = join(
-            boulder(random, (0.285, 0.215, 0.13), (0.0, 0.01, 0.055), (6, -2), 5),
-            boulder(random, (0.165, 0.185, 0.12), (-0.095, 0.02, 0.285), (-9, 3), 5),
-            boulder(random, (0.112, 0.15, 0.10), (0.172, -0.01, 0.262), (12, 5), 4.5),
-            boulder(random, (0.185, 0.165, 0.085), (-0.055, 0.015, 0.475), (14, -4), 4.5),
-            boulder(random, (0.135, 0.13, 0.09), (-0.085, 0.01, 0.632), (-12, 6), 4),
+            boulder(random, (0.29, 0.225, 0.13), (0.0, 0.01, 0.055), (4, -1), 6, 0.3),
+            boulder(random, (0.172, 0.195, 0.115), (-0.105, 0.015, 0.282), (-5, 2), 6, 0.3),
+            boulder(random, (0.100, 0.165, 0.10), (0.176, 0.0, 0.272), (7, 3), 5, 0.3),
+            boulder(random, (0.225, 0.18, 0.078), (-0.035, 0.01, 0.458), (9, -3), 6, 0.3),
+            boulder(random, (0.150, 0.145, 0.085), (-0.075, 0.01, 0.610), (-8, 3), 5, 0.25),
+            boulder(random, (0.075, 0.09, 0.055), (0.125, -0.02, 0.578), (30, -5), 4, 0.2),
         )
         top = 0.78
     obj, p, out = carve(solid, (-0.34, -0.29, -0.07), (0.34, 0.29, top), 0.0044, 1, draft)
@@ -604,7 +633,8 @@ def lava(shape, draft):
         return np.maximum(d, -_soft(big, middle, 0.004))
 
     solid = near(lumpy, holed)
-    obj, p, out = carve(solid, (-0.33, -0.29, -0.07), (0.33, 0.29, top), 0.0046 if top > 0.6 else 0.0038, 1, draft)
+    obj, _, _ = carve(solid, (-0.33, -0.29, -0.07), (0.33, 0.29, top), 0.0046 if top > 0.6 else 0.0038, 1, draft)
+    p, out = without_crumbs(obj)
     worn_edge, crease = edges(solid, p, out, 0.012)
     inside = smoothstep(-0.002, -0.014, lumpy(p))
     tiny = smoothstep(0.0025, -0.004, bubbles(p, 62, seed + 30, 0.6, few))
@@ -682,7 +712,7 @@ def quartz(shape, draft):
     tone = 0.62 + (tint - 0.5) * 0.36 + (tint2 - 0.5) * 0.16 + worn * 0.22 + grain * 0.14 + worn_edge * 0.35 - crease * 0.35 - crack * 0.25
     colour = linear("#85878a") + (linear("#d9d7d2") - linear("#85878a")) * np.clip(tone, 0, 1)[:, None]
     # Iron seeps along the cracks and out over some of the faces.
-    rust = np.clip(crack * 0.7 + crease * 0.5 + smoothstep(0.08, 0.34, broad + worn * 0.4 + (tint - 0.5) * 0.35) * 0.95 + smoothstep(0.12, 0.0, p[:, 2] + worn * 0.06) * 0.35, 0, 1)
+    rust = np.clip(crack * 0.7 + crease * 0.5 + smoothstep(-0.08, 0.55, broad + worn * 0.75 + grain * 0.35 + (tint2 - 0.5) * 0.35 - p[:, 2] * 0.3) * 0.85 + smoothstep(0.12, 0.0, p[:, 2] + worn * 0.06) * 0.35, 0, 1)
     colour = mix(colour, linear("#74442c") + (linear("#b98a55") - linear("#74442c")) * np.clip(0.5 + worn * 0.6 + grain * 0.5, 0, 1)[:, None], rust * 0.8)
     colour = soil(colour, p, worn)
     relief = flat * 0.022 + flat2 * 0.0035 + worn * 0.0016 + grain * 0.0007 - crack * 0.003
