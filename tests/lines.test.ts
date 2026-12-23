@@ -47,7 +47,8 @@ describe("lines drawn with the stick", () => {
         const y = FLOOR + ((row + 0.5) * height) / rows;
         const up = offsets[(row * columns + column) * 2 + 1]!;
         if (y > 0.8) expect(up).toBe(0);
-        else expect(y + up).toBeLessThanOrEqual(0.8 + 1e-6);
+        // Nor so close to its edge that grains of it would show.
+        else expect(y + up).toBeLessThanOrEqual(Math.max(0.78, y) + 1e-6);
       }
     }
   });

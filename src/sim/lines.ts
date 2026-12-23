@@ -26,6 +26,8 @@ const TAIL = 0.15;
 /** The size of a cell of the field. */
 const FINE = 0.0125;
 const HIGHEST = 1.1;
+/** Layers mix this far over their edge, and what is poured later must not mix into an old line. */
+const BLUR = 0.02;
 
 const round = (value: number) => Math.round(value * LINE_PRECISION) / LINE_PRECISION;
 
@@ -84,7 +86,7 @@ export function createDragged({ rim }: Vessel, way: number): Dragged {
         const pull = (1 - aside * aside) ** 2 * (1 - behind / TAIL);
         const [sx, sy] = [column - (dx * pull) / wide, row - (dy * pull) / high];
         const across = at(offsets, sx, sy, 0) - dx * pull;
-        const source = Math.min(Math.max(y + at(offsets, sx, sy, 1) - dy * pull, FLOOR), from.top);
+        const source = Math.min(Math.max(y + at(offsets, sx, sy, 1) - dy * pull, FLOOR), Math.max(from.top - BLUR, y));
         changed.push((row * columns + (((column % columns) + columns) % columns)) * 2, across, source - y);
       }
     }
