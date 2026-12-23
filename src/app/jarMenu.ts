@@ -1,7 +1,6 @@
 import { newJar } from "../landscape";
 import { serialize } from "../sim/save";
 import { createChooser } from "./chooser";
-import type { JarPictures } from "./jarPictures";
 import { askToKeep, askToKeepQuietly } from "./keepStorage";
 import type { OpenedJar, Swap } from "./storage";
 
@@ -16,7 +15,7 @@ const REFUSALS: Record<Exclude<Swap, "opened">, string> = {
 };
 
 /** Saving the jar to a file, opening one, and going back to the jar before. */
-export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLandscape: (name: string) => void, offersTank: () => boolean, pictures: JarPictures) {
+export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLandscape: (name: string) => void, offersTank: () => boolean) {
   const panel = document.querySelector<HTMLDetailsElement>(".jar")!;
   const saveButton = document.querySelector<HTMLButtonElement>("#save-copy")!;
   const openButton = document.querySelector<HTMLButtonElement>("#open-copy")!;
@@ -75,7 +74,6 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
     change: changeLandscape,
     current: () => jar.state.landscape,
     offersTank,
-    pictures,
   });
   const choose = (mode: "new" | "change") => () => {
     panel.open = false;

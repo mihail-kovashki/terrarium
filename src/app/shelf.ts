@@ -1,13 +1,15 @@
+import type * as THREE from "three";
 import { landscapeOf } from "../landscape";
-import { ageOf } from "../render/portrait";
+import { ageOf, createPortraits } from "../render/portrait";
+import { loadModels } from "../render/shape";
 import { catchUp } from "../sim/growth";
+import { serialize } from "../sim/save";
 import type { JarState } from "../sim/state";
-import type { JarPictures } from "./jarPictures";
 import { nameOfJar, renameJar } from "./names";
 import type { Shelved } from "./storage";
 
 interface Options {
-  pictures: JarPictures;
+  renderer: THREE.WebGLRenderer;
   current: JarState;
   /** The other jars. */
   shelf(): Shelved[];
@@ -21,6 +23,9 @@ interface Options {
 }
 
 const ORDER_KEY = "terrarium.shelf";
+const PICTURES = "terrarium-shelf-1";
+/** A quiet moment between two pictures, in milliseconds, so that the page stays quick. */
+const PAUSE = 60;
 
 interface Place {
   state: JarState;
@@ -37,6 +42,10 @@ export function createShelf(options: Options) {
   const page = document.querySelector<HTMLElement>("#shelf")!;
   const list = document.querySelector<HTMLElement>("#shelf-jars")!;
   let open = false;
+  /** Counts up each time it opens, so that work for an earlier time stops. */
+  let visit = 0;
+  let portraits: ReturnType<typeof createPortraits> | undefined;
+  const addresses: string[] = [];
 
   /** Jars keep their places, and a new one comes last. */
   const inOrder = (places: Place[]): Place[] => {
@@ -61,6 +70,42 @@ export function createShelf(options: Options) {
       // They stand as they come then.
     }
     return sorted;
+  };
+
+  const showPicture = (image: HTMLImageElement, blob: Blob) => {
+    const address = URL.createObjectURL(blob);
+    addresses.push(address);
+    image.src = address;
+    image.classList.add("there");
+  };
+
+  const refresh = async (cards: readonly { place: Place; image: HTMLImageElement }[]) => {
+    const mine = visit;
+    const kept = "caches" in window ? await caches.open(PICTURES).catch(() => undefined) : undefined;
+    const wanting: { place: Place; image: HTMLImageElement; key: string }[] = [];
+    for (const { place, image } of cards) {
+      const key = keyOf(place.state);
+      const fresh = await kept?.match(key);
+      const any = fresh ?? (await kept?.match(key, { ignoreSearch: true }));
+      if (any) showPicture(image, await any.blob());
+      if (!fresh) wanting.push({ place, image, key });
+    }
+    for (const { place, image, key } of wanting) {
+      await loadModels(place.state.items.flatMap(({ model }) => model ?? []));
+      await new Promise((done) => window.setTimeout(done, PAUSE));
+      if (mine !== visit || !open) return;
+      try {
+        portraits ??= createPortraits(options.renderer);
+        const picture = portraits.draw(place.state);
+        const blob = await new Promise<Blob | null>((done) => picture.toBlob(done, "image/webp", 0.9));
+        if (!blob || mine !== visit) continue;
+        showPicture(image, blob);
+        await kept?.delete(key, { ignoreSearch: true });
+        await kept?.put(key, new Response(blob));
+      } catch (error) {
+        console.warn("A jar could not be drawn for the shelf", error);
+      }
+    }
   };
 
   const createPlace = (place: Place) => {
@@ -100,7 +145,7 @@ export function createShelf(options: Options) {
     age.textContent = ageOf(state);
     tag.append(name, age);
     card.append(button, tag);
-    return { card, image, state };
+    return { card, image, place };
   };
 
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -108,11 +153,14 @@ export function createShelf(options: Options) {
     if (next === open) return;
     if (next) options.opening();
     open = next;
+    visit += 1;
     page.hidden = !open;
     document.body.classList.toggle("shelving", open);
     if (!open) {
+      portraits?.rest();
+      portraits = undefined;
       list.replaceChildren();
-      options.pictures.stop();
+      for (const address of addresses.splice(0)) URL.revokeObjectURL(address);
       options.closed();
       return;
     }
@@ -133,7 +181,7 @@ export function createShelf(options: Options) {
     empty.append(start);
     list.replaceChildren(...cards.map(({ card }) => card), empty);
     list.querySelector<HTMLElement>("[aria-current]")?.focus();
-    void options.pictures.show(cards);
+    void refresh(cards);
   };
 
   document.querySelector("#shelf-close")!.addEventListener("click", () => show(false));
@@ -148,4 +196,14 @@ export function createShelf(options: Options) {
       return open || key === "l";
     },
   };
+}
+
+/** Changes whenever the jar would look different, and once a day because it grows. */
+function keyOf(state: JarState): string {
+  const still = { ...state, lastSeen: 0, nextId: 0, view: state.soil.vessel.view, items: state.items.map((item) => ({ ...item, age: 0 })) };
+  const text = serialize(still);
+  let hash = 5381;
+  for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;
+  const day = Math.floor(Math.max(0, ...state.items.map(({ age }) => age)) / 86_400_000);
+  return `/shelf/${state.seed}?of=${hash}-${day}`;
 }

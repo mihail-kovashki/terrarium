@@ -835,12 +835,6 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   aspect-ratio: 1;
 }
 
-.card.own img {
-  box-sizing: border-box;
-  padding: 6%;
-  object-fit: contain;
-}
-
 .card strong {
   padding: 9px 12px 0;
   font-weight: 600;

@@ -18,7 +18,6 @@ import { createKeptViews } from "./app/keptViews";
 import { createPhotoMode } from "./app/photoMode";
 import { createPace } from "./app/pace";
 import { createPicker } from "./app/pointer";
-import { createJarPictures } from "./app/jarPictures";
 import { createShelf } from "./app/shelf";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
@@ -56,14 +55,12 @@ const jar = openJar(() => window.localStorage, Date.now(), newSeed());
 const { state } = jar;
 const { vessel } = state.soil;
 const autosave = createAutosave(() => jarMenu.saved(jar.save(state)));
-/** Taking one dresses what all jars share, so the open jar is dressed again before it is next drawn. */
-const jarPictures = createJarPictures(() => renderer, () => showLandscape());
 const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   settle();
   if (name === state.landscape) return;
   record(setLandscape(state, name), "Changed the landscape");
   showLandscape();
-}, () => tryouts.on("tank"), jarPictures);
+}, () => tryouts.on("tank"));
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const tryouts = readTryouts(() => window.localStorage, window.location.search);
@@ -327,7 +324,7 @@ const steps = createSteps(history, (position) => {
 /** All the jars side by side, while that is being tried. */
 const shelf = tryouts.on("shelf")
   ? createShelf({
-      pictures: jarPictures,
+      renderer,
       current: state,
       shelf: () => jar.shelf(Date.now()),
       take: jarMenu.take,

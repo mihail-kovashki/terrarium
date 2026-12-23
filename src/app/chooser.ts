@@ -1,17 +1,13 @@
 import { landscapeOf, LANDSCAPE_GROUPS, LANDSCAPES } from "../landscape";
 import { JAR } from "../sim/jar";
 import { TANK } from "../sim/tank";
-import { catchUp } from "../sim/growth";
 import type { Vessel } from "../sim/vessel";
 import { VESSELS } from "../sim/vessels";
 import { aFew, inMood, MOODS, surprise } from "./moods";
-import type { JarPictures } from "./jarPictures";
-import { nameOfJar } from "./names";
 import type { Shelved } from "./storage";
 
 interface Options {
   shelf(): Shelved[];
-  pictures: JarPictures;
   /** Starts a new jar in this landscape. */
   start(name: string, vessel: Vessel): void;
   /** Opens a jar from the shelf. */
@@ -24,8 +20,6 @@ interface Options {
   offersTank(): boolean;
 }
 
-/** An empty picture, which shows only what is behind it. */
-const NOTHING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 /** How many landscapes to begin with. Two rows of them fit without scrolling. */
 const FEW = 8;
 
@@ -35,7 +29,7 @@ const TEXT = {
 };
 
 /** Pictures of every landscape to choose from, and of the jars the player already has. */
-export function createChooser({ shelf, start, take, change, current, offersTank, pictures }: Options) {
+export function createChooser({ shelf, start, take, change, current, offersTank }: Options) {
   const dialog = document.querySelector<HTMLDialogElement>("#chooser")!;
   const title = document.querySelector<HTMLElement>("#chooser-title")!;
   const note = document.querySelector<HTMLElement>("#chooser-note")!;
@@ -58,10 +52,6 @@ export function createChooser({ shelf, start, take, change, current, offersTank,
   }
 
   document.querySelector("#chooser-close")!.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => {
-    list.replaceChildren();
-    pictures.stop();
-  });
   // A click beside it lands on the dialog itself.
   dialog.addEventListener("click", ({ target }) => {
     if (target === dialog) dialog.close();
@@ -100,28 +90,13 @@ export function createChooser({ shelf, start, take, change, current, offersTank,
         if (mode === "change" && name === current()) made.setAttribute("aria-current", "true");
         return made;
       };
-      const kept = (mode === "new" ? shelf() : []).map(({ at, state }) => {
-        const detail = describe(state.items.length, state.lastSeen);
-        // Its picture shows the plants as old as they are by now.
-        catchUp(state, Date.now());
-        return { at, state, detail };
-      });
-      const jars = () => {
-        const cards = kept.map(({ at, state, detail }) => {
-          const { label, backdrop } = landscapeOf(state.landscape);
-          const made = createCard(state.landscape, nameOfJar(state.seed) || label, detail, () => {
-            dialog.close();
-            take(at);
-          });
-          made.classList.add("own");
-          const image = made.querySelector("img")!;
-          image.src = NOTHING;
-          image.style.background = typeof backdrop === "string" ? backdrop : `linear-gradient(${backdrop.top}, ${backdrop.bottom})`;
-          return { made, state, image };
-        });
-        void pictures.show(cards);
-        return [section("", cards.map(({ made }) => made), true)];
-      };
+      const kept = mode === "new" ? shelf() : [];
+      const jars = kept.map(({ at, state }) =>
+        createCard(state.landscape, landscapeOf(state.landscape).label, describe(state.items.length, state.lastSeen), () => {
+          dialog.close();
+          take(at);
+        }),
+      );
       const all = () =>
         LANDSCAPE_GROUPS.flatMap((group) => {
           const names = [...LANDSCAPES].filter(([, landscape]) => landscape.group === group).map(([name]) => name);
@@ -142,7 +117,7 @@ export function createChooser({ shelf, start, take, change, current, offersTank,
         chips.push(button);
       };
       chip("A few", () => [section("", aFew(FEW, Math.random).map(card), true)], "Click again for others");
-      if (kept.length) chip("Your other jars", jars);
+      if (jars.length) chip("Your other jars", () => [section("", jars, true)]);
       for (const mood of MOODS) chip(mood.label, () => [section("", inMood(mood).map(card), true)]);
       chip(`All ${LANDSCAPES.size}`, all);
 
