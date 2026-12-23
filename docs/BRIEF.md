@@ -1,0 +1,86 @@
+# Terrarium Game: Project Brief
+ 
+Working title only. Status: concept, nothing built yet.
+ 
+## The idea
+ 
+A calm browser game about building small terrariums in glass jars and aquariums. You pick a vessel, layer the ground, place plants and ornaments, and come back later to find it has grown a little.
+ 
+**It should feel like** tending something small on a windowsill: quiet, tactile, unhurried.
+ 
+**Core loop:** choose a jar → layer soil and stones → place and arrange → watch it settle and grow → return, trim, rearrange.
+ 
+## Design principles
+ 
+1. **Nothing can go wrong.** No death, timers, scores, currency or streaks.
+2. **Decorating comes first.** Growth supports it and never undoes the player's arrangement.
+3. **Growth is slow and visible.** Time away is rewarded, never punished.
+4. **Touching things feels good.** Placement, settling and sound matter more than the amount of content.
+5. **Small scope, well finished.** One lovely jar beats ten rough ones.
+ 
+## Milestone 1: one-jar prototype
+ 
+**Question to answer: is this pleasant to play with for ten minutes?**
+ 
+In scope:
+- One glass jar, with a camera that orbits and zooms
+- One soil layer the player can shape simply
+- Three plants generated in code: a moss, a fern and a trailing vine
+- One rock and one piece of wood, as simple shapes
+- Place, move, rotate, scale and remove, with undo
+- Slow growth, including growth while away, plus a debug control to speed up time
+- Automatic saving in the browser
+- Soft lighting and a plain background
+ 
+Out of scope: accounts, backend, multiple jars, water and fish, creatures, sharing, shop, full phone support, final art.
+ 
+Done when:
+- It starts with `npm install` and `npm run dev`
+- An arrangement survives a page reload exactly
+- Growth never moves or removes something the player placed
+- It holds 60 fps on a recent Mac laptop with 30 placed items
+- The owner has played it for ten minutes and decided: continue, change or stop
+ 
+**Do not start Milestone 2 until that decision is made.**
+ 
+## Technical direction
+ 
+- **Stack:** TypeScript, Three.js, Vite. Static site, no backend.
+- **Structure:** keep the simulation (what is placed, age, growth) separate from rendering, so it can be tested without a browser.
+- **Saves:** versioned JSON from the first commit. Store each plant's seed and age, not its geometry.
+- **Plants:** generated from a seed, so the same seed and age always give the same plant.
+- **Glass:** the main technical risk. Compare real refraction with a cheaper fake (reflections, rim highlights, slight tint) early, measure both, and keep the cheapest one that looks good.
+ 
+## Assets
+ 
+- **Milestone 1:** code-generated plants and simple shapes only. No Blender needed.
+- **Later:** jars, rocks, wood and ornaments made in Blender and exported as GLB. Plants stay code-generated.
+- **Before any final model:** write `docs/STYLE.md` covering palette, scale, polygon budget and materials.
+- **Third-party assets:** CC0 only, with the source recorded in `docs/ASSETS.md`.
+- Keep `.blend` source files in the repo under `assets-src/`, using Git LFS.
+ 
+## How to work
+ 
+- **GitHub is the source of truth.** Tasks are Issues, and changes arrive as small pull requests.
+- **Milestone 1 runs one thread at a time.** The pieces depend on each other, and usage is shared with another active project.
+- **After Milestone 1:** two threads at most, and only for work touching different parts of the code.
+- **Blender work runs on the owner's Mac.** Cloud threads must not attempt it.
+- **Visual changes** include a screenshot or short clip in the pull request.
+- **Ask the owner** about anything that changes the feel, scope or art direction. Decide routine technical matters yourself and record notable ones in `docs/DECISIONS.md`.
+ 
+## Later ideas (not commitments)
+ 
+More vessels, an aquarium with water, day and night, ambient sound, small creatures, a shelf of finished jars, photo mode, a desktop version.
+ 
+## Open questions for the owner
+ 
+Assume the default until told otherwise.
+ 
+| Question | Default |
+|---|---|
+| Art style | Soft, stylised low-poly, not realistic |
+| Growth speed | Noticeable after a day, mature in about two weeks |
+| Trimming plants | After Milestone 1 |
+| Main device | Desktop browser first, phone later |
+| Name | Undecided |
+ 
