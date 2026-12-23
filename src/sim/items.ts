@@ -11,7 +11,16 @@ export interface Placement {
   /** Turn around the upright axis, in radians. */
   turn: number;
   scale: number;
+  /**
+   * How far the player tipped it over, as angles towards its own right and its
+   * own front, in radians. Null when it lies however it comes to rest.
+   */
+  tilt: Tilt | null;
+  /** How far it was lifted from where it rests, or buried when below 0. */
+  lift: number;
 }
+
+export type Tilt = readonly [right: number, front: number];
 
 export interface Item extends Placement {
   id: number;
@@ -24,6 +33,8 @@ export interface Item extends Placement {
   trim: number | null;
   /** The ready-made model it is drawn with, such as "rock-river-tall". Null when it is made in code. */
   model: string | null;
+  /** Things with the same number are chosen and moved together. */
+  group: number | null;
 }
 
 /** Things that lie where they are put and never grow. */
@@ -48,6 +59,8 @@ const bar = (halfWidth: number, halfDepth: number): Outline =>
     const size = (x ** 8 + z ** 8) ** (-1 / 8);
     return [x * size * halfWidth, z * size * halfDepth] as const;
   });
+
+const MIDDLE: Outline = [[0, 0]];
 
 const STIFF: Record<StiffKind, Outline> = {
   rock: oval(0.3, 0.26),
@@ -74,13 +87,25 @@ function outlineOf(kind: ItemKind): Outline {
 }
 
 export const SCALE = { smallest: 0.6, largest: 1.7 } as const;
+export const LIFT = { lowest: -0.45, highest: 1.4 } as const;
+/** The furthest something can be tipped. A plant keeps its foot in the ground. */
+export const mostTilt = (kind: ItemKind): number => (isPlant(kind) ? 1.2 : 3.1);
+
+/** The nearest tilt that is allowed. */
+function fitTilt(kind: ItemKind, tilt: Tilt | null): Tilt | null {
+  if (!tilt) return null;
+  const lean = Math.hypot(...tilt);
+  const part = Math.min(1, mostTilt(kind) / (lean || 1));
+  return [tilt[0] * part, tilt[1] * part];
+}
 
 /** The nearest placement to the one asked for that is allowed: a sensible size, and inside the glass. */
 export function fitPlacement(kind: ItemKind, wanted: Placement): Placement {
   const scale = Math.min(Math.max(wanted.scale, SCALE.smallest), SCALE.largest);
   const cos = Math.cos(wanted.turn) * scale;
   const sin = Math.sin(wanted.turn) * scale;
-  const outline = outlineOf(kind);
+  // Something tipped over covers other ground, which `ground.ts` looks at.
+  const outline = wanted.tilt && !isPlant(kind) ? MIDDLE : outlineOf(kind);
   let { x, z } = wanted;
   // Each round pushes the point that is furthest out back to the glass.
   for (let round = 0; round < 100; round++) {
@@ -102,7 +127,14 @@ export function fitPlacement(kind: ItemKind, wanted: Placement): Placement {
     x -= pushX;
     z -= pushZ;
   }
-  return { x, z, turn: wanted.turn, scale };
+  return {
+    x,
+    z,
+    turn: wanted.turn,
+    scale,
+    tilt: fitTilt(kind, wanted.tilt),
+    lift: Math.min(Math.max(wanted.lift, LIFT.lowest), LIFT.highest),
+  };
 }
 
 /** One of the models that the jar has fewest of, so that things placed in a row differ. */
@@ -132,7 +164,8 @@ export function nextItem(
     age: 0,
     trim: null,
     model: pickModel(state, seed, models),
-    ...fitPlacement(kind, { x: 0, z: 0, turn, scale, ...wanted }),
+    group: null,
+    ...fitPlacement(kind, { x: 0, z: 0, turn, scale, tilt: null, lift: 0, ...wanted }),
   };
 }
 
@@ -145,12 +178,38 @@ export function findItem(state: JarState, id: number): Item | undefined {
   return state.items.find((item) => item.id === id);
 }
 
-export const placementOf = ({ x, z, turn, scale }: Placement): Placement => ({
+export const placementOf = ({ x, z, turn, scale, tilt, lift }: Placement): Placement => ({
   x,
   z,
   turn,
   scale,
+  tilt,
+  lift,
 });
+
+/** Whether two placements are the same in every way. */
+export const samePlacement = (a: Placement, b: Placement): boolean =>
+  a.x === b.x &&
+  a.z === b.z &&
+  a.turn === b.turn &&
+  a.scale === b.scale &&
+  a.lift === b.lift &&
+  a.tilt?.[0] === b.tilt?.[0] &&
+  a.tilt?.[1] === b.tilt?.[1];
+
+/** Which way the top points after a tilt, before the turn. */
+export function tiltedUp([right, front]: Tilt): [x: number, y: number, z: number] {
+  const lean = Math.hypot(right, front);
+  const across = lean < 1e-9 ? 0 : Math.sin(lean) / lean;
+  return [right * across, Math.cos(lean), front * across];
+}
+
+/** The tilt that makes the top point this way. */
+export function tiltOf([x, y, z]: readonly [number, number, number]): Tilt {
+  const lean = Math.acos(Math.min(Math.max(y, -1), 1));
+  const across = Math.hypot(x, z);
+  return across < 1e-9 ? [0, 0] : [(x / across) * lean, (z / across) * lean];
+}
 
 /** The distance from an item's middle to its furthest edge. */
 export const reachOf = ({ kind, scale }: Item): number =>
