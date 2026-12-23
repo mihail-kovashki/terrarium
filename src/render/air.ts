@@ -8,7 +8,7 @@ const SEGMENTS = 96;
 const SIDE = 20;
 /** As the soil, water is drawn a little wider than the inside of the glass. */
 const SPREAD = 1.03;
-const MIST_SHEETS = 9;
+const MIST_SHEETS = 15;
 
 /** Water, mist and tiny things in the air. They are only drawn: nothing floats, sinks or gets wet. */
 export interface Air {
@@ -213,7 +213,9 @@ function createMist() {
       }
       void main() {
         float cloud = noise(place * vec3(2.3, 5.0, 2.3) + 3.0) * 0.65 + noise(place * vec3(5.5, 9.0, 5.5)) * 0.35;
-        float alpha = amount * thick * smoothstep(0.25, 0.75, cloud) * (1.0 - smoothstep(0.8, 1.0, rim));
+        // Thick enough, it closes into a sea of cloud that reaches the glass.
+        float closed = smoothstep(0.36, 0.58, amount);
+        float alpha = amount * thick * mix(smoothstep(0.25, 0.75, cloud), 0.55 + 0.45 * cloud, closed) * (1.0 - smoothstep(0.8, 1.0, rim) * (1.0 - closed));
         gl_FragColor = vec4(mistColor, alpha);
         #include <colorspace_fragment>
       }`,
@@ -234,7 +236,7 @@ function createMist() {
       group.visible = !!look;
       if (!look) return;
       uniforms.mistColor.value.set(look.color);
-      uniforms.amount.value = look.amount * 0.55;
+      uniforms.amount.value = look.amount * 0.36;
       sheets.forEach((mesh, i) => {
         const y = JAR.floor + look.from + ((look.to - look.from) * (i + 0.5)) / MIST_SHEETS;
         const radius = innerRadiusAt(y) * 1.01;
