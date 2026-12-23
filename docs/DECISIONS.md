@@ -249,3 +249,17 @@ The chooser shows every landscape planted, but a new jar is bare, and nothing to
 ## One real jar for each save version
 
 `tests/saves/` holds a jar as the game of each version wrote it, made by running that version's own code, and `tests/savedBefore.test.ts` opens them all. When `SAVE_VERSION` goes up, first add a jar from the version before. Version 13 is missing because it was never on main.
+
+## Every landscape holds 60 fps with 30 of its own grown plants
+
+Measured on 2026-12-23 on the owner's M1 Max in headless Chromium at 3024 × 1964, with 30 mature plants from each landscape's own bar, waiting for the GPU after each frame. The slowest ten, measured again after the water's mirror was made cheaper, took these times. The Mac was busy with other work.
+
+| Landscape | Default view | Close up |
+|---|---|---|
+| Hot spring | 10.5 ms | 12.4 ms |
+| Mangrove edge | 7.6 ms | 11.5 ms |
+| Jungle floor | 9.0 ms | 11.5 ms |
+| Ink landscape | 7.6 ms | 10.7 ms |
+| Waterfall gorge | 8.1 ms | 10.4 ms |
+
+60 fps allows 16.7 ms. All others were quicker than these in the first round. Mist costs the most, because it is drawn in 15 sheets that all cover the same part of the screen.
