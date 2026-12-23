@@ -1,0 +1,47 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Palm oasis",
+  group: "Dry places",
+  feel: "Relief",
+  terrain: [
+    { kind: "level", height: 0.1 },
+    { kind: "dunes", towards: 140, height: 0.16, length: 1 },
+    { kind: "mound", x: 0.12, z: 0.14, height: -0.34, width: 0.42 },
+  ],
+  backdrop: { top: "#9cc7dc", bottom: "#f3dfb8" },
+  sky: { horizon: { shape: "dunes", color: "#d3b684", height: 0.12, shows: 0.7, from: 0.42 } },
+  light: { color: "#ffedc6", strength: 3.4, from: [2.6, 6.2, 1.8] },
+  fill: 0.6,
+  tint: { sky: "#b4d8ec", ground: "#dcb983", strength: 0.5 },
+  ground: {
+    sound: "sand",
+    color: "#cfae7e",
+    crumbs: "#ecd7ad",
+    crumbsShow: 0.16,
+    fine: 3,
+    ripples: { size: 0.065, depth: 0.35, towards: 140 },
+    patches: [{ color: "#7d8a45", amount: 0.75, size: 0.24, fuzzy: true, between: [0.33, 0.41] }],
+    layers: [
+      { to: 0.1, color: "#b98a58", wavy: 0.014 },
+      { to: 0.17, color: "#dcc090", wavy: 0.018 },
+      { to: 0.2, color: "#7c8550", wavy: 0.018 },
+      { to: 0.3, color: "#c49a66", wavy: 0.02 },
+    ],
+  },
+  water: { level: 0.34, shallow: "#7fcbc0", deep: "#1f7f8c", clear: 0.22, ripples: 0.5 },
+  first: ["palm", "reed", "dry-grass", "agave", "water-lily", "rock-layered"],
+  sample: [
+    ["palm", -0.42, -0.24, 1.9],
+    ["palm", -0.12, -0.5, 1.7],
+    ["palm", 0.6, -0.26, 1.35],
+    ["rock-layered", 0.36, -0.6, 1],
+    ["rock-layered", -0.6, 0.3, 0.6],
+    ["reed", -0.2, -0.16, 0.7],
+    ["reed", 0.48, 0, 0.6],
+    ["dry-grass", 0.7, 0.42, 0.7],
+    ["dry-grass", -0.78, 0.04, 0.7],
+    ["grass", 0.06, 0.6, 0.5],
+    ["water-lily", 0.16, 0.2, 0.55],
+  ],
+} satisfies Landscape;

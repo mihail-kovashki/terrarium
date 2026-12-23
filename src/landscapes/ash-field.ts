@@ -1,0 +1,47 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Ash field",
+  group: "Far places",
+  feel: "Still after something big",
+  terrain: [
+    { kind: "level", height: -0.05 },
+    { kind: "mound", x: -0.2, z: -0.28, height: 0.52, width: 0.56 },
+    { kind: "mound", x: -0.2, z: -0.28, height: -0.24, width: 0.15 },
+  ],
+  backdrop: { top: "#8f8f92", bottom: "#d5bda6" },
+  sky: { horizon: { shape: "peaks", color: "#8a7f7e", height: 0.16, shows: 0.55, from: 0.42 } },
+  light: { color: "#f7e2cc", strength: 2.1, from: [4.4, 4, 1.4] },
+  fill: 0.62,
+  tint: { sky: "#a7a9b0", ground: "#8a6a58", strength: 0.4 },
+  dusting: { color: "#8b8a8a", amount: 0.3 },
+  specks: { color: "#b9b6b2", count: 24, size: 0.01, from: 0.5, to: 2 },
+  ground: {
+    sound: "sand",
+    color: "#7c7a79",
+    crumbs: "#a3a09d",
+    crumbsShow: 0.22,
+    fine: 3,
+    patches: [{ color: "#626061", amount: 0.4, size: 0.6 }],
+    pebbles: { size: 0.05, amount: 0.1, dark: "#262426", light: "#565254" },
+    layers: [
+      { to: 0.09, color: "#29272a" },
+      { to: 0.14, color: "#8d8a88", wavy: 0.014 },
+      { to: 0.2, color: "#353235", wavy: 0.016 },
+      { to: 0.24, color: "#a19d99", wavy: 0.016 },
+      { to: 0.32, color: "#454246", streaks: "#5e5a5c", wavy: 0.02 },
+    ],
+  },
+  first: ["fern", "moss", "poppy", "lichen", "rock-craggy", "wood-driftwood"],
+  sample: [
+    ["rock-craggy", 0.6, -0.36, 1.1],
+    ["rock-craggy", -0.72, 0.3, 0.7],
+    ["wood-driftwood", 0.4, 0.3, 1.2, 0.5],
+    ["fern", 0.06, 0.36, 0.6],
+    ["fern", -0.34, 0.52, 0.45],
+    ["fern", 0.76, 0.02, 0.5],
+    ["moss", 0.18, 0.66, 0.5],
+    ["moss", -0.5, 0.4, 0.45],
+    ["poppy", 0.4, 0, 0.6],
+  ],
+} satisfies Landscape;

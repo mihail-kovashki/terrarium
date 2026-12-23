@@ -17,6 +17,9 @@ jobs:
         node: ["20.11.1", "24"]
     steps:
       - uses: actions/checkout@v7
+      # A link to the installed packages was committed once, and broke every clone that pulled it.
+      - name: Installed packages stay out of git
+        run: test -z "$(git ls-files node_modules)"
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}

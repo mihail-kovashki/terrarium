@@ -37,7 +37,8 @@ const all = [...first, ...more];
 const state = newJar(name, Number(params.get("seed") ?? 7), 0);
 const planting = params.has("empty") ? [] : landscape.sample;
 const wanted = planting.map(([offer, x, z, scale = 1, turn]) => {
-  const found = all.find((one) => one.name === offer);
+  const shape = all.find((one) => one.models.includes(offer));
+  const found = shape ? { ...shape, models: [offer] } : all.find((one) => one.name === offer);
   if (!found) throw new Error(`${offer} is unknown`);
   return { found, x, z, scale, turn };
 });
