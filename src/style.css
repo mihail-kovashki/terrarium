@@ -526,6 +526,28 @@ body {
   display: none;
 }
 
+/* While the jar's life is shown, there is only the jar. */
+.bar,
+#views,
+.corner,
+.time,
+#hint {
+  transition: opacity 0.6s;
+}
+
+.watching .bar,
+.watching #views,
+.watching .corner,
+.watching .time,
+.watching #hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.watching {
+  cursor: none;
+}
+
 /* On a dark backdrop, what is written straight on it turns light. */
 [data-tone="dark"] :is(.time, .jar):not([open]) summary,
 [data-tone="dark"] #hint {
