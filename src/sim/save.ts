@@ -6,7 +6,7 @@ import type { JarState, View } from "./state";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 type Json = Record<string, unknown>;
 
@@ -17,6 +17,10 @@ const migrations: Record<number, (save: Json) => Json> = {
     soil: writeSoil(createSoil(number(save.seed, "seed"))),
   }),
   2: (save) => ({ ...save, items: [], nextId: 1 }),
+  3: (save) => ({
+    ...save,
+    items: list(save.items, "items").map((item) => ({ ...object(item, "item"), age: 0 })),
+  }),
 };
 
 export type LoadResult =
@@ -88,6 +92,7 @@ function readItem(value: unknown): Item {
     id: number(item.id, "item.id"),
     kind: item.kind,
     seed: number(item.seed, "item.seed"),
+    age: number(item.age, "item.age"),
     x: number(item.x, "item.x"),
     z: number(item.z, "item.z"),
     turn: number(item.turn, "item.turn"),
