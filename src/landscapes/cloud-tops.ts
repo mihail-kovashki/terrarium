@@ -4,6 +4,7 @@ export default {
   label: "Above the clouds",
   group: "Imagined",
   feel: "Free",
+  vessel: "globe",
   terrain: [
     { kind: "level", height: -0.2 },
     { kind: "peak", x: -0.32, z: -0.36, height: 0.8, width: 0.52 },

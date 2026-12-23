@@ -4,6 +4,7 @@ export default {
   label: "Lavender terraces",
   group: "Meadows and gardens",
   feel: "Warm, ordered and fragrant",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.06 },
     { kind: "terraces", towards: 95, steps: 3, height: 0.6 },

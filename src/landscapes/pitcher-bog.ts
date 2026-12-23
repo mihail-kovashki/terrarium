@@ -4,6 +4,7 @@ export default {
   label: "Pitcher bog",
   group: "Water",
   feel: "Quietly hungry",
+  vessel: "bell",
   terrain: [
     { kind: "level", height: -0.08 },
     { kind: "mound", x: -0.35, z: -0.3, height: 0.16, width: 0.42 },

@@ -4,6 +4,7 @@ export default {
   label: "Tree fern valley",
   group: "Woods",
   feel: "Before flowers existed",
+  vessel: "bottle",
   terrain: [
     { kind: "level", height: 0.16 },
     { kind: "ridge", x: 0.05, z: 0.1, angle: 62, height: -0.28, width: 0.42, winding: 0.06 },

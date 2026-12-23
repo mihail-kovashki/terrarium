@@ -4,6 +4,7 @@ export default {
   label: "Hot spring",
   group: "Water",
   feel: "Soft, warm and drifting",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.13 },
     { kind: "mound", x: 0.05, z: 0.06, height: -0.36, width: 0.62 },

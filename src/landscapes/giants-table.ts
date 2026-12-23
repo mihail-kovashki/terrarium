@@ -4,6 +4,7 @@ export default {
   label: "Giant's table",
   group: "Mountains and moors",
   feel: "Strange and balanced",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.02 },
     { kind: "mound", x: 0, z: -0.1, height: 0.16, width: 0.6 },

@@ -4,6 +4,7 @@ export default {
   label: "Ash field",
   group: "Far places",
   feel: "Dark, warm and just waking up",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.06 },
     { kind: "peak", x: -0.1, z: -0.3, height: 0.62, width: 0.72 },

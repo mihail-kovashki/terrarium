@@ -4,6 +4,7 @@ export default {
   label: "Tea garden path",
   group: "Meadows and gardens",
   feel: "Humble and expectant",
+  vessel: "bowl",
   terrain: [
     { kind: "slope", towards: 95, height: 0.26 },
     { kind: "ridge", x: 0.02, z: 0, angle: 78, height: -0.09, width: 0.17, winding: 0.16 },

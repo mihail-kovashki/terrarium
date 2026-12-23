@@ -4,6 +4,7 @@ export default {
   label: "Spring thaw",
   group: "Winter",
   feel: "Patient, then sudden",
+  vessel: "bell",
   terrain: [
     { kind: "mound", x: -0.4, z: -0.4, height: 0.2, width: 0.5 },
     { kind: "mound", x: 0.5, z: -0.1, height: 0.12, width: 0.4 },

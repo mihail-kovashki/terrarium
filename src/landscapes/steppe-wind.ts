@@ -4,6 +4,7 @@ export default {
   label: "Steppe",
   group: "Meadows and gardens",
   feel: "Room to breathe",
+  vessel: "bowl",
   terrain: [
     { kind: "ridge", x: 0, z: -0.3, angle: 12, height: 0.18, width: 0.6 },
     { kind: "rough", height: 0.015, size: 0.6 },

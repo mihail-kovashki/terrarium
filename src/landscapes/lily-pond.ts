@@ -4,6 +4,7 @@ export default {
   label: "Lily pond",
   group: "Water",
   feel: "Drowsy and round",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.17 },
     { kind: "bowl", height: 0.3, width: 0.4 },
