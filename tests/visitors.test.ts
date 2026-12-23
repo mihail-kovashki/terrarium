@@ -3,6 +3,7 @@ import { newJar } from "../src/landscape";
 import { DAY_MS, grow, MATURE_MS } from "../src/sim/growth";
 import { nextItem, placeItem } from "../src/sim/items";
 import { JAR } from "../src/sim/jar";
+import type { Vec3 } from "../src/sim/shapes/shape";
 import type { JarState } from "../src/sim/state";
 import { layOutItems, surfaceOf } from "../src/sim/surface";
 import { feetOf, perchOn, restAt, visitorsOf, type Visitor } from "../src/sim/visitors";
@@ -71,7 +72,7 @@ it("keeps walkers on the ground, inside the glass and slow", () => {
       found.add(visitor.kind);
       const way = lay(surface, detour(visitor.walk.loop, feetOf(state.items)));
       expect(way).toHaveLength(visitor.walk.loop.length);
-      const stands = [];
+      const stands: { at: Vec3; walking: boolean }[] = [];
       for (let time = 0; time < 3000; time += 1) {
         const { at, walking } = walkAt(visitor.walk, time);
         const stand = standOn(surface, way, at, 0.1);

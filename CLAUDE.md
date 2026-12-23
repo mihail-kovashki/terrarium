@@ -24,6 +24,7 @@ TypeScript, Three.js and Vite, built as a static site with no backend. The game 
 
 - `npm test` runs the tests, `npm run types` checks types, `npm run build` builds into `dist/`
 - `npm run check` runs all three, as the pull request check does
+- `npm run smoke` plays the built game for a moment in a real browser, and is part of the pull request check too
 
 `/picture.html?visitors=2&near=0` on the dev server shows who visits on day 2, close up.
 

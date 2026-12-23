@@ -1,4 +1,5 @@
-import { fitPlacement, restingHeight, type Item, type ItemKind, type Placement, type StiffKind } from "./items";
+import { footprintOf } from "./footprints";
+import { fitPlacement, restingHeight, type Item, type Placement, type StiffKind } from "./items";
 import { innerRadiusAt, JAR } from "./jar";
 import type { Shape, Vec3 } from "./shapes/shape";
 import { soilHeight, type Soil } from "./soil";
@@ -11,6 +12,21 @@ export interface Ground {
   soil: Soil;
   /** How far things rise above the soil, on a square grid over the jar. Absent when there are none. */
   lift?: Float32Array | undefined;
+  /** The same without the steep sides filled in, for plants that stand and don't climb. */
+  bare?: Float32Array | undefined;
+  /** Level ground at this height everywhere, in place of all the rest. */
+  level?: number | undefined;
+}
+
+/**
+ * The ground as a plant that stands on its own foot feels it. Beside a rock it
+ * stands on the soil, and on top of one it stands level. Only plants that cling
+ * follow the slopes in between.
+ */
+export function footing(ground: Ground, { x, z }: Placement): Ground {
+  if (!ground.bare) return ground;
+  const raised = groundHeight({ soil: ground.soil, lift: ground.bare }, x, z);
+  return raised - soilHeight(ground.soil, x, z) < 0.012 ? { soil: ground.soil } : { soil: ground.soil, level: raised };
 }
 
 export const LIFT_SIZE = 121;
@@ -25,7 +41,15 @@ const STANCES: Record<StiffKind, { x: number; z: number; lean: number; sink: num
   wood: { x: 0.42, z: 0.08, lean: 1, sink: 0.015 },
   ornament: { x: 0.12, z: 0.12, lean: 0.6, sink: 0.012 },
 };
-const stanceOf = (kind: ItemKind) => (Object.hasOwn(STANCES, kind) ? STANCES[kind as StiffKind] : undefined);
+
+/** Something tall stays upright on a slope, where something low lies along it. */
+function stanceOf({ kind, model }: Pick<Item, "kind" | "model">) {
+  const stance = Object.hasOwn(STANCES, kind) ? STANCES[kind as StiffKind] : undefined;
+  const footprint = footprintOf(model);
+  if (!stance || !footprint) return stance;
+  const [x, z] = footprint.base;
+  return { ...stance, x, z, lean: Math.min(stance.lean, (0.9 * Math.min(x, z)) / footprint.height) };
+}
 
 /** How something stiff lies: its height, and which way its top points before it is turned. */
 export interface Pose {
@@ -34,7 +58,7 @@ export interface Pose {
 }
 
 export function restingPose(soil: Soil, item: Item): Pose {
-  const stance = stanceOf(item.kind);
+  const stance = stanceOf(item);
   if (!stance) return { y: restingHeight(soil, item), up: [0, 1, 0] };
   const cos = Math.cos(item.turn);
   const sin = Math.sin(item.turn);
@@ -91,7 +115,7 @@ export function layOut(soil: Soil, things: readonly Thing[]): Layout {
   }
   const filled = lift.slice();
   slope(filled);
-  return { poses, ground: { soil, lift: filled }, tops, outside };
+  return { poses, ground: { soil, lift: filled, bare: lift }, tops, outside };
 }
 
 /** How far something reaches through the glass, and the step that would bring that part back inside. */
@@ -127,20 +151,20 @@ const ACROSS = [0.75, 0.5, 0.25, 0, -0.35, -0.7];
 
 /** Moves a placement inwards until `check` finds nothing outside. Undefined when there is no room, or `check` says so. */
 function moveInside(
-  kind: ItemKind,
+  { kind, model }: Item,
   wanted: Placement,
   check: (place: Placement) => Overreach | "no room" | undefined,
 ): Placement | undefined {
-  const start = fitPlacement(kind, wanted);
+  const start = fitPlacement(kind, wanted, model);
   let place = start;
   for (let round = 0; round < 8; round++) {
     const over = check(place);
     if (!over) return place;
     if (over === "no room") return undefined;
-    place = fitPlacement(kind, { ...place, x: place.x + over.x * 1.05, z: place.z + over.z * 1.05 });
+    place = fitPlacement(kind, { ...place, x: place.x + over.x * 1.05, z: place.z + over.z * 1.05 }, model);
   }
   for (const part of ACROSS) {
-    place = fitPlacement(kind, { ...start, x: start.x * part, z: start.z * part });
+    place = fitPlacement(kind, { ...start, x: start.x * part, z: start.z * part }, model);
     if (!check(place)) return place;
   }
   return undefined;
@@ -148,7 +172,7 @@ function moveInside(
 
 /** The nearest placement to the one asked for at which something lies on top of the rest and inside the glass. */
 export function placeOnTop(tops: Ground, { item, shape }: Thing, wanted: Placement): Placement | undefined {
-  return moveInside(item.kind, wanted, (place) => {
+  return moveInside(item, wanted, (place) => {
     const moved = { ...item, ...place };
     return overreach(laid(shape, moved, settledPose(tops, { item: moved, shape })));
   });
@@ -169,7 +193,7 @@ export function placeAmong(
   if (!thing) return undefined;
   let moved: Thing[] = [];
   let layout = before;
-  const place = moveInside(thing.item.kind, wanted, (next) => {
+  const place = moveInside(thing.item, wanted, (next) => {
     moved = things.map((other) => (other === thing ? { ...thing, item: { ...thing.item, ...next } } : other));
     layout = layOut(before.ground.soil, moved);
     return pushesOut(before, layout, id) ? "no room" : layout.outside.get(id);
@@ -213,7 +237,7 @@ export function settledPose(tops: Ground, { item, shape }: Thing): Pose {
   const { x, z, turn, scale } = item;
   const cos = Math.cos(turn) * scale;
   const sin = Math.sin(turn) * scale;
-  const sink = (stanceOf(item.kind)?.sink ?? 0) * scale;
+  const sink = (stanceOf(item)?.sink ?? 0) * scale;
   let touching = false;
 
   /** The height at which it first touches something, leaning this way. */
@@ -291,7 +315,8 @@ function shapeMiddle(points: Float32Array): number {
   return highest;
 }
 
-export function groundHeight({ soil, lift }: Ground, x: number, z: number): number {
+export function groundHeight({ soil, lift, level }: Ground, x: number, z: number): number {
+  if (level !== undefined) return level;
   const height = soilHeight(soil, x, z);
   if (!lift) return height;
   const last = LIFT_SIZE - 1.001;

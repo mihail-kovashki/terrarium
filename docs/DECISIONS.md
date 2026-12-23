@@ -130,6 +130,7 @@ Changing the landscape is one undo step that touches only the name. A jar whose 
 
 `src/sim/brushes.ts` turns the soil into new soil and knows nothing of the pointer. Brushes that are held work once a frame by the time that has passed, so the frame rate does not change how fast they are. One press is one undo step. Soil slides from slopes steeper than 1.15, but the side of a terrace may stand at 2.6, and an edge that is already there is left alone by the other brushes unless they work on it.
 
+<<<<<<< HEAD
 ## Visitors follow from the jar and the day, and are never saved
 
 An experiment behind the switch `visitors`. `src/sim/visitors.ts` works out from the jar's seed, its plants and the day who is there and what it does until midnight. It looks at the jar as it was when the day began, so a plant put in today brings nobody until tomorrow, and reloading changes nothing. A walker has a loop with a timetable, so where it is at any second can be looked up without having been there before. The list is made when the jar is opened, or looked at again on another day, and never while the player is watching. Moving rocks or plants and then reloading can give a different loop, and removing most plants can bring fewer visitors after a reload. Saving them would be the only way around that.
@@ -137,3 +138,16 @@ An experiment behind the switch `visitors`. `src/sim/visitors.ts` works out from
 They walk on `src/sim/surface.ts`: the bare tops of rocks and wood, not the filled-in slopes that plants use, with moss on top. They rest where they are best seen, go around the feet of plants, and step aside for what is in hand.
 
 Someone walking has the jar drawn 8 (snail) or 15 times a second, a moth in flight every frame, and someone at rest not at all. In a full jar in the cloud that came to between 1 and 7 pictures a second, against 1 without visitors. With reduced motion they stay where they were when the jar was opened. **Skip a day** under Time also shows the next day's visitors.
+=======
+## One program draws every ground
+
+`src/render/groundShader.ts` turns a landscape's data into numbers for a single shader: patches such as moss or snow, ripples, raked lines, cracks, fallen leaves, stones on top, and up to five layers seen through the glass. Changing the landscape only changes numbers, so it is instant and nothing has to compile. Raked lines get the places of the eight largest rocks and flow around them.
+
+Water, mist and specks are in `src/render/air.ts`. They are only drawn. Nothing floats or gets wet, and things rest where they would without them.
+
+Measured with 30 grown items on the owner's M1 Max at 3024 × 1964 while the Mac was very busy: 3.8 to 4.7 ms a frame for the forest, 4.7 ms for the dry sands, and at most 5.8 ms with water, mist, leaves and snow all at once. 60 fps allows 16.7 ms.
+
+## Plants that don't climb stand on their own foot
+
+The ground that plants grow over has the steep sides of rocks filled in, so that moss and vines can climb. A plant that stands, such as grass or a tree, would seem to float there. It therefore stands on the bare soil beside a rock, or level on top of it. `clings` in a plant's file says that it climbs.
+>>>>>>> origin/main

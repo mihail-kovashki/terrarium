@@ -1,3 +1,4 @@
+import { footprintOf } from "./footprints";
 import { JAR } from "./jar";
 import { createRandom, deriveSeed } from "./random";
 import { soilHeight, type Soil } from "./soil";
@@ -67,8 +68,8 @@ const OUTLINES: ReadonlyMap<ItemKind, Outline> = new Map([
 export const isItemKind = (value: unknown): value is ItemKind =>
   typeof value === "string" && OUTLINES.has(value);
 
-function outlineOf(kind: ItemKind): Outline {
-  const outline = OUTLINES.get(kind);
+function outlineOf(kind: ItemKind, model?: string | null): Outline {
+  const outline = footprintOf(model)?.outline ?? OUTLINES.get(kind);
   if (!outline) throw new Error(`item kind ${kind} is unknown`);
   return outline;
 }
@@ -76,11 +77,11 @@ function outlineOf(kind: ItemKind): Outline {
 export const SCALE = { smallest: 0.6, largest: 1.7 } as const;
 
 /** The nearest placement to the one asked for that is allowed: a sensible size, and inside the glass. */
-export function fitPlacement(kind: ItemKind, wanted: Placement): Placement {
+export function fitPlacement(kind: ItemKind, wanted: Placement, model?: string | null): Placement {
   const scale = Math.min(Math.max(wanted.scale, SCALE.smallest), SCALE.largest);
   const cos = Math.cos(wanted.turn) * scale;
   const sin = Math.sin(wanted.turn) * scale;
-  const outline = outlineOf(kind);
+  const outline = outlineOf(kind, model);
   let { x, z } = wanted;
   // Each round pushes the point that is furthest out back to the glass.
   for (let round = 0; round < 100; round++) {
@@ -125,14 +126,15 @@ export function nextItem(
   const random = createRandom(seed);
   const turn = random() * Math.PI * 2;
   const scale = 0.85 + random() * 0.3;
+  const model = pickModel(state, seed, models);
   return {
     id: state.nextId,
     kind,
     seed,
     age: 0,
     trim: null,
-    model: pickModel(state, seed, models),
-    ...fitPlacement(kind, { x: 0, z: 0, turn, scale, ...wanted }),
+    model,
+    ...fitPlacement(kind, { x: 0, z: 0, turn, scale, ...wanted }, model),
   };
 }
 
@@ -153,8 +155,15 @@ export const placementOf = ({ x, z, turn, scale }: Placement): Placement => ({
 });
 
 /** The distance from an item's middle to its furthest edge. */
-export const reachOf = ({ kind, scale }: Item): number =>
-  scale * Math.max(...outlineOf(kind).map(([x, z]) => Math.hypot(x, z)));
+export const reachOf = ({ kind, scale, model }: Item): number =>
+  scale * Math.max(...outlineOf(kind, model).map(([x, z]) => Math.hypot(x, z)));
+
+/** Where the rocks stand, largest first, and the ground each of them covers. */
+export const rocksIn = ({ items }: JarState): { x: number; z: number; radius: number }[] =>
+  items
+    .filter(({ kind }) => kind === "rock")
+    .map((item) => ({ x: item.x, z: item.z, radius: reachOf(item) * 0.85 }))
+    .sort((a, b) => b.radius - a.radius);
 
 /** Height always comes from the soil, so reshaping it carries everything along. */
 export function restingHeight(soil: Soil, { x, z }: Placement): number {

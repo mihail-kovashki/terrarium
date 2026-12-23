@@ -1,4 +1,6 @@
+import { newJar } from "../landscape";
 import { serialize } from "../sim/save";
+import { createChooser } from "./chooser";
 import { askToKeep, askToKeepQuietly } from "./keepStorage";
 import type { OpenedJar, Swap } from "./storage";
 
@@ -13,7 +15,7 @@ const REFUSALS: Record<Exclude<Swap, "opened">, string> = {
 };
 
 /** Saving the jar to a file, opening one, and going back to the jar before. */
-export function createJarMenu(jar: OpenedJar, stopSaving: () => void) {
+export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLandscape: (name: string) => void) {
   const panel = document.querySelector<HTMLDetailsElement>(".jar")!;
   const saveButton = document.querySelector<HTMLButtonElement>("#save-copy")!;
   const openButton = document.querySelector<HTMLButtonElement>("#open-copy")!;
@@ -65,6 +67,20 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void) {
 
   backButton.addEventListener("click", () => finish(jar.goBack(jar.state, Date.now())));
 
+  const chooser = createChooser({
+    shelf: () => jar.shelf(Date.now()),
+    start: (name) => finish(jar.open(serialize(newJar(name, newSeed(), Date.now())), jar.state, Date.now())),
+    take: (at) => finish(jar.takeFromShelf(at, jar.state, Date.now())),
+    change: changeLandscape,
+    current: () => jar.state.landscape,
+  });
+  const choose = (mode: "new" | "change") => () => {
+    panel.open = false;
+    chooser.open(mode);
+  };
+  document.querySelector("#new-jar")!.addEventListener("click", choose("new"));
+  document.querySelector("#change-landscape")!.addEventListener("click", choose("change"));
+
   askToKeepQuietly();
 
   return {
@@ -77,6 +93,8 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void) {
     },
   };
 }
+
+export const newSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0]!;
 
 /** Named after the player's own day, not the day in Greenwich. */
 export function copyName(date: Date): string {
