@@ -3,12 +3,6 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { View } from "../sim/state";
 import { pullIn, type Vessel } from "../sim/vessel";
 
-/** How much the camera takes in from top to bottom, in degrees, and at most in a narrow window. */
-const TAKES_IN = 32;
-const WIDEST = 70;
-/** Room beside the vessel in a narrow window. */
-const BESIDE = 0.35;
-
 /** How long it takes to move to another view, in seconds. */
 const TRAVEL = 0.9;
 /** The point it circles stays this far from the glass, above the first of these heights and below the rim. */
@@ -19,8 +13,6 @@ const BELOW_RIM = 0.4;
 export interface OrbitCamera {
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
-  /** Suits the picture to a window of this shape. A narrow one shows more above and below, so that the whole vessel fits across. */
-  fit(aspect: number): void;
   view(): View;
   /** Travels to another view. What is left out stays as it is. */
   travel(to: Partial<View>): void;
@@ -36,7 +28,7 @@ export function createOrbitCamera(
   view: View,
   vessel: Vessel,
 ): OrbitCamera {
-  const camera = new THREE.PerspectiveCamera(TAKES_IN, 1, 0.04, 60);
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.04, 60);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
@@ -96,13 +88,6 @@ export function createOrbitCamera(
   return {
     camera,
     controls,
-    fit(aspect) {
-      const across = (Math.max(vessel.half.x, vessel.half.z) + BESIDE) / vessel.view.distance;
-      const needed = 2 * THREE.MathUtils.radToDeg(Math.atan(across / aspect));
-      camera.fov = THREE.MathUtils.clamp(needed, TAKES_IN, WIDEST);
-      camera.aspect = aspect;
-      camera.updateProjectionMatrix();
-    },
     view: current,
     travel(to) {
       const from = current();

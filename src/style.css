@@ -32,12 +32,6 @@ body {
   box-shadow: 0 6px 24px #4a403024;
   user-select: none;
   width: max-content;
-  max-width: calc(100vw - 16px);
-  box-sizing: border-box;
-}
-
-.bar button {
-  flex: none;
 }
 
 .bar button,
@@ -322,14 +316,9 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   font-weight: 400;
 }
 
-/* In a narrow window the things slide sideways, and the tools beside them stay. */
 #items {
   display: flex;
   gap: 4px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  white-space: nowrap;
 }
 
 .more {

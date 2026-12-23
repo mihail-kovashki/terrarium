@@ -366,7 +366,8 @@ refreshBar();
 function resize() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
-  orbit.fit(window.innerWidth / window.innerHeight);
+  orbit.camera.aspect = window.innerWidth / window.innerHeight;
+  orbit.camera.updateProjectionMatrix();
 }
 window.addEventListener("resize", resize);
 resize();
