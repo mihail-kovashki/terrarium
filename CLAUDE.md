@@ -28,11 +28,16 @@ TypeScript, Three.js and Vite, built as a static site with no backend. The game 
 
 `/picture.html?visitors=2&near=0` on the dev server shows who visits on day 2, close up.
 
-`src/sim` is the simulation, `src/render` draws it, and `src/app` handles input, storage and interface. `/gallery.html?kind=fern` on the dev server shows a plant at several seeds and ages. `npm run pictures` takes a picture of every landscape into `pictures/`, and `npm run pictures -- --plants=fern,moss` does the same for plants. A plant is one file in `src/sim/plants/`, a landscape is one file in `src/landscapes/`, and a vessel is one file in `src/sim/` with a line in `vessels.ts`. Nothing else has to change to add one. When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add a migration.
+`src/sim` is the simulation, `src/render` draws it, and `src/app` handles input, storage and interface. `/gallery.html?kind=fern` on the dev server shows a plant at several seeds and ages. `npm run pictures` takes a picture of every landscape into `pictures/`, and `npm run pictures -- --plants=fern,moss` does the same for plants. A plant is one file in `src/sim/plants/`, a landscape is one file in `src/landscapes/`, and a vessel is one file in `src/sim/` with a line in `vessels.ts`. Nothing else has to change to add one.
+
+A terrarium is kept in a `Vessel`, and `state.soil.vessel` says which. Nothing measures against `JAR`: ask `fromCore`, `pullIn` and `innerRadiusAt` in `src/sim/vessel.ts` how far the glass is, and `placeIn(vessel, x, z)` in `src/sim/terrain.ts` where a place in a landscape is.
+
+When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add a migration.
 
 ## How to work
 
 - Tasks are GitHub Issues. Changes arrive as small pull requests, one issue at a time and in order.
+- Any number of pull requests can be open at once. Files for one plant, landscape or model can merge whenever their checks pass. The shared files (`main.ts`, `index.html`, `save.ts`, `items.ts`, `ground.ts`, `fit.ts`, `render/items.ts`, `picture.ts`) take turns: put the label `queued` on a pull request that touches them once it is ready. When none has the label `next`, the one queued longest takes it, brings itself up to date with main and merges.
 - Visual changes include a screenshot or short clip in the pull request.
 - Ask the owner about anything that changes feel, scope or art direction. Decide routine technical matters yourself and record notable ones in `docs/DECISIONS.md`.
 - Cloud machines have no GPU, so take frame rate measurements on the owner's Mac.
