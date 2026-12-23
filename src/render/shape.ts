@@ -47,6 +47,40 @@ const sameValues = (a: ArrayLike<number>, b: ArrayLike<number>) => {
   return true;
 };
 
+/** What has settled on everything in the jar, shared by every material. */
+const dusting = { dustColor: { value: new THREE.Color() }, dust: { value: 0 } };
+
+export function setDusting(look: { color: string; amount: number } | undefined): void {
+  dusting.dustColor.value.set(look?.color ?? "#ffffff");
+  dusting.dust.value = look?.amount ?? 0;
+}
+
+/** Adds the dusting to a material, on whatever faces the sky. */
+function addDusting(made: THREE.Material): void {
+  const before = made.onBeforeCompile;
+  made.onBeforeCompile = (shader, renderer) => {
+    before.call(made, shader, renderer);
+    Object.assign(shader.uniforms, dusting);
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying vec3 vPlace;\nvoid main() {")
+      .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvPlace = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "varying vec3 vPlace;\nuniform vec3 dustColor;\nuniform float dust;\nvoid main() {")
+      .replace(
+        "#include <normal_fragment_maps>",
+        /* glsl */ `#include <normal_fragment_maps>
+        if (dust > 0.0) {
+          float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+          vec3 cell = floor(vPlace * 90.0);
+          float uneven = fract(sin(dot(cell, vec3(12.99, 78.23, 37.72))) * 43758.5);
+          float lies = smoothstep(1.0 - dust, 1.12 - dust, up + (uneven - 0.5) * 0.14);
+          diffuseColor.rgb = mix(diffuseColor.rgb, dustColor, lies * 0.94);
+        }`,
+      );
+  };
+  made.customProgramCacheKey = () => `dusted ${made.type} ${before.toString().length}`;
+}
+
 function material(brightness: number): THREE.Material {
   const made = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -64,6 +98,7 @@ function material(brightness: number): THREE.Material {
       .replace("void main() {", "varying float vGlow;\nvoid main() {")
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * vGlow;");
   };
+  addDusting(made);
   return made;
 }
 
@@ -116,6 +151,7 @@ async function loadModel(url: string): Promise<Shape> {
   const lit = (brightness: number) => {
     const copy = mesh.material.clone();
     copy.color.setScalar(brightness);
+    addDusting(copy);
     return copy;
   };
   modelled.set(shape, { plain: lit(1), hovered: lit(1.14), selected: lit(1.2) });

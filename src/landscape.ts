@@ -14,18 +14,22 @@ export interface Landscape {
   feel: string;
   /** The shape of a new jar's ground. Changing a jar's landscape later leaves its ground alone. */
   terrain: readonly Feature[];
-  backdrop: string;
+  /** One colour, or one at the top that turns into another at the bottom. */
+  backdrop: string | { top: string; bottom: string };
+  /** The one light that casts shadows. It comes from the front when z is above 0, and lower means longer shadows. */
   light: { color: string; strength: number; from: readonly [x: number, y: number, z: number] };
-  /** The even light from all around. */
+  /** The even light from all around, which is also what the glass reflects. About 0.6 in daylight. */
   fill: number;
-  ground: {
-    color: string;
-    /** The lighter crumbs in the soil, and how much they stand out. */
-    crumbs: string;
-    crumbsShow: number;
-    /** The stones at the bottom, seen through the glass, from dark to light. */
-    stones?: { dark: string; light: string };
-  };
+  /** A tint for the light from above and for what the ground throws back. */
+  tint?: { sky: string; ground: string; strength: number };
+  ground: Ground;
+  water?: Water;
+  /** What has settled on the upper side of everything in the jar, such as snow or ash. It is only weather, and changes no item. */
+  dusting?: { color: string; amount: number };
+  /** Low mist, thickest at its foot. Heights are from the jar's floor, as for water. */
+  mist?: { color: string; amount: number; from: number; to: number };
+  /** Tiny things in the air or the water: snow, spores, fireflies or bubbles. */
+  specks?: { color: string; count: number; size: number; from: number; to: number; glow?: number };
   /** What comes first in the bar: plants by kind, and models by family, such as "rock-river". */
   first: readonly string[];
   /**
@@ -34,6 +38,75 @@ export interface Landscape {
    * rest on what comes before them.
    */
   sample: readonly (readonly [name: string, x: number, z: number, scale?: number, turn?: number])[];
+}
+
+/** What the ground sounds like as it moves. */
+export type GroundSound = "soil" | "sand" | "grit" | "leaves" | "snow" | "pebbles";
+
+/** How the ground looks. Sizes are in jar units, where the jar is 2.3 across. Amounts run from 0 to 1. */
+export interface Ground {
+  /** Soil when left out. */
+  sound?: GroundSound;
+  color: string;
+  /** Lighter or darker crumbs in it, and how much they stand out. */
+  crumbs: string;
+  crumbsShow: number;
+  /** How fine it is: 1 for crumbly soil, 3 for sand. */
+  fine?: number;
+  /** Something else that covers part of it, such as moss, snow or salt. Later ones lie on top. At most three. */
+  patches?: readonly Patch[];
+  /** Ripples left by wind or water. */
+  ripples?: { size: number; depth: number; towards: number };
+  /** Dried mud, ice or lava. With `glow`, light comes up through the cracks. */
+  cracks?: { size: number; width: number; color: string; glow?: number };
+  /** Lines raked into it, which flow around rocks in rings. */
+  raked?: { size: number; depth: number; towards: number };
+  /** Fallen leaves, petals or needles. More of them lie in the hollows. */
+  litter?: { colors: readonly [string, string, string]; amount: number; size: number; narrow?: number };
+  /** Small stones lying on it. */
+  pebbles?: Stones & { amount: number };
+  /** What shows through the glass below the ground itself, from the bottom up. At most five. */
+  layers?: readonly Layer[];
+}
+
+export interface Patch {
+  color: string;
+  /** How much of the ground it covers. */
+  amount: number;
+  /** How large its patches are. */
+  size: number;
+  /** Keeps to ground between these heights. */
+  between?: readonly [low: number, high: number];
+  /** Keeps to level ground, as snow does. */
+  level?: boolean;
+  /** Soft and deep like moss, rather than flat like a stain. */
+  fuzzy?: boolean;
+}
+
+export interface Stones {
+  size: number;
+  dark: string;
+  light: string;
+}
+
+export interface Layer {
+  /** Its top, in jar units above the jar's floor. The level ground of a new jar is at about 0.42. */
+  to: number;
+  color: string;
+  /** A second colour streaked through it. */
+  streaks?: string;
+  /** How uneven its top is. */
+  wavy?: number;
+  stones?: Stones;
+}
+
+export interface Water {
+  /** Its height above the jar's floor. The level ground of a new jar is at about 0.42, and the shoulder of the jar at 1.8. */
+  level: number;
+  shallow: string;
+  deep: string;
+  /** How far one can see into it, in jar units. */
+  clear: number;
 }
 
 const files = import.meta.glob<{ default: Landscape }>("./landscapes/*.ts", { eager: true });

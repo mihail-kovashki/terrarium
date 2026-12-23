@@ -1,4 +1,4 @@
-"""What the scripts for rocks and wood share: noise, baking, pictures and the export."""
+"""What the model scripts share: noise, baking, pictures and the export."""
 import argparse
 import math
 import os
@@ -6,8 +6,7 @@ import sys
 
 import bpy
 import numpy as np
-
-TEXTURE = 1024
+from mathutils import Vector
 
 
 def linear(code):
@@ -124,7 +123,7 @@ def paint(high):
     high.data.materials.append(material)
 
 
-def bake(high, low):
+def bake(high, low, texture, roughness):
     scene = bpy.context.scene
     material, nodes, links, shader = new_material("detailed")
     source = nodes.new("ShaderNodeVertexColor")
@@ -138,7 +137,7 @@ def bake(high, low):
     low.data.materials.append(material)
     images = {}
     for kind, samples in (("EMIT", 4), ("NORMAL", 4), ("AO", 96)):
-        image = bpy.data.images.new(kind.lower(), TEXTURE, TEXTURE, float_buffer=kind != "NORMAL")
+        image = bpy.data.images.new(kind.lower(), texture, texture, float_buffer=kind != "NORMAL")
         if kind != "EMIT":
             image.colorspace_settings.name = "Non-Color"
         node = nodes.new("ShaderNodeTexImage")
@@ -158,7 +157,7 @@ def bake(high, low):
     colour[:, :3] *= 0.35 + 0.65 * np.clip(shade, 0, 1) ** 1.2
     srgb = np.where(colour <= 0.0031308, colour * 12.92, 1.055 * np.maximum(colour, 1e-9) ** (1 / 2.4) - 0.055)
     srgb[:, 3] = 1
-    final = bpy.data.images.new(f"{low.name}-colour", TEXTURE, TEXTURE)
+    final = bpy.data.images.new(f"{low.name}-colour", texture, texture)
     final.pixels[:] = np.clip(srgb, 0, 1).ravel().tolist()
     final.pack()
     images["NORMAL"][0].pack()
@@ -170,7 +169,7 @@ def bake(high, low):
     links.new(images["NORMAL"][1].outputs["Color"], bump.inputs["Color"])
     links.new(bump.outputs["Normal"], shader.inputs["Normal"])
     nodes.remove(images["AO"][1])
-    shader.inputs["Roughness"].default_value = 0.88
+    shader.inputs["Roughness"].default_value = roughness
     shader.inputs["Metallic"].default_value = 0
 
 
@@ -226,32 +225,75 @@ def coloured(mesh, colour):
     mesh.update()
 
 
-def run(kind, looks, shapes, triangles, detailed, away=2.0, quality=88):
+def thumbnail(model, path):
+    """A small picture on a clear background, for the catalogue in the game."""
+    scene = bpy.context.scene
+    size = np.array(model.bound_box)
+    low, high = size.min(0), size.max(0)
+    middle = (low + high) / 2
+    radius = np.linalg.norm(high - low) / 2
+    lens = bpy.data.cameras.new("small")
+    lens.type, lens.ortho_scale = "ORTHO", radius * 2.0
+    camera = bpy.data.objects.new("small", lens)
+    toward = np.array([0.35, -1.0, 0.55])
+    camera.location = middle + toward / np.linalg.norm(toward) * 4
+    camera.rotation_euler = Vector(-toward).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.collection.objects.link(camera)
+    sun = bpy.data.lights.new("small", "SUN")
+    sun.energy, sun.angle, sun.color = 3.6, 0.3, (1, 0.95, 0.86)
+    lamp = bpy.data.objects.new("small", sun)
+    lamp.rotation_euler = (math.radians(40), math.radians(18), math.radians(35))
+    bpy.context.collection.objects.link(lamp)
+    world = bpy.data.worlds.new("small")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (0.8, 0.8, 0.76, 1)
+    world.node_tree.nodes["Background"].inputs[1].default_value = 0.7
+    before = scene.world, scene.camera
+    scene.world, scene.camera = world, camera
+    scene.render.film_transparent = True
+    scene.view_settings.view_transform = "Standard"
+    scene.cycles.samples, scene.cycles.use_denoising = 48, True
+    scene.render.resolution_x = scene.render.resolution_y = 160
+    scene.render.resolution_percentage = 100
+    settings = scene.render.image_settings
+    settings.file_format, settings.color_mode, settings.quality = "WEBP", "RGBA", 85
+    scene.render.filepath = os.path.abspath(path)
+    bpy.ops.render.render(write_still=True)
+    settings.file_format = "PNG"
+    scene.render.film_transparent = False
+    scene.world, scene.camera = before
+    bpy.data.objects.remove(camera)
+    bpy.data.objects.remove(lamp)
+
+
+def run(families, detailed, away=2.0):
     """
-    Builds what the command line asks for. `detailed(look, shape, draft)` makes
-    the finely detailed model that everything else follows from.
+    Builds what the command line asks for. `families` is the list at the top of
+    each script, and `detailed(look, shape, draft)` makes the finely detailed
+    model that everything else follows from. `build.py` calls this for many.
     """
     parser = argparse.ArgumentParser()
-    parser.add_argument("--look", choices=looks, required=True)
-    parser.add_argument("--shape", choices=shapes, default=list(shapes)[0])
+    parser.add_argument("--look", choices=[f["look"] for f in families], required=True)
+    parser.add_argument("--shape")
     parser.add_argument("--glb")
     parser.add_argument("--draft", action="store_true", help="only a quick picture of the detailed model")
     parser.add_argument("--render", help="folder for pictures")
     options = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
-    picture = options.render and os.path.join(os.path.abspath(options.render), f"{options.look}-{options.shape}")
+    family = next(f for f in families if f["look"] == options.look)
+    kind, shape = family["kind"], options.shape or family["shapes"][0]
+    assert shape in family["shapes"], f"{options.look} has no shape {shape}"
+    picture = options.render and os.path.join(os.path.abspath(options.render), f"{kind}-{options.look}-{shape}")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.engine = "CYCLES"
     bpy.context.scene.cycles.device = "CPU"
-    high = detailed(options.look, options.shape, options.draft)
+    high = detailed(options.look, shape, options.draft)
     if options.draft:
         paint(high)
         render(high, picture, 24, away)
         return
-    low = simplified(high, kind, triangles)
-    bake(high, low)
-    size = np.array(low.bound_box)
-    print(kind.upper(), options.look, options.shape, len(low.data.polygons), "triangles", size.min(0).round(3), size.max(0).round(3))
+    low = simplified(high, kind, family["triangles"])
+    bake(high, low, family.get("texture", 1024), family.get("roughness", 0.88))
     bpy.data.objects.remove(high)
 
     os.makedirs(os.path.dirname(os.path.abspath(options.glb)), exist_ok=True)
@@ -261,7 +303,7 @@ def run(kind, looks, shapes, triangles, detailed, away=2.0, quality=88):
         export_format="GLB",
         use_selection=True,
         export_image_format="WEBP",
-        export_image_quality=quality,
+        export_image_quality=family.get("quality", 80),
         export_yup=True,
     )
     if picture:

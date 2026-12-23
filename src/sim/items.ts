@@ -156,6 +156,13 @@ export const placementOf = ({ x, z, turn, scale }: Placement): Placement => ({
 export const reachOf = ({ kind, scale }: Item): number =>
   scale * Math.max(...outlineOf(kind).map(([x, z]) => Math.hypot(x, z)));
 
+/** Where the rocks stand, largest first, and the ground each of them covers. */
+export const rocksIn = ({ items }: JarState): { x: number; z: number; radius: number }[] =>
+  items
+    .filter(({ kind }) => kind === "rock")
+    .map((item) => ({ x: item.x, z: item.z, radius: reachOf(item) * 0.85 }))
+    .sort((a, b) => b.radius - a.radius);
+
 /** Height always comes from the soil, so reshaping it carries everything along. */
 export function restingHeight(soil: Soil, { x, z }: Placement): number {
   return soilHeight(soil, x, z);
