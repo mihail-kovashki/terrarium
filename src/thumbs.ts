@@ -16,7 +16,8 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.setPixelRatio(1);
 renderer.setSize(SIZE * 2, SIZE * 2, false);
 const { scene, dress } = createStage(renderer);
-dress(landscapeOf("seed-of-everything"));
+// Even daylight that favours no plant.
+dress(landscapeOf("raked-garden"));
 // Only the light is wanted, not what is behind the jar or the shadow on the table.
 for (const child of scene.children) if (child instanceof THREE.Mesh) child.visible = false;
 
