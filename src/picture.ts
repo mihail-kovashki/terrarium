@@ -3,10 +3,12 @@
  * serves it, and `npm run pictures` takes the pictures.
  *
  * /picture.html?landscape=forest&empty&close&polar=1.2&azimuth=0.45&distance=6.4
+ * &hour=23 shows it at that hour, as the experiment with day and night does.
  */
 import * as THREE from "three";
 import { offers } from "./app/offers";
 import { landscapeOf, newJar } from "./landscape";
+import { atHour } from "./render/daylight";
 import { createGlass, loadGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { loadModels } from "./render/shape";
@@ -50,7 +52,10 @@ renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 
 const stage = createStage(renderer);
-stage.dress(landscape);
+const hour = params.get("hour");
+const day = hour === null ? undefined : atHour(landscape, Number(hour));
+if (day) stage.light(day);
+else stage.dress(landscape);
 const soil = createSoilView(state.soil);
 soil.dress(landscape);
 const items = new ItemsView(state);
