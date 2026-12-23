@@ -5,7 +5,6 @@ import { trimPlant } from "../sim/growth";
 import { movedChange, placedChange, putOnTop, removeItem, type Change } from "../sim/history";
 import {
   findItem,
-  fitPlacement,
   isPlant,
   nextItem,
   placeItem,
@@ -107,8 +106,11 @@ export function createArrangeTool(options: Options) {
     if (!carried) return;
     const { item } = carried;
     const spot = event.target === canvas ? ground(event, item, 0) : undefined;
-    carried.over = !!spot && Math.hypot(spot.x, spot.z) < JAR.innerRadius * 1.7;
-    if (spot && carried.over) Object.assign(item, fitPlacement(item.kind, { ...item, ...spot }));
+    const near = !!spot && Math.hypot(spot.x, spot.z) < JAR.innerRadius * 1.7;
+    const place = near ? view.placeInHand(item, { ...placementOf(item), ...spot }) : undefined;
+    if (place) Object.assign(item, place);
+    // Where there is no room, it stays at the last place that had some.
+    carried.over = near && (!!place || carried.over);
     show();
   };
 
@@ -157,6 +159,7 @@ export function createArrangeTool(options: Options) {
     /** Puts a new item straight into the middle, for when there is no pointer to carry it with. */
     drop(offer: Offer) {
       const item = nextItem(state, offer.kind, {}, modelsFor(offer));
+      Object.assign(item, view.placeAnywhere(item));
       carried = { offer, item, over: true };
       putDown();
       view.expectLanding(item.id);
@@ -219,8 +222,8 @@ export function createArrangeTool(options: Options) {
       selected = item.id;
       Object.assign(
         item,
-        fitPlacement(item.kind, {
-          ...item,
+        view.placeInHand(item, {
+          ...placementOf(item),
           x: spot.x + drag.offsetX,
           z: spot.z + drag.offsetZ,
         }),
@@ -252,8 +255,8 @@ export function createArrangeTool(options: Options) {
       if (!item) return;
       Object.assign(
         item,
-        fitPlacement(item.kind, {
-          ...item,
+        view.placeInJar(item, {
+          ...placementOf(item),
           turn: item.turn + (change.turn ?? 0),
           scale: item.scale * (change.grow ?? 1),
         }),

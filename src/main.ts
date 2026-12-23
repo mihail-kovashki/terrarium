@@ -83,6 +83,7 @@ const soilTool = createSoilTool({
   view: soilView,
   pick,
   soil: () => state.soil,
+  allows: (soil) => itemsView.allows(soil),
   change(soil) {
     state.soil = soil;
     soilView.update(soil);

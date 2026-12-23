@@ -1,5 +1,5 @@
-import { restingHeight, type Item, type ItemKind } from "./items";
-import { JAR } from "./jar";
+import { fitPlacement, restingHeight, type Item, type ItemKind, type Placement } from "./items";
+import { innerRadiusAt, JAR } from "./jar";
 import type { Shape, Vec3 } from "./shapes/shape";
 import { soilHeight, type Soil } from "./soil";
 
@@ -68,22 +68,132 @@ export interface Layout {
   ground: Ground;
   /** The bare tops of everything, for one more thing to rest on. */
   tops: Ground;
+  /** What reaches through the glass where the jar narrows, and how far. */
+  outside: Map<number, Overreach>;
 }
 
 /** Sets things down one after the other, each on the soil and on whatever came before it. */
 export function layOut(soil: Soil, things: readonly Thing[]): Layout {
   const poses = new Map<number, Pose>();
-  if (things.length === 0) return { poses, ground: { soil }, tops: { soil } };
+  const outside = new Map<number, Overreach>();
+  if (things.length === 0) return { poses, ground: { soil }, tops: { soil }, outside };
   const lift = new Float32Array(LIFT_SIZE ** 2);
   const tops = { soil, lift };
   for (const thing of things) {
     const pose = settledPose(tops, thing);
     poses.set(thing.item.id, pose);
-    raise(lift, soil, laid(thing.shape, thing.item, pose), thing.shape.indices);
+    const points = laid(thing.shape, thing.item, pose);
+    const over = overreach(points);
+    if (over) outside.set(thing.item.id, over);
+    raise(lift, soil, points, thing.shape.indices);
   }
   const filled = lift.slice();
   slope(filled);
-  return { poses, ground: { soil, lift: filled }, tops };
+  return { poses, ground: { soil, lift: filled }, tops, outside };
+}
+
+/** How far something reaches through the glass, and the step that would bring that part back inside. */
+interface Overreach {
+  by: number;
+  x: number;
+  z: number;
+}
+
+/** Reaching this far into the glass does not show. */
+const UNSEEN = 0.004;
+/** The jar is open at the top, so what stands out of it only has to clear the neck. */
+const NECK = innerRadiusAt(JAR.rim);
+
+/**
+ * Looks only at the narrowing part of the jar. Further down, `fitPlacement`
+ * keeps things inside by the ground they cover.
+ */
+function overreach(points: Float32Array): Overreach | undefined {
+  let worst: Overreach | undefined;
+  for (let i = 0; i < points.length; i += 3) {
+    const [x, y, z] = [points[i]!, points[i + 1]!, points[i + 2]!];
+    if (y <= JAR.shoulder) continue;
+    const distance = Math.hypot(x, z);
+    const by = distance - (y < JAR.rim ? innerRadiusAt(y) : NECK);
+    if (by > (worst?.by ?? UNSEEN)) worst = { by, x: (-x / distance) * by, z: (-z / distance) * by };
+  }
+  return worst;
+}
+
+/** Where to look when stepping inwards leads nowhere: across the jar, from the wanted spot to the far side. */
+const ACROSS = [0.75, 0.5, 0.25, 0, -0.35, -0.7];
+
+/** Moves a placement inwards until `check` finds nothing outside. Undefined when there is no room, or `check` says so. */
+function moveInside(
+  kind: ItemKind,
+  wanted: Placement,
+  check: (place: Placement) => Overreach | "no room" | undefined,
+): Placement | undefined {
+  const start = fitPlacement(kind, wanted);
+  let place = start;
+  for (let round = 0; round < 8; round++) {
+    const over = check(place);
+    if (!over) return place;
+    if (over === "no room") return undefined;
+    place = fitPlacement(kind, { ...place, x: place.x + over.x * 1.05, z: place.z + over.z * 1.05 });
+  }
+  for (const part of ACROSS) {
+    place = fitPlacement(kind, { ...start, x: start.x * part, z: start.z * part });
+    if (!check(place)) return place;
+  }
+  return undefined;
+}
+
+/** The nearest placement to the one asked for at which something lies on top of the rest and inside the glass. */
+export function placeOnTop(tops: Ground, { item, shape }: Thing, wanted: Placement): Placement | undefined {
+  return moveInside(item.kind, wanted, (place) => {
+    const moved = { ...item, ...place };
+    return overreach(laid(shape, moved, settledPose(tops, { item: moved, shape })));
+  });
+}
+
+/**
+ * The same for something that others may be resting on, which must not be pushed
+ * through the glass either. Gives back how everything lies then, because that
+ * takes a while to work out.
+ */
+export function placeAmong(
+  before: Layout,
+  things: readonly Thing[],
+  id: number,
+  wanted: Placement,
+): { place: Placement; things: Thing[]; layout: Layout } | undefined {
+  const thing = things.find(({ item }) => item.id === id);
+  if (!thing) return undefined;
+  let moved: Thing[] = [];
+  let layout = before;
+  const place = moveInside(thing.item.kind, wanted, (next) => {
+    moved = things.map((other) => (other === thing ? { ...thing, item: { ...thing.item, ...next } } : other));
+    layout = layOut(before.ground.soil, moved);
+    return pushesOut(before, layout, id) ? "no room" : layout.outside.get(id);
+  });
+  return place && { place, things: moved, layout };
+}
+
+/** Somewhere near the middle for something new, however full the jar is. */
+export function findRoom(tops: Ground, thing: Thing): Placement | undefined {
+  for (const distance of [0, 0.3, 0.6, 0.9]) {
+    for (let i = 0; i < (distance ? 8 : 1); i++) {
+      const angle = (i / 8) * Math.PI * 2;
+      const [x, z] = [Math.cos(angle) * distance, Math.sin(angle) * distance];
+      const place = placeOnTop(tops, thing, { ...thing.item, x, z });
+      if (place) return place;
+    }
+  }
+  return undefined;
+}
+
+/** Whether a change pushes anything further through the glass than it was. What already reached through may stay. */
+export function pushesOut(before: Layout, after: Layout, except?: number): boolean {
+  for (const [id, { by }] of after.outside) {
+    if (id !== except && by > (before.outside.get(id)?.by ?? 0) + UNSEEN) return true;
+  }
+  return false;
 }
 
 /** The furthest something leans when it rests on other things, in radians. */

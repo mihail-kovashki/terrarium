@@ -1,15 +1,19 @@
 import * as THREE from "three";
 import { growthAt, looksAge } from "../sim/growth";
 import {
+  findRoom,
   groundHeight,
   layOut,
+  placeAmong,
+  placeOnTop,
+  pushesOut,
   sameGround,
   settledPose,
   type Ground,
   type Layout,
   type Thing,
 } from "../sim/ground";
-import { isPlant, type Item } from "../sim/items";
+import { fitPlacement, isPlant, placementOf, type Item, type Placement } from "../sim/items";
 import { itemShape } from "../sim/shapes";
 import { fitPlant } from "../sim/shapes/fit";
 import type { Shape } from "../sim/shapes/shape";
@@ -263,10 +267,49 @@ export class ItemsView {
 
   /** The ground under something, as if it were not there itself. */
   groundUnder(id: number): Ground {
+    return this.layoutWithout(id).ground;
+  }
+
+  private layoutWithout(id: number): Layout {
     const others = this.stiff.filter(({ item }) => item.id !== id);
     return others.length === this.stiff.length
-      ? this.layout.ground
-      : layOut(this.layout.ground.soil, others).ground;
+      ? this.layout
+      : layOut(this.layout.ground.soil, others);
+  }
+
+  private thing(item: Item): Thing {
+    const shape = this.nodes.get(item.id)?.shape ?? itemShape(item.kind, item.seed, looksAge(item), item.model);
+    return { item, shape };
+  }
+
+  /** Where something in hand would go when it is put down on top of the rest. Undefined when there is no room for it. */
+  placeInHand(item: Item, wanted: Placement): Placement | undefined {
+    if (isPlant(item.kind)) return fitPlacement(item.kind, wanted);
+    return placeOnTop(this.layoutWithout(item.id).tops, this.thing(item), wanted);
+  }
+
+  /** The same for turning or resizing something where it lies, with others perhaps on top of it. */
+  placeInJar(item: Item, wanted: Placement): Placement | undefined {
+    if (isPlant(item.kind)) return fitPlacement(item.kind, wanted);
+    const found = placeAmong(this.layout, this.stiff, item.id, wanted);
+    if (!found) return undefined;
+    [this.stiff, this.layout] = [found.things, found.layout];
+    return found.place;
+  }
+
+  /** A place near the middle for something new. */
+  placeAnywhere(item: Item): Placement {
+    const middle = placementOf(item);
+    return isPlant(item.kind) ? middle : (findRoom(this.layout.tops, this.thing(item)) ?? middle);
+  }
+
+  /** Whether the soil can take this shape without pushing a tall pile through the glass. */
+  allows(soil: Soil): boolean {
+    const next = layOut(soil, this.stiff);
+    if (pushesOut(this.layout, next)) return false;
+    // It is about to be needed, and takes a while to work out.
+    this.layout = next;
+    return true;
   }
 
   /** The height of the foot of something in the jar. */
