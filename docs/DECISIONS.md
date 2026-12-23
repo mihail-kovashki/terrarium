@@ -186,7 +186,7 @@ A landscape that is dark by design, such as moonlit dunes, keeps its own light a
 
 ## The player's water level is saved, and the landscape's is not
 
-A jar stores `water`: a height, 0 for none, or null while the player leaves it to the landscape. So a pool stays where the player put it when the landscape changes, and a jar that nobody touched follows its landscape. The slider runs from the lowest to just under the highest ground, or a little above a level bed. Shaping the ground never changes the level, only where the slider stands. While the experiment `water` is off, a level the player set is kept but not used, and a landscape's own water shows as always.
+A jar stores `water`: a height, 0 for none, or null while the player leaves it to the landscape. So a pool stays where the player put it when the landscape changes, and a jar that nobody touched follows its landscape. The first two thirds of the slider run from the lowest to just under the highest ground, or a little above a level bed, where small steps matter. The rest covers the land, up to a full jar, and a dark pool turns clear on the way. Shaping the ground never changes the level, only where the slider stands. While the experiment `water` is off, a level the player set is kept but not used, and a landscape's own water shows as always.
 
 `floats` in a plant's file says how deep the water is that its leaves are drawn for. Its stalks are stretched to where the water really stands. That follows from the level and is not saved, as with everything else that rests on something. In a jar without water it stands as it is drawn.
 
@@ -194,7 +194,7 @@ A jar stores `water`: a height, 0 for none, or null while the player leaves it t
 
 With only the reflection of the room, a pool in a dark forest looked like grey glass. So the scene is drawn once more from below at half the width and height, without glass, water or new shadows, using three.js's `Reflector`. It costs nothing in a jar without water, and nothing while the jar rests. `src/render/mirror.ts` is separate, so it can be made smaller or taken out if it proves slow.
 
-On an M1 Max at 3024 × 1964 with 30 grown items, water added 1.5 to 2 ms a frame, and most of that was drawing the items again, not the number of pixels. So whatever lies wholly under the water is left out of the mirror, which in a full aquarium is nearly everything, and so are tufts and scattered pebbles. The picture is also drawn again at most every other frame while the camera turns, and about 20 times a second while it rests. An old picture stays in its place on the water, so that doesn't show.
+On an M1 Max at 3024 × 1964 with 30 grown items, water added 1.5 to 2 ms a frame, and most of that was drawing the items again, not the number of pixels. So whatever lies wholly under the water is left out of the mirror, which in a full aquarium is nearly everything, and so are tufts and scattered pebbles. The picture is also drawn again at most every other frame while the camera turns, and about 20 times a second while it rests. An old picture stays in its place on the water, so that doesn't show. Measured again on the same Mac with the camera turning, a frame takes 4.4 ms without water, about 4.8 with a jar of water and 5.0 in the aquarium. Close up it is 5.6, about 6.4 and 7.6.
 
 ## What is put down on the side of a rock slides off it
 
@@ -208,9 +208,9 @@ The cut is a form and a size (save version 14), measured against how large that 
 
 `src/render/sky.ts` draws the backdrop in a single pass: a fade, and in some landscapes a far horizon in three pale rows, a moon or low sun, stars or northern lights. It turns with the camera and repeats after a whole turn, so it feels like a place without any far scenery to model. It stays faint on purpose, because the jar is meant to be the only sharp thing in the picture.
 
-## Snow and fireflies move for two minutes after the last touch
+## Snow, fireflies and wind move for a minute after the last touch
 
-The jar is otherwise drawn only when something moves. Falling snow, rising bubbles and fireflies would keep it drawing for ever, so they move at about 30 frames a second while the player is there and for two minutes afterwards, and then rest where they are. For players who ask their computer for less movement they stay still.
+The jar is otherwise drawn only when something moves. Falling snow, rising bubbles and fireflies would keep it drawing for ever, so they move while the player is there and for a minute afterwards, and then rest where they are. Moving the pointer wakes them again. How often the jar is drawn meanwhile depends on what moves (`src/app/stir.ts`): 30 times a second for fish, snow, rain, brooks and storms, 20 for fireflies and a fresh wind, and 15 for a light breeze, where even the fastest leaf moves by less than a point between two pictures. On a MacBook Pro a full forest jar takes about 4.7 ms to draw, so in a light breeze this and the shorter wait leave a quarter of the drawing there was after each touch. For players who ask their computer for less movement they stay still.
 
 ## Lanterns light up as it gets dark
 
@@ -226,7 +226,7 @@ The drops are part of the glass's own shader, on its outside, so they cost nothi
 
 ## Plants move in the wind on the graphics card
 
-Each plant bends a little by its height, in the vertex shader, so nothing about its shape is worked out again. How easily it moves comes from its group, or from `sways` in its file, and how windy it is from the landscape. Rocks, wood and cacti stand still. Shadows don't follow, which doesn't show at these small distances. It comes to rest with the snow, two minutes after the last touch, and stays still for players who ask for less movement.
+Each plant bends a little by its height, in the vertex shader, so nothing about its shape is worked out again. How easily it moves comes from its group, or from `sways` in its file, and how windy it is from the landscape. Rocks, wood and cacti stand still. Shadows don't follow, which doesn't show at these small distances. It comes to rest with the snow, a minute after the last touch, and stays still for players who ask for less movement.
 
 ## A picture is the average of many, taken through different parts of a lens
 
@@ -261,6 +261,10 @@ With over seventy landscapes, one long list hides most of them. The chooser begi
 ## One real jar for each save version
 
 `tests/saves/` holds a jar as the game of each version wrote it, made by running that version's own code, and `tests/savedBefore.test.ts` opens them all. When `SAVE_VERSION` goes up, first add a jar from the version before. Version 13 is missing because it was never on main.
+
+## Fish belong to deep water, not to the save
+
+An aquarium or a jar with enough water has nine small fish. Nobody places, feeds or loses them, so nothing about them is saved: they follow from the jar's seed, and the landscape says which kind it is. `src/sim/shoal.ts` moves them. The whole shoal wanders slowly, each fish has its own place in it, and they keep off the glass, the surface, the ground and the stones. They swim through plants. All nine are one mesh whose bodies bend on the graphics card, and they rest with the wind, two minutes after the last touch.
 
 ## Soft shade where things meet the ground
 
