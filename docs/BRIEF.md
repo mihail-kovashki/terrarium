@@ -9,7 +9,7 @@ Working title only. Status on 2026-12-23: Milestones 1 and 2 are finished, and t
 - **Tools:** brushes for the ground and its layers, things to scatter, moss, trimming and cutting plants to shape, tilting, burying, groups, copies, redo and exact numbers. [TOOLS.md](TOOLS.md) has them all. A new player sees only the simplest.
 - **Keeping:** a jar saves itself in the browser and can be saved to a file. The jar before the present one can be fetched back.
 - **Pictures and sound:** a photo mode, and quiet sounds that can be turned off.
-- **Being tried, off until switched on under Time:** still water, visitors, day and night, an aquarium, and watching a jar's whole life. [IDEAS.md](IDEAS.md) describes most of them. The owner decides which stay.
+- **Being tried, off until switched on under Time:** still water, visitors, day and night, the four seasons, an aquarium, and watching a jar's whole life. [IDEAS.md](IDEAS.md) describes most of them. The owner decides which stay.
 
 The milestones below are kept as they were agreed, because they say why things are as they are.
  

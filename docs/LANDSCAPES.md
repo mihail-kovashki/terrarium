@@ -196,19 +196,19 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
-| 87 | [Inside a geode](#87-inside-a-geode) | `crystal-geode` | Idea |
+| 87 | [Inside a geode](#87-inside-a-geode) | `crystal-geode` | Built |
 | 88 | [Floating islands](#88-floating-islands) | `floating-islands` | Idea |
-| 89 | [Lighthouse rock](#89-lighthouse-rock) | `lighthouse-rock` | Idea |
-| 90 | [Old bones](#90-old-bones) | `whale-fall` | Idea |
+| 89 | [Lighthouse rock](#89-lighthouse-rock) | `lighthouse-rock` | Built |
+| 90 | [Old bones](#90-old-bones) | `whale-fall` | Built |
 | 91 | [Above the clouds](#91-above-the-clouds) | `cloud-tops` | Built |
 | 92 | [Paper garden](#92-paper-garden) | `paper-garden` | Built |
 | 93 | [Ink landscape](#93-ink-landscape) | `ink-landscape` | Built |
 | 94 | [Sugar hills](#94-sugar-hills) | `candy-hills` | Built |
 | 95 | [Moon garden](#95-moon-garden) | `moon-garden` | Built |
-| 96 | [Sunken machine](#96-sunken-machine) | `clockwork-moss` | Idea |
+| 96 | [Sunken machine](#96-sunken-machine) | `clockwork-moss` | Built |
 | 97 | [Village at dusk](#97-village-at-dusk) | `tiny-village` | Built |
-| 98 | [Paper boat](#98-paper-boat) | `paper-boat` | Idea |
-| 99 | [The empty jar](#99-the-empty-jar) | `seed-of-everything` | Built |
+| 98 | [Paper boat](#98-paper-boat) | `paper-boat` | Built |
+| 99 | [One of everything](#99-one-of-everything) | `seed-of-everything` | Built |
 | 100 | [Fossil dig](#100-fossil-dig) | `fossil-dig` | Built |
 
 ## The landscapes
@@ -1389,7 +1389,7 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 - **Sound and extras:** Paper boat that drifts slowly.
 - **Reuses:** Still water, slate, flowers.
 
-### 99. The empty jar
+### 99. One of everything
 
 *Anything could happen.* Known by clear glass, clean pale soil and one seed.
 

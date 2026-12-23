@@ -145,6 +145,14 @@ export const POURED_FUNCTIONS = /* glsl */ `
     groundTilt = vec3(0.0);
     groundGlow = vec3(0.0);
     if (kind < 0.5) {
+      if (pouredGrain[which].z < 0.5) {
+        // Sand is even from afar. Close up it is single grains, a few of them light or dark.
+        // Turned, or the grains would stand in rows like a weave.
+        vec3 turned = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * soilPoint;
+        float grain = soilNoise(turned * scale * 3.4) * 0.7 + soilNoise(turned.yzx * scale * 1.9 + 5.0) * 0.3;
+        float even = soilNoise(soilPoint * scale * 0.5);
+        return mix(dark, light, clamp(0.55 + (grain - 0.5) * 1.9 + (even - 0.5) * 0.3 + (broad - 0.5) * 0.25, 0.0, 1.15));
+      }
       float fine = soilNoise(soilPoint * scale) * 0.65 + soilNoise(soilPoint * scale * 2.3) * 0.35;
       return mix(dark, light, smoothstep(0.15, 0.85, fine * 0.75 + broad * 0.25));
     }

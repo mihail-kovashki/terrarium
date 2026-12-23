@@ -184,6 +184,25 @@ Measured on 2026-12-23 on the owner's M1 Max in Chrome at 3024 × 1964 with 30 g
 
 A landscape that is dark by design, such as moonlit dunes, keeps its own light all day.
 
+## A season bends the look, and lays only what it can take away
+
+This is the experiment `seasons`. `atSeason` in `src/render/seasons.ts` takes a landscape and a moment of the year and gives back the same landscape with its light, backdrop, ground, dusting and specks changed. Summer gives back the landscape itself. The hour is applied after it, so an autumn night works without either knowing of the other. A landscape has seasons only when its file says `seasons: true`. Those that are dark, dry, tropical, under water or already one season stay as they are.
+
+Leaves turn in the shader. Each plant carries one number for what it turns to (`turns` on a species, or what its group usually does), and only green is changed, so bark, petals and shapes stay. Fallen leaves, spring flowers and small mushrooms are drawn apart from the jar's own things, in a place that follows from the jar's seed. They can't be picked up, are in nobody's way and are never saved. The chosen season is kept in the browser and not in the jar.
+
+Flowers the player planted keep their petals in winter. That looks odd in a meadow, so the wildflower meadow has no seasons yet.
+
+Measured on 2026-12-23 on the owner's Mac at 3024 × 1964 with a forest jar of 30 grown items, turn by turn with main, medians in ms. Something else used the graphics card for part of the run.
+
+| | Default view | Main | Close up | Main |
+| --- | --- | --- | --- | --- |
+| Switch off | 6.2 | 5.9 | 10.0 | 10.0 |
+| Summer | 6.0 | 6.2 | 10.4 | 10.2 |
+| Autumn | 6.1 | 5.3 | 10.3 | 9.3 |
+| Winter | 6.3 | 6.6 | 10.5 | 10.6 |
+
+So autumn costs up to about 1 ms. While summer turned to autumn no frame took longer than 17.9 ms, the same as on main while the jar turns. That was not timed close up.
+
 ## The player's water level is saved, and the landscape's is not
 
 A jar stores `water`: a height, 0 for none, or null while the player leaves it to the landscape. So a pool stays where the player put it when the landscape changes, and a jar that nobody touched follows its landscape. The first two thirds of the slider run from the lowest to just under the highest ground, or a little above a level bed, where small steps matter. The rest covers the land, up to a full jar, and a dark pool turns clear on the way. Shaping the ground never changes the level, only where the slider stands. While the experiment `water` is off, a level the player set is kept but not used, and a landscape's own water shows as always.
@@ -241,6 +260,10 @@ Measured on 2026-12-23 on the owner's M1 Max in headless Chromium at 3024 × 196
 One and the same jar can take 5 ms or 10 ms here, depending on what else the Mac is doing. So two versions are only comparable when both are open at once and drawn turn by turn, several times over.
 
 Measured that way with 30 grown items, the fish and the soft shade cost too little to tell from the noise, about half a millisecond at most. The fullest case is a reef aquarium close up, at 13.7 ms with fish and 13.1 ms without. No frame came late while a stone was carried through it.
+
+## Plants that stand grow under an arch, not on it
+
+Only x and z are saved for a plant, so what it stands on follows from what is there. Under a model that is an arch (`ARCHES` in `src/sim/ground.ts`), where it is more than 0.3 high, a plant on its own foot stands on the soil below: flowers grow inside a whale's ribs and grass goes through a gate. Moss and vines still climb over the top. Stones and ornaments still come to rest on the highest thing there. Everything that is not such an arch keeps plants on top, even over a gap, because planted jars must open as they were left.
 
 ## Plants move in the wind on the graphics card
 
@@ -304,6 +327,10 @@ A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was roc
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
 
+## Moss lies on slopes in whole cushions
+
+Moss followed every slope as a cloth would, so on a steep stone it was drawn out: long blades like grass, or bare green between short ones. Now each cushion is laid on the ground whole (`drapes` in `Shape`). It goes as far from the plant's foot as on level ground, but measured along the ground, stands out from the slope there, and follows what is under it. So moss reaches only a little way up or down a stone and has the same soft look everywhere. Moss in saved jars stays where it was and only looks different.
+
 ## Less to see at the start
 
 Found by playing as someone who had never seen the game. The buttons for the views wait until something stands in the jar or the ground is being shaped, because an empty jar gives no reason to look at it another way. Their keys work all the time. Precise tools are last in the Jar menu, the experiments under Time have a heading of their own, and the frame rate is only shown there with `?fps` in the address.
@@ -336,3 +363,13 @@ Only the layers are dragged, never the landscape's own ground. Lines keep their 
 At the glass, a point first finds out which poured layer it is in, and works out the landscape's own ground only where there is none. All layers of the ground share one lookup of the noise, and stones are only looked for near their own layer. The glass is black and scatters no light, so it no longer looks up how bright the room is all around. Pictures of five kinds of ground before and after are the same to the pixel.
 
 Before this, on the Mac (3024 × 1964, a jar without plants, medians): bare ground 8.5 ms, and 14.8 close up; with ten layers 9.0 and 16.8. Lines of the stick cost nothing measurable.
+
+On the Mac this took ten layers close up from 14.2 to 10.9 ms, and bare ground from 12.1 to 11.4, in one session with the builds drawn turn by turn.
+
+## Sand is told apart by its edge
+
+A material with a crisp edge is sand, and gets a finer grain than soil or clay. Its noise is turned off the grid, because grains in rows look like weave. White and yellow sand that was poured before looks finer too, and nothing about it is saved.
+
+## A paper boat floats
+
+`src/sim/floating.ts` lists the models that float and how deep they sit. The layout that puts everything stiff in its place now knows how high water stands. A floating thing lies level on it, and rests on the ground like anything else where the water is too shallow or gone. Nothing rests on it, and plants below it grow on the bed. The rowing boats don't float, because they are modelled lying on their side.

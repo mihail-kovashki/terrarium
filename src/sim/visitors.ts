@@ -60,7 +60,7 @@ function atDawn({ items }: JarState, sinceDawn: number): Item[] {
  * where `water` stands.
  */
 export const visitorsOf = (state: JarState, day: number, sinceDawn: number, winter = false, water?: number): Visitor[] =>
-  finish(invitingVisitors(state, day, sinceDawn, winter, layOutItems(state.soil, state.items), water));
+  finish(invitingVisitors(state, day, sinceDawn, winter, layOutItems(state.soil, state.items, water), water));
 
 /** The same, stopping often so that it can be spread over several frames. `layout` is how the stiff things in the jar lie. */
 export function* invitingVisitors(

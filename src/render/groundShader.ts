@@ -108,7 +108,7 @@ function setPatch(uniforms: GroundUniforms, i: number, patch: NonNullable<Ground
   uniforms.patchColor.value[i]!.set(patch?.color ?? "#000000");
   uniforms.patchShape.value[i]!.set(patch?.amount ?? 0, patch?.size ?? 1, patch?.level ? 1 : 0, patch?.fuzzy ? 1 : 0);
   const [low, high] = patch?.between ?? [-1, 9];
-  uniforms.patchRange.value[i]!.set(FLOOR + low, FLOOR + high, soft, 0);
+  uniforms.patchRange.value[i]!.set(FLOOR + low, FLOOR + high, soft, patch?.thins ? 1 : 0);
 }
 
 /** Everything the ground's fragments need before `main`. */
@@ -302,6 +302,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     float edge = patchShape[0].x > 0.0 ? flatNoise(flat2 * 40.0, 4.0) * 0.12 : 0.0;
     float tufts = -1.0;
     float across = 0.0;
+    float snowed = 0.0;
     for (int i = 0; i < ${PATCHES}; i++) {
       vec4 shape = patchShape[i];
       if (shape.x <= 0.0) continue;
@@ -311,7 +312,13 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       cover *= smoothstep(range.x - range.z, range.x + range.z, up) * (1.0 - smoothstep(range.y - range.z, range.y + range.z, up));
       if (cover <= 0.0) continue;
       float n = flatNoise(flat2 / shape.y, float(i) * 7.0 + 2.0) * 0.7 + flatNoise(flat2 / shape.y * 3.7, float(i) * 5.0) * 0.3;
-      cover *= smoothstep(0.0, mix(0.07, 0.16, shape.w), n + edge - 1.06 + shape.x * 1.02);
+      if (range.w > 0.0) {
+        // It gets thinner first, and then only lies between the crumbs.
+        float depth = smoothstep(-0.16, 0.2, n - 1.06 + shape.x * 1.02);
+        if (depth <= 0.0) continue;
+        float grain = soilNoise(soilPoint * 75.0) * 0.45 + soilNoise(soilPoint * 170.0) * 0.55;
+        cover *= smoothstep(0.0, 0.3, depth * 1.3 - grain);
+      } else cover *= smoothstep(0.0, mix(0.07, 0.16, shape.w), n + edge - 1.06 + shape.x * 1.02);
       if (cover <= 0.0) continue;
       if (tufts < 0.0) {
         tufts = soilNoise(soilPoint * 90.0) * 0.6 + soilNoise(soilPoint * 210.0) * 0.4;
@@ -319,6 +326,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       }
       vec3 patchLook = patchColor[i] * mix(0.93 + 0.14 * tufts, 0.45 + 1.0 * tufts, shape.w);
       color = mix(color, patchLook, cover);
+      snowed = max(snowed * (1.0 - cover), cover * patchRange[i].w);
       groundCover = max(groundCover, cover);
       groundTilt = mix(groundTilt, (vec3(tufts, 0.5, across) - 0.5) * shape.w * 1.4, cover);
       groundGlow *= 1.0 - cover;
@@ -336,11 +344,13 @@ export const GROUND_FUNCTIONS = /* glsl */ `
         vec2 leaf = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * cell.from / 0.5;
         float edge = litter.z * (1.0 - leaf.x * leaf.x) - abs(leaf.y);
         float shown = smoothstep(0.0, 0.1, edge);
+        // Some lie half under the snow.
+        if (snowed > 0.0) shown *= 1.0 - snowed * smoothstep(0.42, 0.56, soilNoise(vec3(p * 2.2, 3.0)) + 0.25 * (soilNoise(soilPoint * 170.0) - 0.5));
         float pick = soilHash(vec3(cell.own, 13.0)) * 3.0;
         vec3 leafColor = pick < 1.0 ? litterColor[0] : pick < 2.0 ? litterColor[1] : litterColor[2];
         leafColor *= 0.78 + 0.35 * soilHash(vec3(cell.own, 17.0));
         leafColor *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.07, abs(leaf.y)));
-        color *= 1.0 - 0.35 * smoothstep(-0.18, 0.0, edge) * (1.0 - shown);
+        color *= 1.0 - 0.35 * smoothstep(-0.18, 0.0, edge) * (1.0 - shown) * (1.0 - snowed);
         color = mix(color, leafColor, shown);
         groundTilt = mix(groundTilt, vec3(cos(angle), 0.0, sin(angle)) * (soilHash(vec3(cell.own, 19.0)) - 0.5) * 0.9, shown);
       }

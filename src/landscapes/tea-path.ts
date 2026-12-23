@@ -14,6 +14,7 @@ export default {
   sky: { horizon: { shape: "trees", color: "#7a7c65", height: 0.16, shows: 0.5, from: 0.42 } },
   light: { color: "#ffd9a0", strength: 2.6, from: [-4, 3.4, 1.6] },
   fill: 0.46,
+  seasons: true,
   tint: { sky: "#9fb3a3", ground: "#5c5033", strength: 0.5 },
   ground: {
     color: "#3a2f26",

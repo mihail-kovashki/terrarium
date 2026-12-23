@@ -1,3 +1,4 @@
+import { floatingFoot } from "./floating";
 import { footprintOf } from "./footprints";
 import { fitPlacement, restingHeight, tiltedUp, tiltOf, type Item, type Placement, type StiffKind } from "./items";
 import type { Shape, Vec3 } from "./shapes/shape";
@@ -12,10 +13,12 @@ export interface Ground {
   soil: Soil;
   /** How far things rise above the soil, on the finer grid of the vessel. Absent when there are none. */
   lift?: Float32Array | undefined;
-  /** The same without the steep sides filled in, for plants that stand and don't climb. */
+  /** For plants that stand and don't climb: the same without the steep sides filled in, and with the soil under arches. */
   bare?: Float32Array | undefined;
   /** Level ground at this height everywhere, in place of all the rest. */
   level?: number | undefined;
+  /** How high water stands, for things that float. */
+  water?: number | undefined;
 }
 
 /**
@@ -42,6 +45,20 @@ export function fineAt(vessel: Vessel, x: number, z: number): number {
   return near(z + vessel.half.z, rows) * columns + near(x + vessel.half.x, columns);
 }
 
+/**
+ * What one can walk through. Under one of these this high, plants stand on the
+ * soil below it and not on top. Everything else keeps them on top, also where
+ * stones are piled up over a gap, so that planted jars open as they were left.
+ */
+const ARCHES: ReadonlySet<string> = new Set([
+  "ornament-arch-broken",
+  "ornament-gate-red",
+  "ornament-whale-ribs",
+  "rock-limestone-arch",
+  "rock-sandstone-arch",
+]);
+const HEADROOM = 0.3;
+
 /** Plants reach a steep side by climbing at most this steeply, because no plant clings to a wall. */
 const CLIMB = 1.8;
 
@@ -65,6 +82,8 @@ function stanceOf({ kind, model }: Pick<Item, "kind" | "model">) {
 export interface Pose {
   y: number;
   up: Vec3;
+  /** It floats on water. */
+  afloat?: boolean;
 }
 
 export function restingPose(soil: Soil, item: Item): Pose {
@@ -109,24 +128,26 @@ export interface Layout {
 }
 
 /** Sets things down one after the other, each on the soil and on whatever came before it. */
-export function layOut(soil: Soil, things: readonly Thing[]): Layout {
+export function layOut(soil: Soil, things: readonly Thing[], water?: number): Layout {
   const poses = new Map<number, Pose>();
   const outside = new Map<number, Overreach>();
-  if (things.length === 0) return { poses, ground: { soil }, tops: { soil }, outside };
+  if (things.length === 0) return { poses, ground: { soil }, tops: { soil, water }, outside };
   const lift = emptyLift(soil.vessel);
-  const tops = { soil, lift };
+  const gap = emptyLift(soil.vessel).fill(Infinity);
+  const tops = { soil, lift, water };
   for (const thing of things) {
     const pose = settledPose(tops, thing);
     poses.set(thing.item.id, pose);
     const points = laid(thing.shape, thing.item, pose);
     const over = overreach(soil.vessel, points, thing.item);
     if (over) outside.set(thing.item.id, over);
-    if (thing.item.lift > 0 && floats(tops, points)) continue;
-    raise(lift, soil, points, thing.shape.indices);
+    if ((thing.item.lift > 0 || pose.afloat) && floats(tops, points)) continue;
+    raise(lift, soil, points, thing.shape.indices, gap, ARCHES.has(thing.item.model ?? ""));
   }
   const filled = lift.slice();
   slope(filled, soil.vessel);
-  return { poses, ground: { soil, lift: filled, bare: lift }, tops, outside };
+  const bare = lift.map((height, at) => (gap[at]! > HEADROOM ? 0 : height));
+  return { poses, ground: { soil, lift: filled, bare }, tops, outside };
 }
 
 /** Whether something was lifted well clear of what is below it, so that nothing rests on it or grows up to it. */
@@ -218,7 +239,7 @@ export function placeAmong(
   let layout = before;
   const place = moveInside(before.ground.soil.vessel, thing.item, wanted, (next) => {
     moved = things.map((other) => (other === thing ? { ...thing, item: { ...thing.item, ...next } } : other));
-    layout = layOut(before.ground.soil, moved);
+    layout = layOut(before.ground.soil, moved, before.tops.water);
     return pushesOut(before, layout, id) ? "no room" : layout.outside.get(id);
   });
   return place && { place, things: moved, layout };
@@ -307,7 +328,7 @@ const MOST_LEAN = 0.8;
 /** How a thing lies in the end: at rest or tipped over, and then lifted or buried by as much as the player chose. */
 export function settledPose(tops: Ground, thing: Thing): Pose {
   const { lift } = thing.item;
-  const pose = restOn(tops, thing);
+  const pose = afloat(tops, thing) ?? restOn(tops, thing);
   if (lift === 0) return pose;
   // Nothing is buried so deep that it would come out under the jar.
   const { scale } = thing.item;
@@ -318,6 +339,18 @@ export function settledPose(tops: Ground, thing: Thing): Pose {
     lowest = Math.min(lowest, uy * points[i + 1]! - ux * points[i]! - uz * points[i + 2]!);
   }
   return { ...pose, y: Math.max(pose.y + lift, Math.min(pose.y, FLOOR + 0.02 - lowest * scale)) };
+}
+
+/** Something that floats lies level on the water, unless it would touch the ground or a rock below. */
+function afloat(tops: Ground, { item, shape }: Thing): Pose | undefined {
+  const foot = floatingFoot(item, tops.water);
+  if (foot === undefined || item.tilt) return undefined;
+  const pose: Pose = { y: foot, up: [0, 1, 0], afloat: true };
+  const points = laid(shape, item, pose);
+  for (let i = 0; i < points.length; i += 3) {
+    if (points[i + 1]! < groundHeight(tops, points[i]!, points[i + 2]!)) return undefined;
+  }
+  return pose;
 }
 
 /**
@@ -472,6 +505,8 @@ export function sameGround(a: Ground, b: Ground, x: number, z: number, reach: nu
   for (let row = back; row <= front; row++) {
     for (let at = row * columns + left; at <= row * columns + right; at++) {
       if ((a.lift?.[at] ?? 0) !== (b.lift?.[at] ?? 0)) return false;
+      // A stone under an arch changes only this one.
+      if ((a.bare?.[at] ?? 0) !== (b.bare?.[at] ?? 0)) return false;
     }
   }
   return true;
@@ -498,8 +533,8 @@ function laid({ positions }: Shape, { x, z, turn, scale }: Item, { y, up }: Pose
   return placed;
 }
 
-/** Raises the grid to the top of a shape, triangle by triangle. */
-export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array): void {
+/** Raises the grid to the top of a shape, triangle by triangle. `gap` is lowered to how far its underside is above the soil, or to nothing when it is not `open`. */
+export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array, gap?: Float32Array, open = false): void {
   const { half } = soil.vessel;
   const { columns, rows } = fineGrid(soil.vessel);
   const column = (at: number) => (points[at * 3]! + half.x) / CELL;
@@ -520,7 +555,9 @@ export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indi
         const top =
           points[a * 3 + 1]! * (1 - v - w) + points[b * 3 + 1]! * v + points[c * 3 + 1]! * w;
         const at = r * columns + q;
-        lift[at] = Math.max(lift[at]!, top - soilHeight(soil, q * CELL - half.x, r * CELL - half.z));
+        const above = top - soilHeight(soil, q * CELL - half.x, r * CELL - half.z);
+        lift[at] = Math.max(lift[at]!, above);
+        if (gap) gap[at] = open ? Math.min(gap[at]!, above) : 0;
       }
     }
   }

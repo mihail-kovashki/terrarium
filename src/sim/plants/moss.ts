@@ -14,7 +14,7 @@ export default {
 const CUSHIONS = 13;
 /** Cushions that are already there when the moss is planted. */
 const PLANTED = 4;
-const BLADES = 2800;
+const BLADES = 2700;
 const STALKS = 8;
 
 /** How far inside another cushion a blade must be to have shrunk away. */
@@ -73,7 +73,8 @@ function moss(seed: number, growth: number): Shape {
       own: stage[i]!,
       near: neighbours(stage, stage[i]!),
     }));
-    addDome(shape, near, cushion);
+    const middle: Vec3 = [cushion.x, 0, cushion.z];
+    shape.leaf(middle, () => addDome(shape, near, cushion));
     const count = Math.round((BLADES * cushion.full ** 2) / area);
     for (let blade = 0; blade < count; blade++) {
       const random = createRandom(deriveSeed(cushion.seed, blade));
@@ -84,15 +85,15 @@ function moss(seed: number, growth: number): Shape {
       const spot = spotOn(cushion, around, down);
       const seen = lives.some(({ own, near }) => {
         const position = locate(own, spot.offset);
-        return near.every((other) => depthIn(other, position) < 0.1 * own.radius);
+        return near.every((other) => depthIn(other, position) < 0.3 * own.radius);
       });
-      if (seen) addBlade(shape, near, cushion, spot, random, growth);
+      if (seen) shape.leaf(middle, () => addBlade(shape, near, cushion, spot, random, growth));
     }
   }
   for (let i = 0; i < STALKS; i++) {
     addStalk(shape, cushions, deriveSeed(seed, 500 + i), growth);
   }
-  return shape.build();
+  return { ...shape.build(), drapes: true };
 }
 
 function createBuds(seed: number): Bud[] {
@@ -216,9 +217,9 @@ function setting(near: Cushion[], own: Cushion, position: Vec3) {
 }
 
 function addDome(shape: ShapeBuilder, near: Cushion[], cushion: Cushion): void {
-  const around = cushion.full > 0.1 ? 13 : 9;
-  const rings = 4;
-  const colorAt = (p: Vec3) => blend(DEEP, BODY, setting(near, cushion, p).light * 0.75);
+  const around = cushion.full > 0.1 ? 24 : 14;
+  const rings = 5;
+  const colorAt = (p: Vec3) => blend(DEEP, BODY, mix(0.35, 0.95, setting(near, cushion, p).light));
 
   const crown = locate(cushion, spotOn(cushion, 0, 0).offset);
   let above = [shape.vertex(crown, [0, 1, 0], colorAt(crown))];
@@ -267,11 +268,12 @@ function addBlade(
   const { depth, light } = setting(near, cushion, position);
   const birth = random() * 0.5;
   const size =
-    ease(-BURIED, 0, -depth) *
+    // On a steep stone the cushions lie further apart, and show what is hidden here.
+    mix(0.6, 1, ease(-BURIED, 0, -depth)) *
     (cushion.radius / cushion.full) ** 0.7 *
     mix(0.6, 1, ease(birth, birth + 0.4, growth));
-  const height = size * mix(0.024, 0.042, random() ** 1.5);
-  const width = size * mix(0.0085, 0.0125, random());
+  const height = size * mix(0.014, 0.027, random() ** 1.5);
+  const width = size * mix(0.0065, 0.0095, random());
 
   // Moss reaches for the light, so blades on the sides bend upwards and show
   // their faces, not their points, to someone looking at them.
@@ -291,10 +293,10 @@ function addBlade(
 
   const root = blend(DEEP, BODY, light * mix(0.45, 0.8, random()));
   const bright = blend(TIP, TIP_WARM, random() * cushion.warmth);
-  const tip = blend(BODY, bright, light * mix(0.35, 0.95, random()));
+  const tip = blend(BODY, bright, light * mix(0.25, 0.8, random()));
+  const thickness = size * 0.0002;
   const left = shape.vertex(at(-width, -0.3 * height, 0), normal, root);
   const right = shape.vertex(at(width, -0.3 * height, 0), normal, root);
-  const thickness = size * 0.0002;
   const front = shape.vertex(at(0, height, thickness), normal, tip);
   const back = shape.vertex(at(0, height, -thickness), normal, tip);
   shape.triangle(left, right, front);
@@ -330,24 +332,26 @@ function addStalk(shape: ShapeBuilder, cushions: Cushion[], seed: number, growth
     [along(1.6, 1.2), fat * 0.25, TIP_WARM],
   ];
   const sides = 4;
-  let below: number[] = [];
-  for (const [center, radius, color] of rings) {
-    const row = Array.from({ length: sides }, (_, i) => {
-      const a = (i / sides) * Math.PI * 2;
-      const [x, z] = [Math.cos(a), Math.sin(a)];
-      return shape.vertex(
-        [center[0] + x * radius, center[1], center[2] + z * radius],
-        [x, 0.5, z],
-        color,
-      );
-    });
-    for (let i = 0; i < below.length; i++) {
-      const next = (i + 1) % sides;
-      shape.triangle(below[i]!, row[i]!, row[next]!);
-      shape.triangle(below[i]!, row[next]!, below[next]!);
+  shape.leaf(position, () => {
+    let below: number[] = [];
+    for (const [center, radius, color] of rings) {
+      const row = Array.from({ length: sides }, (_, i) => {
+        const a = (i / sides) * Math.PI * 2;
+        const [x, z] = [Math.cos(a), Math.sin(a)];
+        return shape.vertex(
+          [center[0] + x * radius, center[1], center[2] + z * radius],
+          [x, 0.5, z],
+          color,
+        );
+      });
+      for (let i = 0; i < below.length; i++) {
+        const next = (i + 1) % sides;
+        shape.triangle(below[i]!, row[i]!, row[next]!);
+        shape.triangle(below[i]!, row[next]!, below[next]!);
+      }
+      below = row;
     }
-    below = row;
-  }
+  });
 }
 
 function mix(from: number, to: number, t: number): number {

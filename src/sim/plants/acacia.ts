@@ -7,6 +7,7 @@ import type { Species } from "../species";
 export default {
   label: "Umbrella acacia",
   group: "trees",
+  turns: "evergreen",
   foot: 0.055,
   rustle: { brushes: 6, spread: 0.28, frequency: 4400, fade: 0.028, level: 0.09 },
   grow: (seed, growth) => growTree(seed, growth, ACACIA),

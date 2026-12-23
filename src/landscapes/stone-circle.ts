@@ -16,6 +16,7 @@ export default {
   },
   light: { color: "#ffd19a", strength: 3.3, from: [4.6, 2.5, -2.6] },
   fill: 0.6,
+  seasons: true,
   tint: { sky: "#bccbe6", ground: "#8c8a52", strength: 0.5 },
   mist: { color: "#f7e3c8", amount: 0.12, from: 0.4, to: 0.8 },
   ground: {
