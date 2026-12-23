@@ -1,7 +1,7 @@
 import { groundHeight, LIFT_SIZE } from "./ground";
 import { innerRadiusAt, JAR } from "./jar";
 import type { Random } from "./random";
-import { add, along, between, clamp, cross, dot, lerp, scale, subtract, unit } from "./shapes/kit";
+import { along, between, clamp, cross, dot, lerp, scale, subtract, unit } from "./shapes/kit";
 import type { Vec3 } from "./shapes/shape";
 import type { Surface } from "./surface";
 
@@ -169,6 +169,7 @@ export function standOn(surface: Surface, way: readonly Vec3[], at: number, leng
   const [from, to] = [way[wrap(base, n)]!, way[wrap(base + 1, n)]!];
   const middle = along(scale(from, 1 - (at - base)), to, at - base);
   /** The point half a body ahead or behind, measured along the ground. */
+  const passed: Vec3[] = [middle];
   const reach = (step: 1 | -1): Vec3 => {
     let point = middle;
     let left = length / 2;
@@ -178,6 +179,7 @@ export function standOn(surface: Surface, way: readonly Vec3[], at: number, leng
       if (distance >= left) return along(point, subtract(next, point), left / distance);
       left -= distance;
       point = next;
+      passed.push(point);
     }
     return point;
   };
@@ -195,10 +197,10 @@ export function standOn(surface: Surface, way: readonly Vec3[], at: number, leng
   const tilt = clamp((height(width) - height(-width)) / (2 * width), -0.6, 0.6) * flat;
   const side = unit([aside[0], tilt, aside[2]]);
   const up = unit(cross(side, forward));
-  // Halfway between the point itself and the line from front to back, so that it neither floats nor sinks.
-  const line = scale(add(front, back), 0.5);
-  const under = dot(subtract(middle, line), up);
-  return { at: under > 0 ? middle : along(middle, up, -under * 0.5), forward, up: up[1] < 0 ? scale(up, -1) : up };
+  // It lies on the line from front to back, or higher where the ground bulges up between them.
+  const line = along(front, subtract(back, front), 0.5);
+  const bulge = Math.max(0, ...passed.map((point) => dot(subtract(point, line), up)));
+  return { at: along(line, up, bulge), forward, up };
 }
 
 /** Moves something out of the way of what is in the player's hand, without leaving the glass. */

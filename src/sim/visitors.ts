@@ -57,7 +57,8 @@ export function visitorsOf(state: JarState, day: number, sinceDawn: number): Vis
   const grown = (some: readonly Item[]) => some.reduce((sum, item) => sum + growthAt(item.age), 0);
   const inGroup = (...groups: string[]) => plants.filter(({ kind }) => groups.includes(SPECIES.get(kind)!.group));
   const damp = grown(inGroup("ground cover", "ferns and leaves", "fungi"));
-  const tall = plants.filter((item) => !isCover(item));
+  // Many water plants stand under water, where no moth goes.
+  const tall = plants.filter((item) => !isCover(item) && SPECIES.get(item.kind)!.group !== "water");
   const homes = items.filter(({ kind }) => kind === "wood" || kind === "rock");
   const wood = homes.filter(({ kind }) => kind === "wood");
 
