@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { createAutosave } from "./app/autosave";
 import { openJar } from "./app/storage";
 import { createOrbitCamera } from "./render/camera";
-import { createJarMesh } from "./render/jar";
+import { createGlass } from "./render/glass";
 import { createStage } from "./render/stage";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
@@ -17,7 +17,7 @@ renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
 
 const scene = createStage(renderer);
-scene.add(createJarMesh());
+scene.add(createGlass());
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -38,3 +38,7 @@ renderer.setAnimationLoop(() => {
   orbit.controls.update();
   renderer.render(scene, orbit.camera);
 });
+
+if (import.meta.env.DEV) {
+  Object.assign(window, { terrarium: { renderer, scene, orbit } });
+}
