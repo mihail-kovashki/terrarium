@@ -9,7 +9,8 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Ground | Pull, raise, lower, smooth, level, slope and terrace, with size and strength | Built |
 | Layers | Pour or paint soil, sand, white sand, red clay, gravel, pebbles and charcoal, paint moss and short grass, and dig down to what lies below | Built |
 | Water | A level, set with a slider beside the brushes. Behind the switch `water` | Trying out |
-| Views | The whole jar, front, above and close-up, a double click to look closer, and taking a picture | Built |
+| Views | The whole jar, front, above and close-up, a double click to look closer, and views to come back to | Built |
+| Pictures | Soft focus, frames, a postcard with name and age, large files | Built |
 | Pose | Tilt freely, bury and lift | Built |
 | Exactness | Nudge with the arrow keys, and numbers for place, turn, tilt, height and size | Built |
 | Several at once | Choose several things, copy them, and keep them together as a group | Built |
@@ -34,7 +35,11 @@ With the experiment on, Water sets how high the water stands. Pressing the groun
 
 ## Views
 
-`H` shows the whole jar, `V` the front, `T` from above and `F` goes closer to what is chosen. A double click looks closer at that spot, and beside the jar it goes back to the whole. Dragging with the right button moves sideways. `P` saves a picture.
+`H` shows the whole jar, `V` the front, `T` from above and `F` goes closer to what is chosen. A double click looks closer at that spot, and beside the jar it goes back to the whole. Dragging with the right button moves sideways. The bookmark keeps the present view as a number to come back to, and a right click on the number forgets it.
+
+## Pictures
+
+`P` or the camera hides everything but the jar. A click in the jar sets what is sharp, and the slider how soft the rest is. A picture can have the shape of the window, a square, a portrait or a postcard with the jar's name and age. It is saved 3,840 pixels long, whatever the size of the window, or copied for pasting.
 
 ## Things in the jar
 

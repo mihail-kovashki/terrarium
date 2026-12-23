@@ -201,3 +201,92 @@
 #mossy {
   touch-action: none;
 }
+
+/* While a picture is taken, only the jar and its own bar are there. */
+.photographing > :not(#scene, #photo, #photo-frame, script) {
+  display: none !important;
+}
+
+#photo label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 12px;
+  color: #6b695c;
+  font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+#photo input[type="range"] {
+  width: 110px;
+  accent-color: #6c7f58;
+  cursor: pointer;
+}
+
+#photo-name {
+  width: 130px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #fbfaf4;
+  color: #4b4a3f;
+  font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+#photo-name[hidden],
+#photo-frame[hidden],
+#photo-caption[hidden] {
+  display: none;
+}
+
+#photo-name:focus-visible {
+  outline: 2px solid #6c7f58;
+}
+
+#photo-message {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: 0;
+  margin: 0;
+  color: #6b695c;
+  font: 400 13px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  text-align: center;
+}
+
+/* Everything outside the frame is veiled. */
+#photo-frame {
+  position: fixed;
+  box-shadow: 0 0 0 100vmax #2b2a2459;
+  pointer-events: none;
+}
+
+#photo-frame:has(#photo-caption:not([hidden])) {
+  box-shadow:
+    0 0 0 10px #fbfaf4,
+    0 34px 0 10px #fbfaf4,
+    0 0 0 100vmax #2b2a2459;
+}
+
+#photo-caption {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  left: 0;
+  margin: 0;
+  color: #5b594c;
+  font: 500 13px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  text-align: center;
+}
+
+#kept-views {
+  display: grid;
+  gap: 2px;
+}
+
+#kept-views button {
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  place-items: center;
+  font: 600 12px/1 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}

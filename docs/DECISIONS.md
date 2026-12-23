@@ -221,3 +221,9 @@ The drops are part of the glass's own shader, on its outside, so they cost nothi
 ## Plants move in the wind on the graphics card
 
 Each plant bends a little by its height, in the vertex shader, so nothing about its shape is worked out again. How easily it moves comes from its group, or from `sways` in its file, and how windy it is from the landscape. Rocks, wood and cacti stand still. Shadows don't follow, which doesn't show at these small distances. It comes to rest with the snow, two minutes after the last touch, and stays still for players who ask for less movement.
+
+## A picture is the average of many, taken through different parts of a lens
+
+`src/render/photo.ts` draws the jar 96 times from places spread over a small disc, all aimed at the same sharp plane, and shows the average. That is what a lens does, so leaves in front, glass and water blur correctly without any of them knowing about it, and every edge is smooth. A jar stands still for a picture, so it can take its time: the picture on the screen gets finer over about a second. Each of the 96 is finished in colour the way the screen is, because the glass is drawn to blend with finished colours, and then turned back into light before it is added up. For this the picture is marked as one for a headset (`isXRRenderTarget`), the only way three.js offers.
+
+The jar's names and the views that were kept are in this browser and not in the save.

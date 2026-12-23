@@ -12,6 +12,8 @@ import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed } from "./app/jarMenu";
 import { offers } from "./app/offers";
 import { followOtherTabs } from "./app/otherTabs";
+import { createKeptViews } from "./app/keptViews";
+import { createPhotoMode } from "./app/photoMode";
 import { createPicker } from "./app/pointer";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
@@ -161,20 +163,31 @@ const waterControl = tryouts.on("water")
   ? createWaterControl({ state, level: () => itemsView.water, change: showWater, record })
   : undefined;
 
+/** What the pointer is on, if it is on anything in the jar. */
+function under(event: MouseEvent) {
+  const ray = pick(event);
+  const ground = ray.intersectObject(soilView.mesh)[0];
+  const item = itemsView.pick(ray);
+  return item && (!ground || ray.ray.origin.distanceTo(item.point) < ground.distance) ? item.point : ground?.point;
+}
+
 const views = createViews({
   canvas,
   orbit,
   state,
   items: itemsView,
   selected: () => arrange.selected,
-  under(event) {
-    const ray = pick(event);
-    const ground = ray.intersectObject(soilView.mesh)[0];
-    const item = itemsView.pick(ray);
-    return item && (!ground || ray.ray.origin.distanceTo(item.point) < ground.distance) ? item.point : ground?.point;
-  },
-  free: () => !soilTool.active && !arrange.carrying,
-  draw: () => renderer.render(scene, orbit.camera),
+  under,
+  free: () => !photoMode.open && !soilTool.active && !arrange.carrying,
+});
+createKeptViews(orbit, state);
+const photoMode = createPhotoMode({
+  renderer,
+  scene,
+  orbit,
+  state,
+  under,
+  opening: () => shapeSoil(false),
 });
 
 const itemBar = createItemBar({
@@ -317,6 +330,7 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   if (event.defaultPrevented) return;
+  if (!event.metaKey && !event.ctrlKey && photoMode.key(event)) return;
   if (!soilTool.active && arrangeKey(event)) {
     event.preventDefault();
   } else if (event.metaKey || event.ctrlKey) {
@@ -398,6 +412,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
+  if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
   const shaping = soilTool.step(seconds);
