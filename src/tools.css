@@ -205,3 +205,51 @@
 #mossy {
   touch-action: none;
 }
+
+/* A narrow window: smaller steps between things, and what doesn't fit goes onto another line. */
+@media (max-width: 640px) {
+  .bar button {
+    padding: 9px 11px;
+  }
+
+  .bar .icon {
+    padding: 8px 6px;
+  }
+
+  .bar .divider {
+    margin: 0;
+  }
+
+  #catalogue {
+    position: fixed;
+    bottom: 88px;
+    left: 8px;
+    translate: none;
+    width: calc(100vw - 16px);
+  }
+
+  #ground > div {
+    flex-wrap: wrap;
+  }
+
+  #chooser-moods {
+    flex: none;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #chooser-moods button {
+    flex: none;
+  }
+
+  #chooser #surprise {
+    order: -1;
+    margin: 0;
+  }
+
+  .cards,
+  .cards.large {
+    grid-template-columns: 1fr 1fr;
+  }
+}
