@@ -11,7 +11,7 @@ What a Blender model has to keep to. Plants are made in code and keep to the pal
 
 ## Landscapes
 
-Starting colours, from the mock-ups the owner saw on 2026-12-23. Each may be adjusted when its landscape is built, with a picture for the owner. The forest is built, and `src/render/landscapes.ts` has its exact values.
+Starting colours, from the mock-ups the owner saw on 2026-12-23. Each may be adjusted when its landscape is built, with a picture for the owner. The forest is built, and `src/landscapes/forest.ts` has its exact values.
 
 | | Mossy forest | Dry sands | Highlands |
 |---|---|---|---|

@@ -35,7 +35,8 @@ export function sideOf(forward: Vec3, fallback: Vec3 = [1, 0, 0]): Vec3 {
 
 interface TubeOptions {
   radius(t: number, i: number): number;
-  color(t: number, i: number): Vec3;
+  /** `angle` goes around the stem. */
+  color(t: number, i: number, angle: number): Vec3;
   sides?: number;
   glow?: number;
 }
@@ -51,11 +52,11 @@ export function tube(shape: ShapeBuilder, path: readonly Vec3[], { radius, color
     side = kept;
     const up = cross(kept, forward);
     const t = path.length > 1 ? i / (path.length - 1) : 0;
-    const [r, c] = [radius(t, i), color(t, i)];
+    const r = radius(t, i);
     const ring = Array.from({ length: sides }, (_, s) => {
       const angle = (s / sides) * Math.PI * 2;
       const out = add(scale(kept, Math.cos(angle)), scale(up, Math.sin(angle)));
-      return shape.vertex(along(at, out, r), out, c, glow);
+      return shape.vertex(along(at, out, r), out, color(t, i, angle), glow);
     });
     for (let s = 0; s < below.length; s++) {
       const next = (s + 1) % sides;
