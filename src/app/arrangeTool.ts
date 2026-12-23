@@ -434,7 +434,11 @@ export function createArrangeTool(options: Options) {
       if (event.button !== 0 && !cancelled) return;
       const still =
         press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < CLICK_SLOP;
-      if (carried) {
+      if (carried && cancelled) {
+        // The finger was swiping along the bar, and not taking anything out of it.
+        carried = undefined;
+        show();
+      } else if (carried) {
         // Either dragged here from the bar, or clicked. A drag on the canvas turned the camera.
         if (!cancelled && event.target === canvas && carried.over && (still || !press)) putDown(event.shiftKey);
       } else if (frame && event.pointerId === frame.pointer) settle();

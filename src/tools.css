@@ -193,7 +193,8 @@
 
 /* What fewer people look for waits behind a button with three dots. */
 .bar:not(.all) .further,
-#handles:not(.all) .further,
+#handles:not(.all, .several) .further,
+#handles.several:not(.all) .further:not(#copy, #group),
 .bar .icon[hidden] {
   display: none;
 }
@@ -735,4 +736,13 @@ body:has(#catalogue:not([hidden])) #handles {
   #groups button {
     flex: none;
   }
+}
+
+/* Along the bar a finger scrolls it, and upwards it takes something out. */
+#items .item {
+  touch-action: pan-x;
+}
+
+#sound {
+  place-items: center;
 }
