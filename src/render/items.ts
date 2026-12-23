@@ -1,17 +1,24 @@
 import * as THREE from "three";
-import { restingHeight, type Item, type ItemKind } from "../sim/items";
+import { growthAt } from "../sim/growth";
+import { isPlant, restingHeight, type Item, type ItemKind } from "../sim/items";
 import { itemShape } from "../sim/shapes";
+import { fitPlant } from "../sim/shapes/fit";
+import type { Shape } from "../sim/shapes/shape";
 import { soilHeight, type Soil } from "../sim/soil";
 import type { JarState } from "../sim/state";
-import { MATERIALS, shapeGeometry } from "./shape";
+import { MATERIALS, setShape, shapeGeometry } from "./shape";
 
-/** How each kind lies on a slope: how far out it touches the ground, and how much it leans with it. */
-const STANCE: Record<ItemKind, { x: number; z: number; lean: number; sink: number }> = {
+/** How stiff things lie on a slope: how far out they touch the ground, and how much they lean with it. */
+const STANCE: Partial<Record<ItemKind, { x: number; z: number; lean: number; sink: number }>> = {
   rock: { x: 0.2, z: 0.18, lean: 0.7, sink: 0.02 },
   wood: { x: 0.42, z: 0.08, lean: 1, sink: 0.015 },
 };
 
 const HELD_LIFT = 0.13;
+/** Growing less than this is not worth drawing yet. */
+const GROWTH_STEP = 0.002;
+/** Time each frame for reshaping plants, in milliseconds. The rest wait for the next frame. */
+const RESHAPE_BUDGET = 4;
 
 /** A value that is pulled towards a target like a weight on a soft spring. */
 class Spring {
@@ -34,6 +41,14 @@ interface Node {
   lift: Spring;
   size: Spring;
   leaving: boolean;
+  plant?: Plant;
+}
+
+/** What a plant was last shaped for, to notice when that is out of date. */
+interface Plant {
+  shape: Shape;
+  growth: number;
+  fitted?: { x: number; z: number; turn: number; scale: number; soil: Soil };
 }
 
 export interface Attention {
@@ -87,6 +102,7 @@ export class ItemsView {
 
   step(soil: Soil, seconds: number): void {
     const { hovered, selected, held } = this.attention;
+    this.reshape(soil);
     // Springs stay calm only in small steps, even after a slow frame.
     const steps = Math.max(1, Math.ceil(seconds / 0.008));
     for (const [id, node] of this.nodes) {
@@ -99,11 +115,12 @@ export class ItemsView {
         this.drop(id, node);
         continue;
       }
-      this.rest(node, soil);
+      if (node.plant) this.ground.y = restingHeight(soil, item);
+      else this.rest(node, soil);
       mesh.position.set(item.x, this.ground.y + lift.value, item.z);
       // Falling stretches it a little and landing squashes it, about its base.
       const stretch = THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
-      const scale = item.scale * Math.max(size.value, 0.001);
+      const scale = (node.plant ? 1 : item.scale) * Math.max(size.value, 0.001);
       mesh.scale.set(scale * (1 - stretch / 2), scale * (1 + stretch), scale * (1 - stretch / 2));
       mesh.material =
         id === selected || id === held
@@ -114,9 +131,44 @@ export class ItemsView {
     }
   }
 
+  /** Brings plants up to date with their age, their place and the soil, the one in hand first. */
+  private reshape(soil: Soil): void {
+    const started = performance.now();
+    const { held, selected } = this.attention;
+    const urgent = (id: number) => id === held || id === selected;
+    for (const first of [true, false]) {
+      for (const [id, node] of this.nodes) {
+        const { item, plant } = node;
+        if (!plant || urgent(id) !== first) continue;
+        const growth = growthAt(item.age);
+        const grown =
+          Math.abs(growth - plant.growth) > GROWTH_STEP || (growth === 1 && plant.growth !== 1);
+        const { fitted } = plant;
+        const moved =
+          !fitted ||
+          fitted.x !== item.x ||
+          fitted.z !== item.z ||
+          fitted.turn !== item.turn ||
+          fitted.scale !== item.scale ||
+          fitted.soil !== soil;
+        if (!grown && !moved) continue;
+        // A new plant has nothing to show until it has been fitted once.
+        if (!first && fitted && performance.now() - started > RESHAPE_BUDGET) continue;
+        if (grown) {
+          plant.growth = growth;
+          plant.shape = itemShape(item.kind, item.seed, item.age);
+        }
+        const { x, z, turn, scale } = item;
+        setShape(node.mesh.geometry, { ...plant.shape, ...fitPlant(plant.shape, item, soil) });
+        plant.fitted = { x, z, turn, scale, soil };
+      }
+    }
+  }
+
   /** Works out how an item lies on the ground. None of this is stored, since it follows from the soil. */
   private rest({ item, mesh }: Node, soil: Soil): void {
     const stance = STANCE[item.kind];
+    if (!stance) return;
     const cos = Math.cos(item.turn);
     const sin = Math.sin(item.turn);
     const under = (x: number, z: number) =>
@@ -142,8 +194,8 @@ export class ItemsView {
   }
 
   private add(item: Item): void {
-    const geometry = shapeGeometry(itemShape(item.kind, item.seed));
-    geometry.computeBoundingBox();
+    const shape = itemShape(item.kind, item.seed, item.age);
+    const geometry = shapeGeometry(shape);
     const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(geometry, MATERIALS.plain);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.userData.id = item.id;
@@ -154,6 +206,7 @@ export class ItemsView {
       lift: new Spring(0, 190, 17),
       size: new Spring(0.55, 260, 26),
       leaving: false,
+      ...(isPlant(item.kind) && { plant: { shape, growth: growthAt(item.age) } }),
     });
   }
 

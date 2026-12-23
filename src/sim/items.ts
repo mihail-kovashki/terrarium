@@ -17,9 +17,14 @@ export interface Item extends Placement {
   kind: ItemKind;
   /** Decides what this particular one looks like. */
   seed: number;
+  /** How long it has been growing, in milliseconds. Things that do not grow stay at 0. */
+  age: number;
 }
 
-export type ItemKind = "rock" | "wood";
+export type ItemKind = "moss" | "fern" | "vine" | "rock" | "wood";
+
+const PLANTS: ReadonlySet<ItemKind> = new Set(["moss", "fern", "vine"]);
+export const isPlant = (kind: ItemKind): boolean => PLANTS.has(kind);
 
 type Outline = readonly (readonly [x: number, z: number])[];
 
@@ -29,8 +34,14 @@ const oval = (halfWidth: number, halfDepth: number): Outline =>
     return [Math.cos(angle) * halfWidth, Math.sin(angle) * halfDepth] as const;
   });
 
-/** The ground each kind covers at normal size, which has to stay inside the glass. */
+/**
+ * The ground each kind covers at normal size, which has to stay inside the
+ * glass. For plants this is only the foot, because their leaves bend at the glass.
+ */
 const OUTLINES: Record<ItemKind, Outline> = {
+  moss: oval(0.2, 0.2),
+  fern: oval(0.13, 0.13),
+  vine: oval(0.11, 0.11),
   rock: oval(0.3, 0.26),
   wood: oval(0.56, 0.12),
 };
@@ -83,6 +94,7 @@ export function nextItem(
     id: state.nextId,
     kind,
     seed,
+    age: 0,
     ...fitPlacement(kind, { x: 0, z: 0, turn, scale, ...wanted }),
   };
 }

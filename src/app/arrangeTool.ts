@@ -14,15 +14,19 @@ import {
 } from "../sim/items";
 import { JAR } from "../sim/jar";
 import type { JarState } from "../sim/state";
+import type { Picker } from "./pointer";
 
 /** Movement smaller than this, in pixels, is a click and not a drag. */
 const CLICK_SLOP = 4;
+
+/** Leaves are thin, so a pointer that just misses one still finds it. In pixels. */
+const NEARBY = [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]] as const;
 
 interface Options {
   canvas: HTMLCanvasElement;
   state: JarState;
   view: ItemsView;
-  pick(event: PointerEvent): THREE.Raycaster;
+  pick: Picker;
   /** Called whenever something moved or was chosen. */
   change(): void;
   record(change: Change): void;
@@ -51,6 +55,14 @@ export function createArrangeTool(options: Options) {
   /** A new item on its way into the jar, and whether it is over a place it can go. */
   let carried: { item: Item; over: boolean } | undefined;
   let press: { x: number; y: number } | undefined;
+
+  const find = (event: PointerEvent) => {
+    for (const offset of NEARBY) {
+      const hit = view.pick(pick(event, offset));
+      if (hit) return hit;
+    }
+    return undefined;
+  };
 
   const show = () => {
     if (selected !== undefined && !findItem(state, selected)) selected = undefined;
@@ -137,7 +149,7 @@ export function createArrangeTool(options: Options) {
     press(event: PointerEvent): boolean {
       press = { x: event.clientX, y: event.clientY };
       if (carried || drag) return false;
-      const hit = view.pick(pick(event));
+      const hit = find(event);
       const item = hit && findItem(state, hit.id);
       if (!hit || !item) return false;
       const grip = Math.max(hit.point.y - restingHeight(state.soil, item), 0);
@@ -160,7 +172,7 @@ export function createArrangeTool(options: Options) {
       if (carried) return carry(event);
       if (!drag) {
         const next =
-          event.buttons || event.target !== canvas ? undefined : view.pick(pick(event))?.id;
+          event.buttons || event.target !== canvas ? undefined : find(event)?.id;
         if (next !== hovered) {
           hovered = next;
           show();

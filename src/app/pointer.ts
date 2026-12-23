@@ -1,14 +1,17 @@
 import * as THREE from "three";
 
-/** Turns pointer positions on the canvas into rays into the scene. */
+/** Turns pointer positions on the canvas, moved by some pixels if asked, into rays into the scene. */
 export function createPicker(canvas: HTMLCanvasElement, camera: THREE.Camera) {
   const raycaster = new THREE.Raycaster();
   const point = new THREE.Vector2();
-  return (event: PointerEvent): THREE.Raycaster => {
+  return (
+    event: PointerEvent,
+    [right, down]: readonly [number, number] = [0, 0],
+  ): THREE.Raycaster => {
     const box = canvas.getBoundingClientRect();
     point.set(
-      ((event.clientX - box.left) / box.width) * 2 - 1,
-      1 - ((event.clientY - box.top) / box.height) * 2,
+      ((event.clientX + right - box.left) / box.width) * 2 - 1,
+      1 - ((event.clientY + down - box.top) / box.height) * 2,
     );
     raycaster.setFromCamera(point, camera);
     return raycaster;
@@ -26,3 +29,5 @@ export function unitsPerPixel(
     canvasHeight
   );
 }
+
+export type Picker = ReturnType<typeof createPicker>;
