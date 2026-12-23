@@ -16,6 +16,8 @@ export interface OrbitCamera {
   view(): View;
   /** Travels to another view. What is left out stays as it is. */
   travel(to: Partial<View>): void;
+  /** Takes the shape of the window. In one that is narrower than the vessel, it sees more from top to bottom instead. */
+  fit(aspect: number): void;
   /** Moves the picture up by some pixels, to make room for a bar below. */
   raise(pixels: number): void;
   /** Looks through a very long lens from far away, so that nothing gets smaller with distance and drawings can be measured. */
@@ -48,6 +50,16 @@ export function createOrbitCamera(
 
   /** How much further away the camera stands than it seems to. */
   let further = 1;
+  /** The narrowest window in which the whole vessel shows in its usual view. */
+  const tall = 2 * vessel.view.distance * Math.tan(THREE.MathUtils.degToRad(LENS.usual / 2));
+  const narrowest = (2 * vessel.half.x + 0.5) / tall;
+  const fit = (aspect: number) => {
+    const lens = THREE.MathUtils.degToRad((further === 1 ? LENS.usual : LENS.long) / 2);
+    const wider = Math.max(narrowest / aspect, 1);
+    camera.aspect = aspect;
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(lens) * wider));
+    camera.updateProjectionMatrix();
+  };
   const show = ({ at, distance, polar, azimuth }: View) => {
     controls.target.set(at.x, at.y, at.z);
     camera.position.setFromSphericalCoords(distance * further, polar, azimuth).add(controls.target);
@@ -104,14 +116,14 @@ export function createOrbitCamera(
       const azimuth = from.azimuth + Math.atan2(Math.sin(turn), Math.cos(turn));
       trip = { from, to: { ...from, ...to, azimuth }, part: calm.matches ? 1 : 0 };
     },
+    fit,
     flatten(flat) {
       const now = trip?.to ?? current();
       if ((further !== 1) === flat) return;
       further = flat ? FURTHER : 1;
       trip = undefined;
-      camera.fov = flat ? LENS.long : LENS.usual;
       [camera.near, camera.far] = flat ? [2, 140] : [0.04, 60];
-      camera.updateProjectionMatrix();
+      fit(camera.aspect);
       controls.minDistance = 0.9 * further;
       controls.maxDistance = 11 * further;
       controls.maxPolarAngle = flat ? Math.PI / 2 : 1.52;

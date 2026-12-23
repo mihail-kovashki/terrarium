@@ -533,3 +533,59 @@
   stroke-width: 1.8;
   stroke-linecap: round;
 }
+
+/* In a narrow window the bars keep inside it: first with less air, then by scrolling or wrapping. */
+.bar {
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+}
+
+#items {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#items button,
+.bar > button,
+.bar > .more {
+  flex: none;
+  white-space: nowrap;
+}
+
+#brush-row,
+#brushes,
+#materials,
+#scatters,
+#photo {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+#photo {
+  border-radius: 24px;
+}
+
+@media (max-width: 900px) {
+  .bar button {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .bar .divider {
+    margin: 0 1px;
+  }
+
+  #ground label {
+    padding: 0 4px;
+  }
+
+  #ground input {
+    width: 70px;
+  }
+}
+
+/* What belongs to a chosen thing comes over the column of views. */
+#handles {
+  z-index: 1;
+}
