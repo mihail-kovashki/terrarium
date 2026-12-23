@@ -111,16 +111,23 @@ body {
   border-radius: 21px;
 }
 
-#amount {
+#amounts {
   flex: 0 0 calc(100% - 20px);
   width: 0;
+  display: grid;
+  gap: 8px;
   margin: 8px 10px 6px;
-  accent-color: #6c7f58;
-  cursor: pointer;
 }
 
-#amount[hidden] {
+#amounts[hidden] {
   display: none;
+}
+
+#amounts input {
+  width: 100%;
+  margin: 0;
+  accent-color: #6c7f58;
+  cursor: pointer;
 }
 
 #handles button {
@@ -133,6 +140,8 @@ body {
 }
 
 #turn,
+#tilt,
+#lift,
 #size,
 #trim {
   touch-action: none;
@@ -433,6 +442,88 @@ body {
 
 #views button:focus-visible {
   outline: 2px solid #6c7f58;
+}
+
+#handles .divider {
+  height: 16px;
+  margin: 0 2px;
+}
+
+#exact {
+  position: fixed;
+  left: 22px;
+  top: 50%;
+  translate: 0 -50%;
+  padding: 12px;
+  border-radius: 20px;
+  background: #f4f1e8e0;
+  box-shadow: 0 6px 24px #4a403024;
+  color: #4b4a3f;
+  font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+#exact[hidden],
+#exact label[hidden] {
+  display: none;
+}
+
+#exact-fields {
+  display: grid;
+  gap: 6px;
+}
+
+#exact label {
+  display: grid;
+  grid-template-columns: 1fr 58px 18px;
+  align-items: center;
+  gap: 6px;
+}
+
+#exact label span {
+  opacity: 0.6;
+}
+
+#exact input {
+  box-sizing: border-box;
+  width: 58px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: #fbfaf4;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+#exact input:focus-visible,
+#exact button:focus-visible {
+  outline: 2px solid #6c7f58;
+}
+
+#exact button {
+  width: 100%;
+  margin-top: 10px;
+  padding: 7px;
+  border: 0;
+  border-radius: 999px;
+  background: #e4e0d2;
+  color: inherit;
+  font: 500 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+/* Drawn around several things to choose them. */
+#frame {
+  position: fixed;
+  border: 1.5px solid #6c7f58;
+  border-radius: 8px;
+  background: #6c7f5822;
+  pointer-events: none;
+}
+
+#frame[hidden] {
+  display: none;
 }
 
 /* While the jar's life is shown, there is only the jar. */

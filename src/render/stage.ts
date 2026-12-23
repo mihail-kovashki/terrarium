@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { Landscape } from "../landscape";
 import type { Daylight } from "./daylight";
 import { shadeGlass } from "./glass";
+import { createSky } from "./sky";
 
 export interface Stage {
   scene: THREE.Scene;
@@ -16,11 +17,11 @@ const ROOM_STEP = 0.012;
 /** How dark the shadow on the table is by day. */
 const SHADE = 0.22;
 
-/** The plain backdrop, the table's soft shadow and the lighting. */
+/** What is behind the jar, the table's soft shadow and the lighting. */
 export function createStage(renderer: THREE.WebGLRenderer): Stage {
   const scene = new THREE.Scene();
-  const plain = new THREE.Color();
-  const fade = createFade();
+  const behind = createSky();
+  scene.add(behind.mesh);
 
   const studio = createStudio();
   let pmrem: THREE.PMREMGenerator | undefined = new THREE.PMREMGenerator(renderer);
@@ -44,7 +45,7 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
   key.shadow.normalBias = 0.02;
   scene.add(key);
 
-  // The table is only ever seen by the shadow on it, so the backdrop stays plain.
+  // The table is only ever seen by the shadow on it, so it has no edge anywhere.
   const shade = new THREE.ShadowMaterial({ opacity: SHADE });
   const table = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), shade);
   table.position.y = -0.005;
@@ -52,8 +53,7 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
   scene.add(table);
 
   const dress = (look: Landscape) => {
-    const { backdrop } = look;
-    scene.background = typeof backdrop === "string" ? plain.set(backdrop) : fade.draw(backdrop.top, backdrop.bottom);
+    behind.dress(look);
     shade.color.set(shadeFor(look));
     sky.color.set(look.tint?.sky ?? "#ffffff");
     sky.groundColor.set(look.tint?.ground ?? "#ffffff");
@@ -99,28 +99,6 @@ export const shadeFor = (look: Landscape): string => (isDark(look) ? "#000000" :
 export function isDark({ backdrop }: Landscape): boolean {
   const { r, g, b } = new THREE.Color(typeof backdrop === "string" ? backdrop : backdrop.top);
   return 0.21 * r + 0.72 * g + 0.07 * b < 0.16;
-}
-
-/** One picture that is drawn again when its colours change, so that dressing can happen on every frame. */
-function createFade() {
-  const canvas = Object.assign(document.createElement("canvas"), { width: 4, height: 512 });
-  const context = canvas.getContext("2d")!;
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  let drawn = "";
-  return {
-    draw(top: string, bottom: string): THREE.Texture {
-      if (drawn === top + bottom) return texture;
-      drawn = top + bottom;
-      const gradient = context.createLinearGradient(0, 40, 0, 470);
-      gradient.addColorStop(0, top);
-      gradient.addColorStop(1, bottom);
-      context.fillStyle = gradient;
-      context.fillRect(0, 0, 4, 512);
-      texture.needsUpdate = true;
-      return texture;
-    },
-  };
 }
 
 /**

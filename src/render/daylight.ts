@@ -37,6 +37,9 @@ interface Mood {
   night: number;
 }
 
+/** How much of a night it is when the sun has gone and the moon has not yet come. */
+const HANDOVER = 0.35;
+
 const DAY: Omit<Mood, "hour"> = {
   light: { color: "#ffffff", share: 0, strength: 1 },
   fill: 1,
@@ -74,7 +77,7 @@ const MOODS: readonly Mood[] = [
     window: "#b9c4e6",
     walls: "#8f9cc4",
     shade: { color: "#232a40", strength: 1.1 },
-    night: 0.35,
+    night: HANDOVER,
   },
   {
     hour: 7.1,
@@ -109,7 +112,7 @@ const MOODS: readonly Mood[] = [
     window: "#c4b4cf",
     walls: "#9a98b4",
     shade: { color: "#221d36", strength: 1.1 },
-    night: 0.35,
+    night: HANDOVER,
   },
   { hour: 21.4, ...NIGHT },
 ];
@@ -179,6 +182,7 @@ export function atHour(look: Landscape, hour: number): Daylight {
         ],
       },
       fill: look.fill * fill,
+      sky: skyAt(look, own.side, night, blend(behind("bottom"), behind("top"), 0.7), dim),
       ...(look.tint && { tint: { sky: dim(look.tint.sky), ground: dim(look.tint.ground), strength: look.tint.strength } }),
       ...(mist && { mist: { ...mist, color: dim(mist.color) } }),
       ...(specks && !specks.glow && { specks: { ...specks, color: dim(specks.color) } }),
@@ -189,6 +193,28 @@ export function atHour(look: Landscape, hour: number): Daylight {
       color: blend(from.shade.color, to.shade.color, t),
       strength: mix(from.shade.strength, to.shade.strength, t),
     },
+  };
+}
+
+/** The moon stands where its light comes from, so it is seen from the front at the edge of a wide window. */
+const MOON = { across: (Math.PI - NIGHT.place!.around) / (Math.PI * 2) / 0.16, up: 0.8, size: 0.045, color: "#cfdcf5", halo: 0.085 };
+const STARS = 0.4;
+
+/** What is far away: the horizon sinks into the dark, and a sun gives way to stars and a moon. */
+function skyAt({ sky }: Landscape, side: number, night: number, behind: string, dim: (value: string) => string): Landscape["sky"] {
+  // Until dusk any sun of the landscape's own fades, and after it the moon comes.
+  const dusk = Math.min(night / HANDOVER, 1);
+  const risen = Math.max((night - HANDOVER) / (1 - HANDOVER), 0);
+  const { horizon, moon: own, stars = 0 } = sky ?? {};
+  const moon =
+    risen > 0
+      ? { x: MOON.across * side, y: MOON.up, size: MOON.size, halo: MOON.halo, color: blend(behind, MOON.color, risen) }
+      : own && { ...own, size: own.size * (1 - dusk), color: blend(own.color, behind, dusk) };
+  return {
+    ...sky,
+    ...(horizon && { horizon: { ...horizon, color: blend(dim(horizon.color), behind, 0.5 * dusk) } }),
+    ...(moon && { moon }),
+    stars: Math.max(stars, STARS * risen),
   };
 }
 

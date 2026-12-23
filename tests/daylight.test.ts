@@ -35,6 +35,16 @@ it("is a warm evening and a dark, blue night with enough light to see by", () =>
   }
 });
 
+it("has a moon and stars at night, and no sun of a landscape's own", () => {
+  for (const look of all.filter((look) => !isDark(look))) {
+    const { sky } = atHour(look, 23).look;
+    expect(sky?.stars).toBeGreaterThan(0);
+    expect(sky?.moon?.size).toBeGreaterThan(0);
+    expect(atHour(look, 20).look.sky?.moon?.size ?? 0).toBeCloseTo(0);
+    expect(sky?.horizon?.shape).toBe(look.sky?.horizon?.shape);
+  }
+});
+
 it("leaves a landscape alone that is dark by design, and still brings out what comes at night", () => {
   for (const look of all.filter(isDark)) {
     expect(atHour(look, 18.5).look).toBe(look);

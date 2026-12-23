@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import type { ItemsView } from "../render/items";
 import { growthAt, looksAge } from "../sim/growth";
-import { movedChange, trimmedChange, type Change } from "../sim/history";
-import { findItem, isPlant, placementOf, SCALE, type Item, type Placement } from "../sim/items";
-import type { JarState } from "../sim/state";
+import { isPlant, LIFT, mostTilt, SCALE, type Item } from "../sim/items";
 import type { ArrangeTool } from "./arrangeTool";
 
 const TURN_PER_PIXEL = 0.013;
+const TIP_PER_PIXEL = 0.011;
+const LIFT_PER_PIXEL = 0.004;
 const GROW_PER_PIXEL = 0.006;
 const TRIM_PER_PIXEL = 0.006;
 /** Movement up to this, in pixels, is a click and not a drag. */
@@ -14,169 +14,235 @@ const CLICK_SLOP = 4;
 /** A plant this young has nothing to cut yet. */
 const TRIMMABLE = 0.03;
 
-/** One thing about an item that can be changed by dragging its button, or with the slider it opens. */
-interface Handle {
-  button: HTMLButtonElement;
+interface Slider {
   name: string;
-  drag(pixels: number): void;
-  range(item: Item): [least: number, most: number];
+  range(item: Item): readonly [least: number, most: number];
   read(item: Item): number;
-  write(item: Item, value: number): void;
+  /** Changes the chosen things as the slider goes from one value to another. */
+  write(value: number, last: number, item: Item): void;
 }
 
-/** The small bar above a chosen item: turn, resize, trim a plant or remove. */
-export function createHandles(
-  tool: ArrangeTool,
-  view: ItemsView,
-  state: JarState,
-  record: (change: Change) => void,
-) {
+/** One thing about what is chosen that can be changed by dragging its button, or with the sliders it opens. */
+interface Handle {
+  button: HTMLButtonElement;
+  /** How far the pointer went to the right and down, in pixels. */
+  drag(right: number, down: number): void;
+  sliders: readonly Slider[];
+}
+
+const button = (id: string) => document.querySelector<HTMLButtonElement>(`#${id}`)!;
+
+/** The small bar above what is chosen. */
+export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.Camera, exact: () => void) {
   const bar = document.querySelector<HTMLElement>("#handles")!;
-  const turn = document.querySelector<HTMLButtonElement>("#turn")!;
-  const size = document.querySelector<HTMLButtonElement>("#size")!;
-  const trim = document.querySelector<HTMLButtonElement>("#trim")!;
-  const remove = document.querySelector<HTMLButtonElement>("#remove")!;
+  const { edit } = tool;
+  const trim = button("trim");
+  const group = button("group");
+  const exactly = button("exactly");
 
-  let start: { id: number; placement: Placement; trim: Item["trim"] } | undefined;
-  const begin = () => {
-    const item = tool.selected === undefined ? undefined : findItem(state, tool.selected);
-    start = item && { id: item.id, placement: placementOf(item), trim: item.trim };
+  /** Tips things as seen on the screen: to the right, and towards the player. */
+  const tip = (right: number, near: number) => {
+    const around = Math.atan2(camera.position.x, camera.position.z);
+    const [cos, sin] = [Math.cos(around), Math.sin(around)];
+    edit.tip(right * cos + near * sin, near * cos - right * sin);
   };
-  const finish = () => {
-    const item = start && findItem(state, start.id);
-    if (start && item) {
-      const after = placementOf(item);
-      if (after.turn !== start.placement.turn || after.scale !== start.placement.scale) {
-        record(movedChange(start.id, start.placement, after));
-      }
-      if (item.trim !== start.trim) record(trimmedChange(start.id, start.trim, item.trim));
-    }
-    start = undefined;
-  };
+  const tiltSlider = (name: string, axis: 0 | 1): Slider => ({
+    name,
+    range: ({ kind }) => [-mostTilt(kind), mostTilt(kind)],
+    read: (item) => edit.tiltOf(item)[axis],
+    write: (value, last, item) => {
+      if (tool.chosen.length > 1) return tip(axis === 0 ? value - last : 0, axis === 1 ? value - last : 0);
+      const tilt = edit.tiltOf(item);
+      edit.set({ tilt: axis === 0 ? [value, tilt[1]] : [tilt[0], value] });
+    },
+  });
 
-  /** The slider that a click on one of the buttons opens, for whoever would not think of dragging it. */
-  const amount = document.querySelector<HTMLInputElement>("#amount")!;
-  let open: Handle | undefined;
-  let shownFor: number | undefined;
-  let dragged = false;
-  const trimTitle = trim.title;
   const handles: Handle[] = [
     {
-      button: turn,
-      name: "Turn",
-      drag: (pixels) => tool.adjust({ turn: pixels * TURN_PER_PIXEL }),
-      range: () => [-Math.PI, Math.PI],
-      read: (item) => Math.atan2(Math.sin(item.turn), Math.cos(item.turn)),
-      write: (item, value) => tool.adjust({ turn: value - item.turn }),
+      button: button("turn"),
+      drag: (right) => edit.turn(right * TURN_PER_PIXEL),
+      sliders: [
+        {
+          name: "Turn",
+          range: () => [-Math.PI, Math.PI],
+          read: (item) => Math.atan2(Math.sin(item.turn), Math.cos(item.turn)),
+          write: (value, last) => edit.turn(value - last),
+        },
+      ],
     },
     {
-      button: size,
-      name: "Size",
-      drag: (pixels) => tool.adjust({ grow: Math.exp(pixels * GROW_PER_PIXEL) }),
-      range: () => [SCALE.smallest, SCALE.largest],
-      read: (item) => item.scale,
-      write: (item, value) => tool.adjust({ grow: value / item.scale }),
+      button: button("tilt"),
+      drag: (right, down) => tip(right * TIP_PER_PIXEL, down * TIP_PER_PIXEL),
+      sliders: [tiltSlider("Tilt sideways", 0), tiltSlider("Tilt back and forth", 1)],
+    },
+    {
+      button: button("lift"),
+      drag: (_, down) => edit.lift(-down * LIFT_PER_PIXEL),
+      sliders: [
+        {
+          name: "Bury or lift",
+          range: () => [LIFT.lowest, LIFT.highest],
+          read: (item) => item.lift,
+          write: (value, last) => edit.lift(value - last),
+        },
+      ],
+    },
+    {
+      button: button("size"),
+      drag: (right) => edit.grow(Math.exp(right * GROW_PER_PIXEL)),
+      sliders: [
+        {
+          name: "Size",
+          range: () => [SCALE.smallest, SCALE.largest],
+          read: (item) => item.scale,
+          write: (value, last) => edit.grow(value / last),
+        },
+      ],
     },
     {
       // To the left cuts it back, and to the right lets it grow again.
       button: trim,
-      name: "How much of the plant is left",
-      drag: (pixels) => tool.trim(-pixels * TRIM_PER_PIXEL),
-      range: (item) => [0, growthAt(item.age)],
-      read: (item) => growthAt(looksAge(item)),
-      write: (item, value) => {
-        const back = value >= growthAt(item.age) - 0.005;
-        tool.trim(back ? -1 : growthAt(looksAge(item)) - value);
-      },
+      drag: (right) => edit.trim(-right * TRIM_PER_PIXEL),
+      sliders: [
+        {
+          name: "How much of the plant is left",
+          range: (item) => [0, growthAt(item.age)],
+          read: (item) => growthAt(looksAge(item)),
+          write: (value, _, item) => {
+            const back = value >= growthAt(item.age) - 0.005;
+            edit.trim(back ? -1 : growthAt(looksAge(item)) - value);
+          },
+        },
+      ],
     },
   ];
 
-  const chosen = () => (tool.selected === undefined ? undefined : findItem(state, tool.selected));
+  // Sliders, for whoever would not think of dragging a button.
+  const amounts = document.querySelector<HTMLElement>("#amounts")!;
+  let open: { handle: Handle; inputs: { slider: Slider; input: HTMLInputElement; last: number }[] } | undefined;
+  let shownFor = "";
+  let dragged = false;
+  const trimTitle = trim.title;
+
   const show = (handle: Handle | undefined) => {
-    open = handle;
-    amount.hidden = !handle;
-    amount.setAttribute("aria-label", handle?.name ?? "");
+    edit.finish();
+    open = handle && {
+      handle,
+      inputs: handle.sliders.map((slider) => {
+        const input = document.createElement("input");
+        input.type = "range";
+        input.step = "any";
+        input.title = slider.name;
+        input.setAttribute("aria-label", slider.name);
+        const entry = { slider, input, last: 0 };
+        input.addEventListener("input", () => {
+          const [item] = tool.chosen;
+          if (!item) return;
+          if (!edit.busy) edit.begin();
+          const value = Number(input.value);
+          slider.write(value, entry.last, item);
+          entry.last = value;
+        });
+        input.addEventListener("change", edit.finish);
+        return entry;
+      }),
+    };
+    amounts.hidden = !handle;
+    amounts.replaceChildren(...(open?.inputs.map(({ input }) => input) ?? []));
     for (const { button } of handles) button.setAttribute("aria-pressed", String(button === handle?.button));
   };
   show(undefined);
 
-  const refresh = (item: Item) => {
-    trim.hidden = !isPlant(item.kind);
+  const refresh = (chosen: readonly Item[]) => {
+    const [item] = chosen as [Item];
+    const several = chosen.length > 1;
+    trim.hidden = several || !isPlant(item.kind);
+    group.hidden = !several && !tool.grouped;
+    group.setAttribute("aria-pressed", String(tool.grouped));
+    exactly.hidden = several;
     const young = growthAt(item.age) < TRIMMABLE;
     if (trim.disabled !== young) {
       trim.disabled = young;
       trim.title = young ? "Too young to trim" : trimTitle;
     }
-    if (!open) return;
-    const [least, most] = open.range(item);
-    amount.min = String(least);
-    amount.max = String(most);
-    // While it is held it already shows what the player asked for.
-    if (!start) amount.value = String(open.read(item));
+    // While one is held it already shows what the player asked for.
+    if (!open || edit.busy) return;
+    for (const entry of open.inputs) {
+      const [least, most] = entry.slider.range(item);
+      const value = entry.slider.read(item);
+      entry.input.min = String(least);
+      entry.input.max = String(most);
+      entry.input.value = String(value);
+      entry.last = value;
+    }
   };
 
   for (const handle of handles) {
     const { button, drag } = handle;
-    let travel = 0;
+    let [right, down] = [0, 0];
     button.addEventListener("pointerdown", (event) => {
-      begin();
-      travel = 0;
-      dragged = false;
+      edit.begin();
+      [right, down, dragged] = [0, 0, false];
       button.setPointerCapture(event.pointerId);
     });
     button.addEventListener("pointermove", (event) => {
-      if (!start || !button.hasPointerCapture(event.pointerId)) return;
-      const before = travel;
-      travel += event.movementX;
-      dragged ||= Math.abs(travel) > CLICK_SLOP;
+      if (!edit.busy || !button.hasPointerCapture(event.pointerId)) return;
+      right += event.movementX;
+      down += event.movementY;
       // Until it is clearly a drag, a click that slips a little changes nothing.
-      if (dragged) drag(Math.abs(before) > CLICK_SLOP ? event.movementX : travel);
+      if (dragged) drag(event.movementX, event.movementY);
+      else if (Math.hypot(right, down) > CLICK_SLOP) {
+        dragged = true;
+        drag(right, down);
+      }
     });
-    button.addEventListener("pointerup", finish);
-    button.addEventListener("pointercancel", finish);
+    button.addEventListener("pointerup", edit.finish);
+    button.addEventListener("pointercancel", edit.finish);
     button.addEventListener("click", () => {
-      if (!dragged) show(open === handle ? undefined : handle);
+      if (!dragged) show(open?.handle === handle ? undefined : handle);
       dragged = false;
     });
     button.addEventListener("keydown", (event) => {
-      const direction = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
-      if (!direction) return;
+      const [right, up] = { ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowLeft: [-1, 0], ArrowDown: [0, -1] }[event.key] ?? [];
+      if (right === undefined || up === undefined) return;
       event.preventDefault();
-      begin();
-      drag(direction * 12);
-      finish();
+      // Only tilting tells the two directions apart.
+      const along = right + up;
+      edit.brief(() => (button.id === "tilt" ? drag(right * 8, -up * 8) : drag(along * 12, -along * 12)));
     });
   }
-  amount.addEventListener("input", () => {
-    const item = chosen();
-    if (!item || !open) return;
-    if (!start) begin();
-    open.write(item, Number(amount.value));
-  });
-  amount.addEventListener("change", finish);
-  remove.addEventListener("click", () => tool.remove());
+  button("copy").addEventListener("click", tool.copy);
+  group.addEventListener("click", tool.group);
+  exactly.addEventListener("click", exact);
+  button("remove").addEventListener("click", tool.remove);
 
-  const point = new THREE.Vector3();
+  const top = new THREE.Vector3();
+  const middle = new THREE.Vector3();
   return {
-    settle: finish,
-    /** Keeps the bar above the chosen item as the camera or the item moves. */
-    follow(camera: THREE.Camera) {
-      const top =
-        tool.selected === undefined || tool.dragging
-          ? undefined
-          : view.topOf(tool.selected, point);
-      bar.hidden = !top;
-      const item = top && chosen();
-      if (item?.id !== shownFor) show(undefined);
-      shownFor = item?.id;
-      if (item) refresh(item);
+    /** Keeps the bar above what is chosen as the camera or the things move. */
+    follow() {
+      const { chosen } = tool;
+      bar.hidden = chosen.length === 0 || tool.dragging;
+      const now = chosen.map(({ id }) => id).join();
+      if (now !== shownFor) show(undefined);
+      shownFor = now;
+      if (bar.hidden) return;
+      refresh(chosen);
       // It stays where it is while a handle is held, so that it does not slip from under the pointer.
-      if (!top || start) return;
-      top.project(camera);
-      const x = ((top.x + 1) / 2) * window.innerWidth;
-      const y = ((1 - top.y) / 2) * window.innerHeight;
-      bar.style.left = `${Math.min(Math.max(x, 80), window.innerWidth - 80)}px`;
-      bar.style.top = `${Math.max(y - 22, bar.offsetHeight + 16)}px`;
+      if (edit.busy) return;
+      middle.set(0, -Infinity, 0);
+      for (const { id } of chosen) {
+        if (!view.topOf(id, top)) return;
+        middle.x += top.x / chosen.length;
+        middle.z += top.z / chosen.length;
+        middle.y = Math.max(middle.y, top.y);
+      }
+      middle.project(camera);
+      const x = ((middle.x + 1) / 2) * window.innerWidth;
+      const y = ((1 - middle.y) / 2) * window.innerHeight;
+      const half = bar.offsetWidth / 2 + 12;
+      bar.style.left = `${Math.min(Math.max(x, half), window.innerWidth - half)}px`;
+      bar.style.top = `${Math.min(Math.max(y - 22, bar.offsetHeight + 16), window.innerHeight - 100)}px`;
     },
   };
 }

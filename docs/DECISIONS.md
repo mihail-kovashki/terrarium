@@ -130,6 +130,22 @@ Changing the landscape is one undo step that touches only the name. A jar whose 
 
 `src/sim/brushes.ts` turns the soil into new soil and knows nothing of the pointer. Brushes that are held work once a frame by the time that has passed, so the frame rate does not change how fast they are. One press is one undo step. Soil slides from slopes steeper than 1.15, but the side of a terrace may stand at 2.6, and an edge that is already there is left alone by the other brushes unless they work on it.
 
+## Tilt and lift are on top of how a thing comes to rest
+
+An item saves the tilt the player gave it, or none, and how far it was lifted or buried (save version 10). Without a tilt a stiff thing still finds its own way to lie. With one it keeps that angle and comes down until it touches something. The lift is added after that, so both still follow the soil and whatever is underneath. Something tipped over is kept inside the glass by its real shape, because the ground it covers is no longer its outline. What floats well clear of the ground carries nothing, and plants do not climb to it.
+
+## Several things move as one, or not at all
+
+What is chosen keeps its places among each other: at the glass all of it moves inwards alike, and where a pile would be pushed through the neck it stays where it was. All tools change things through `src/app/edit.ts`, where everything between `begin` and `finish` is one undo step.
+
+## Visitors follow from the jar and the day, and are never saved
+
+An experiment behind the switch `visitors`. `src/sim/visitors.ts` works out from the jar's seed, its plants and the day who is there and what it does until midnight. It looks at the jar as it was when the day began, so a plant put in today brings nobody until tomorrow, and reloading changes nothing. A walker has a loop with a timetable, so where it is at any second can be looked up without having been there before. The list is made when the jar is opened, or looked at again on another day, and never while the player is watching. Moving rocks or plants and then reloading can give a different loop, and removing most plants can bring fewer visitors after a reload. Saving them would be the only way around that.
+
+They walk on `src/sim/surface.ts`: the bare tops of rocks and wood, not the filled-in slopes that plants use, with moss on top. They rest where they are best seen, go around the feet of plants, and step aside for what is in hand.
+
+Someone walking has the jar drawn 8 (snail) or 15 times a second, a moth in flight every frame, and someone at rest not at all. In a full jar in the cloud that came to between 1 and 7 pictures a second, against 1 without visitors. With reduced motion they stay where they were when the jar was opened. **Skip a day** under Time also shows the next day's visitors.
+
 ## Watching a jar grow needs nothing saved
 
 Every plant's age says when it was planted, so `src/sim/life.ts` can work out what the jar held at any time. Stretches in which nothing was growing are left out, or a year-old jar would stand still for most of it. The drawing gets a copy of the items at that time, and the jar itself is never touched. What was taken out of the jar in the meantime is not shown, and neither is ground that has been reshaped or a thing that has been moved.
@@ -148,10 +164,14 @@ The ground that plants grow over has the steep sides of rocks filled in, so that
 
 ## The hour bends the light and is never saved
 
-This is the experiment `day`. `atHour` in `src/render/daylight.ts` takes a landscape and an hour and gives back the same landscape with its light, backdrop and fill changed. From 10:30 to 15:30 it gives back the landscape itself. The hours are the same all year, so that an evening in December is as golden as one in June. The sun hands over to the moon at dawn and dusk, when there is almost no direct light, so that the shadows are never seen to turn. The room that the glass reflects is drawn again only when its colour has changed a little.
+This is the experiment `day`. `atHour` in `src/render/daylight.ts` takes a landscape and an hour and gives back the same landscape with its light, backdrop and fill changed. From 10:30 to 15:30 it gives back the landscape itself. The hours are the same all year, so that an evening in December is as golden as one in June. The sun hands over to the moon at dawn and dusk, when there is almost no direct light, so that the shadows are never seen to turn. At night a moon stands where the light comes from, with stars, and a landscape's own low sun is gone by then. The room that the glass reflects is drawn again only when its colour has changed a little.
 
 Fireflies are drawn apart from the specks of a landscape, because each keeps to a plant and comes and goes on its own. They light nothing around them. A landscape with glowing specks of its own gets no others. A landscape that is dark by design, such as moonlit dunes, keeps its own light all day.
 
 ## What is put down on the side of a rock slides off it
 
 A thing whose middle has nothing under it would seem to hover beside the rock it touches. While it is in the player's hand, `placeOnTop` therefore moves it away from what it leans on until it stands firm on the rock, the soil or both. If the glass is in the way, it stays where it was asked for. This only happens in the hand. Things that already lie in a saved jar are never moved by it.
+
+## What is behind the jar is drawn as one picture
+
+`src/render/sky.ts` draws the backdrop in a single pass: a fade, and in some landscapes a far horizon in three pale rows, a moon or low sun, stars or northern lights. It turns with the camera and repeats after a whole turn, so it feels like a place without any far scenery to model. It stays faint on purpose, because the jar is meant to be the only sharp thing in the picture.

@@ -36,9 +36,15 @@
       <label id="brush-strength-label" title="How quickly the brush works">Strength <input id="brush-strength" type="range" min="0" max="1" step="0.05" /></label>
     </div>
     <div id="handles" class="bar" role="toolbar" aria-label="Chosen item" hidden>
-      <input id="amount" type="range" step="any" hidden />
+      <div id="amounts" hidden></div>
       <button id="turn" type="button" aria-label="Turn" title="Turn: click for a slider, or drag sideways">
         <svg viewBox="0 0 20 20"><path d="M4 11a6 6 0 1 0 2-5.2M6 2.5v3.6h3.6" /></svg>
+      </button>
+      <button id="tilt" type="button" aria-label="Tilt" title="Tilt: click for sliders, or drag any way to tip it over">
+        <svg viewBox="0 0 20 20"><rect x="7.500" y="3" width="6" height="11" rx="1.500" transform="rotate(24 10 9)" /><path d="M3.500 17h13" /></svg>
+      </button>
+      <button id="lift" type="button" aria-label="Bury or lift" title="Bury or lift: click for a slider, or drag up and down">
+        <svg viewBox="0 0 20 20"><path d="M10 3v14M7 5.800L10 3l3 2.800M7 14.200L10 17l3-2.800" /></svg>
       </button>
       <button id="size" type="button" aria-label="Resize" title="Resize: click for a slider, or drag sideways">
         <svg viewBox="0 0 20 20"><path d="M11.5 4H16v4.500M16 4l-5 5M8.500 16H4v-4.500M4 16l5-5" /></svg>
@@ -46,10 +52,25 @@
       <button id="trim" type="button" aria-label="Trim" title="Trim: click for a slider, or drag left to cut and right to let it grow back">
         <svg viewBox="0 0 20 20"><circle cx="5.500" cy="14.500" r="2" /><circle cx="14.500" cy="14.500" r="2" /><path d="M6.700 12.900L14 3.500M13.300 12.900L6 3.500" /></svg>
       </button>
+      <span class="divider"></span>
+      <button id="copy" type="button" aria-label="Copy" title="Copy (⌘D, or drag it with Alt)">
+        <svg viewBox="0 0 20 20"><rect x="7" y="7" width="9" height="9" rx="2" /><path d="M13 7V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1" /></svg>
+      </button>
+      <button id="group" type="button" aria-label="Keep together" title="Keep together as a group, or take the group apart (G)">
+        <svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3" stroke-dasharray="3 2.500" /><circle cx="8" cy="11.500" r="2" /><circle cx="12.500" cy="8" r="2" /></svg>
+      </button>
+      <button id="exactly" type="button" aria-label="Exact numbers" title="Exact numbers (E)">
+        <svg viewBox="0 0 20 20"><path d="M3 7h14v6H3zM6 7v2.500M9 7v3.500M12 7v2.500M15 7v3.500" /></svg>
+      </button>
       <button id="remove" type="button" aria-label="Remove" title="Remove (Delete)">
         <svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M5.500 6l.7 10h7.600l.7-10" /></svg>
       </button>
     </div>
+    <div id="exact" role="group" aria-label="Exact numbers" hidden>
+      <div id="exact-fields"></div>
+      <button id="rest" type="button" title="Undo any tilting, lifting or burying">Let it rest</button>
+    </div>
+    <div id="frame" hidden></div>
     <div id="views" role="toolbar" aria-label="Views">
       <button id="view-whole" type="button" aria-label="The whole jar" title="The whole jar (H)">
         <svg viewBox="0 0 20 20"><path d="M6.500 3h7M7.300 3v2.200C5.500 6 4.500 7.400 4.500 9.200V15a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2V9.200c0-1.800-1-3.200-2.800-4V3" /></svg>
