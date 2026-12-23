@@ -214,7 +214,7 @@ The jar is otherwise drawn only when something moves. Falling snow, rising bubbl
 
 ## Lanterns light up as it gets dark
 
-`src/render/lamps.ts` puts a flame and a warm light in every model that has one. Up to three give light, because each light costs time for every point on the screen. How dark it is comes from the landscape's `fill`, so a lantern also comes on when the day in the jar turns to evening.
+`src/render/lamps.ts` puts a flame and a warm light in every model that has one, and lights the windows of cottages in the same way. Up to three give light, because each light costs time for every point on the screen. How dark it is comes from the landscape's `fill`, so a lantern also comes on when the day in the jar turns to evening.
 
 ## Places can be heard, at a whisper
 
