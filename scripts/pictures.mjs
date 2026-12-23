@@ -34,6 +34,8 @@ async function shoot(path, size, file, scale = 1.5) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => {
+    // Without a graphics card, taking the picture itself brings on this warning.
+    if (message.text().includes("GPU stall due to ReadPixels")) return;
     if (["error", "warning"].includes(message.type())) errors.push(message.text());
     if (message.type() === "info") console.log(message.text());
   });

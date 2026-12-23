@@ -93,7 +93,6 @@ export function setGround(uniforms: GroundUniforms, { ground, water }: Landscape
       layer?.streaks ? 1 : 0,
     );
   }
-  uniforms.waterLevel.value = water ? JAR.floor + water.level : 0;
   uniforms.waterRipples.value = water?.ripples ?? 0;
 }
 
