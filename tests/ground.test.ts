@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { MATURE_MS } from "../src/sim/growth";
-import { footing, groundHeight, layOut, placeOnTop, restingPose, sameGround, settledPose, topples } from "../src/sim/ground";
+import { footing, groundHeight, layOut, placeOnTop, restingPose, sameGround, settledPose, topples, type Thing } from "../src/sim/ground";
 import { placementOf, nextItem, type Item, type ItemKind } from "../src/sim/items";
 import { itemShape } from "../src/sim/shapes";
+import type { Shape } from "../src/sim/shapes/shape";
 import { fitPlant } from "../src/sim/shapes/fit";
 import { createSoil, pullSoil, soilHeight } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
@@ -135,6 +136,46 @@ describe("plants that stand on their own foot", () => {
     const top = footing(ground, put("grass", 0, 0));
     expect(groundHeight(top, 0, 0)).toBeGreaterThan(soilHeight(soil, 0, 0) + 0.3);
     expect(groundHeight(top, 0.3, 0.2)).toBe(groundHeight(top, 0, 0));
+  });
+});
+
+describe("plants under an arch", () => {
+  /** Two feet and a beam across them, with its underside this high. */
+  const gate = (high: number, model = "ornament-gate-red"): Thing => {
+    const boxes = [
+      [-0.45, 0, 0.1, high + 0.1],
+      [0.35, 0, 0.1, high + 0.1],
+      [-0.45, high, 0.9, 0.1],
+    ] as const;
+    const positions = boxes.flatMap(([x, y, wide, tall]) =>
+      [x, x + wide].flatMap((a) => [y, y + tall].flatMap((b) => [-0.2, 0.2].flatMap((c) => [a, b, c]))),
+    );
+    // Only tops and undersides count for what stands on it.
+    const indices = boxes.flatMap((_, box) => [0, 1, 4, 1, 5, 4, 2, 3, 6, 3, 7, 6].map((at) => at + box * 8));
+    return { item: { ...put("ornament", 0, 0), model, turn: 0 }, shape: { positions: Float32Array.from(positions), indices: Uint32Array.from(indices) } as Shape };
+  };
+  const level = createSoil(3);
+  const raisedAt = (things: Thing[], x: number) =>
+    groundHeight(footing(laid(level, things), put("grass", x, 0)), x, 0) - soilHeight(level, x, 0);
+
+  it("stand on the soil when it is high enough", () => {
+    expect(raisedAt([gate(0.5)], 0)).toBe(0);
+    expect(raisedAt([gate(0.12)], 0)).toBeGreaterThan(0.15);
+  });
+
+  it("stand on its foot, and on a stone that lies below it", () => {
+    expect(raisedAt([gate(0.5)], 0.4)).toBeGreaterThan(0.4);
+    const stone = thing(put("rock", 0, 0, 0.5));
+    expect(raisedAt([stone, gate(0.5)], 0)).toBeGreaterThan(0.05);
+  });
+
+  it("stay on top of anything else with a gap below it, as in jars planted before", () => {
+    expect(raisedAt([gate(0.5, "rock-river-flat")], 0)).toBeGreaterThan(0.5);
+  });
+
+  it("notice a stone put below it", () => {
+    const stone = thing(put("rock", 0, 0, 0.5));
+    expect(sameGround(laid(level, [gate(0.5)]), laid(level, [stone, gate(0.5)]), 0, 0, 0.1)).toBe(false);
   });
 });
 

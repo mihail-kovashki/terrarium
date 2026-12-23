@@ -13,7 +13,7 @@ export interface Ground {
   soil: Soil;
   /** How far things rise above the soil, on the finer grid of the vessel. Absent when there are none. */
   lift?: Float32Array | undefined;
-  /** The same without the steep sides filled in, for plants that stand and don't climb. */
+  /** For plants that stand and don't climb: the same without the steep sides filled in, and with the soil under arches. */
   bare?: Float32Array | undefined;
   /** Level ground at this height everywhere, in place of all the rest. */
   level?: number | undefined;
@@ -44,6 +44,20 @@ export function fineAt(vessel: Vessel, x: number, z: number): number {
   const near = (value: number, count: number) => Math.min(Math.max(Math.round(value / CELL), 0), count - 1);
   return near(z + vessel.half.z, rows) * columns + near(x + vessel.half.x, columns);
 }
+
+/**
+ * What one can walk through. Under one of these this high, plants stand on the
+ * soil below it and not on top. Everything else keeps them on top, also where
+ * stones are piled up over a gap, so that planted jars open as they were left.
+ */
+const ARCHES: ReadonlySet<string> = new Set([
+  "ornament-arch-broken",
+  "ornament-gate-red",
+  "ornament-whale-ribs",
+  "rock-limestone-arch",
+  "rock-sandstone-arch",
+]);
+const HEADROOM = 0.3;
 
 /** Plants reach a steep side by climbing at most this steeply, because no plant clings to a wall. */
 const CLIMB = 1.8;
@@ -119,6 +133,7 @@ export function layOut(soil: Soil, things: readonly Thing[], water?: number): La
   const outside = new Map<number, Overreach>();
   if (things.length === 0) return { poses, ground: { soil }, tops: { soil, water }, outside };
   const lift = emptyLift(soil.vessel);
+  const gap = emptyLift(soil.vessel).fill(Infinity);
   const tops = { soil, lift, water };
   for (const thing of things) {
     const pose = settledPose(tops, thing);
@@ -127,11 +142,12 @@ export function layOut(soil: Soil, things: readonly Thing[], water?: number): La
     const over = overreach(soil.vessel, points, thing.item);
     if (over) outside.set(thing.item.id, over);
     if ((thing.item.lift > 0 || pose.afloat) && floats(tops, points)) continue;
-    raise(lift, soil, points, thing.shape.indices);
+    raise(lift, soil, points, thing.shape.indices, gap, ARCHES.has(thing.item.model ?? ""));
   }
   const filled = lift.slice();
   slope(filled, soil.vessel);
-  return { poses, ground: { soil, lift: filled, bare: lift }, tops, outside };
+  const bare = lift.map((height, at) => (gap[at]! > HEADROOM ? 0 : height));
+  return { poses, ground: { soil, lift: filled, bare }, tops, outside };
 }
 
 /** Whether something was lifted well clear of what is below it, so that nothing rests on it or grows up to it. */
@@ -489,6 +505,8 @@ export function sameGround(a: Ground, b: Ground, x: number, z: number, reach: nu
   for (let row = back; row <= front; row++) {
     for (let at = row * columns + left; at <= row * columns + right; at++) {
       if ((a.lift?.[at] ?? 0) !== (b.lift?.[at] ?? 0)) return false;
+      // A stone under an arch changes only this one.
+      if ((a.bare?.[at] ?? 0) !== (b.bare?.[at] ?? 0)) return false;
     }
   }
   return true;
@@ -515,8 +533,8 @@ function laid({ positions }: Shape, { x, z, turn, scale }: Item, { y, up }: Pose
   return placed;
 }
 
-/** Raises the grid to the top of a shape, triangle by triangle. */
-export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array): void {
+/** Raises the grid to the top of a shape, triangle by triangle. `gap` is lowered to how far its underside is above the soil, or to nothing when it is not `open`. */
+export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array, gap?: Float32Array, open = false): void {
   const { half } = soil.vessel;
   const { columns, rows } = fineGrid(soil.vessel);
   const column = (at: number) => (points[at * 3]! + half.x) / CELL;
@@ -537,7 +555,9 @@ export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indi
         const top =
           points[a * 3 + 1]! * (1 - v - w) + points[b * 3 + 1]! * v + points[c * 3 + 1]! * w;
         const at = r * columns + q;
-        lift[at] = Math.max(lift[at]!, top - soilHeight(soil, q * CELL - half.x, r * CELL - half.z));
+        const above = top - soilHeight(soil, q * CELL - half.x, r * CELL - half.z);
+        lift[at] = Math.max(lift[at]!, above);
+        if (gap) gap[at] = open ? Math.min(gap[at]!, above) : 0;
       }
     }
   }
