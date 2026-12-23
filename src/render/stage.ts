@@ -3,6 +3,8 @@ import type { Landscape } from "../landscape";
 import type { Daylight } from "./daylight";
 import { shadeGlass } from "./glass";
 import { createSky } from "./sky";
+import { createTable } from "./table";
+import type { Vessel } from "../sim/vessel";
 
 export interface Stage {
   scene: THREE.Scene;
@@ -21,8 +23,12 @@ const ROOM_STEP = 0.012;
 /** How dark the shadow on the table is by day. */
 const SHADE = 0.22;
 
-/** What is behind the jar, the table's soft shadow and the lighting. The table is lower for a vessel on a base. */
-export function createStage(renderer: THREE.WebGLRenderer, base = 0): Stage {
+/** A little less light from everywhere and a little more from one side, so that things have a light and a dark side. */
+const FILL = 0.82;
+const KEY = 1.14;
+
+/** What is behind the jar, the table's soft shadow and the lighting. Without a vessel, nothing stands on the table. */
+export function createStage(renderer: THREE.WebGLRenderer, vessel?: Vessel): Stage {
   const scene = new THREE.Scene();
   const behind = createSky();
   scene.add(behind.mesh);
@@ -52,9 +58,11 @@ export function createStage(renderer: THREE.WebGLRenderer, base = 0): Stage {
   // The table is only ever seen by the shadow on it, so it has no edge anywhere.
   const shade = new THREE.ShadowMaterial({ opacity: SHADE });
   const table = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), shade);
-  table.position.y = -base - 0.005;
+  table.position.y = -(vessel?.base ?? 0) - 0.005;
   table.receiveShadow = true;
   scene.add(table);
+  const stands = vessel && createTable(vessel);
+  if (stands) scene.add(stands.mesh);
 
   const dress = (look: Landscape) => {
     behind.dress(look);
@@ -62,22 +70,24 @@ export function createStage(renderer: THREE.WebGLRenderer, base = 0): Stage {
     sky.color.set(look.tint?.sky ?? "#ffffff");
     sky.groundColor.set(look.tint?.ground ?? "#ffffff");
     sky.intensity = look.tint?.strength ?? 0;
-    scene.environmentIntensity = look.fill;
+    scene.environmentIntensity = look.fill * FILL;
     key.color.set(look.light.color);
-    key.intensity = look.light.strength;
+    key.intensity = look.light.strength * KEY;
     key.position.set(...look.light.from);
+    stands?.dress(look, shade.color, gathers(look));
   };
 
   const window = new THREE.Color();
   const walls = new THREE.Color();
   return {
     scene,
-    around: [behind.mesh, table],
+    around: [behind.mesh, table, ...(stands ? [stands.mesh] : [])],
     dress,
     light(day) {
       dress(day.look);
       shade.color.set(day.shade.color);
       shade.opacity = SHADE * day.shade.strength;
+      stands?.dress(day.look, shade.color, gathers(day.look) / day.shade.strength ** 2);
       window.set(day.room.window);
       walls.set(day.room.walls);
       shadeGlass(walls);
@@ -94,7 +104,7 @@ export function createStage(renderer: THREE.WebGLRenderer, base = 0): Stage {
     dispose() {
       room.dispose();
       key.shadow.dispose();
-      for (const { geometry, material } of [behind.mesh, table, ...studio.meshes]) {
+      for (const { geometry, material } of [behind.mesh, table, ...(stands ? [stands.mesh] : []), ...studio.meshes]) {
         geometry.dispose();
         for (const one of [material].flat()) one.dispose();
       }
@@ -116,6 +126,9 @@ function brightness({ backdrop }: Landscape, end: "top" | "bottom"): number {
 
 /** Whether the backdrop is dark, as at night. */
 export const isDark = (look: Landscape): boolean => brightness(look, "top") < 0.16;
+
+/** In a dim place the glass has no light to gather, and on paper nobody would draw it. */
+const gathers = ({ fill, paper, filter }: Landscape): number => (paper || filter ? 0 : THREE.MathUtils.smoothstep(fill, 0.25, 0.5));
 
 /** Whether light words are easier to read than dark ones on that end of the backdrop. */
 export const needsLightWords = (look: Landscape, end: "top" | "bottom"): boolean => brightness(look, end) < 0.33;
