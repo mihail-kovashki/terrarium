@@ -1,3 +1,5 @@
+import type { Store } from "./storage";
+
 /**
  * Experiments that stay off until the owner has seen them. Each is one line
  * here. Switch one on under Time, or with ?try=name in the address.
@@ -25,7 +27,6 @@ const KEY = "terrarium.try";
 /** Set while the page loads again after a switch, so that the panel can open where it was. */
 const SWITCHED = "terrarium.switched";
 
-type Store = Pick<Storage, "getItem" | "setItem">;
 
 export interface Tryouts {
   on(name: string): boolean;

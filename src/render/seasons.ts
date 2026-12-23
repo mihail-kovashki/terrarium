@@ -1,5 +1,6 @@
-import * as THREE from "three";
 import type { Ground, Landscape, PlaceSound } from "../landscape";
+import { blend } from "./colors";
+import { lerp } from "../sim/math";
 
 export const SEASONS = ["spring", "summer", "autumn", "winter"] as const;
 export type SeasonName = (typeof SEASONS)[number];
@@ -126,9 +127,6 @@ const SNOW_IS_HEARD = 0.3;
 /** The ground shows at most this many patches. */
 const PATCHES = 3;
 
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const blend = (a: string, b: string, t: number) =>
-  t <= 0 ? a : t >= 1 ? b : `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
 
 /** Whether the year passes there. A cave or a reef stays as it is. */
 export const hasSeasons = ({ seasons }: Landscape): boolean => seasons === true;
@@ -143,7 +141,7 @@ export function atSeason(look: Landscape, year: number): Landscape | InSeason {
   const from = YEAR[SEASONS[Math.floor(at)]!];
   const to = YEAR[SEASONS[(Math.floor(at) + 1) % 4]!];
   const t = at % 1;
-  const part = (of: (turn: Turn) => number) => mix(of(from), of(to), t);
+  const part = (of: (turn: Turn) => number) => lerp(of(from), of(to), t);
   if (from === SUMMER && t === 0) return look;
 
   const tint = (value: string, of: (turn: Turn) => { color: string; share: number }) =>

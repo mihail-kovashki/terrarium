@@ -1,4 +1,5 @@
 import { FLOOR, roundedFoot, WALL, type ProfilePoint, type Vessel } from "./vessel";
+import { smooth } from "./math";
 
 const BODY_RADIUS = 1.2;
 const CORNER = 0.28;
@@ -6,8 +7,6 @@ const SHOULDER_START = 1.9;
 const SHOULDER_END = 2.4;
 const NECK_RADIUS = 0.86;
 const RIM_HEIGHT = 2.6;
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
 
 /** The silhouette of the jar, or of its hollow when a wall is given. */
 function profile(wall: number, bottom: number): ProfilePoint[] {

@@ -3,6 +3,8 @@ import type { OrbitCamera } from "../render/camera";
 import type { ItemsView } from "../render/items";
 import { lifeOf, type Life } from "../sim/life";
 import type { JarState, View } from "../sim/state";
+import { smooth } from "../sim/math";
+import { askCalm } from "../render/calm";
 
 /** The plants fold away while the camera swings to the side. */
 const REWIND_S = 1.6;
@@ -21,7 +23,6 @@ interface Options {
   done(): void;
 }
 
-const ease = (t: number) => t * t * (3 - 2 * t);
 
 /**
  * Shows the jar growing from its first plant to today, while the camera makes a
@@ -31,7 +32,7 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 export function createWatchLife({ state, view, orbit, settle, done }: Options) {
   const button = document.querySelector<HTMLButtonElement>("#watch")!;
   const menu = document.querySelector<HTMLDetailsElement>(".jar")!;
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const calm = askCalm();
   let run: { life: Life; from: View; seconds: number; controls: boolean } | undefined;
 
   menu.addEventListener("toggle", () => {
@@ -91,7 +92,7 @@ export function createWatchLife({ state, view, orbit, settle, done }: Options) {
         return true;
       }
       const part = Math.min(Math.max(grown, 0), 1);
-      const turned = grown < 0 ? ease(run.seconds / REWIND_S) : 1 - ease(part);
+      const turned = grown < 0 ? smooth(run.seconds / REWIND_S) : 1 - smooth(part);
       if (!calm.matches) look(from, TURN * turned);
       view.sync({ ...state, items: life.at(part) });
       return true;

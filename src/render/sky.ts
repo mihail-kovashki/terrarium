@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Landscape } from "../landscape";
+import { SHADER_NOISE } from "./noise";
 
 const SHAPES = { none: 0, hills: 1, peaks: 2, trees: 3, dunes: 4, sea: 5 } as const;
 
@@ -59,8 +60,8 @@ export function createSky(): Sky {
       uniform float lights;
       uniform float pools;
 
-      float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-      float noise(float x) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(vec2(i, 1.0)), hash(vec2(i + 1.0, 1.0)), f); }
+      ${SHADER_NOISE}
+      float noise1(float x) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash2(vec2(i, 1.0)), hash2(vec2(i + 1.0, 1.0)), f); }
 
       /** Counting around the jar. Half a step in, because dividing can come out a hair too low where the ends meet. */
       float wrap(float cell, float often) { return floor(mod(cell + 0.5, often)); }
@@ -76,20 +77,20 @@ export function createSky(): Sky {
             float often = i == 0 ? 9.0 : 23.0;
             float at = turn * often + seed;
             float cell = floor(at);
-            float peak = 0.35 + 0.65 * hash(vec2(wrap(cell, often), row));
+            float peak = 0.35 + 0.65 * hash2(vec2(wrap(cell, often), row));
             // Every slope comes down to the same height, so that one meets the next without a step.
             high = max(high, 0.32 + (peak * (i == 0 ? 1.0 : 0.72) - 0.32) * (1.0 - 2.0 * abs(fract(at) - 0.5)));
           }
-          return high + 0.025 * noise(fract(turn) * 300.0);
+          return high + 0.025 * noise1(fract(turn) * 300.0);
         }
         if (horizon.x < 3.5) {
           float often = 74.0 + row * 23.0;
           float at = turn * often + seed;
-          float own = hash(vec2(wrap(floor(at), often), row));
+          float own = hash2(vec2(wrap(floor(at), often), row));
           float across = abs(fract(at) - 0.5) * 2.0;
           // Layered branches make the edges uneven, and some trees stand far above the rest.
           float tree = pow(1.0 - across, 0.75) - 0.1 * abs(fract((1.0 - across) * 5.0) - 0.5);
-          return 0.34 + (0.16 + 0.4 * own * own) * tree + 0.07 * sin(x * 3.0 + seed) + 0.03 * noise(fract(turn) * 400.0);
+          return 0.34 + (0.16 + 0.4 * own * own) * tree + 0.07 * sin(x * 3.0 + seed) + 0.03 * noise1(fract(turn) * 400.0);
         }
         if (horizon.x < 4.5) {
           float at = fract(turn * 4.0 + row * 0.37);
@@ -111,18 +112,18 @@ export function createSky(): Sky {
           float fold = 0.6 + 0.09 * sin(x * 3.0 + 1.0) + 0.05 * sin(x * 8.0) + 0.02 * sin(x * 21.0);
           float above = rise - fold;
           float curtain = smoothstep(-0.02, 0.02, above) * exp(-max(above, 0.0) * 5.0);
-          float rays = 0.6 + 0.4 * noise(turn * 160.0 + 3.0 * sin(x * 4.0));
+          float rays = 0.6 + 0.4 * noise1(turn * 160.0 + 3.0 * sin(x * 4.0));
           float comes = smoothstep(-0.2, 0.7, sin(x * 2.0 + 2.3)) ;
           color += mix(lightsLow, lightsHigh, clamp(above * 4.0, 0.0, 1.0)) * curtain * rays * comes * lights;
         }
         if (stars > 0.0) {
           vec2 p = vec2(turn * 260.0, rise * 42.0);
           vec2 cell = floor(p);
-          float chance = hash(cell + 7.0);
-          vec2 at = 0.2 + 0.6 * vec2(hash(cell + 1.0), hash(cell + 2.0));
+          float chance = hash2(cell + 7.0);
+          vec2 at = 0.2 + 0.6 * vec2(hash2(cell + 1.0), hash2(cell + 2.0));
           vec2 away = (p - cell - at) / vec2(0.16 * 260.0 / 42.0, 1.0);
           float star = smoothstep(0.075, 0.0, length(away)) * step(1.0 - stars * 0.5, chance);
-          color += vec3(0.9, 0.94, 1.0) * star * smoothstep(0.25, 0.7, rise) * (0.35 + 0.65 * hash(cell + 3.0));
+          color += vec3(0.9, 0.94, 1.0) * star * smoothstep(0.25, 0.7, rise) * (0.35 + 0.65 * hash2(cell + 3.0));
         }
         if (moon.z > 0.0) {
           float across = fract(turn - moon.x + 0.5) - 0.5;
@@ -148,7 +149,7 @@ export function createSky(): Sky {
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
         // A wide, slow fade would otherwise show its steps.
-        gl_FragColor.rgb += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+        gl_FragColor.rgb += (hash2(gl_FragCoord.xy) - 0.5) / 255.0;
       }`,
   });
   // One triangle that covers the whole screen.

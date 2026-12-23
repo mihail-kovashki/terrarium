@@ -10,6 +10,7 @@ import { feetOf, LENGTH, perchOn, restAt, type Perch, type Visitor } from "../si
 import { detour, insideAt, lay, standOn, stepAside, walkAt, type Foot, type Stand } from "../sim/walk";
 import { pullIn } from "../sim/vessel";
 import { shapeGeometry } from "./shape";
+import { smooth } from "../sim/math";
 
 /**
  * How often each is drawn while it moves, in times a second. A snail is too slow
@@ -232,7 +233,7 @@ function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): C
       if (flight) {
         flight.gone += seconds;
         const t = Math.min(flight.gone / flight.takes, 1);
-        const eased = t * t * (3 - 2 * t);
+        const eased = smooth(t);
         const before = here.clone();
         here.lerpVectors(from, goal, eased);
         const lively = Math.sin(t * Math.PI);
