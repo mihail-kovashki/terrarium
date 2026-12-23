@@ -49,6 +49,15 @@ export function createViews(options: Options) {
     document.querySelector(`#view-${name}`)!.addEventListener("click", act);
   }
 
+  // On a small screen they fold into one button, and fold again once one of them was used.
+  const column = document.querySelector<HTMLElement>("#views")!;
+  const fold = document.querySelector<HTMLButtonElement>("#views-fold")!;
+  column.addEventListener("click", ({ target }) => {
+    const open = fold.contains(target as Node) && !column.classList.contains("open");
+    column.classList.toggle("open", open);
+    fold.setAttribute("aria-expanded", String(open));
+  });
+
   canvas.addEventListener("dblclick", (event) => {
     if (!options.free()) return;
     const point = options.under(event);
