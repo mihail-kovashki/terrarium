@@ -8,9 +8,16 @@ export interface Shape {
   /** Linear RGB, one colour for each vertex. */
   colors: Float32Array;
   indices: Uint32Array;
+  /**
+   * For each vertex of a leaf, the point where the leaf is attached, and
+   * otherwise NaN. A leaf tilts as a whole on uneven ground, and never stretches.
+   */
+  anchors?: Float32Array;
 }
 
 export type Vec3 = readonly [x: number, y: number, z: number];
+
+const LOOSE: Vec3 = [NaN, NaN, NaN];
 
 /** Collects vertices and triangles, then packs them. */
 export class ShapeBuilder {
@@ -18,6 +25,17 @@ export class ShapeBuilder {
   private readonly normals: number[] = [];
   private readonly colors: number[] = [];
   private readonly indices: number[] = [];
+  private readonly anchors: number[] = [];
+  private anchor: Vec3 = LOOSE;
+  private anchored = false;
+
+  /** Everything added by `add` belongs to one leaf, attached at this point. */
+  leaf(anchor: Vec3, add: () => void): void {
+    this.anchor = anchor;
+    this.anchored = true;
+    add();
+    this.anchor = LOOSE;
+  }
 
   /** Adds a vertex and returns its index. The normal does not need unit length. */
   vertex(position: Vec3, normal: Vec3, color: Vec3): number {
@@ -25,6 +43,7 @@ export class ShapeBuilder {
     this.positions.push(...position);
     this.normals.push(normal[0] / length, normal[1] / length, normal[2] / length);
     this.colors.push(...color);
+    this.anchors.push(...this.anchor);
     return this.positions.length / 3 - 1;
   }
 
@@ -49,6 +68,7 @@ export class ShapeBuilder {
       normals: new Float32Array(this.normals),
       colors: new Float32Array(this.colors),
       indices: new Uint32Array(this.indices),
+      ...(this.anchored && { anchors: new Float32Array(this.anchors) }),
     };
   }
 }

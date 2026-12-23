@@ -4,9 +4,9 @@ A calm browser game about building a small terrarium in a glass jar and coming b
 
 `docs/BRIEF.md` is the source of truth. Read it before starting any task. If this file and the brief disagree, the brief wins.
 
-## Current scope: Milestone 1 only
+## Current scope: Milestone 2
 
-One jar, answering one question: is this pleasant to play with for ten minutes? Do not start Milestone 2 work until the owner has played it and decided to continue. If a task seems to need something the brief lists as out of scope, ask first.
+One jar worth coming back to. The owner played Milestone 1 on 2026-12-23 and decided to continue. The steps are the GitHub issues marked "Milestone 2, step n of 7", in that order. If a task seems to need something the brief lists as a later idea, such as more vessels or water, ask first.
 
 ## Rules the code must keep
 

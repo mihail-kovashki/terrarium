@@ -1,18 +1,13 @@
 import * as THREE from "three";
 import { growthAt } from "../sim/growth";
-import { isPlant, restingHeight, type Item, type ItemKind } from "../sim/items";
+import { createGround, groundHeight, restingPose, sameGround, type Ground } from "../sim/ground";
+import { isPlant, type Item } from "../sim/items";
 import { itemShape } from "../sim/shapes";
 import { fitPlant } from "../sim/shapes/fit";
 import type { Shape } from "../sim/shapes/shape";
-import { soilHeight, type Soil } from "../sim/soil";
+import type { Soil } from "../sim/soil";
 import type { JarState } from "../sim/state";
 import { MATERIALS, setShape, shapeGeometry } from "./shape";
-
-/** How stiff things lie on a slope: how far out they touch the ground, and how much they lean with it. */
-const STANCE: Partial<Record<ItemKind, { x: number; z: number; lean: number; sink: number }>> = {
-  rock: { x: 0.2, z: 0.18, lean: 0.7, sink: 0.02 },
-  wood: { x: 0.42, z: 0.08, lean: 1, sink: 0.015 },
-};
 
 const HELD_LIFT = 0.13;
 /** Growing less than this is not worth drawing yet. */
@@ -21,6 +16,8 @@ const GROWTH_STEP = 0.002;
 const RESHAPE_BUDGET = 7;
 /** How quickly growth that happened all at once, such as while away, plays out. Per second. */
 const UNFOLD = 1.3;
+/** How quickly plants drape over something put down among them. Per second. */
+const DRAPE = 7;
 
 /** A value that is pulled towards a target like a weight on a soft spring. */
 class Spring {
@@ -43,6 +40,7 @@ interface Node {
   lift: Spring;
   size: Spring;
   leaving: boolean;
+  shape: Shape;
   plant?: Plant;
 }
 
@@ -53,7 +51,12 @@ interface Plant {
   growth: number;
   /** The age it looks, which catches up with its real age. */
   shownAge: number;
-  fitted?: { x: number; z: number; turn: number; scale: number; soil: Soil };
+  fitted?: { x: number; z: number; turn: number; scale: number; ground: Ground };
+}
+
+interface Thing {
+  item: Item;
+  shape: Shape;
 }
 
 export interface Attention {
@@ -68,12 +71,19 @@ export class ItemsView {
   attention: Attention = {};
   private readonly nodes = new Map<number, Node>();
   private readonly lean = new THREE.Quaternion();
-  private readonly ground = new THREE.Vector3();
+  /** What plants grow over, once everything has settled. */
+  ground: Ground;
+  /** The ground as drawn, which catches up when something is put down or taken away. */
+  private shown: Ground;
+  private stiff: Thing[] = [];
   /** Where the next round of reshaping starts. */
   private turn = 0;
 
   constructor(state: JarState) {
+    this.ground = this.shown = { soil: state.soil };
     this.sync(state);
+    this.survey(state.soil);
+    this.shown = this.ground;
     // What was already here when the page opened should not pop into view.
     for (const { size } of this.nodes.values()) size.value = 1;
   }
@@ -109,7 +119,9 @@ export class ItemsView {
 
   step(soil: Soil, seconds: number): void {
     const { hovered, selected, held } = this.attention;
-    this.reshape(soil, seconds);
+    this.survey(soil);
+    this.drape(seconds);
+    this.reshape(seconds);
     // Springs stay calm only in small steps, even after a slow frame.
     const steps = Math.max(1, Math.ceil(seconds / 0.008));
     for (const [id, node] of this.nodes) {
@@ -122,9 +134,8 @@ export class ItemsView {
         this.drop(id, node);
         continue;
       }
-      if (node.plant) this.ground.y = restingHeight(soil, item);
-      else this.rest(node, soil);
-      mesh.position.set(item.x, this.ground.y + lift.value, item.z);
+      const height = node.plant ? groundHeight(this.shown, item.x, item.z) : this.rest(node, soil);
+      mesh.position.set(item.x, height + lift.value, item.z);
       // Falling stretches it a little and landing squashes it, about its base.
       const stretch = THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
       const scale = (node.plant ? 1 : item.scale) * Math.max(size.value, 0.001);
@@ -143,7 +154,7 @@ export class ItemsView {
    * being handled come first. The rest take turns, so that none is left behind
    * when there are too many for one frame.
    */
-  private reshape(soil: Soil, seconds: number): void {
+  private reshape(seconds: number): void {
     const started = performance.now();
     const { held, selected } = this.attention;
     const nodes = [...this.nodes.values()];
@@ -155,7 +166,7 @@ export class ItemsView {
         Math.abs(behind) < 60_000
           ? item.age
           : plant.shownAge + behind * (1 - Math.exp(-UNFOLD * seconds));
-      if (item.id === held || item.id === selected) reshapePlant(item, plant, soil);
+      if (item.id === held || item.id === selected) reshapePlant(item, plant, this.shown);
     }
     for (let i = 0; i < nodes.length; i++) {
       const { item, plant } = nodes[(this.turn + i) % nodes.length]!;
@@ -166,36 +177,49 @@ export class ItemsView {
         this.turn = (this.turn + i) % nodes.length;
         return;
       }
-      reshapePlant(item, plant, soil);
+      reshapePlant(item, plant, this.shown);
     }
   }
 
-  /** Works out how an item lies on the ground. None of this is stored, since it follows from the soil. */
-  private rest({ item, mesh }: Node, soil: Soil): void {
-    const stance = STANCE[item.kind];
-    if (!stance) return;
-    const cos = Math.cos(item.turn);
-    const sin = Math.sin(item.turn);
-    const under = (x: number, z: number) =>
-      soilHeight(
-        soil,
-        item.x + (x * cos + z * sin) * item.scale,
-        item.z + (z * cos - x * sin) * item.scale,
-      );
-    const [right, left] = [under(stance.x, 0), under(-stance.x, 0)];
-    const [front, back] = [under(0, stance.z), under(0, -stance.z)];
-    const lean = stance.lean / (2 * item.scale);
-    const up = new THREE.Vector3(
-      ((left - right) / stance.x) * lean,
-      1,
-      ((back - front) / stance.z) * lean,
-    ).normalize();
-    this.lean.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, up);
-    mesh.quaternion
-      .setFromAxisAngle(THREE.Object3D.DEFAULT_UP, item.turn)
-      .multiply(this.lean);
-    const middle = (right + left + front + back) / 4;
-    this.ground.y = Math.max(restingHeight(soil, item), middle) - stance.sink * item.scale;
+  /** Works out the ground again when the soil or something stiff has changed. What is in hand is not on the ground. */
+  private survey(soil: Soil): void {
+    const stiff: Thing[] = [];
+    for (const { item, shape, plant, leaving } of this.nodes.values()) {
+      if (!plant && !leaving && item.id !== this.attention.held) stiff.push({ item: { ...item }, shape });
+    }
+    const same =
+      soil === this.ground.soil &&
+      stiff.length === this.stiff.length &&
+      stiff.every(({ item }, i) => sameItem(item, this.stiff[i]!.item));
+    if (same) return;
+    this.stiff = stiff;
+    this.ground = createGround(soil, stiff);
+  }
+
+  private drape(seconds: number): void {
+    const { soil, lift } = this.ground;
+    const from = this.shown.lift;
+    if (this.shown === this.ground) return;
+    const size = (lift ?? from)?.length ?? 0;
+    const next = new Float32Array(size);
+    const part = 1 - Math.exp(-DRAPE * seconds);
+    let furthest = 0;
+    for (let i = 0; i < size; i++) {
+      const start = from?.[i] ?? 0;
+      const left = (lift?.[i] ?? 0) - start;
+      // Whatever has arrived stays put, so that the plants there can rest.
+      next[i] = Math.abs(left) < 0.0005 ? start + left : start + left * part;
+      furthest = Math.max(furthest, Math.abs(left));
+    }
+    this.shown = furthest < 0.0005 ? this.ground : { soil, lift: next };
+  }
+
+  /** Leans a stiff item with the ground and returns its height. */
+  private rest({ item, mesh }: Node, soil: Soil): number {
+    const { y, up } = restingPose(soil, item);
+    this.lean.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, new THREE.Vector3(...up));
+    mesh.quaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, item.turn).multiply(this.lean);
+    return y;
   }
 
   private add(item: Item): void {
@@ -211,6 +235,7 @@ export class ItemsView {
       lift: new Spring(0, 190, 17),
       size: new Spring(0.55, 260, 26),
       leaving: false,
+      shape,
       ...(isPlant(item.kind) && { plant: { geometry, shape, growth: growthAt(item.age), shownAge: item.age } }),
     });
   }
@@ -222,7 +247,7 @@ export class ItemsView {
   }
 }
 
-function reshapePlant(item: Item, plant: Plant, soil: Soil): void {
+function reshapePlant(item: Item, plant: Plant, ground: Ground): void {
   const growth = growthAt(plant.shownAge);
   const grown =
     Math.abs(growth - plant.growth) > GROWTH_STEP || (growth === 1 && plant.growth !== 1);
@@ -234,12 +259,21 @@ function reshapePlant(item: Item, plant: Plant, soil: Soil): void {
     fitted.z !== z ||
     fitted.turn !== turn ||
     fitted.scale !== scale ||
-    fitted.soil !== soil;
+    !sameGround(fitted.ground, ground, x, z, reachOf(plant));
   if (!grown && !moved) return;
   if (grown) {
     plant.growth = growth;
     plant.shape = itemShape(item.kind, item.seed, plant.shownAge);
   }
-  setShape(plant.geometry, { ...plant.shape, ...fitPlant(plant.shape, item, soil) });
-  plant.fitted = { x, z, turn, scale, soil };
+  setShape(plant.geometry, { ...plant.shape, ...fitPlant(plant.shape, item, ground) });
+  plant.fitted = { x, z, turn, scale, ground };
+}
+
+const sameItem = (a: Item, b: Item) =>
+  a.id === b.id && a.x === b.x && a.z === b.z && a.turn === b.turn && a.scale === b.scale;
+
+/** How far from its foot a fitted plant reaches across the ground, with room for the slope beside it. */
+function reachOf({ geometry }: Plant): number {
+  const { center, radius } = geometry.boundingSphere!;
+  return Math.hypot(center.x, center.z) + radius + 0.05;
 }

@@ -61,3 +61,11 @@ Measured on 2026-12-23 on the owner's M1 Max in Chrome at 3024 × 1964, with 30 
 | Close up | 3.0 ms |
 
 Median of five runs of 100 frames, waiting for the GPU after each. 60 fps allows 16.7 ms. In normal play at 60 fps, turning the camera, shaping the soil, dragging a plant and growing a day per second dropped one frame in about 1,500.
+
+## Plants grow over a ground made of the soil and what lies on it
+
+`src/sim/ground.ts` lays the tops of the rocks and wood on a grid over the jar, and `fitPlant` follows that instead of the soil alone. Steep sides are filled in to a slope a plant could climb. The ground follows from the placed items and the soil, so nothing about it is saved, and no item is ever moved by it.
+
+Leaves carry the point where they are attached, so that each one tilts as a whole on a steep side. Bending them point by point stretched them.
+
+A rock or piece of wood in the player's hand does not count until it is put down. The plants then drape over it in about half a second.

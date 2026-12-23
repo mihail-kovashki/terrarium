@@ -193,7 +193,9 @@ function addFrond(
       const long = reach * vary(0.9, 1.1);
       const sweep = mix(0.25, 0.85, t) + vary(-0.1, 0.1);
       const lift = mix(0.9, 0.18, unrolled) + vary(-0.1, 0.1);
-      addLeaflet(shape, at, { at, forward, side, up }, hand, long, breadth, sweep, lift, leafColor(s));
+      shape.leaf(at, () =>
+        addLeaflet(shape, at, { at, forward, side, up }, hand, long, breadth, sweep, lift, leafColor(s)),
+      );
     }
   }
 }

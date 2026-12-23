@@ -43,6 +43,18 @@ Done when:
  
 **Do not start Milestone 2 until that decision is made.**
  
+## Milestone 2: one jar worth coming back to
+
+Milestone 1 was played on 2026-12-23 and the decision was to continue. In build order:
+
+1. Plants grow over rocks and wood
+2. Rocks and wood rest on each other
+3. Jars are safe from browsers that clear storage, and can be saved to a file
+4. Nothing is drawn while nothing moves
+5. Quiet sounds
+6. Trimming
+7. Measure, play and choose what comes next
+
 ## Technical direction
  
 - **Stack:** TypeScript, Three.js, Vite. Static site, no backend.

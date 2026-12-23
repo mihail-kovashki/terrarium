@@ -1,6 +1,6 @@
+import { groundHeight, type Ground } from "../ground";
 import type { Placement } from "../items";
 import { innerRadiusAt, JAR } from "../jar";
-import { soilHeight, type Soil } from "../soil";
 import type { Shape } from "./shape";
 
 /** Leaves start to bend this far from the glass, and never come closer than the gap. */
@@ -10,39 +10,94 @@ const GAP = 0.02;
 const HUGS = 0.1;
 const FREE = 0.6;
 const STEP = 0.03;
+/** Leaves lie this far above whatever they rest on. */
+const CLEAR = 0.004;
+
+type Fitted = Pick<Shape, "positions" | "normals">;
 
 /**
- * Bends a plant to where it stands: its low parts follow the soil, and anything
- * that would reach through the glass leans along it instead. The plant's own
- * place never changes. The result is turned, scaled and relative to the foot of
- * the plant.
+ * Bends a plant to where it stands: its low parts follow the soil and climb
+ * over rocks and wood, and anything that would reach through the glass leans
+ * along it instead. The plant's own place never changes. The result is turned,
+ * scaled and relative to the foot of the plant.
  */
 export function fitPlant(
-  { positions, normals }: Pick<Shape, "positions" | "normals">,
+  { positions, normals, anchors }: Fitted & Pick<Shape, "anchors">,
   { x, z, turn, scale }: Placement,
-  soil: Soil,
-): Pick<Shape, "positions" | "normals"> {
+  ground: Ground,
+): Fitted {
   const fitted = {
     positions: new Float32Array(positions.length),
     normals: new Float32Array(normals.length),
   };
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
-  const foot = soilHeight(soil, x, z);
 
-  for (let i = 0; i < positions.length; i += 3) {
-    let px = x + (positions[i]! * cos + positions[i + 2]! * sin) * scale;
-    let pz = z + (positions[i + 2]! * cos - positions[i]! * sin) * scale;
-    const height = positions[i + 1]! * scale;
-
-    const hug = 1 - Math.min(Math.max((height - HUGS) / (FREE - HUGS), 0), 1);
-    // The soil ends at the glass, so beyond it the ground carries on level.
+  // The soil ends at the glass, so beyond it the ground carries on level.
+  const under = (px: number, pz: number) => {
     const distance = Math.hypot(px, pz);
     const onSoil = distance > JAR.innerRadius ? JAR.innerRadius / distance : 1;
-    const ground = soilHeight(soil, px * onSoil, pz * onSoil);
-    const rise = (ground - foot) * hug;
-    const py = foot + height + rise;
+    return groundHeight(ground, px * onSoil, pz * onSoil);
+  };
+  const foot = under(x, z);
 
+  /** The leaf being fitted: where it is attached, before and after, and the way up there. */
+  const leaf = { x: NaN, y: NaN, z: NaN, atX: 0, atY: 0, atZ: 0, upX: 0, upY: 1, upZ: 0 };
+  const attach = (ax: number, ay: number, az: number) => {
+    const atX = x + (ax * cos + az * sin) * scale;
+    const atZ = z + (az * cos - ax * sin) * scale;
+    const height = ay * scale;
+    const hug = hugAt(height);
+    const slopeX = ((under(atX + STEP, atZ) - under(atX - STEP, atZ)) / (2 * STEP)) * hug;
+    const slopeZ = ((under(atX, atZ + STEP) - under(atX, atZ - STEP)) / (2 * STEP)) * hug;
+    const length = Math.hypot(slopeX, 1, slopeZ);
+    Object.assign(leaf, { x: ax, y: ay, z: az, atX, atZ });
+    leaf.atY = foot + height + (under(atX, atZ) - foot) * hug;
+    [leaf.upX, leaf.upY, leaf.upZ] = [-slopeX / length, 1 / length, -slopeZ / length];
+  };
+
+  for (let i = 0; i < positions.length; i += 3) {
+    let px = positions[i]!;
+    let py = positions[i + 1]!;
+    let pz = positions[i + 2]!;
+    let nx = normals[i]! * cos + normals[i + 2]! * sin;
+    let ny = normals[i + 1]!;
+    let nz = normals[i + 2]! * cos - normals[i]! * sin;
+    const height = py * scale;
+    const ax = anchors ? anchors[i]! : NaN;
+
+    if (anchors && !Number.isNaN(ax)) {
+      const [ay, az] = [anchors[i + 1]!, anchors[i + 2]!];
+      if (ax !== leaf.x || ay !== leaf.y || az !== leaf.z) attach(ax, ay, az);
+      // The shortest turn that takes straight up to the way up here.
+      const { upX, upY, upZ } = leaf;
+      const outX = ((px - ax) * cos + (pz - az) * sin) * scale;
+      const outY = (py - ay) * scale;
+      const outZ = ((pz - az) * cos - (px - ax) * sin) * scale;
+      const across = (upX * outX + upZ * outZ) / (1 + upY);
+      px = leaf.atX + outX + upX * (outY - across);
+      py = leaf.atY + upY * outY - upX * outX - upZ * outZ;
+      pz = leaf.atZ + outZ + upZ * (outY - across);
+      const facing = (upX * nx + upZ * nz) / (1 + upY);
+      [nx, ny, nz] = [
+        nx + upX * (ny - facing),
+        upY * ny - upX * nx - upZ * nz,
+        nz + upZ * (ny - facing),
+      ];
+    } else {
+      [px, pz] = [x + (px * cos + pz * sin) * scale, z + (pz * cos - px * sin) * scale];
+      const here = under(px, pz);
+      const hug = hugAt(height);
+      py = foot + height + (here - foot) * hug;
+      // Lean the shading with the slope as well.
+      const slope = (ny * hug) / STEP;
+      nx -= (under(px + STEP, pz) - here) * slope;
+      nz -= (under(px, pz + STEP) - here) * slope;
+    }
+    // Whatever hangs over something rests on it, and does not sink in.
+    py = Math.max(py, under(px, pz) + Math.min(height, CLEAR));
+
+    const distance = Math.hypot(px, pz);
     const wall = (py < JAR.rim ? innerRadiusAt(Math.max(py, JAR.floor)) : Infinity) - GAP;
     const bendsAt = wall - BEND;
     if (distance > bendsAt) {
@@ -54,15 +109,12 @@ export function fitPlant(
     fitted.positions[i] = px - x;
     fitted.positions[i + 1] = py - foot;
     fitted.positions[i + 2] = pz - z;
-
-    // Lean the shading with the slope as well.
-    const ny = normals[i + 1]!;
-    const slope = (ny * hug) / STEP;
-    fitted.normals[i] =
-      normals[i]! * cos + normals[i + 2]! * sin - (soilHeight(soil, px + STEP, pz) - soilHeight(soil, px, pz)) * slope;
+    fitted.normals[i] = nx;
     fitted.normals[i + 1] = ny;
-    fitted.normals[i + 2] =
-      normals[i + 2]! * cos - normals[i]! * sin - (soilHeight(soil, px, pz + STEP) - soilHeight(soil, px, pz)) * slope;
+    fitted.normals[i + 2] = nz;
   }
   return fitted;
 }
+
+/** How much something this far up its plant follows the ground, from 1 down to 0. */
+const hugAt = (height: number) => 1 - Math.min(Math.max((height - HUGS) / (FREE - HUGS), 0), 1);
