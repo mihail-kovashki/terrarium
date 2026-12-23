@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { MATURE_MS } from "../src/sim/growth";
 import { footing, groundHeight, layOut, placeOnTop, restingPose, sameGround, settledPose, topples } from "../src/sim/ground";
-import { nextItem, type Item, type ItemKind } from "../src/sim/items";
+import { placementOf, nextItem, type Item, type ItemKind } from "../src/sim/items";
 import { itemShape } from "../src/sim/shapes";
 import { fitPlant } from "../src/sim/shapes/fit";
 import { createSoil, pullSoil, soilHeight } from "../src/sim/soil";
@@ -163,7 +163,7 @@ describe("things put down on the shoulder of a rock", () => {
   it("stay where they are asked to go on top or on the soil", () => {
     for (const [x, z] of [[0, 0], [0.85, 0]] as const) {
       const { item, shape } = small(x, z);
-      expect(placeOnTop(tops, { item, shape }, item)).toEqual({ x: item.x, z: item.z, turn: item.turn, scale: item.scale });
+      expect(placeOnTop(tops, { item, shape }, item)).toEqual(placementOf(item));
     }
   });
 });

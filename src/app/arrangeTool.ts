@@ -1,20 +1,21 @@
 import * as THREE from "three";
 import type { Attention, ItemsView } from "../render/items";
 import { groundHeight, type Ground } from "../sim/ground";
-import { trimPlant } from "../sim/growth";
-import { movedChange, placedChange, putOnTop, removeItem, type Change } from "../sim/history";
+import { arrangedChange, arrangementOf, movedChange, placedChange, putOnTop, removeItem, together, type Change } from "../sim/history";
 import {
   findItem,
   isPlant,
   nextItem,
   placeItem,
   placementOf,
+  reachOf,
   restingHeight,
   type Item,
   type Placement,
 } from "../sim/items";
 import { JAR } from "../sim/jar";
 import type { JarState } from "../sim/state";
+import { createEdit } from "./edit";
 import type { Offer } from "./offers";
 import type { Picker } from "./pointer";
 
@@ -26,6 +27,7 @@ const NEARBY = [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]] as const;
 
 interface Options {
   canvas: HTMLCanvasElement;
+  camera: THREE.Camera;
   state: JarState;
   view: ItemsView;
   pick: Picker;
@@ -46,6 +48,11 @@ interface Drag {
   grip: number;
   before: Placement;
   moving: boolean;
+  /** The level that several things move along together, and where on it the pointer was last. */
+  level: THREE.Plane;
+  at: { x: number; z: number } | undefined;
+  /** Copies that were made to be dragged away. */
+  copied: Change | undefined;
 }
 
 /** Picking up, moving and choosing the things in the jar. */
@@ -53,7 +60,11 @@ export function createArrangeTool(options: Options) {
   const { canvas, state, view, pick } = options;
   let drag: Drag | undefined;
   let hovered: number | undefined;
-  let selected: number | undefined;
+  /** Everything that is chosen, the latest last. */
+  let chosen: ReadonlySet<number> = new Set();
+  /** The corner where a frame around several things was begun. */
+  let frame: { pointer: number; x: number; y: number; before: ReadonlySet<number> } | undefined;
+  const frameBox = document.querySelector<HTMLElement>("#frame")!;
   /** A new item on its way into the jar, and whether it is over a place it can go. */
   let carried: { offer: Offer; item: Item; over: boolean } | undefined;
   let press: { x: number; y: number } | undefined;
@@ -67,23 +78,83 @@ export function createArrangeTool(options: Options) {
   };
 
   const show = () => {
-    if (selected !== undefined && !findItem(state, selected)) selected = undefined;
+    if ([...chosen].some((id) => !findItem(state, id))) {
+      chosen = new Set([...chosen].filter((id) => findItem(state, id)));
+    }
     if (hovered !== undefined && !findItem(state, hovered)) hovered = undefined;
     const attention: Attention = {
       hovered,
-      selected,
-      held: carried?.over ? carried.item.id : drag?.moving ? drag.id : undefined,
+      selected: chosen,
+      held: carried?.over ? carried.item.id : drag?.moving && chosen.size < 2 ? drag.id : undefined,
+      carried: drag?.moving && chosen.size > 1 ? chosen : undefined,
     };
     view.attention = attention;
     view.sync(state, carried?.over ? carried.item : undefined);
     canvas.style.cursor =
-      attention.held !== undefined ? "grabbing" : hovered !== undefined ? "pointer" : "";
+      attention.held !== undefined || attention.carried ? "grabbing" : hovered !== undefined ? "pointer" : "";
     options.change();
+  };
+
+  const items = () => [...chosen].flatMap((id) => findItem(state, id) ?? []);
+  /** The one chosen thing, if there is only one. */
+  const only = () => (chosen.size === 1 ? items()[0] : undefined);
+  const edit = createEdit({ state, view, chosen: items, record: options.record, changed: () => show() });
+
+  /** A thing with everything it was grouped with. */
+  const withGroup = (id: number): number[] => {
+    const group = findItem(state, id)?.group ?? null;
+    return group === null ? [id] : state.items.filter((item) => item.group === group).map((item) => item.id);
+  };
+  /** Chooses what was clicked. Shift adds it or takes it away, and Command picks one thing out of its group. */
+  const choose = (id: number, { shiftKey, metaKey, ctrlKey }: PointerEvent) => {
+    edit.finish();
+    const ids = metaKey || ctrlKey ? [id] : withGroup(id);
+    if (!shiftKey) chosen = new Set(ids);
+    else if (chosen.has(id)) chosen = new Set([...chosen].filter((other) => !ids.includes(other)));
+    else chosen = new Set([...chosen, ...ids]);
+  };
+
+  /** Copies of what is chosen, moved a little, as new things. Their groups are new as well. */
+  const copies = (dx: number, dz: number): Item[] => {
+    const groups = new Map<number, number>();
+    let group = Math.max(0, ...state.items.map((item) => item.group ?? 0));
+    let id = state.nextId;
+    return items().map((item) => {
+      if (item.group !== null && !groups.has(item.group)) groups.set(item.group, ++group);
+      return { ...item, id: id++, x: item.x + dx, z: item.z + dz, group: groups.get(item.group ?? -1) ?? null };
+    });
+  };
+  /** Puts copies in the jar and chooses them. Not recorded yet. */
+  const add = (added: readonly Item[]): Change => {
+    for (const item of added) placeItem(state, item);
+    chosen = new Set(added.map(({ id }) => id));
+    return together(added.map(({ id }) => placedChange(id)));
+  };
+
+  const point = new THREE.Vector3();
+  /** Everything whose middle is inside the frame that is being drawn. */
+  const framed = (event: PointerEvent): number[] => {
+    if (!frame) return [];
+    const [left, right] = [Math.min(frame.x, event.clientX), Math.max(frame.x, event.clientX)];
+    const [top, bottom] = [Math.min(frame.y, event.clientY), Math.max(frame.y, event.clientY)];
+    Object.assign(frameBox.style, {
+      left: `${left}px`,
+      top: `${top}px`,
+      width: `${right - left}px`,
+      height: `${bottom - top}px`,
+    });
+    frameBox.hidden = right - left + bottom - top < CLICK_SLOP;
+    const box = canvas.getBoundingClientRect();
+    return state.items.flatMap((item) => {
+      point.set(item.x, view.footOf(item) + 0.08, item.z).project(options.camera);
+      const x = box.left + ((point.x + 1) / 2) * box.width;
+      const y = box.top + ((1 - point.y) / 2) * box.height;
+      return x > left && x < right && y > top && y < bottom ? withGroup(item.id) : [];
+    });
   };
 
   /** Where the pointer meets the ground, or a level a little above it. */
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
-  const point = new THREE.Vector3();
   const ground = (event: PointerEvent, near: Item, above: number) => {
     const { ray } = pick(event);
     // Things go on whatever is pointed at, which can be the top of a rock.
@@ -120,27 +191,40 @@ export function createArrangeTool(options: Options) {
     carried = undefined;
     placeItem(state, item);
     options.record(placedChange(item.id));
-    selected = item.id;
+    chosen = new Set([item.id]);
     show();
   };
 
   /** Ends a drag where it is and records it. */
   const settle = () => {
+    if (frame) {
+      frame = undefined;
+      frameBox.hidden = true;
+    }
+    edit.finish();
     if (!drag) return;
-    const { id, before, moving } = drag;
+    const { id, before, moving, copied, at } = drag;
     drag = undefined;
     const item = findItem(state, id);
-    if (item && moving) {
+    // Several things record their own move.
+    if (item && moving && !at) {
       const raised = isPlant(item.kind) ? undefined : putOnTop(state, id);
-      options.record(movedChange(id, before, placementOf(item), raised));
+      const moved = movedChange(id, before, placementOf(item), raised);
+      options.record(copied ? together([copied, moved]) : moved);
     }
     show();
   };
 
   return {
     settle,
+    edit,
+    /** The one chosen thing, if there is only one. */
     get selected() {
-      return selected;
+      return only()?.id;
+    },
+    /** Everything that is chosen. */
+    get chosen(): readonly Item[] {
+      return items();
     },
     get carrying() {
       return carried?.offer;
@@ -153,7 +237,7 @@ export function createArrangeTool(options: Options) {
     /** Takes a new item in hand, ready to be put down in the jar. */
     take(offer: Offer) {
       carried = { offer, item: nextItem(state, offer.kind, {}, offer.models), over: false };
-      selected = undefined;
+      chosen = new Set();
       show();
     },
     /** Puts a new item straight into the middle, for when there is no pointer to carry it with. */
@@ -167,7 +251,7 @@ export function createArrangeTool(options: Options) {
     letGo() {
       settle();
       carried = undefined;
-      selected = undefined;
+      chosen = new Set();
       show();
     },
 
@@ -179,10 +263,14 @@ export function createArrangeTool(options: Options) {
         carry(event);
         return false;
       }
-      if (drag) return false;
+      if (drag || frame) return false;
       const hit = find(event);
       const item = hit && findItem(state, hit.id);
-      if (!hit || !item) return false;
+      if (!hit || !item) {
+        if (!event.shiftKey) return false;
+        frame = { pointer: event.pointerId, x: event.clientX, y: event.clientY, before: chosen };
+        return true;
+      }
       const grip = Math.max(hit.point.y - view.footOf(item), 0);
       const spot = ground(event, item, grip) ?? item;
       drag = {
@@ -195,12 +283,21 @@ export function createArrangeTool(options: Options) {
         grip,
         before: placementOf(item),
         moving: false,
+        level: new THREE.Plane(new THREE.Vector3(0, 1, 0), -hit.point.y),
+        at: undefined,
+        copied: undefined,
       };
       return true;
     },
 
     move(event: PointerEvent) {
       if (carried) return carry(event);
+      if (frame) {
+        if (event.pointerId !== frame.pointer) return;
+        if (event.buttons === 0) return settle();
+        chosen = new Set([...frame.before, ...framed(event)]);
+        return show();
+      }
       if (!drag) {
         const next =
           event.buttons || event.target !== canvas ? undefined : find(event)?.id;
@@ -215,11 +312,32 @@ export function createArrangeTool(options: Options) {
       if (event.buttons === 0) return settle();
       const travel = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
       if (!drag.moving && travel < CLICK_SLOP) return;
+      if (!drag.moving) {
+        edit.finish();
+        // What is dragged is what was chosen, or else what was grabbed.
+        if (!chosen.has(drag.id)) choose(drag.id, event);
+        if (event.altKey) {
+          const at = [...chosen].indexOf(drag.id);
+          drag.copied = add(copies(0, 0));
+          drag.id = [...chosen][at] ?? drag.id;
+          view.sync(state);
+        }
+      }
+      if (chosen.size > 1) {
+        const on = pick(event).ray.intersectPlane(drag.level, point);
+        if (!on) return;
+        if (!drag.moving) {
+          if (drag.copied) options.record(drag.copied);
+          edit.begin();
+          drag.moving = true;
+        } else if (drag.at && !edit.move(on.x - drag.at.x, on.z - drag.at.z)) return;
+        drag.at = { x: on.x, z: on.z };
+        return show();
+      }
       const item = findItem(state, drag.id);
       const spot = item && ground(event, item, drag.grip);
       if (!item || !spot) return;
       drag.moving = true;
-      selected = item.id;
       Object.assign(
         item,
         view.placeInHand(item, {
@@ -239,41 +357,61 @@ export function createArrangeTool(options: Options) {
       if (carried) {
         // Either dragged here from the bar, or clicked. A drag on the canvas turned the camera.
         if (!cancelled && event.target === canvas && carried.over && (still || !press)) putDown();
-      } else if (drag && event.pointerId === drag.pointer) {
-        selected = drag.id;
+      } else if (frame && event.pointerId === frame.pointer) settle();
+      else if (drag && event.pointerId === drag.pointer) {
+        if (!drag.moving) choose(drag.id, event);
         settle();
-      } else if (still && event.target === canvas && selected !== undefined) {
-        selected = undefined;
+      } else if (still && event.target === canvas && chosen.size > 0) {
+        edit.finish();
+        chosen = new Set();
         show();
       }
       press = undefined;
     },
 
-    /** Turns or resizes the chosen item. Several calls can later be recorded as one step. */
-    adjust(change: { turn?: number; grow?: number }) {
-      const item = selected === undefined ? undefined : findItem(state, selected);
-      if (!item) return;
-      Object.assign(
-        item,
-        view.placeInJar(item, {
-          ...placementOf(item),
-          turn: item.turn + (change.turn ?? 0),
-          scale: item.scale * (change.grow ?? 1),
-        }),
-      );
+    chooseAll() {
+      settle();
+      chosen = new Set(state.items.map(({ id }) => id));
       show();
     },
-    /** Trims the chosen plant, or lets it grow back when the amount is negative. */
-    trim(amount: number) {
-      const item = selected === undefined ? undefined : findItem(state, selected);
-      if (!item || !isPlant(item.kind)) return;
-      trimPlant(item, amount);
+    /** Puts copies of what is chosen beside it, or in the same place when there is no room. */
+    copy() {
+      settle();
+      if (chosen.size === 0) return;
+      const apart = Math.min(0.5, 1.7 * Math.max(...items().map(reachOf)));
+      for (let i = 0; i < 24; i++) {
+        const angle = (i % 8) * (Math.PI / 4);
+        const far = apart * (1 + Math.floor(i / 8) * 0.5);
+        const added = copies(Math.cos(angle) * far, Math.sin(angle) * far);
+        if (!view.hasRoom(added)) continue;
+        options.record(add(added));
+        return show();
+      }
+      options.record(add(copies(0, 0)));
       show();
+    },
+    /** Makes a group of what is chosen, or takes it apart when it already is one. */
+    group() {
+      settle();
+      if (chosen.size === 0) return;
+      const before = arrangementOf(items());
+      const [first] = items();
+      const grouped = first!.group !== null && items().every(({ group }) => group === first!.group);
+      if (!grouped && chosen.size < 2) return;
+      const group = grouped ? null : Math.max(0, ...state.items.map((item) => item.group ?? 0)) + 1;
+      for (const item of items()) item.group = group;
+      const change = arrangedChange(before, arrangementOf(items()));
+      if (change) options.record(change);
+      show();
+    },
+    get grouped() {
+      const all = items();
+      return all.length > 0 && all[0]!.group !== null && all.every(({ group }) => group === all[0]!.group);
     },
     remove() {
       settle();
-      if (selected === undefined) return;
-      options.record(removeItem(state, selected));
+      if (chosen.size === 0) return;
+      options.record(together(items().map(({ id }) => removeItem(state, id))));
       show();
     },
   };

@@ -6,7 +6,7 @@ import type { JarState, View } from "./state";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 type Json = Record<string, unknown>;
 
@@ -32,6 +32,10 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
   }),
   7: (save) => ({ ...save, landscape: "forest" }),
   8: (save) => ({ ...save, view: { ...object(save.view, "view"), at: { x: 0, y: 1.15, z: 0 } } }),
+  9: (save) => ({
+    ...save,
+    items: list(save.items, "items").map((item) => ({ ...object(item, "item"), group: null, tilt: null, lift: 0 })),
+  }),
 };
 
 export type LoadResult =
@@ -110,11 +114,20 @@ function readItem(value: unknown): Item {
     age: number(item.age, "item.age"),
     trim: item.trim === null ? null : number(item.trim, "item.trim"),
     model: item.model === null ? null : text(item.model, "item.model"),
+    group: item.group === null ? null : number(item.group, "item.group"),
     x: number(item.x, "item.x"),
     z: number(item.z, "item.z"),
     turn: number(item.turn, "item.turn"),
     scale: number(item.scale, "item.scale"),
+    tilt: readTilt(item.tilt),
+    lift: number(item.lift, "item.lift"),
   };
+}
+
+function readTilt(value: unknown): Item["tilt"] {
+  if (value === null) return null;
+  const tilt = list(value, "item.tilt");
+  return [number(tilt[0], "item.tilt"), number(tilt[1], "item.tilt")];
 }
 
 function readView(value: unknown): View {
