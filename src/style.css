@@ -235,6 +235,8 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
 
 .time {
   right: 20px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
   text-align: right;
 }
 
@@ -288,9 +290,14 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   text-align: right;
 }
 
+#try h3,
 #try small {
-  max-width: 170px;
-  padding: 2px 16px 7px;
+  grid-column: 1 / -1;
+}
+
+#try small {
+  max-width: 230px;
+  padding: 5px 16px 7px;
   justify-self: end;
   color: #75725f;
   font-size: 12px;
@@ -649,12 +656,15 @@ body:has(#hint:not([hidden])) #views {
   display: none;
 }
 
-#season {
+#season,
+#try:not([hidden]) {
   display: grid;
+  gap: 3px;
   grid-template-columns: 1fr 1fr;
 }
 
-#season button {
+#season button,
+#try button {
   text-align: center;
 }
 

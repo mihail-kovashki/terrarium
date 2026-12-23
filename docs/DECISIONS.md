@@ -188,7 +188,7 @@ A landscape that is dark by design, such as moonlit dunes, keeps its own light a
 
 This is the experiment `seasons`. `atSeason` in `src/render/seasons.ts` takes a landscape and a moment of the year and gives back the same landscape with its light, backdrop, ground, dusting and specks changed. Summer gives back the landscape itself. The hour is applied after it, so an autumn night works without either knowing of the other. A landscape has seasons only when its file says `seasons: true`. Those that are dark, dry, tropical, under water or already one season stay as they are.
 
-Leaves turn in the shader. Each plant carries one number for what it turns to (`turns` on a species, or what its group usually does), and only green is changed, so bark, petals and shapes stay. Fallen leaves, spring flowers and small mushrooms are drawn apart from the jar's own things, in a place that follows from the jar's seed. They can't be picked up, are in nobody's way and are never saved. The chosen season is kept in the browser and not in the jar.
+Leaves turn in the shader. Each plant carries one number for what it turns to (`turns` on a species, or what its group usually does), and only green is changed, so bark, petals and shapes stay. Fallen leaves, spring flowers and small mushrooms are drawn apart from the jar's own things, in a place that follows from the jar's seed. They can't be picked up, are in nobody's way and are never saved. The chosen season is kept in the browser and not in the jar, for each jar by its seed. It used to hold for all of them, and then a jar nobody had touched was found under snow.
 
 Flowers the player planted keep their petals in winter. That looks odd in a meadow, so the wildflower meadow has no seasons yet.
 
@@ -373,6 +373,10 @@ A material with a crisp edge is sand, and gets a finer grain than soil or clay. 
 ## Shape, layers and mist share the Ground button
 
 With every experiment on, the bar grew too long to read. The three now open from **Ground**, and which of them is meant shows on top of the bar that is open. With `layers` and `dew` off there is only the one, and nothing of this shows.
+
+## Patterns of the stick are ordinary lines
+
+Peaks, flames and petals are worked out in `src/sim/patterns.ts` as lines, spaced evenly around the glass. So they save, undo and draw like lines drawn by hand. While a pattern is dragged deeper, all of it is drawn again from the ground as it was.
 
 ## A paper boat floats
 

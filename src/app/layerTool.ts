@@ -3,7 +3,8 @@ import { MATERIALS, type Material } from "../materials";
 import type { SoilView } from "../render/soil";
 import { digOut, paint, pour, spread, type Bed } from "../sim/layers";
 import { LINE_STEP, withPoint, wayBetween, type LinePoint } from "../sim/lines";
-import { soilHeight, type Soil } from "../sim/soil";
+import { patternLines, REPEATS, type PatternName } from "../sim/patterns";
+import { SOIL, soilHeight, type Soil } from "../sim/soil";
 import { aroundWall } from "../sim/dew";
 import { pullIn } from "../sim/vessel";
 
@@ -19,6 +20,14 @@ export const WAYS: readonly LayerWay[] = [
   { name: "here", label: "Pour", hint: "Hold on the glass or the ground to pour there", done: "Poured a layer" },
   { name: "all", label: "Pour all around", hint: "Hold anywhere on the ground for an even layer", done: "Poured a layer" },
   { name: "stick", label: "Stick", hint: "Draw on the layers through the glass to drag them along", done: "Drew in the layers" },
+];
+
+/** What the stick draws by itself all around the glass, or nothing for a line by hand. */
+export const PATTERNS: readonly { name: PatternName | undefined; label: string; hint: string }[] = [
+  { name: undefined, label: "By hand", hint: "Draw on the layers through the glass to drag them along" },
+  { name: "peaks", label: "Peaks", hint: "Press on the layers and drag down, as deep as they should reach" },
+  { name: "flames", label: "Flames", hint: "Down and up in turns. Press and drag down, as deep as they should reach" },
+  { name: "petals", label: "Petals", hint: "Two curves that meet. Press and drag down, as deep as they should reach" },
 ];
 
 export const POURS = { smallest: 0.15, largest: 0.8 } as const;
@@ -49,6 +58,8 @@ interface Held {
   at: { x: number; z: number } | undefined;
   /** The last point of the line, while one is being drawn. */
   tip?: LinePoint | undefined;
+  /** Where the pattern was last drawn to. */
+  drawn?: { along: number; depth: number };
 }
 
 /** Pours layers at the glass, and draws through them with a thin stick. */
@@ -58,6 +69,8 @@ export function createLayerTool({ canvas, view, pick, bed, allows, change, moved
   let material = MATERIALS.find(({ name }) => name === "ochre-sand")!;
   let reach = 0.4;
   let held: Held | undefined;
+  let pattern = PATTERNS[0]!;
+  let repeats = 18;
 
   const find = (event: PointerEvent) => pick(event).intersectObject(view.mesh)[0];
 
@@ -103,6 +116,21 @@ export function createLayerTool({ canvas, view, pick, bed, allows, change, moved
     moved(gone * 0.2);
   };
 
+  /** Draws the pattern again from the ground as it was, as deep as the pointer is and with one of its repeats there. */
+  const repeat = (stroke: Held, hit: THREE.Intersection | undefined) => {
+    const to = hit && view.atGlass(hit);
+    if (!to || !pattern.name) return;
+    const { before, drawn } = stroke;
+    const depth = Math.min(Math.max(to.top - to.y, 0), to.top - SOIL.lowest);
+    // Every change draws all of it again, so the smallest ones are left out.
+    if (drawn && Math.abs(depth - drawn.depth) < 0.01) return;
+    stroke.drawn = { along: drawn?.along ?? to.along, depth };
+    const lines = depth < LINE_STEP ? [] : patternLines(before.soil, { name: pattern.name, count: repeats, depth, along: stroke.drawn.along });
+    change({ ...bed(), lines: lines.length > 0 ? [...before.lines, ...lines] : before.lines });
+    moved(0.01);
+  };
+  const stick = (stroke: Held, hit: THREE.Intersection | undefined) => (pattern.name ? repeat(stroke, hit) : draw(stroke, hit));
+
   return {
     settle,
     /** Drops what is being poured or drawn as if it had never begun. */
@@ -137,6 +165,21 @@ export function createLayerTool({ canvas, view, pick, bed, allows, change, moved
       // The stick needs no material, so whoever picks one wants to pour.
       if (way.name === "stick") way = WAYS[0]!;
     },
+    get pattern() {
+      return pattern;
+    },
+    set pattern(next: (typeof PATTERNS)[number]) {
+      settle();
+      pattern = next;
+    },
+    /** How often a pattern repeats around the glass. */
+    get repeats() {
+      return repeats;
+    },
+    set repeats(next: number) {
+      settle();
+      repeats = Math.round(Math.min(Math.max(next, REPEATS.fewest), REPEATS.most));
+    },
     get reach() {
       return reach;
     },
@@ -157,7 +200,7 @@ export function createLayerTool({ canvas, view, pick, bed, allows, change, moved
       const hit = find(event);
       if (!hit) return false;
       held = { pointer: event.pointerId, way, before: bed(), at: spot(hit) };
-      if (way.name === "stick") draw(held, hit);
+      if (way.name === "stick") stick(held, hit);
       show(hit);
       return true;
     },
@@ -167,7 +210,7 @@ export function createLayerTool({ canvas, view, pick, bed, allows, change, moved
       if (event.pointerId !== held.pointer) return;
       if (event.buttons === 0) return settle();
       const hit = find(event);
-      if (held.way.name === "stick") draw(held, hit);
+      if (held.way.name === "stick") stick(held, hit);
       else held.at = hit && spot(hit);
       show(hit);
     },
