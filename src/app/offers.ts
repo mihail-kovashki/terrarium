@@ -20,13 +20,15 @@ const OFFERS = {
   river: { kind: "rock", look: "river", label: "Rock", fullLabel: "River stone" },
   craggy: { kind: "rock", look: "craggy", label: "Rock", fullLabel: "Craggy rock" },
   layered: { kind: "rock", look: "layered", label: "Rock", fullLabel: "Layered rock" },
-  wood: { kind: "wood", label: "Wood", fullLabel: "Wood" },
+  forest: { kind: "wood", look: "forest", label: "Wood", fullLabel: "Mossy log" },
+  driftwood: { kind: "wood", look: "driftwood", label: "Wood", fullLabel: "Driftwood" },
+  root: { kind: "wood", look: "root", label: "Wood", fullLabel: "Weathered root" },
 } satisfies Record<string, Offer>;
 
 type OfferName = keyof typeof OFFERS;
 
 const FIRST: Record<Landscape, readonly OfferName[]> = {
-  forest: ["moss", "fern", "vine", "river", "wood"],
+  forest: ["moss", "fern", "vine", "river", "forest"],
 };
 
 export interface Offers {

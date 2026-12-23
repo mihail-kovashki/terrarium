@@ -13,6 +13,11 @@ describe("what can be put in the jar", () => {
     expect(more.map(({ look }) => look)).toEqual(expect.arrayContaining(["craggy", "layered"]));
   });
 
+  it("offers a mossy log first, and the other wood one click away", () => {
+    expect(first.filter(({ kind }) => kind === "wood").map(({ look }) => look)).toEqual(["forest"]);
+    expect(more.map(({ look }) => look)).toEqual(expect.arrayContaining(["driftwood", "root"]));
+  });
+
   it("leaves no model out", () => {
     expect([...first, ...more].flatMap(modelsFor).sort()).toEqual([...allModels()].sort());
   });
@@ -21,9 +26,9 @@ describe("what can be put in the jar", () => {
     for (const name of allModels()) expect(files).toContain(`../public/models/${name}.glb`);
   });
 
-  it.each([...first, ...more].filter(({ look }) => look))("gives $fullLabel one of its three shapes", (offer) => {
+  it.each([...first, ...more].filter(({ look }) => look))("gives $fullLabel each of its shapes in turn", (offer) => {
     const state = createJar(4, 0);
-    for (let i = 0; i < 3; i++) placeItem(state, nextItem(state, offer.kind, {}, modelsFor(offer)));
+    for (const _ of modelsFor(offer)) placeItem(state, nextItem(state, offer.kind, {}, modelsFor(offer)));
     expect(state.items.map(({ model }) => model).sort()).toEqual([...modelsFor(offer)].sort());
   });
 });

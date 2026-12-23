@@ -38,6 +38,13 @@ const oval = (halfWidth: number, halfDepth: number): Outline =>
     return [Math.cos(angle) * halfWidth, Math.sin(angle) * halfDepth] as const;
   });
 
+/** Like an oval, but nearly as deep at its ends as in the middle. */
+const bar = (halfWidth: number, halfDepth: number): Outline =>
+  oval(1, 1).map(([x, z]) => {
+    const size = (x ** 8 + z ** 8) ** (-1 / 8);
+    return [x * size * halfWidth, z * size * halfDepth] as const;
+  });
+
 /**
  * The ground each kind covers at normal size, which has to stay inside the
  * glass. For plants this is only the foot, because their leaves bend at the glass.
@@ -47,7 +54,7 @@ const OUTLINES: Record<ItemKind, Outline> = {
   fern: oval(0.13, 0.13),
   vine: oval(0.11, 0.11),
   rock: oval(0.3, 0.26),
-  wood: oval(0.56, 0.12),
+  wood: bar(0.56, 0.13),
 };
 
 export const isItemKind = (value: unknown): value is ItemKind =>
@@ -62,7 +69,7 @@ export function fitPlacement(kind: ItemKind, wanted: Placement): Placement {
   const sin = Math.sin(wanted.turn) * scale;
   let { x, z } = wanted;
   // Each round pushes the point that is furthest out back to the glass.
-  for (let round = 0; round < 30; round++) {
+  for (let round = 0; round < 100; round++) {
     let furthest = JAR.innerRadius;
     let pushX = 0;
     let pushZ = 0;
