@@ -1,13 +1,15 @@
 import { isItemKind, type Item } from "./items";
 import type { Layer } from "./layers";
+import { PLACE_PRECISION, type Piece } from "./scatter";
 import { createSoil, SOIL, SOIL_PRECISION, type Soil } from "./soil";
+import { CUT_FORMS } from "./shapes/cut";
 import type { JarState, View } from "./state";
 
 /**
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 14;
 
 type Json = Record<string, unknown>;
 
@@ -39,6 +41,11 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
   }),
   10: (save) => ({ ...save, water: null }),
   11: (save) => ({ ...save, layers: [] }),
+  12: (save) => ({ ...save, scatter: { kinds: [], pieces: [] } }),
+  13: (save) => ({
+    ...save,
+    items: list(save.items, "items").map((item) => ({ ...object(item, "item"), cut: null })),
+  }),
 };
 
 export type LoadResult =
@@ -46,13 +53,14 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, landscape, soil, layers, water, items, nextId, lastSeen, view } = state;
+  const { seed, landscape, soil, layers, scatter, water, items, nextId, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
     landscape,
     soil: writeSoil(soil),
     layers: layers.map(({ material, thickness }) => ({ material, thickness: writeThickness(thickness) })),
+    scatter: writeScatter(scatter),
     water,
     items,
     nextId,
@@ -81,6 +89,7 @@ export function deserialize(json: string, now: number): LoadResult {
         landscape: text(save.landscape, "landscape"),
         soil: readSoil(save.soil),
         layers: list(save.layers, "layers").map(readLayer),
+        scatter: readScatter(save.scatter),
         water: save.water === null ? null : number(save.water, "water"),
         items: list(save.items, "items").map(readItem),
         nextId: number(save.nextId, "nextId"),
@@ -134,6 +143,23 @@ function readLayer(value: unknown): Layer {
   return { material: text(layer.material, "layer.material"), thickness };
 }
 
+/** Four numbers for each piece: which kind it is, where it lies, and its seed. */
+function writeScatter(scatter: readonly Piece[]): { kinds: string[]; pieces: number[] } {
+  const kinds = [...new Set(scatter.map(({ what }) => what))];
+  const whole = (place: number) => Math.round(place * PLACE_PRECISION);
+  return { kinds, pieces: scatter.flatMap(({ what, x, z, seed }) => [kinds.indexOf(what), whole(x), whole(z), seed]) };
+}
+
+function readScatter(value: unknown): Piece[] {
+  const scatter = object(value, "scatter");
+  const kinds = list(scatter.kinds, "scatter.kinds").map((kind) => text(kind, "scatter.kinds"));
+  const numbers = list(scatter.pieces, "scatter.pieces").map((entry) => number(entry, "scatter.pieces"));
+  return Array.from({ length: Math.floor(numbers.length / 4) }, (_, i) => {
+    const [kind, x, z, seed] = numbers.slice(i * 4, i * 4 + 4) as [number, number, number, number];
+    return { what: text(kinds[kind], "scatter.kinds"), x: x / PLACE_PRECISION, z: z / PLACE_PRECISION, seed };
+  });
+}
+
 function readItem(value: unknown): Item {
   const item = object(value, "item");
   if (!isItemKind(item.kind)) {
@@ -145,6 +171,7 @@ function readItem(value: unknown): Item {
     seed: number(item.seed, "item.seed"),
     age: number(item.age, "item.age"),
     trim: item.trim === null ? null : number(item.trim, "item.trim"),
+    cut: readCut(item.cut),
     model: item.model === null ? null : text(item.model, "item.model"),
     group: item.group === null ? null : number(item.group, "item.group"),
     x: number(item.x, "item.x"),
@@ -154,6 +181,14 @@ function readItem(value: unknown): Item {
     tilt: readTilt(item.tilt),
     lift: number(item.lift, "item.lift"),
   };
+}
+
+function readCut(value: unknown): Item["cut"] {
+  if (value === null) return null;
+  const cut = object(value, "item.cut");
+  const form = CUT_FORMS.find((known) => known === cut.form);
+  // A form from a newer version is left out, and the plant grows as it likes.
+  return form ? { form, size: number(cut.size, "item.cut.size") } : null;
 }
 
 function readTilt(value: unknown): Item["tilt"] {

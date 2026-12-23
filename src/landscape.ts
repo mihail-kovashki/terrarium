@@ -57,17 +57,24 @@ export interface Landscape {
   dusting?: { color: string; amount: number };
   /** Low mist, thickest at its foot. Heights are from the jar's floor, as for water. */
   mist?: { color: string; amount: number; from: number; to: number };
+  /** Rain on the outside of the glass, from 0 to 1. */
+  rain?: number;
   /** Tiny things in the air or the water: snow, spores, fireflies or bubbles. */
   specks?: { color: string; count: number; size: number; from: number; to: number; glow?: number; /** How fast they rise, or fall when negative, in jar units a second. */ moves?: number; sways?: number };
+  /** What can be heard there. One or two are enough, and many places are best left silent. */
+  sounds?: readonly PlaceSound[];
   /** What comes first in the bar: plants by kind, and models by family, such as "rock-river". */
   first: readonly string[];
   /**
    * A planting that shows it at its best, for its picture. Each is a name as in
-   * `first`, then x and z as for `terrain`, and if wanted a size and a turn. Things
+   * `first`, or one model such as "rock-craggy-tall", then x and z as for `terrain`, and if wanted a size and a turn. Things
    * rest on what comes before them.
    */
   sample: readonly (readonly [name: string, x: number, z: number, scale?: number, turn?: number])[];
 }
+
+/** What can be heard in a place, very quietly. */
+export type PlaceSound = "wind" | "waves" | "stream" | "rain" | "crickets" | "birds" | "drips" | "underwater" | "leaves";
 
 /** What the ground sounds like as it moves. */
 export type GroundSound = "soil" | "sand" | "grit" | "leaves" | "snow" | "pebbles";

@@ -28,6 +28,7 @@ export default {
       { to: 0.3, color: "#51402f", streaks: "#6d563e", wavy: 0.03 },
     ],
   },
+  sounds: ["birds"],
   first: ["cherry", "clover", "grass", "meadow-daisy", "moss", "rock-river"],
   sample: [
     ["cherry", 0, -0.1, 1.65],

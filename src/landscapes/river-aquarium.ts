@@ -25,6 +25,7 @@ export default {
     ],
   },
   water: { level: 1.78, shallow: "#cfe9e4", deep: "#5fa39f", clear: 4, ripples: 0.45 },
+  sounds: ["underwater"],
   first: ["water-grass", "moss", "baby-tears", "fern", "wood-root", "rock-river", "rock-craggy"],
   sample: [
     ["wood-root", -0.18, -0.1, 1.6, 0.4],

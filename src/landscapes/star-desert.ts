@@ -27,6 +27,7 @@ export default {
       { to: 0.2, color: "#574545", wavy: 0.016 },
     ],
   },
+  sounds: ["crickets"],
   first: ["saguaro", "cactus", "living-stones", "dry-grass", "ornament-lantern", "rock-layered"],
   sample: [
     ["ornament-lantern", 0.02, 0.2, 1.35],

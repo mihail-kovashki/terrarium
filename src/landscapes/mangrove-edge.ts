@@ -24,6 +24,7 @@ export default {
     layers: [{ to: 0.14, color: "#6d614e", stones: { size: 0.04, dark: "#8f8571", light: "#d9d0ba" } }, { to: 0.24, color: "#4b4234", streaks: "#756750" }],
   },
   water: { level: 0.385, shallow: "#8f9a72", deep: "#39492f", clear: 0.2 },
+  sounds: ["drips"],
   first: ["mangrove", "reed", "kelp", "grass", "wood-root", "rock-river"],
   sample: [
     ["mangrove", -0.32, -0.32, 1.5],

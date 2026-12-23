@@ -1,4 +1,6 @@
-import { MATERIALS, type Material } from "../materials";
+import { MATERIALS } from "../materials";
+import { SCATTERS } from "../scatters";
+import { createMoreButton } from "./moreButton";
 import { BRUSHES, type SoilTool } from "./soilTool";
 
 /** The bar with the brushes, which shows only while the ground is being shaped. */
@@ -13,38 +15,66 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = brush.label;
-    button.title = `${brush.hint} (${i + 1})`;
+    button.classList.toggle("further", brush.further ?? false);
+    button.title = `${brush.hint}${i < 9 ? ` (${i + 1})` : ""}`;
     button.addEventListener("click", () => choose(brush));
     group.append(button);
     return { brush, button };
   });
 
-  const materials = document.querySelector<HTMLElement>("#materials")!;
-  const swatches = MATERIALS.map((material) => {
-    const button = document.createElement("button");
-    const dot = document.createElement("span");
-    button.type = "button";
-    button.title = material.onlyPainted ? `${material.label} (it grows on the surface)` : material.label;
-    dot.className = "swatch";
-    dot.style.setProperty("--dark", material.dark);
-    dot.style.setProperty("--light", material.light);
-    button.append(dot, material.label);
-    button.addEventListener("click", () => pick(material));
-    materials.append(button);
-    return { material, button };
-  });
-  const pick = (material: Material) => {
-    tool.material = material;
-    refresh();
+  /** A row of things to choose from, each with a dot in its colours. */
+  const choices = <T extends { label: string }>(
+    id: string,
+    all: readonly T[],
+    colors: (one: T) => { dark: string; light: string; hint?: string },
+    now: () => T,
+    pick: (one: T) => void,
+  ) => {
+    const row = document.querySelector<HTMLElement>(id)!;
+    const buttons = all.map((one) => {
+      const button = document.createElement("button");
+      const dot = document.createElement("span");
+      const { dark, light, hint } = colors(one);
+      button.type = "button";
+      button.title = hint ?? one.label;
+      dot.className = "swatch";
+      dot.style.setProperty("--dark", dark);
+      dot.style.setProperty("--light", light);
+      button.append(dot, one.label);
+      button.addEventListener("click", () => {
+        pick(one);
+        refresh();
+      });
+      row.append(button);
+      return { one, button };
+    });
+    return (shown: boolean) => {
+      row.hidden = !shown;
+      for (const { one, button } of buttons) button.setAttribute("aria-pressed", String(one === now()));
+    };
   };
+  const showMaterials = choices(
+    "#materials",
+    MATERIALS,
+    ({ dark, light, label, onlyPainted }) => ({ dark, light, hint: onlyPainted ? `${label} (it grows on the surface)` : label }),
+    () => tool.material,
+    (material) => void (tool.material = material),
+  );
+  const showScatters = choices(
+    "#scatters",
+    SCATTERS,
+    ({ shades }) => ({ dark: shades[2]!, light: shades[1]! }),
+    () => tool.scatter,
+    (scatter) => void (tool.scatter = scatter),
+  );
 
   const refresh = () => {
     bar.hidden = !tool.active;
     // The layers at the bottom of the jar stay in sight.
-    raise(!tool.active ? 0 : tool.brush.material ? 64 : 34);
+    raise(!tool.active ? 0 : tool.brush.needs ? 64 : 34);
     for (const { brush, button } of buttons) button.setAttribute("aria-pressed", String(brush === tool.brush));
-    materials.hidden = !tool.brush.material;
-    for (const { material, button } of swatches) button.setAttribute("aria-pressed", String(material === tool.material));
+    showMaterials(tool.brush.needs === "material");
+    showScatters(tool.brush.needs === "scatter");
     strengthLabel.hidden = !tool.brush.held;
     size.value = String(tool.reach);
     strength.value = String(tool.strength);
@@ -56,7 +86,12 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
 
   size.addEventListener("input", () => void (tool.reach = Number(size.value)));
   strength.addEventListener("input", () => void (tool.strength = Number(strength.value)));
-  refresh();
+  createMoreButton(document.querySelector<HTMLButtonElement>("#more-brushes")!, "terrarium.tools.ground", (open) => {
+    bar.classList.toggle("all", open);
+    // A brush that is no longer in sight should not go on being used.
+    if (!open && tool.brush.further) tool.brush = BRUSHES[0]!;
+    refresh();
+  });
 
   return {
     refresh,

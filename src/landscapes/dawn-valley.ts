@@ -28,6 +28,7 @@ export default {
     ],
     layers: [{ to: 0.16, color: "#4b4136", stones: { size: 0.075, dark: "#5f5c56", light: "#a39e92" } }, { to: 0.4, color: "#503e2c", streaks: "#725b41", wavy: 0.03 }],
   },
+  sounds: ["birds"],
   first: ["birch", "grass", "meadow-daisy", "clover", "poppy", "rock-craggy"],
   sample: [
     ["birch", -0.62, -0.4, 1.35],

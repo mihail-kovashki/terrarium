@@ -29,6 +29,7 @@ export default {
       { to: 0.62, color: "#4d4a42", wavy: 0.03, stones: { size: 0.06, dark: "#5b5a56", light: "#98958a" } },
     ],
   },
+  sounds: ["wind"],
   first: ["pine", "moss", "heather", "lichen", "rock-craggy", "wood-root"],
   sample: [
     ["rock-craggy", -0.55, -0.38, 1.5, 0.4],

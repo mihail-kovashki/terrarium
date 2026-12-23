@@ -5,7 +5,7 @@ import { createJar } from "../src/sim/state";
 import { createSoil, SOIL, soilHeight, soilPoint } from "../src/sim/soil";
 
 const soil = createSoil(1);
-const bare: Bed = { soil, layers: [] };
+const bare: Bed = { soil, layers: [], scatter: [] };
 const middle = (SOIL.size ** 2 - 1) / 2;
 const edge = Array.from(soil).findIndex((_, at) => Math.hypot(soilPoint(at).x + 0.9, soilPoint(at).z) < 0.05);
 type Work = (bed: Bed, dab: Parameters<typeof pour>[2]) => Bed;

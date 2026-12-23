@@ -35,6 +35,7 @@ export default {
       { to: 0.3, color: "#4f7f97", streaks: "#8fb8ca" },
     ],
   },
+  sounds: ["wind"],
   first: ["pine", "birch", "reed", "heather", "rock-craggy", "wood-root"],
   sample: [
     ["pine", -0.66, -0.52, 1.4],
