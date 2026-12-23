@@ -191,8 +191,10 @@ export function atSeason(look: Landscape, year: number): Landscape | InSeason {
 
 function groundAt(ground: Ground, color: string, part: (of: (turn: Turn) => number) => number): Ground {
   const [litter, sprouts, snow] = [part((turn) => turn.litter), part((turn) => turn.sprouts), part((turn) => turn.snow)];
+  const own = ground.patches ?? [];
   const added = [
-    ...(sprouts > 0 ? [{ ...SPROUTS, amount: sprouts }] : []),
+    // Only where nothing of the ground's own has to make room for them, or it would come and go with the thaw.
+    ...(sprouts > 0 && own.length + 2 <= PATCHES ? [{ ...SPROUTS, amount: sprouts }] : []),
     ...(snow > 0 ? [{ ...SNOW, amount: snow }] : []),
   ];
   return {
@@ -200,6 +202,6 @@ function groundAt(ground: Ground, color: string, part: (of: (turn: Turn) => numb
     color,
     ...(snow > SNOW_IS_HEARD && { sound: "snow" as const }),
     ...(litter > 0 && { litter: { ...LITTER, ...ground.litter, amount: Math.max(ground.litter?.amount ?? 0, litter) } }),
-    patches: [...(ground.patches ?? []).slice(0, PATCHES - added.length), ...added],
+    patches: [...own.slice(0, PATCHES - added.length), ...added],
   };
 }
