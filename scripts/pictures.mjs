@@ -58,7 +58,7 @@ async function shoot(path, size, file, scale = 1.5) {
 }
 
 /** A few at a time, to leave the computer some room. */
-async function each(list, run, together = 4) {
+async function each(list, run, together = 2) {
   const waiting = [...list.entries()];
   const results = [];
   await Promise.all(
