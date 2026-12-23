@@ -31,6 +31,8 @@ export function createSky(): Sky {
     lightsLow: { value: new THREE.Color() },
     lightsHigh: { value: new THREE.Color() },
     lights: { value: 0 },
+    /** How much of the pool of light shows. Paper stays as white as it is, and pale places nearly so. */
+    pools: { value: 1 },
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -55,6 +57,7 @@ export function createSky(): Sky {
       uniform vec3 lightsLow;
       uniform vec3 lightsHigh;
       uniform float lights;
+      uniform float pools;
 
       float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float noise(float x) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(vec2(i, 1.0)), hash(vec2(i + 1.0, 1.0)), f); }
@@ -138,6 +141,10 @@ export function createSky(): Sky {
             color = mix(color, horizonColor, solid * horizon.z * (1.0 - 0.62 * far) * (0.25 + 0.75 * haze));
           }
         }
+        // A pool of light behind the jar, and a little less towards the corners.
+        vec2 middle = vec2((place.x - 0.5) * min(view.x, 1.6), place.y - 0.52);
+        float pool = exp(-dot(middle, middle) * 7.0);
+        color *= mix(1.0, 0.86 + 0.24 * pool, pools);
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
         // A wide, slow fade would otherwise show its steps.
@@ -160,10 +167,12 @@ export function createSky(): Sky {
 
   return {
     mesh,
-    dress({ backdrop, sky }) {
-      const { top, bottom } = typeof backdrop === "string" ? { top: backdrop, bottom: backdrop } : backdrop;
+    dress({ backdrop, sky, paper, filter }) {
+            const { top, bottom } = typeof backdrop === "string" ? { top: backdrop, bottom: backdrop } : backdrop;
       uniforms.top.value.set(top);
       uniforms.bottom.value.set(bottom);
+      const { r, g, b } = uniforms.top.value;
+      uniforms.pools.value = paper || filter ? 0 : 1 - 0.5 * THREE.MathUtils.smoothstep(Math.min(r, g, b), 0.55, 0.75);
       const { horizon, moon, stars, lights } = sky ?? {};
       uniforms.horizonColor.value.set(horizon?.color ?? top);
       uniforms.horizon.value.set(SHAPES[horizon?.shape ?? "none"], horizon?.height ?? 0, horizon?.shows ?? 0.7, horizon?.from ?? 0.42);

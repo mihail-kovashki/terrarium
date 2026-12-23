@@ -386,6 +386,10 @@ A landscape can say in `art` which layers a new jar starts with. They are given 
 
 `src/sim/floating.ts` lists the models that float and how deep they sit. The layout that puts everything stiff in its place now knows how high water stands. A floating thing lies level on it, and rests on the ground like anything else where the water is too shallow or gone. Nothing rests on it, and plants below it grow on the bed. The rowing boats don't float, because they are modelled lying on their side.
 
+## A vessel stands on the table
+
+The table has no surface of its own, so the jar seemed to hover. `src/render/table.ts` paints one flat piece around the foot of the vessel: a contact shadow, and on the side away from the light a faint band, as behind a drinking glass. A wooden base gathers no light, nor does glass in a dim place, where the band looked like a smudge. Paper and ink keep a white backdrop and only a hint of a shadow. It costs about 0.1 ms on the Mac. The backdrop has a soft pool of light behind the jar. `FILL` and `KEY` in `stage.ts` turn every landscape a little towards more contrast, so no landscape had to be tuned again. A second light from behind was tried and left out: it cost light on every surface and barely showed.
+
 ## A jar has an age of its own
 
 A jar that starts planted has plants of about ten days, and used to say that it was ten days old at once. Now the jar keeps its own age, which grows with the plants. What it says is counted from its first plant that is still there, and never more than the age of the jar, so one that was just made says "planted today". Older jars take the age of their oldest plant, and say what they said before.
