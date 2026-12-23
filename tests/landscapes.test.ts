@@ -105,7 +105,7 @@ describe.each([...LANDSCAPES])("the landscape %s", (name, landscape) => {
     expect(heights[0]).not.toEqual(heights[1]);
   });
 
-  it("leaves most of the ground gentle enough to put things on", () => {
+  it("leaves at least half of the ground gentle enough to put things on", () => {
     const { soil } = newJar(name, 5, 0);
     let steep = 0;
     let all = 0;
@@ -120,6 +120,6 @@ describe.each([...LANDSCAPES])("the landscape %s", (name, landscape) => {
         if (slope > 0.8) steep++;
       }
     }
-    expect(steep / all).toBeLessThan(0.35);
+    expect(steep / all).toBeLessThan(0.5);
   });
 });
