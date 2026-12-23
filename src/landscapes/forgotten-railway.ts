@@ -1,0 +1,47 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Forgotten railway",
+  group: "Meadows and gardens",
+  feel: "Quiet after a long time",
+  vessel: "bowl",
+  terrain: [
+    { kind: "level", height: 0 },
+    { kind: "mound", x: -0.5, z: -0.62, height: 0.2, width: 0.42 },
+    { kind: "mound", x: 0.6, z: 0.66, height: 0.08, width: 0.3 },
+    { kind: "rough", height: 0.012, size: 0.5 },
+  ],
+  backdrop: { top: "#a3b8c4", bottom: "#f7dcae" },
+  sky: { horizon: { shape: "trees", color: "#9aa585", height: 0.17, shows: 0.5, from: 0.42 } },
+  light: { color: "#ffdf9f", strength: 3.4, from: [-4, 3.2, 1.8] },
+  fill: 0.56,
+  tint: { sky: "#cbd9dc", ground: "#9a7c4e", strength: 0.5 },
+  specks: { color: "#fff3cf", count: 18, size: 0.011, from: 0.5, to: 1.4 },
+  ground: {
+    color: "#54432f",
+    crumbs: "#9b8a6e",
+    crumbsShow: 0.4,
+    patches: [{ color: "#74883c", amount: 0.78, size: 0.36, fuzzy: true }],
+    pebbles: { size: 0.045, amount: 0.22, dark: "#6d675c", light: "#b5ad9b" },
+    layers: [
+      { to: 0.2, color: "#5e564a", stones: { size: 0.06, dark: "#5d574c", light: "#a39b8a" } },
+      { to: 0.34, color: "#4a3a29", wavy: 0.02 },
+    ],
+  },
+  sounds: ["crickets"],
+  first: ["poppy", "meadow-daisy", "grass", "birch", "cornflower", "ornament-rail", "wood-fence"],
+  sample: [
+    ["ornament-rail-cart", -0.42, 0.14, 1.18, 0.1],
+    ["ornament-rail-bent", 0.54, 0.04, 1.12, 0.1],
+    ["birch", -0.46, -0.66, 1.6],
+    ["birch", 0.06, -0.74, 1.25],
+    ["poppy", 0.1, -0.36, 1],
+    ["poppy", 0.4, -0.46, 1.1],
+    ["poppy", 0.18, 0.62, 0.7],
+    ["meadow-daisy", -0.12, -0.44, 1],
+    ["cornflower", 0.68, -0.42, 1.1],
+    ["grass", 0.62, 0.52, 0.65],
+    ["feather-grass", -0.84, -0.28, 0.95],
+    ["clover", -0.3, 0.7, 0.7],
+  ],
+} satisfies Landscape;
