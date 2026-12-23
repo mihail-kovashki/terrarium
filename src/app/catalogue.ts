@@ -12,6 +12,10 @@ const ORDER = [
   "water",
   "rocks",
   "wood",
+  "garden",
+  "buildings and ruins",
+  "sea and shore",
+  "fossils and crystals",
   "ornaments",
 ];
 
@@ -34,10 +38,10 @@ export function inGroup(offers: readonly Offer[], group: string | undefined, nea
     .sort((a, b) => compare(a.group, b.group) || a.label.localeCompare(b.label));
 }
 
-/** The things whose name or group has every word that was typed, and first those whose name alone has them. */
+/** The things that every typed word fits, by name, group or another word for it. Those whose name alone fits come first. */
 export function matching(offers: readonly Offer[], typed: string): Offer[] {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   const has = (text: string) => words.every((word) => text.toLowerCase().includes(word));
   const named = offers.filter(({ label }) => has(label));
-  return [...named, ...offers.filter((offer) => !named.includes(offer) && has(`${offer.label} ${offer.group}`))];
+  return [...named, ...offers.filter((offer) => !named.includes(offer) && has(`${offer.label} ${offer.group} ${offer.also}`))];
 }

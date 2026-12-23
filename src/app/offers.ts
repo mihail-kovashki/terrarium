@@ -10,20 +10,70 @@ export interface Offer {
   kind: ItemKind;
   label: string;
   group: string;
+  /** Other words somebody might search for it with. */
+  also: string;
   /** The models it comes as, one of which is picked each time. Empty when it is made in code. */
   models: readonly string[];
 }
 
 const GROUPS: Record<string, string> = { rock: "rocks", wood: "wood", ornament: "ornaments" };
 
+/** Ornaments are too many for one group. One that isn't listed here stays under "ornaments". */
+const ORNAMENTS: Record<string, readonly string[]> = {
+  garden: ["bridge", "gate", "greenhouse", "lantern", "pot", "step", "well"],
+  "buildings and ruins": ["arch", "block", "cog", "column", "cottage", "lighthouse", "rail", "wall"],
+  "sea and shore": ["boat", "coral", "paperboat", "shell", "starfish", "urchin", "whale"],
+  "fossils and crystals": ["amethyst", "ammonite", "crystal", "fossil", "geode", "skull"],
+};
+
+/** Words that aren't in a family's name or group, but that people may well type. */
+const ALSO: Record<string, string> = {
+  "ornament-amethyst": "purple gem mineral",
+  "ornament-ammonite": "shell spiral",
+  "ornament-arch": "stone",
+  "ornament-block": "stone",
+  "ornament-boat": "ship wreck",
+  "ornament-cog": "gear machine metal",
+  "ornament-column": "pillar temple stone",
+  "ornament-cottage": "house home mushroom",
+  "ornament-crystal": "gem mineral",
+  "ornament-gate": "door japanese torii moon",
+  "ornament-geode": "gem mineral amethyst",
+  "ornament-greenhouse": "glasshouse",
+  "ornament-lantern": "lamp light japanese",
+  "ornament-lighthouse": "tower lamp light",
+  "ornament-paperboat": "ship origami",
+  "ornament-pot": "terracotta",
+  "ornament-rail": "train track mine cart",
+  "ornament-skull": "bone ram deer",
+  "ornament-step": "path",
+  "ornament-wall": "stone brick",
+  "ornament-well": "water",
+  "ornament-whale": "skeleton rib",
+  "rock-crag": "mountain",
+  "rock-dripstone": "cave stalagmite",
+  "rock-ice": "snow frozen",
+  "rock-lava": "volcano",
+  "rock-pebbles": "stones gravel",
+  "rock-red": "desert mountain",
+  "wood-forest": "trunk",
+  "wood-petrified": "fossil stone",
+  "wood-rails": "fence",
+  "wood-snag": "trunk",
+};
+
+const groupOf = (kind: string, look: string): string =>
+  (kind === "ornament" && Object.keys(ORNAMENTS).find((group) => ORNAMENTS[group]!.includes(look))) || GROUPS[kind] || kind;
+
 const OFFERS: ReadonlyMap<string, Offer> = new Map(
   [
-    ...[...SPECIES].map(([kind, { label, group }]) => ({ name: kind, kind, label, group, models: [] })),
+    ...[...SPECIES].map(([kind, { label, group }]) => ({ name: kind, kind, label, group, also: "", models: [] })),
     ...FAMILIES.map((family) => ({
       name: `${family.kind}-${family.look}`,
       kind: family.kind,
       label: family.label,
-      group: GROUPS[family.kind] ?? family.kind,
+      group: groupOf(family.kind, family.look),
+      also: ALSO[`${family.kind}-${family.look}`] ?? "",
       models: modelsOf(family),
     })),
   ].map((offer) => [offer.name, offer]),
