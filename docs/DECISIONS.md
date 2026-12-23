@@ -374,6 +374,10 @@ A material with a crisp edge is sand, and gets a finer grain than soil or clay. 
 
 With every experiment on, the bar grew too long to read. The three now open from **Ground**, and which of them is meant shows on top of the bar that is open. With `layers` and `dew` off there is only the one, and nothing of this shows.
 
+## Patterns of the stick are ordinary lines
+
+Peaks, flames and petals are worked out in `src/sim/patterns.ts` as lines, spaced evenly around the glass. So they save, undo and draw like lines drawn by hand. While a pattern is dragged deeper, all of it is drawn again from the ground as it was.
+
 ## A paper boat floats
 
 `src/sim/floating.ts` lists the models that float and how deep they sit. The layout that puts everything stiff in its place now knows how high water stands. A floating thing lies level on it, and rests on the ground like anything else where the water is too shallow or gone. Nothing rests on it, and plants below it grow on the bed. The rowing boats don't float, because they are modelled lying on their side.
