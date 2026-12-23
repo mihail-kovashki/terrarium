@@ -27,6 +27,8 @@ export interface SoilView {
   update(soil: Soil): void;
   /** Gives the ground the look of a landscape, without changing its shape. */
   dress(look: Landscape): void;
+  /** How high the water stands, which leaves the ground wet, or undefined for none. */
+  setWater(level: number | undefined): void;
   /** Shows where a brush would reach, or hides it. */
   highlight(point: { x: number; z: number } | null, reach?: number): void;
   /** Draws a soft ring around the chosen item, or hides it. */
@@ -116,6 +118,9 @@ export function createSoilView(soil: Soil): SoilView {
     dress(look) {
       mesh.material.color.set(look.ground.color);
       setGround(ground, look);
+    },
+    setWater(level) {
+      ground.waterLevel.value = level ?? 0;
     },
     highlight(point, reach = SOIL.reach) {
       if (point) brush.value.set(point.x, point.z, reach, 1);

@@ -9,7 +9,7 @@ import { between, clamp, ease, scale } from "./shapes/kit";
 import type { Vec3 } from "./shapes/shape";
 import { SPECIES } from "./species";
 import type { JarState } from "./state";
-import { findingOpenness, finish, groundOf, isCover, layingSurface, layOutItems, type Surface } from "./surface";
+import { findingOpenness, finish, groundOf, isCover, layingSurface, layOutItems, onWater, type Surface } from "./surface";
 import { detour, evenly, insideAt, lay, onCushion, timeWalk, type Foot, type Pace, type Spot, type Walk } from "./walk";
 
 export type WalkerKind = "snail" | "beetle" | "ladybird";
@@ -56,10 +56,11 @@ function atDawn({ items }: JarState, sinceDawn: number): Item[] {
 
 /**
  * Today's visitors. `day` counts the player's days, and `sinceDawn` is how many
- * milliseconds of it have passed. In `winter` only the moth is about.
+ * milliseconds of it have passed. In `winter` only the moth is about. Nobody walks
+ * where `water` stands.
  */
-export const visitorsOf = (state: JarState, day: number, sinceDawn: number, winter = false): Visitor[] =>
-  finish(invitingVisitors(state, day, sinceDawn, winter, layOutItems(state.soil, state.items)));
+export const visitorsOf = (state: JarState, day: number, sinceDawn: number, winter = false, water?: number): Visitor[] =>
+  finish(invitingVisitors(state, day, sinceDawn, winter, layOutItems(state.soil, state.items), water));
 
 /** The same, stopping often so that it can be spread over several frames. `layout` is how the stiff things in the jar lie. */
 export function* invitingVisitors(
@@ -68,6 +69,7 @@ export function* invitingVisitors(
   sinceDawn: number,
   winter: boolean,
   layout: Layout,
+  water?: number,
 ): Generator<void, Visitor[]> {
   const items = atDawn(state, sinceDawn);
   const plants = items.filter(({ kind }) => isPlant(kind));
@@ -96,14 +98,15 @@ export function* invitingVisitors(
     const feet = feetOf(items);
     if (snail) {
       const { seed, random } = own(1);
-      visitors.push({ kind: "snail", seed, walk: yield* snailWalk(surface, feet, open, random) });
+      const walk = yield* snailWalk(surface, feet, open, water, random);
+      if (walk) visitors.push({ kind: "snail", seed, walk });
     }
     if (beetle) {
       // Ladybirds like it green and airy, and beetles do not mind.
       const kind = comes(4, 0.6 * ease(0, 2, grown(inGroup("grasses", "flowers", "trees")))) ? "ladybird" : "beetle";
       const { seed, random } = own(kind === "ladybird" ? 4 : 2);
-      const walk = yield* beetleWalk(surface, feet, homes, open, PACE[kind], random);
-      visitors.push({ kind, seed, walk });
+      const walk = yield* beetleWalk(surface, feet, homes, open, water, PACE[kind], random);
+      if (walk) visitors.push({ kind, seed, walk });
     }
   }
   if (flier) {
@@ -125,14 +128,24 @@ export const feetOf = (items: readonly Item[]): Foot[] =>
     .filter((item) => isPlant(item.kind) && !isCover(item))
     .map(({ kind, x, z, scale: size }) => ({ x, z, radius: SPECIES.get(kind)!.foot * size + 0.045 }));
 
+const isDry = (way: readonly Vec3[], water = -Infinity) => way.every(([, y]) => y > water + 0.012);
+
 type Open = (x: number, z: number) => number;
 
 /** Of many ways around the jar, the one with the most moss and the fewest leaves overhead. */
-function* snailWalk(surface: Surface, feet: readonly Foot[], open: Open, random: Random): Generator<void, Walk> {
+function* snailWalk(
+  surface: Surface,
+  feet: readonly Foot[],
+  open: Open,
+  water: number | undefined,
+  random: Random,
+): Generator<void, Walk | undefined> {
   let best: { score: number; loop: Spot[]; way: Vec3[] } | undefined;
-  for (let tries = 0; tries < 24; tries++) {
-    const [middle, wide] = [random() * Math.PI * 2, between(random, 0, 0.35)];
-    const size = between(random, 0.35, 0.78);
+  // Around a pond only small rounds on the shore stay dry.
+  const pond = water !== undefined;
+  for (let tries = 0; tries < (pond ? 80 : 24); tries++) {
+    const [middle, wide] = [random() * Math.PI * 2, between(random, 0, pond ? 0.85 : 0.35)];
+    const size = pond ? between(random, 0.14, 0.6) : between(random, 0.35, 0.78);
     const waves = [2, 3].map((times) => ({ times, by: between(random, 0, 0.2), phase: random() * 6.3 }));
     const direction = random() < 0.5 ? -1 : 1;
     const curve = Array.from({ length: 90 }, (_, i): Spot => {
@@ -142,6 +155,10 @@ function* snailWalk(surface: Surface, feet: readonly Foot[], open: Open, random:
     });
     const loop = evenly(detour(curve, feet), GAP);
     const way = lay(surface, detour(loop, feet));
+    if (!isDry(way, water)) {
+      yield;
+      continue;
+    }
     let score = 0;
     way.forEach(([x, y, z], i) => {
       const climb = Math.abs(way[(i + 1) % way.length]![1] - y) / GAP;
@@ -151,7 +168,7 @@ function* snailWalk(surface: Surface, feet: readonly Foot[], open: Open, random:
     if (!best || score > best.score) best = { score, loop, way };
     yield;
   }
-  return timeWalk(best!.loop, best!.way, PACE.snail, open, random);
+  return best && timeWalk(best.loop, best.way, PACE.snail, open, random);
 }
 
 /** Along the top of the piece of wood or the rock where it is best seen. It likes wood a little better. */
@@ -160,19 +177,21 @@ function* beetleWalk(
   feet: readonly Foot[],
   homes: readonly Item[],
   open: Open,
+  water: number | undefined,
   pace: Pace,
   random: Random,
-): Generator<void, Walk> {
+): Generator<void, Walk | undefined> {
   let best: { score: number; loop: Spot[]; way: Vec3[] } | undefined;
   for (const home of homes) {
     const loop = ridgeOf(surface, home);
     const way = lay(surface, detour(loop, feet));
+    if (!isDry(way, water)) continue;
     const seen = way.reduce((sum, [x, , z]) => sum + open(x, z), 0) / way.length;
     const score = seen + (home.kind === "wood" ? 0.25 : 0) + random() * 0.3;
     if (!best || score > best.score) best = { score, loop, way };
     yield;
   }
-  return timeWalk(best!.loop, best!.way, pace, open, random);
+  return best && timeWalk(best.loop, best.way, pace, open, random);
 }
 
 /** A narrow loop along the top of something. */
@@ -237,20 +256,22 @@ export interface Perch {
 }
 
 /** A leaf near the top of a plant for something to sit on, the same one for the same seed however the plant grows. */
-export function perchOn(item: Item, around: Ground, seed: number): Perch | undefined {
+export function perchOn(item: Item, around: Ground, seed: number, water?: number): Perch | undefined {
   const ground = groundOf(item, around);
-  const shape = itemShape(item.kind, item.seed, looksAge(item));
+  const shape = onWater(itemShape(item.kind, item.seed, looksAge(item)), item, ground, water);
   const { positions, normals } = fitPlant(shape, item, ground);
   const foot = groundHeight(ground, item.x, item.z) + item.lift;
   const angle = createRandom(deriveSeed(seed, item.id))() * Math.PI * 2;
   const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
+  // A leaf lying on the water is as good as one high up.
+  const lowest = water === undefined ? 0.05 : Math.max(0.05, water - foot - 0.002);
   let height = 0.05;
   for (let i = 1; i < positions.length; i += 3) height = Math.max(height, positions[i]!);
   const found: { score: number; i: number }[] = [];
   for (let i = 0; i < positions.length; i += 3) {
     const [px, py, pz] = [positions[i]!, positions[i + 1]!, positions[i + 2]!];
     const level = Math.abs(normals[i + 1]!) / (Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!) || 1);
-    if (level < 0.35 || py < 0.05 || foot + py > JAR.rim - 0.15) continue;
+    if (level < 0.35 || py < lowest || foot + py > JAR.rim - 0.15) continue;
     if (Math.hypot(item.x + px, item.z + pz) > insideAt(foot + py) - 0.1) continue;
     const out = Math.hypot(px, pz) || 1;
     const score = level * 0.5 - Math.abs(py / height - 0.9) * 1.5 + ((px * dx + pz * dz) / out) * 0.35;

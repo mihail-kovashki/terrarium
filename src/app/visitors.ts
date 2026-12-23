@@ -33,7 +33,7 @@ export function createVisitors(state: JarState, items: ItemsView, skipped: () =>
     // Noon keeps the count right on days when the clocks change.
     const day = Math.floor((dawn + DAY_MS / 2 - new Date(dawn).getTimezoneOffset() * 60_000) / DAY_MS) + shown.skipped;
     const winter = isWinter(landscapeOf(state.landscape));
-    const visitors = yield* invitingVisitors(state, day, now - dawn, winter, items.lying);
+    const visitors = yield* invitingVisitors(state, day, now - dawn, winter, items.lying, items.water);
     if (visitors.length > 0) yield* view.prepare(state, items.lying);
     view.show(visitors);
   }
@@ -66,7 +66,7 @@ export function createVisitors(state: JarState, items: ItemsView, skipped: () =>
       }
       // Without motion they stay where they were when the jar was opened.
       const time = ((calm.matches ? shown!.opened : now) - shown!.dawn) / 1000;
-      return view.step(state, items.lying, items.inHand, time, stirred || fresh) || fresh;
+      return view.step(state, items.lying, items.inHand, time, stirred || fresh, items.water) || fresh;
     },
   };
 }

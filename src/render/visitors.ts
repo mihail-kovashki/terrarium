@@ -47,6 +47,8 @@ interface Place {
   layout: Layout;
   items: readonly Item[];
   feet: Foot[];
+  /** How high water stands, if there is any. */
+  water: number | undefined;
   /** What the player is holding over the jar. */
   hand?: Foot | undefined;
 }
@@ -110,7 +112,7 @@ function walker(visitor: Extract<Visitor, { walk: unknown }>): Creature {
     arrange({ surface, feet }) {
       way = lay(surface, detour(walk.loop, feet));
     },
-    step(time, seconds, { surface, hand }) {
+    step(time, seconds, { surface, hand, water }) {
       const { at, walking } = walkAt(walk, time);
       const stand = standOn(surface, way, at, LENGTH[kind]);
       goal.set(...stand.at);
@@ -128,6 +130,8 @@ function walker(visitor: Extract<Visitor, { walk: unknown }>): Creature {
         group.quaternion.copy(turn);
         settled = true;
       }
+      // Water poured in over it covers it, and it goes on once it is dry again.
+      group.visible = water === undefined || goal.y > water - 0.02;
       const part = 1 - Math.exp(-FOLLOW * seconds);
       shy += (near - shy) * part;
       if (Math.abs(near - shy) < 0.01) shy = near;
@@ -156,7 +160,7 @@ function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): C
   }
   group.add(part(body, DULL), left, right);
 
-  const perches = new Map<number, { key: string; layout: Layout; perch: Perch | undefined }>();
+  const perches = new Map<number, { key: string; layout: Layout; water: number | undefined; perch: Perch | undefined }>();
   const here = new THREE.Vector3(Infinity, 0, 0);
   const goal = new THREE.Vector3();
   const from = new THREE.Vector3();
@@ -165,7 +169,7 @@ function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): C
   let flight: { gone: number; takes: number } | undefined;
 
   /** The plant whose turn it is, or the next one that is still there. */
-  const choose = (time: number, { items, layout }: Place): Perch | undefined => {
+  const choose = (time: number, { items, layout, water }: Place): Perch | undefined => {
     const first = restAt(rests, time);
     for (let i = 0; i < rests.on.length; i++) {
       const id = rests.on[(first + i) % rests.on.length]!;
@@ -173,8 +177,8 @@ function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): C
       if (!item) continue;
       const key = [...Object.values(placementOf(item)), Math.round(looksAge(item) / 3_600_000)].join();
       let known = perches.get(id);
-      if (known?.key !== key || known.layout !== layout) {
-        known = { key, layout, perch: perchOn(item, layout.ground, seed) };
+      if (known?.key !== key || known.layout !== layout || known.water !== water) {
+        known = { key, layout, water, perch: perchOn(item, layout.ground, seed, water) };
         perches.set(id, known);
       }
       if (known.perch) return known.perch;
@@ -299,13 +303,15 @@ export class VisitorsView {
    * is in seconds since the day began. `stirred` says that something in the jar
    * has changed.
    */
-  step(state: JarState, layout: Layout, held: Item | undefined, time: number, stirred: boolean): boolean {
+  step(state: JarState, layout: Layout, held: Item | undefined, time: number, stirred: boolean, water?: number): boolean {
     if (this.creatures.length === 0) return false;
+    const flooded = this.place && this.place.water !== water;
     if (stirred || !this.place) this.survey(state, layout, held);
     const place = this.place!;
+    place.water = water;
     let draw = false;
     for (const one of this.creatures) {
-      if (time < one.next && !stirred) continue;
+      if (time < one.next && !stirred && !flooded) continue;
       const seconds = one.since < 0 ? 0 : Math.min(Math.max(time - one.since, 0), 0.25);
       one.since = time;
       const state = one.creature.step(time, seconds, place);
@@ -330,7 +336,7 @@ export class VisitorsView {
     const { ready } = this;
     this.ready = undefined;
     const surface = ready?.key === key && ready.layout === layout ? ready.surface : surfaceOf(layout, items);
-    this.place = { surface, layout, items, feet: feetOf(items), hand };
+    this.place = { surface, layout, items, feet: feetOf(items), water: this.place?.water, hand };
     for (const { creature } of this.creatures) creature.arrange(this.place);
   }
 }

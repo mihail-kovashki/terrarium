@@ -4,8 +4,10 @@ import { isPlant, type Item } from "./items";
 import { JAR } from "./jar";
 import { itemShape } from "./shapes";
 import { fitPlant } from "./shapes/fit";
+import type { Shape } from "./shapes/shape";
 import { soilHeight, type Soil } from "./soil";
 import { SPECIES } from "./species";
+import { reachWater } from "./water";
 
 /** What a small creature walks on: soil, rocks, wood and the cushions that cover them. */
 export interface Surface extends Ground {
@@ -16,6 +18,13 @@ export interface Surface extends Ground {
 /** The ground a plant is shaped to. Plants that cling follow every slope, and the others stand on their foot. */
 export const groundOf = (item: Item, ground: Ground): Ground =>
   SPECIES.get(item.kind)?.clings ? ground : footing(ground, item);
+
+/** A plant with floating leaves, drawn for where the water really stands. Any other is left as it is. */
+export function onWater(shape: Shape, item: Item, under: Ground, water: number | undefined): Shape {
+  const floats = SPECIES.get(item.kind)?.floats;
+  if (floats === undefined || water === undefined) return shape;
+  return reachWater(shape, floats, (water - groundHeight(under, item.x, item.z)) / item.scale);
+}
 
 export const isCover = (item: Item): boolean => SPECIES.get(item.kind)?.group === "ground cover";
 
