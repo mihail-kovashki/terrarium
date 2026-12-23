@@ -763,13 +763,19 @@ bark.mossy = 1.0
 lamplight.mossy = darkness.mossy = iron.mossy = 0.0
 
 
-def sand(c):
-    p = c["p"]
-    ripple, grain = fractal(p * np.array([10, 30, 20]), 91, 2), fractal(p * 190, 92, 2)
-    return ripple * 0.0035 + grain * 0.0005, mix(linear("#ae8a56"), linear("#dcb87f"), 0.58 + ripple * 0.35 + grain * 0.35)
+def rainwater(c):
+    """Dark, still water with a skin of dust."""
+    dust = fractal(c["p"] * np.array([16, 34, 10]), 91, 3)
+    return np.zeros(len(dust)), mix(linear("#26251f"), linear("#4d4a3c"), 0.25 + dust * 0.6)
 
 
-sand.mossy = 0.0
+def dead_leaf(c):
+    vein = np.exp(-((c["q"][:, 1] / 0.0012) ** 2))
+    tone = 0.5 + c["tint"] * 0.4 + fractal(c["p"] * 90, 92, 2) * 0.4 - vein * 0.3
+    return -vein * 0.0004, mix(linear("#4a3424"), linear("#94704a"), tone)
+
+
+rainwater.mossy = dead_leaf.mossy = 0.0
 
 
 def together(parts, by=(0, 0, 0), *turns):
@@ -1312,13 +1318,36 @@ def boat_parts(broken_side=False):
     keel = [(x, 0, 0.055 * abs(x / 0.39) ** 3 - 0.004) for x in np.linspace(-0.33, 0.36, 9)]
     parts.append(Part(tube(keel, [0.0095] * 9), (0.36, 0.012, 0.05), INSIDE, middle=(0, 0, 0.02)))
     parts.append(beam((0.355, 0, 0.040), (0.392, 0, 0.226), 0.018, 0.024, 27, INSIDE, 0.006, round=0.005))
+    # Loose boards to stand on.
+    for k, (y, start, end) in enumerate([(-0.041, -0.235, 0.150), (0.001, -0.262, 0.205), (0.043, -0.225, 0.165)]):
+        parts.append(beam((start, y, 0.034 + 0.001 * k), (end, y * 0.92, 0.036), 0.036, 0.010, 34 + k, INSIDE, 0.003, (k - 1) * 3, 0.003))
+    parts[0].inner = inner
+    return parts
+
+
+def rained_in(hull_part, depth, leaves, seed):
+    """Rain that has gathered at the lowest place in the boat, as deep as `depth`, with a few leaves in and around it."""
+    random = np.random.default_rng(seed)
+    x, y, z = np.meshgrid(np.linspace(-0.32, 0.34, 80), np.linspace(-0.14, 0.14, 50), np.linspace(0, 0.10, 50), indexing="ij")
+    p = np.stack([x, y, z], -1).reshape(-1, 3)
+    p = p[hull_part.inner(p) < 0]
+    level = (p @ hull_part.turn.T + hull_part.by)[:, 2].min() + depth
+    height = lambda p: (p @ hull_part.turn.T + hull_part.by)[:, 2]
+    water = Part(lambda p: np.maximum(hull_part.inner(p) - 0.003, height(p) - level), (0.36, 0.15, 0.07), rainwater, middle=(0, 0, 0.06))
+    water.by, water.turn = hull_part.by, hull_part.turn
+    parts = [water]
+    wet = p[np.abs(height(p) - level) < 0.004]
+    for k in range(leaves):
+        x, y, _ = wet[random.integers(len(wet))] @ hull_part.turn.T + hull_part.by
+        size = random.uniform(0.011, 0.016)
+        leaf = lambda p, size=size: np.maximum(np.hypot(p[:, 0] / size, p[:, 1] / (size * 0.52)) - 1, 0) * size * 0.5 + np.abs(p[:, 2] - 9 * p[:, 1] ** 2) - 0.0028
+        parts.append(Part(leaf, (size * 1.1, size * 0.7, 0.006), dead_leaf, (x, y, level + 0.002), [(X, random.uniform(-9, 9)), (Z, random.uniform(0, 180))], tint=random.uniform(-1, 1)))
     return parts
 
 
 def boat_beached():
     parts = together(boat_parts(), (0.0, 0.02, -0.018), (Y, -5), (X, -17), (Z, 14))
-    parts.append(Part(ball((0.25, 0.17, 0.052)), (0.25, 0.17, 0.055), sand, (-0.13, 0.055, -0.004), [(Z, 14)]))
-    parts.append(Part(ball((0.090, 0.055, 0.030)), (0.10, 0.06, 0.03), sand, (-0.215, -0.020, 0.052), [(X, -10), (Y, -4), (Z, 14)]))
+    parts += rained_in(parts[0], 0.027, 6, 3)
     # An oar left leaning on the side.
     oar = [log((-0.16, -0.165, 0.004), (0.205, -0.085, 0.176), 0.0085, 0.0075, 31, INSIDE, 0.001)]
     a, b = np.array([-0.16, -0.165, 0.004]), np.array([0.205, -0.085, 0.176])
@@ -1328,9 +1357,8 @@ def boat_beached():
 
 def boat_wreck():
     parts = together(boat_parts(True), (0.0, 0.02, -0.040), (Y, 4), (X, 13), (Z, -12))
-    parts.append(Part(ball((0.27, 0.135, 0.056)), (0.27, 0.14, 0.06), sand, (0.05, 0.02, 0.008), [(Z, -12)]))
-    parts.append(Part(ball((0.20, 0.10, 0.045)), (0.20, 0.10, 0.045), sand, (0.18, -0.10, -0.012), [(Z, -8)]))
-    parts.append(beam((0.02, -0.205, 0.010), (0.24, -0.165, 0.030), 0.036, 0.010, 40, HULL, 0.006, 8, 0.003))
+    parts += rained_in(parts[0], 0.026, 7, 5)
+    parts.append(beam((0.02, -0.205, 0.004), (0.24, -0.165, 0.008), 0.036, 0.010, 40, HULL, 0.006, 8, 0.003))
     parts.append(beam((-0.24, -0.150, 0.004), (-0.10, -0.205, 0.014), 0.032, 0.010, 41, INSIDE, 0.004, -8, 0.003))
     return dict(parts=parts, moss=-0.5, soft=0.002, fine=0.0036, wet=-0.02, stain=0.0)
 
