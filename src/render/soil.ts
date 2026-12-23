@@ -25,6 +25,8 @@ const SPREAD = 1.035;
 
 export interface SoilView {
   mesh: THREE.Mesh;
+  /** Frees what it keeps on the graphics card, for one that is not shown again. */
+  dispose(): void;
   update(soil: Soil): void;
   /** Shows what was poured or painted on the ground. */
   lay(layers: readonly Layer[]): void;
@@ -124,6 +126,11 @@ export function createSoilView(soil: Soil): SoilView {
 
   return {
     mesh,
+    dispose() {
+      geometry.dispose();
+      mesh.material.dispose();
+      poured.dispose();
+    },
     update,
     lay: poured.lay,
     dress(look) {

@@ -32,10 +32,10 @@ export default {
   },
   water: { level: 0.3, shallow: "#2f6f78", deep: "#0b2a36", clear: 0.2 },
   sounds: ["drips"],
-  first: ["glowcap", "moss", "fern", "lichen", "rock-crag", "rock-river"],
+  first: ["glowcap", "moss", "fern", "lichen", "rock-limestone", "rock-river"],
   sample: [
-    ["rock-crag", -0.5, -0.48, 1.6],
-    ["rock-crag", 0.52, -0.5, 1.45, 2],
+    ["rock-limestone-tall", -0.56, -0.46, 1.6],
+    ["rock-limestone-arch", 0.4, -0.54, 1.5, 2.9],
     ["glowcap", 0, -0.32, 1.7],
     ["glowcap", 0.5, 0.02, 1.4],
     ["glowcap", -0.48, 0.08, 1.5],

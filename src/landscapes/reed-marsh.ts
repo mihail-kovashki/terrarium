@@ -31,9 +31,9 @@ export default {
   },
   water: { level: 0.36, shallow: "#93a68c", deep: "#3d5a58", clear: 0.3 },
   sounds: ["birds"],
-  first: ["reed", "papyrus", "water-lily", "grass", "moss", "wood-root"],
+  first: ["reed", "papyrus", "water-lily", "grass", "moss", "ornament-boat"],
   sample: [
-    ["wood-root", 0.2, 0.2, 1.1, 0.5],
+    ["ornament-boat-beached", 0.24, 0.12, 1.4, 0.5],
     ["reed", -0.6, -0.42, 1.6],
     ["reed", -0.26, -0.6, 1.6],
     ["reed", 0.5, -0.46, 1.5],
