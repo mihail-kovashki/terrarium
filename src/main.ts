@@ -24,6 +24,7 @@ import { createSounds } from "./app/sound";
 import { pictured, plantAsPictured } from "./app/planting";
 import { openJar } from "./app/storage";
 import { createSteps } from "./app/steps";
+import { drawEvery } from "./app/stir";
 import { createTimeControl } from "./app/timeControl";
 import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
@@ -218,7 +219,7 @@ const views = createViews({
   items: itemsView,
   selected: () => arrange.selected,
   under,
-  free: () => !photoMode.open && !soilTool.active && !arrange.carrying,
+  free: () => !photoMode.open && !soilTool.active && !mister?.active && !arrange.carrying,
 });
 createKeptViews(orbit, state);
 const photoMode = createPhotoMode({
@@ -232,14 +233,17 @@ const photoMode = createPhotoMode({
 
 const itemBar = createItemBar({
   carrying: () => arrange.carrying,
-  take: arrange.take,
+  take: (...given) => {
+    mist(false);
+    return arrange.take(...given);
+  },
   letGo: () => shapeSoil(false),
   drop: arrange.drop,
   fetch: ({ models }) => loadModels(models),
 });
 
-/** Only with the experiment "dew": a breath of water on the glass, and a mister. */
-const dew = tryouts.on("dew") ? createDew(vessel, state.seed) : undefined;
+/** Only with the experiment "dew": a breath of water on the glass, and a mister. An aquarium is under water, so it has neither. */
+const dew = tryouts.on("dew") && vessel.water === undefined ? createDew(vessel, state.seed) : undefined;
 const dewView = dew && createDewView(vessel, dew);
 const mister =
   dew &&
@@ -266,15 +270,14 @@ function mist(on: boolean) {
   mister.active = on;
 }
 
-/** Dew follows the hour and what is in the jar. Places where it is always dry have none, and neither does a jar under water. */
+/** Dew follows the hour and what is in the jar. Places where it is always dry have none. */
 let onLeaves = 0;
 function gatherDew() {
   if (!dew) return;
   const { group } = landscapeOf(state.landscape);
   const now = new Date();
   const hour = hours?.hour() ?? now.getHours() + now.getMinutes() / 60;
-  // An aquarium is full of water nearly to its rim.
-  const amount = vessel.water !== undefined || group === "Dry places" || group === "Far places" ? 0 : dewAtHour(hour) * dampnessOf(state, itemsView.water);
+  const amount = group === "Dry places" || group === "Far places" ? 0 : dewAtHour(hour) * dampnessOf(state, itemsView.water);
   dew.settle(amount);
   onLeaves = amount * 0.5;
 }
@@ -310,6 +313,7 @@ let speckLight = 1;
 
 let raining = false;
 let windy = false;
+let stirEvery = 0;
 
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
@@ -322,6 +326,7 @@ function showLandscape() {
   canvas.style.filter = look.filter ?? "";
   raining = !!look.rain;
   windy = look.wind?.strength !== 0;
+  stirEvery = drawEvery(look);
   rake();
   showLight();
   showWater();
@@ -477,9 +482,13 @@ const ARROWS: Record<string, [right: number, down: number]> = {
 function lookKey(event: KeyboardEvent): boolean {
   if (event.metaKey || event.ctrlKey || event.target instanceof HTMLInputElement) return false;
   const arrow = ARROWS[event.key];
+  // On a button, Space presses that button.
+  const onJar = event.target === canvas || event.target === document.body;
+  if (mister?.active && event.key === " " && onJar) {
+    mister.puff();
+    return true;
+  }
   if (soilTool.active) {
-    // On a button, Space presses that button.
-    const onJar = event.target === canvas || event.target === document.body;
     if (event.key === " " && onJar) {
       soilTool.pressCursor();
       return true;
@@ -580,14 +589,16 @@ const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
 /** Snow, fireflies and plants in the wind move for this long after the player last did something, and then rest. */
-const LIVELY_MS = 120_000;
+const LIVELY_MS = 60_000;
 const SETTLE_MS = 6000;
-/** They are slow, so half the usual frames are enough. */
-const LIVELY_FRAME_MS = 32;
 /** Fireflies drift slowly enough for about 20 pictures a second. A little less than 50, because frames never come exactly on time. */
 const FIREFLIES_MS = 45;
 /** Once nobody has touched the page for a minute, half as many pictures will do. After ten, the fireflies go to sleep until someone is back. */
 const UNWATCHED = { after: 60_000, every: 95, asleep: 600_000 };
+/** Fish beat their tails too quickly for fewer than 30 pictures a second. */
+const FISH_FRAME_MS = 32;
+/** So do drops running down the glass. */
+const DEW_FRAME_MS = 32;
 let touched = performance.now();
 let drawn = -Infinity;
 let lit = performance.now();
@@ -621,7 +632,7 @@ renderer.setAnimationLoop((now) => {
   // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
   const awake = calm.matches ? 0 : Math.min(Math.max((LIVELY_MS - (now - touched)) / SETTLE_MS, 0), 1);
   const lively = air.lively || raining || fish?.out || (windy && plantsIn(state).length > 0);
-  const floating = lively && awake > 0 && now - drawn >= LIVELY_FRAME_MS;
+  const floating = lively && awake > 0 && now - drawn >= (fish?.out ? FISH_FRAME_MS : stirEvery);
   drift += seconds * awake;
   air.step(drift, speckLight);
   stepRain(drift);
@@ -635,11 +646,11 @@ renderer.setAnimationLoop((now) => {
     dried = now;
   }
   sinceDew += seconds;
-  if (dew && (sinceDew >= LIVELY_FRAME_MS / 1000 || misting)) {
+  if (dew && (sinceDew >= DEW_FRAME_MS / 1000 || misting)) {
     dewView?.show(dew.step(sinceDew, awake > 0));
     sinceDew = 0;
   }
-  const dropping = !!dew && dew.runs.length > 0 && awake > 0 && now - drawn >= LIVELY_FRAME_MS;
+  const dropping = !!dew && dew.runs.length > 0 && awake > 0 && now - drawn >= DEW_FRAME_MS;
   const quiet = now - touched;
   const rest = !fireflies?.out ? STILL_MS : quiet > UNWATCHED.after ? UNWATCHED.every : FIREFLIES_MS;
   if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && !misting && !dropping && quiet > AFTER_INPUT_MS && now - drawn < rest) return;

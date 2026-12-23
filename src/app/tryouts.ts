@@ -5,19 +5,23 @@
 export interface Tryout {
   name: string;
   label: string;
+  /** Where to look once it is on. */
+  where: string;
 }
 
 export const TRYOUTS: readonly Tryout[] = [
-  { name: "grow", label: "Watch it grow" },
-  { name: "water", label: "Still water" },
-  { name: "visitors", label: "Visitors" },
-  { name: "day", label: "Day and night" },
-  { name: "tank", label: "Aquarium" },
-  { name: "dew", label: "Dew and mist" },
-  { name: "shelf", label: "A shelf of jars" },
+  { name: "grow", label: "Watch it grow", where: "It is in the Jar menu" },
+  { name: "water", label: "Still water", where: "Set its height under Ground" },
+  { name: "visitors", label: "Visitors", where: "They like a planted jar, and change by the day" },
+  { name: "day", label: "Day and night", where: "Follows the clock, or the slider above" },
+  { name: "tank", label: "Aquarium", where: "Choose it with a new jar" },
+  { name: "dew", label: "Dew and mist", where: "In the morning, or with Mist beside Ground" },
+  { name: "shelf", label: "A shelf of jars", where: "It is in the Jar menu, or press L" },
 ];
 
 const KEY = "terrarium.try";
+/** Set while the page loads again after a switch, so that the panel can open where it was. */
+const SWITCHED = "terrarium.switched";
 
 type Store = Pick<Storage, "getItem" | "setItem">;
 
@@ -70,15 +74,30 @@ export function showTryouts(
 ): void {
   const group = document.querySelector<HTMLElement>("#try")!;
   group.hidden = list.length === 0;
-  for (const { name, label } of list) {
+  try {
+    if (window.sessionStorage.getItem(SWITCHED)) group.closest("details")!.open = true;
+    window.sessionStorage.removeItem(SWITCHED);
+  } catch {
+    // The panel stays closed, as on any other visit.
+  }
+  for (const { name, label, where } of list) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = label;
     button.setAttribute("aria-pressed", String(tryouts.on(name)));
     button.addEventListener("click", () => {
       tryouts.set(name, !tryouts.on(name));
+      try {
+        window.sessionStorage.setItem(SWITCHED, name);
+      } catch {
+        // Only the panel would be closed afterwards.
+      }
       reload();
     });
     group.append(button);
+    if (!tryouts.on(name)) continue;
+    const line = document.createElement("small");
+    line.textContent = where;
+    group.append(line);
   }
 }

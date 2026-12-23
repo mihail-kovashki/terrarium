@@ -81,7 +81,9 @@ export function createMister({ canvas, camera, vessel, glass, items, dew, pick, 
       if (event.pointerId === held?.pointer) held = undefined;
     },
     /** One puff in the middle of what is showing, for the keyboard. */
-    puff(event: PointerEvent) {
+    puff() {
+      const { left, top, width, height } = canvas.getBoundingClientRect();
+      const event = new PointerEvent("pointermove", { clientX: left + width / 2, clientY: top + height / 2 });
       held = { pointer: -1, event, wipes: false };
       this.step(0.25);
       held = undefined;

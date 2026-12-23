@@ -208,9 +208,9 @@ The cut is a form and a size (save version 14), measured against how large that 
 
 `src/render/sky.ts` draws the backdrop in a single pass: a fade, and in some landscapes a far horizon in three pale rows, a moon or low sun, stars or northern lights. It turns with the camera and repeats after a whole turn, so it feels like a place without any far scenery to model. It stays faint on purpose, because the jar is meant to be the only sharp thing in the picture.
 
-## Snow and fireflies move for two minutes after the last touch
+## Snow, fireflies and wind move for a minute after the last touch
 
-The jar is otherwise drawn only when something moves. Falling snow, rising bubbles and fireflies would keep it drawing for ever, so they move at about 30 frames a second while the player is there and for two minutes afterwards, and then rest where they are. For players who ask their computer for less movement they stay still.
+The jar is otherwise drawn only when something moves. Falling snow, rising bubbles and fireflies would keep it drawing for ever, so they move while the player is there and for a minute afterwards, and then rest where they are. Moving the pointer wakes them again. How often the jar is drawn meanwhile depends on what moves (`src/app/stir.ts`): 30 times a second for fish, snow, rain, brooks and storms, 20 for fireflies and a fresh wind, and 15 for a light breeze, where even the fastest leaf moves by less than a point between two pictures. On a MacBook Pro a full forest jar takes about 4.7 ms to draw, so in a light breeze this and the shorter wait leave a quarter of the drawing there was after each touch. For players who ask their computer for less movement they stay still.
 
 ## Lanterns light up as it gets dark
 
@@ -224,9 +224,27 @@ The jar is otherwise drawn only when something moves. Falling snow, rising bubbl
 
 The drops are part of the glass's own shader, on its outside, so they cost nothing where it doesn't rain. They move for as long as snow does.
 
+## Every landscape holds 60 fps with 30 of its own grown plants
+
+Measured on 2026-12-23 on the owner's M1 Max in headless Chromium at 3024 × 1964, with 30 mature plants from each landscape's own bar, waiting for the GPU after each frame. The slowest ten, measured again after the water's mirror was made cheaper, took these times. The Mac was busy with other work.
+
+| Landscape | Default view | Close up |
+|---|---|---|
+| Hot spring | 10.5 ms | 12.4 ms |
+| Mangrove edge | 7.6 ms | 11.5 ms |
+| Jungle floor | 9.0 ms | 11.5 ms |
+| Ink landscape | 7.6 ms | 10.7 ms |
+| Waterfall gorge | 8.1 ms | 10.4 ms |
+
+60 fps allows 16.7 ms. All others were quicker than these in the first round. Mist costs the most, because it is drawn in 15 sheets that all cover the same part of the screen.
+
+One and the same jar can take 5 ms or 10 ms here, depending on what else the Mac is doing. So two versions are only comparable when both are open at once and drawn turn by turn, several times over.
+
+Measured that way with 30 grown items, the fish and the soft shade cost too little to tell from the noise, about half a millisecond at most. The fullest case is a reef aquarium close up, at 13.7 ms with fish and 13.1 ms without. No frame came late while a stone was carried through it.
+
 ## Plants move in the wind on the graphics card
 
-Each plant bends a little by its height, in the vertex shader, so nothing about its shape is worked out again. How easily it moves comes from its group, or from `sways` in its file, and how windy it is from the landscape. Rocks, wood and cacti stand still. Shadows don't follow, which doesn't show at these small distances. It comes to rest with the snow, two minutes after the last touch, and stays still for players who ask for less movement.
+Each plant bends a little by its height, in the vertex shader, so nothing about its shape is worked out again. How easily it moves comes from its group, or from `sways` in its file, and how windy it is from the landscape. Rocks, wood and cacti stand still. Shadows don't follow, which doesn't show at these small distances. It comes to rest with the snow, a minute after the last touch, and stays still for players who ask for less movement.
 
 ## A picture is the average of many, taken through different parts of a lens
 
@@ -254,6 +272,10 @@ Jars keep their places on the shelf. That order and their names are in this brow
 
 The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.
 
+## Landscapes are found by mood
+
+With over seventy landscapes, one long list hides most of them. The chooser begins with a few that are as different as can be, and other ones each time, and has a button for each mood in `src/app/moods.ts`. A mood reads what a landscape already says about itself, such as its group, its water or how dark it is, so a new landscape needs nothing extra. The catalogue likewise begins with the groups of plants that the landscape offers first.
+
 ## One real jar for each save version
 
 `tests/saves/` holds a jar as the game of each version wrote it, made by running that version's own code, and `tests/savedBefore.test.ts` opens them all. When `SAVE_VERSION` goes up, first add a jar from the version before. Version 13 is missing because it was never on main.
@@ -275,3 +297,9 @@ The globe, tall cylinder, low bowl, bottle and bell jar stand on exactly the jar
 A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was rocks and wood that were only on offer. Now the start waits for the glass and for what is in the jar, about 750 KB. The rest follows at once, and anything wanted sooner is fetched when it is pointed at. `npm run smoke` fails above 850 KB.
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
+
+## Dew is a small map of the glass, and is never saved
+
+With the switch `dew`, fine drops gather inside the glass in the cool morning and are gone by midday. There is more near water and in a well planted jar, and none in dry or far places. The simulation keeps a map of 384 × 128 cells around the glass that says how wet each is (`src/sim/dew.ts`), and the glass draws a drop wherever a place is wet enough for one. So there is no geometry for them, and a drop that runs down leaves a clear track by wiping its cells. At most six run at once, and only while the jar is awake: they rest with the wind after a minute, and never run for someone who prefers less motion.
+
+The mister wets the same map, or the leaves around a place, for a minute or two. It does nothing for the plants, because nothing here needs care. None of it is saved: the hour brings the dew back, and what was sprayed would have dried by then. The aquarium has no dew. It is under water nearly to its rim, and close up it is already the slowest view.
