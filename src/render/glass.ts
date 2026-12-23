@@ -1,7 +1,20 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { JAR } from "../sim/jar";
 
 const TINT = new THREE.Color("#5f7a70");
+
+let model: THREE.BufferGeometry | undefined;
+
+/** Loads the jar made in Blender. Without it, a plain one is made from the same shape. */
+export async function loadGlass(): Promise<void> {
+  try {
+    const { scene } = await new GLTFLoader().loadAsync("models/jar.glb");
+    model = (scene.getObjectByProperty("type", "Mesh") as THREE.Mesh).geometry;
+  } catch (error) {
+    console.warn("The jar could not be loaded", error);
+  }
+}
 
 /**
  * Glass without refraction: reflections and highlights cover whatever is behind
@@ -10,7 +23,7 @@ const TINT = new THREE.Color("#5f7a70");
  * that bends nothing shows up as a stray line across the soil.
  */
 export function createGlass(): THREE.Object3D {
-  const geometry = new THREE.LatheGeometry(outline(), 128);
+  const geometry = model ?? new THREE.LatheGeometry(outline(), 128);
   const glass = new THREE.Group();
   // The far wall first, then the near one, so that both blend over the contents.
   for (const [order, side] of [THREE.BackSide, THREE.FrontSide].entries()) {
