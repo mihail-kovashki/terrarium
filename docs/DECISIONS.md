@@ -261,6 +261,10 @@ One and the same jar can take 5 ms or 10 ms here, depending on what else the Mac
 
 Measured that way with 30 grown items, the fish and the soft shade cost too little to tell from the noise, about half a millisecond at most. The fullest case is a reef aquarium close up, at 13.7 ms with fish and 13.1 ms without. No frame came late while a stone was carried through it.
 
+## Plants that stand grow under an arch, not on it
+
+Only x and z are saved for a plant, so what it stands on follows from what is there. Under a model that is an arch (`ARCHES` in `src/sim/ground.ts`), where it is more than 0.3 high, a plant on its own foot stands on the soil below: flowers grow inside a whale's ribs and grass goes through a gate. Moss and vines still climb over the top. Stones and ornaments still come to rest on the highest thing there. Everything that is not such an arch keeps plants on top, even over a gap, because planted jars must open as they were left.
+
 ## Plants move in the wind on the graphics card
 
 Each plant bends a little by its height, in the vertex shader, so nothing about its shape is worked out again. How easily it moves comes from its group, or from `sways` in its file, and how windy it is from the landscape. Rocks, wood and cacti stand still. Shadows don't follow, which doesn't show at these small distances. It comes to rest with the snow, a minute after the last touch, and stays still for players who ask for less movement.
@@ -359,3 +363,13 @@ Only the layers are dragged, never the landscape's own ground. Lines keep their 
 At the glass, a point first finds out which poured layer it is in, and works out the landscape's own ground only where there is none. All layers of the ground share one lookup of the noise, and stones are only looked for near their own layer. The glass is black and scatters no light, so it no longer looks up how bright the room is all around. Pictures of five kinds of ground before and after are the same to the pixel.
 
 Before this, on the Mac (3024 × 1964, a jar without plants, medians): bare ground 8.5 ms, and 14.8 close up; with ten layers 9.0 and 16.8. Lines of the stick cost nothing measurable.
+
+On the Mac this took ten layers close up from 14.2 to 10.9 ms, and bare ground from 12.1 to 11.4, in one session with the builds drawn turn by turn.
+
+## Sand is told apart by its edge
+
+A material with a crisp edge is sand, and gets a finer grain than soil or clay. Its noise is turned off the grid, because grains in rows look like weave. White and yellow sand that was poured before looks finer too, and nothing about it is saved.
+
+## A paper boat floats
+
+`src/sim/floating.ts` lists the models that float and how deep they sit. The layout that puts everything stiff in its place now knows how high water stands. A floating thing lies level on it, and rests on the ground like anything else where the water is too shallow or gone. Nothing rests on it, and plants below it grow on the bed. The rowing boats don't float, because they are modelled lying on their side.
