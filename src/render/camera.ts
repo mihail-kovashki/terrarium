@@ -16,6 +16,8 @@ export interface OrbitCamera {
   view(): View;
   /** Travels to another view. What is left out stays as it is. */
   travel(to: Partial<View>): void;
+  /** Turns and tilts by these angles, and zooms by a factor. */
+  nudge(azimuth: number, polar: number, zoom: number): void;
   /** Takes the shape of the window. In one that is narrower than the vessel, it sees more from top to bottom instead. */
   fit(aspect: number): void;
   /** Moves the picture up by some pixels, to make room for a bar below. */
@@ -117,6 +119,17 @@ export function createOrbitCamera(
       trip = { from, to: { ...from, ...to, azimuth }, part: calm.matches ? 1 : 0 };
     },
     fit,
+    nudge(azimuth, polar, zoom) {
+      trip = undefined;
+      const now = current();
+      show({
+        at: now.at,
+        azimuth: now.azimuth + azimuth,
+        polar: THREE.MathUtils.clamp(now.polar + polar, controls.minPolarAngle, controls.maxPolarAngle),
+        distance: THREE.MathUtils.clamp(now.distance * zoom, controls.minDistance / further, controls.maxDistance / further),
+      });
+      controls.update();
+    },
     flatten(flat) {
       const now = trip?.to ?? current();
       if ((further !== 1) === flat) return;

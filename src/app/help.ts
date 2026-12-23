@@ -2,7 +2,7 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
   [
     "Look",
     [
-      ["Drag", "Turn the jar"],
+      ["Drag, arrows", "Turn the jar"],
       ["Right drag", "Move sideways"],
       ["Double click", "Look closer there"],
       ["H", "The whole jar"],
@@ -18,6 +18,7 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
       ["⇧ click", "Choose several"],
       ["⇧ drag", "Draw a frame around several"],
       ["⌘A", "Choose everything"],
+      ["N  ⇧N", "The next thing, the one before"],
       ["⌘D  ⌥ drag", "Copy"],
       ["⌘C  ⌘V", "Copy to another jar"],
       ["⇧ place", "Keep one in hand to place more"],
@@ -46,6 +47,7 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
       ["[  ]", "Size of the brush"],
       ["⇧", "Smooth, with any brush"],
       ["⌥", "Swap raise and dig"],
+      ["Arrows, Space", "Move the brush, use it"],
     ],
   ],
   [

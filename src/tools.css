@@ -589,3 +589,105 @@
 #handles {
   z-index: 1;
 }
+
+#spoken {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+#scene {
+  height: 100dvh;
+}
+
+#scene:focus-visible {
+  outline: 2px solid #6c7f58;
+  outline-offset: -4px;
+}
+
+.bar {
+  bottom: max(28px, env(safe-area-inset-bottom) + 12px);
+}
+
+/* Room for a thumb. */
+@media (pointer: coarse) {
+  .bar button,
+  .jar button,
+  .time button,
+  .jar summary,
+  .time summary {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .bar .icon,
+  #handles button,
+  #views button,
+  #kept-views button {
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+
+  #handles {
+    max-width: 348px;
+  }
+
+  #exact button {
+    min-height: 40px;
+  }
+
+  #ground {
+    bottom: 100px;
+  }
+
+  #hint {
+    bottom: 106px;
+  }
+
+  /* A smaller letter makes a phone zoom in on the field. */
+  input[type="text"],
+  input[type="search"],
+  input[type="number"] {
+    font-size: 16px !important;
+  }
+
+  input[type="range"] {
+    height: 32px;
+  }
+}
+
+/* A small upright screen: the panel of numbers lies at the top instead of over the jar. */
+@media (max-width: 600px) {
+  #exact {
+    top: 64px;
+    right: 12px;
+    left: 12px;
+    translate: none;
+    max-height: 38vh;
+    overflow-y: auto;
+  }
+
+  #exact-fields {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 14px;
+  }
+
+  #views {
+    right: 8px;
+  }
+
+  #help[open] {
+    columns: 1;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  #shelf-jars {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
