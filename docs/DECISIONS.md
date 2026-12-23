@@ -235,3 +235,11 @@ A terrarium is kept in a `Vessel` (`src/sim/vessel.ts`), and `src/sim/vessels.ts
 Seen from above, every vessel is a rectangle with round corners. For the jar the rectangle has no size, which leaves a circle. The distance to the glass is then the same small sum for all of them, and a bowl or a bottle needs only another silhouette. Every vessel has its floor at the same height and its soil on squares of the same size, so landscapes, brushes and plants work in all of them. A landscape is drawn out to fill a longer vessel.
 
 An aquarium is full of water unless its landscape has a level of its own. The model of the glass made in Blender is only for the jar, and any other vessel is made from its silhouette in code.
+
+## The shelf shows pictures of jars and not jars
+
+This is the experiment `shelf`. `src/render/portrait.ts` draws one whole jar with nothing behind it, with the same parts as the game, and `src/app/shelf.ts` keeps the picture in the browser's cache under the jar's seed. A picture is taken again when its jar has changed or grown by a day, one at a time and only while the shelf is open, and the old one shows until then. All pictures have the same scale, so an aquarium is really wider than a jar.
+
+Snow, wind and water are shared by everything the renderer draws. The portraits dress them for each jar, so the game stands still while the shelf is open and is dressed again when it closes.
+
+Jars keep their places on the shelf. That order and their names are in this browser and not in the saves.

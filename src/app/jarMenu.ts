@@ -85,6 +85,8 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
   askToKeepQuietly();
 
   return {
+    /** Opens one of the other jars. */
+    take: (at: number) => finish(jar.takeFromShelf(at, jar.state, Date.now())),
     /** Tells the player when the jar is not being kept, and stops once it is again. */
     saved(kept: boolean) {
       const text = kept

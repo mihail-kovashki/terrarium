@@ -6,6 +6,8 @@ import { createSky } from "./sky";
 
 export interface Stage {
   scene: THREE.Scene;
+  /** What is behind the jar and the shadow it stands in, which can be left out. */
+  around: readonly THREE.Object3D[];
   /** Gives the backdrop and the light the look of a landscape. */
   dress(look: Landscape): void;
   /** The same at one hour of the day. Cheap enough to call for every picture. */
@@ -68,6 +70,7 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
   const walls = new THREE.Color();
   return {
     scene,
+    around: [behind.mesh, table],
     dress,
     light(day) {
       dress(day.look);

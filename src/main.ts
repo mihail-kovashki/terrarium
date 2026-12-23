@@ -16,6 +16,7 @@ import { followOtherTabs } from "./app/otherTabs";
 import { createKeptViews } from "./app/keptViews";
 import { createPhotoMode } from "./app/photoMode";
 import { createPicker } from "./app/pointer";
+import { createShelf } from "./app/shelf";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { openJar } from "./app/storage";
@@ -308,6 +309,25 @@ const steps = createSteps(history, (position) => {
   arrange.refresh();
 });
 
+/** All the jars side by side, while that is being tried. */
+const shelf = tryouts.on("shelf")
+  ? createShelf({
+      renderer,
+      current: state,
+      shelf: () => jar.shelf(Date.now()),
+      take: jarMenu.take,
+      startNew: () => document.querySelector<HTMLButtonElement>("#new-jar")!.click(),
+      opening: () => shapeSoil(false),
+      closed: showLandscape,
+    })
+  : undefined;
+const seeShelf = document.querySelector<HTMLButtonElement>("#see-shelf")!;
+seeShelf.hidden = !shelf;
+seeShelf.addEventListener("click", () => {
+  document.querySelector<HTMLDetailsElement>(".jar")!.open = false;
+  shelf?.toggle();
+});
+
 // Listening on the way down lets a press on the soil or an item keep the camera still.
 canvas.addEventListener(
   "pointerdown",
@@ -352,7 +372,7 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   if (event.defaultPrevented) return;
-  if (!event.metaKey && !event.ctrlKey && photoMode.key(event)) return;
+  if (!event.metaKey && !event.ctrlKey && (shelf?.key(event) || photoMode.key(event))) return;
   if (!soilTool.active && arrangeKey(event)) {
     event.preventDefault();
   } else if (event.metaKey || event.ctrlKey) {
@@ -435,6 +455,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
+  if (shelf?.open) return;
   if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);

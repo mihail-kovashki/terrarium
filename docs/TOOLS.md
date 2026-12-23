@@ -72,3 +72,7 @@ They are off until someone chooses "Precise tools" under Jar, the ruler above a 
 - **Snap** keeps dragged things to half centimetres and turns them in steps of 15°
 - **Measure** draws a line between two points and says how long it is and how much it rises. With two things chosen, the distance between them shows by itself
 - **Plan** marks what is put down instead of placing it. Then all of it can be planted at once, as one step. The plan stays in this browser
+
+## The shelf
+
+Behind the switch `shelf`. `L`, or "Your shelf" under Jar, shows all jars side by side as they look today. A click opens one, its paper label can be written on, and the empty place at the end starts a new jar.
