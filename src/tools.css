@@ -50,6 +50,10 @@
   background: #f4f1e88c;
 }
 
+[data-tone="dark"] #views {
+  background: #2b2a2559;
+}
+
 .bar .icon {
   display: grid;
   padding: 8px;
@@ -155,7 +159,7 @@
   outline: none;
 }
 
-#amounts input[hidden],
+#amounts label[hidden],
 #forms[hidden] {
   display: none;
 }

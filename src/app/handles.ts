@@ -140,7 +140,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
       drag: (right) => edit.trim(-right * TRIM_PER_PIXEL),
       sliders: [
         {
-          name: "How much of the plant is left",
+          name: "How much is left",
           range: (item) => [0, growthAt(item.age)],
           read: (item) => growthAt(looksAge(item)),
           write: (value, _, item) => {
@@ -162,7 +162,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
 
   // Sliders, for whoever would not think of dragging a button.
   const amounts = document.querySelector<HTMLElement>("#amounts")!;
-  let open: { handle: Handle; inputs: { slider: Slider; input: HTMLInputElement; last: number }[] } | undefined;
+  let open: { handle: Handle; inputs: { slider: Slider; row: HTMLElement; input: HTMLInputElement; last: number }[] } | undefined;
   let shownFor = "";
   let dragged = false;
   const trimTitle = trim.title;
@@ -192,9 +192,9 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
         const input = document.createElement("input");
         input.type = "range";
         input.step = "any";
-        input.title = slider.name;
-        input.setAttribute("aria-label", slider.name);
-        const entry = { slider, input, last: 0 };
+        const row = document.createElement("label");
+        row.append(slider.name, input);
+        const entry = { slider, row, input, last: 0 };
         input.addEventListener("input", () => {
           const [item] = tool.chosen;
           if (!item) return;
@@ -209,7 +209,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     };
     amounts.hidden = !handle;
     forms.hidden = !handle?.forms;
-    amounts.replaceChildren(...(open?.inputs.map(({ input }) => input) ?? []));
+    amounts.replaceChildren(...(open?.inputs.map(({ row }) => row) ?? []));
     for (const { button } of handles) button.setAttribute("aria-pressed", String(button === handle?.button));
   };
   show(undefined);
@@ -232,7 +232,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     // While one is held it already shows what the player asked for.
     if (!open || edit.busy) return;
     for (const entry of open.inputs) {
-      entry.input.hidden = !(entry.slider.for?.(item) ?? true);
+      entry.row.hidden = !(entry.slider.for?.(item) ?? true);
       const [least, most] = entry.slider.range(item);
       const value = entry.slider.read(item);
       entry.input.min = String(least);
