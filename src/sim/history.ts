@@ -67,13 +67,6 @@ export class History {
   }
 }
 
-export function soilChange(before: JarState["soil"], after: JarState["soil"]): Change {
-  return {
-    undo: (state) => void (state.soil = before),
-    redo: (state) => void (state.soil = after),
-  };
-}
-
 /** A change to the height of the ground, to what it is made of or to what is strewn on it. */
 export function groundChange(before: Bed, after: Bed): Change {
   const set = (state: JarState, { soil, layers, scatter }: Bed) => void Object.assign(state, { soil, layers, scatter });
@@ -126,17 +119,6 @@ export function movedChange(id: number, before: Placement, after: Placement, rai
   return {
     undo: (state) => move(state, before, raised?.from),
     redo: (state) => move(state, after, raised?.to),
-  };
-}
-
-export function trimmedChange(id: number, before: Item["trim"], after: Item["trim"]): Change {
-  const set = (state: JarState, trim: Item["trim"]) => {
-    const item = findItem(state, id);
-    if (item) item.trim = trim;
-  };
-  return {
-    undo: (state) => set(state, before),
-    redo: (state) => set(state, after),
   };
 }
 

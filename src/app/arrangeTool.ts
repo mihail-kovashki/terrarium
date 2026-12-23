@@ -24,6 +24,11 @@ import type { Picker } from "./pointer";
 /** Movement smaller than this, in pixels, is a click and not a drag. */
 const CLICK_SLOP = 4;
 
+/** A finger hides what is under it, so a thing in hand is held this far above it, in pixels. */
+const ABOVE_FINGER = [0, -44] as const;
+/** How long a finger rests on a thing to add it to what is chosen, in milliseconds. */
+const LONG_PRESS = 450;
+
 /** Leaves are thin, so a pointer that just misses one still finds it. In pixels. */
 const NEARBY = [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]] as const;
 
@@ -124,7 +129,8 @@ export function createArrangeTool(options: Options) {
     return group === null ? [id] : state.items.filter((item) => item.group === group).map((item) => item.id);
   };
   /** Chooses what was clicked. Shift adds it or takes it away, and Command picks one thing out of its group. */
-  const choose = (id: number, { shiftKey, metaKey, ctrlKey }: PointerEvent) => {
+  let resting: number | undefined;
+  const choose = (id: number, { shiftKey, metaKey, ctrlKey }: Pick<PointerEvent, "shiftKey" | "metaKey" | "ctrlKey">) => {
     edit.finish();
     const ids = metaKey || ctrlKey ? [id] : withGroup(id);
     if (!shiftKey) chosen = new Set(ids);
@@ -191,8 +197,8 @@ export function createArrangeTool(options: Options) {
   /** Where the pointer meets the ground, or a level a little above it. */
   const { vessel } = state.soil;
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
-  const ground = (event: PointerEvent, near: Item, above: number) => {
-    const { ray } = pick(event);
+  const ground = (event: PointerEvent, near: Item, above: number, offset: readonly [number, number] = [0, 0]) => {
+    const { ray } = pick(event, offset);
     // Things go on whatever is pointed at, which can be the top of a rock.
     const on = strike(ray, view.groundUnder(near.id), above);
     if (on) return on;
@@ -215,7 +221,7 @@ export function createArrangeTool(options: Options) {
   const carry = (event: PointerEvent) => {
     if (!carried) return;
     const { item } = carried;
-    const spot = event.target === canvas ? ground(event, item, 0) : undefined;
+    const spot = event.target === canvas ? ground(event, item, 0, event.pointerType === "touch" ? ABOVE_FINGER : undefined) : undefined;
     const near = !!spot && fromCore(vessel, spot.x, spot.z) < vessel.innerRadius + 0.8;
     const place = near ? view.placeInHand(item, { ...placementOf(item), x: snapped(spot.x), z: snapped(spot.z) }) : undefined;
     if (place) Object.assign(item, place);
@@ -329,6 +335,16 @@ export function createArrangeTool(options: Options) {
       }
       if (drag || frame) return false;
       const hit = find(event);
+      window.clearTimeout(resting);
+      if (hit && event.pointerType === "touch") {
+        resting = window.setTimeout(() => {
+          if (!drag || drag.moving || drag.id !== hit.id) return;
+          drag = undefined;
+          choose(hit.id, { shiftKey: true, metaKey: false, ctrlKey: false });
+          navigator.vibrate?.(12);
+          show();
+        }, LONG_PRESS);
+      }
       const item = hit && findItem(state, hit.id);
       if (!hit || !item) {
         if (!event.shiftKey) return false;
@@ -418,7 +434,11 @@ export function createArrangeTool(options: Options) {
       if (event.button !== 0 && !cancelled) return;
       const still =
         press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < CLICK_SLOP;
-      if (carried) {
+      if (carried && cancelled) {
+        // The finger was swiping along the bar, and not taking anything out of it.
+        carried = undefined;
+        show();
+      } else if (carried) {
         // Either dragged here from the bar, or clicked. A drag on the canvas turned the camera.
         if (!cancelled && event.target === canvas && carried.over && (still || !press)) putDown(event.shiftKey);
       } else if (frame && event.pointerId === frame.pointer) settle();
@@ -433,6 +453,28 @@ export function createArrangeTool(options: Options) {
       press = undefined;
     },
 
+    /** Forgets a drag that was not meant, and puts the thing back. */
+    cancel() {
+      window.clearTimeout(resting);
+      press = undefined;
+      if (!drag) return;
+      const { id, before, moving, at } = drag;
+      drag = undefined;
+      const item = findItem(state, id);
+      if (item && moving && !at) Object.assign(item, before);
+      edit.finish();
+      show();
+    },
+    /** Chooses the next thing in the jar, or the one before. Gives back what it is. */
+    step(by: 1 | -1): string | undefined {
+      settle();
+      if (state.items.length === 0) return undefined;
+      const now = state.items.findIndex(({ id }) => chosen.has(id));
+      const next = state.items[(now < 0 && by < 0 ? state.items.length - 1 : now + by + state.items.length) % state.items.length]!;
+      chosen = new Set([next.id]);
+      show();
+      return nameOf([next]);
+    },
     chooseAll() {
       settle();
       chosen = new Set(state.items.map(({ id }) => id));

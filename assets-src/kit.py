@@ -136,7 +136,7 @@ def bake(high, low, texture, roughness, cage):
     material, nodes, links, shader = new_material(low.name)
     low.data.materials.append(material)
     images = {}
-    for kind, samples in (("EMIT", 4), ("NORMAL", 4), ("AO", 96)):
+    for kind, samples in (("EMIT", 4), ("NORMAL", 4), ("AO", 56)):
         image = bpy.data.images.new(kind.lower(), texture, texture, float_buffer=kind != "NORMAL")
         if kind != "EMIT":
             image.colorspace_settings.name = "Non-Color"

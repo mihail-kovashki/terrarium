@@ -1,5 +1,5 @@
 import { createRandom, deriveSeed } from "../random";
-import { add, along, bend, between, cross, ease, GOLDEN, lerp, scale, sideOf, subtract, unit } from "../shapes/kit";
+import { add, along, bend, between, cross, ease, GOLDEN, lerp, scale, sideOf, subtract, towards, unit } from "../shapes/kit";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
 import { sheet } from "../shapes/sheet";
 import type { Species } from "../species";
@@ -19,9 +19,6 @@ const LIGHT = linear("#a9c27c");
 const OLD = linear("#9a8a4e");
 
 const STEPS = 12;
-
-/** Turns a heading towards another by a share of the way. */
-const towards = (from: number, to: number, share: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * share;
 
 /** Vallisneria: a few rosettes of long ribbons that stand up in still water near the ground, and stream away above it. */
 function waterGrass(seed: number, growth: number): Shape {
