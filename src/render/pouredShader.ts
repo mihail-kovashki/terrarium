@@ -6,7 +6,7 @@ import { FLOOR, type Vessel } from "../sim/vessel";
 import { wayAround } from "./around";
 
 const SHEETS = Math.ceil(MOST_LAYERS / 4);
-const KINDS = { grains: 0, stones: 1, carpet: 2 } as const;
+const KINDS = { grains: 0, stones: 1, carpet: 2, own: 3 } as const;
 
 /** What the ground's shader has to know about the layers on it. Four layers share one picture. */
 export function createPouredUniforms(vessel: Vessel) {
@@ -129,7 +129,7 @@ export const POURED_FUNCTIONS = /* glsl */ `
       float stray = 0.026 * pouredGrain[i].z;
       if (thick > 0.0015 && inside > -0.6 * stray) {
         if (inside < 0.6 * stray && mixed > 8.0) mixed = (soilNoise(soilPoint * 46.0) - 0.5) * 0.7 + (soilNoise(soilPoint * 120.0) - 0.5) * 0.5;
-        if (inside >= 0.6 * stray || inside + mixed * stray > 0.0) return i;
+        if (inside >= 0.6 * stray || inside + mixed * stray > 0.0) return pouredGrain[i].x > 2.5 ? -1 : i;
       }
       depth -= thick;
     }

@@ -23,6 +23,9 @@ export interface Bed {
   lines: readonly Line[];
 }
 
+/** A layer of this is the landscape's own ground, lying on top of what was laid below it. */
+export const OWN_GROUND = "ground";
+
 /** Drawing the ground takes longer with every layer. */
 export const MOST_LAYERS = 12;
 /** How deep painting goes. */
