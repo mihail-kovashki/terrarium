@@ -74,7 +74,7 @@ export function createSoilView(soil: Soil): SoilView {
   const ground = createGroundUniforms();
   ground.wayAround.value = wayAround(vessel);
   const poured = createPouredUniforms(vessel);
-  const mesh = new THREE.Mesh(geometry, createMaterial({ ...ground, ...poured.uniforms, brush, ring, guide }));
+  const mesh = new THREE.Mesh(geometry, createMaterial({ ...ground, ...poured.uniforms, brush, ring, guide, wider: { value: new THREE.Vector2(wide.x, wide.z) } }));
   mesh.receiveShadow = true;
   mesh.castShadow = true;
 
@@ -169,7 +169,7 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
         soilTurn = turn;`,
     );
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `${GROUND_FUNCTIONS}\n${POURED_FUNCTIONS}\nuniform vec4 brush;\nuniform vec4 ring;\nuniform float guide;\nvoid main() {`)
+      .replace("void main() {", `${GROUND_FUNCTIONS}\n${POURED_FUNCTIONS}\nuniform vec4 brush;\nuniform vec4 ring;\nuniform float guide;\nuniform vec2 wider;\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         /* glsl */ `
@@ -180,7 +180,7 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
         diffuseColor.rgb *= 1.0 + brush.w * 0.55 * pow(max(1.0 - away * away, 0.0), 2.0);
         if (guide > 0.0 && soilUp > 0.2) {
           // Drawn a little wider like the soil, so that it agrees with where things are.
-          vec2 cm = soilPoint.xz / ${SPREAD} * 10.0;
+          vec2 cm = soilPoint.xz / wider * 10.0;
           vec2 thin = abs(fract(cm + 0.5) - 0.5) / fwidth(cm);
           vec2 strong = abs(fract(cm / 5.0 + 0.5) - 0.5) / fwidth(cm / 5.0);
           float lines = max(0.16 * (1.0 - min(min(thin.x, thin.y), 1.0)), 0.42 * (1.0 - min(min(strong.x, strong.y) / 1.4, 1.0)));
