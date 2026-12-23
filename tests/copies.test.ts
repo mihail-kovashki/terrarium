@@ -192,3 +192,28 @@ describe("saying whether the jar is kept", () => {
 it("names a copy after the day", () => {
   expect(copyName(new Date(2026, 0, 5, 23, 59))).toBe("terrarium-2026-01-05.json");
 });
+
+describe("the shelf of earlier jars", () => {
+  it("lists them latest first, and leaves out what cannot be read", () => {
+    const { items, visit } = memoryStore();
+    for (const seed of [5, 6, 7]) visit().open(serialize(jarWithFern(seed)), visit().state, 0);
+    items.set(BEFORE_KEY, JSON.stringify([...JSON.parse(items.get(BEFORE_KEY)!), "{oops"]));
+    expect(visit().shelf(0).map(({ state }) => state.seed)).toEqual([6, 5, 1]);
+  });
+
+  it("swaps the present jar with the one taken down, and going back returns to it", () => {
+    const { items, visit } = memoryStore();
+    for (const seed of [5, 6, 7]) {
+      const jar = visit();
+      jar.open(serialize(jarWithFern(seed)), jar.state, 0);
+    }
+    const jar = visit();
+    const { at } = jar.shelf(0).find(({ state }) => state.seed === 5)!;
+    expect(jar.takeFromShelf(at, jar.state, 0)).toBe("opened");
+    expect(visit().state.seed).toBe(5);
+    expect(seedsBefore(items).sort()).toEqual([1, 6, 7]);
+    const next = visit();
+    next.goBack(next.state, 0);
+    expect(visit().state.seed).toBe(7);
+  });
+});

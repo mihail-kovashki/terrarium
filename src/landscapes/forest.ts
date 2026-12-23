@@ -2,6 +2,7 @@ import type { Landscape } from "../landscape";
 
 export default {
   label: "Mossy forest",
+  group: "Woods",
   feel: "Close, damp and lush",
   terrain: [
     { kind: "mound", x: -0.25, z: -0.42, height: 0.25, width: 0.46 },

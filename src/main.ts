@@ -4,7 +4,7 @@ import { createAutosave } from "./app/autosave";
 import { createHandles } from "./app/handles";
 import { createGroundBar } from "./app/groundBar";
 import { createItemBar } from "./app/itemBar";
-import { createJarMenu } from "./app/jarMenu";
+import { createJarMenu, newSeed } from "./app/jarMenu";
 import { offers } from "./app/offers";
 import { followOtherTabs } from "./app/otherTabs";
 import { createPicker } from "./app/pointer";
@@ -22,16 +22,20 @@ import { ItemsView } from "./render/items";
 import { createSoilView } from "./render/soil";
 import { loadModels, setDusting } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
-import { History, soilChange, type Change } from "./sim/history";
+import { History, setLandscape, soilChange, type Change } from "./sim/history";
 import { findItem, reachOf, rocksIn } from "./sim/items";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
-const newSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-const jar = openJar(() => window.localStorage, Date.now(), newSeed);
+const jar = openJar(() => window.localStorage, Date.now(), newSeed());
 const { state } = jar;
 const autosave = createAutosave(() => jarMenu.saved(jar.save(state)));
-const jarMenu = createJarMenu(jar, autosave.stop);
+const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
+  settle();
+  if (name === state.landscape) return;
+  record(setLandscape(state, name));
+  showLandscape();
+});
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const history = new History();
