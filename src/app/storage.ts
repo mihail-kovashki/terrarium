@@ -19,11 +19,14 @@ export interface OpenedJar {
  * alone and this visit is not saved, because losing a jar is worse than losing
  * a visit.
  */
-export function openJar(store: Store, now: number, newSeed: number): OpenedJar {
+export function openJar(getStore: () => Store, now: number, newSeed: number): OpenedJar {
   let writable = true;
+  let store: Store | undefined;
   let state: JarState | undefined;
 
   try {
+    // Even asking for the storage throws when the browser blocks it.
+    store = getStore();
     const text = store.getItem(SAVE_KEY);
     if (text !== null) {
       const result = deserialize(text, now);
@@ -46,7 +49,7 @@ export function openJar(store: Store, now: number, newSeed: number): OpenedJar {
     save(next) {
       if (!writable) return;
       try {
-        store.setItem(SAVE_KEY, serialize(next));
+        store?.setItem(SAVE_KEY, serialize(next));
       } catch (error) {
         console.warn("Could not save the jar.", error);
       }

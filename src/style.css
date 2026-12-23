@@ -158,3 +158,8 @@ body {
   opacity: 0.6;
   font-weight: 400;
 }
+
+/* Lets a finger drag an item out of the bar. */
+[data-kind] {
+  touch-action: none;
+}

@@ -116,7 +116,18 @@ export function createArrangeTool(options: Options) {
     show();
   };
 
+  /** Ends a drag where it is and records it. */
+  const settle = () => {
+    if (!drag) return;
+    const { id, before, moving } = drag;
+    drag = undefined;
+    const item = findItem(state, id);
+    if (item && moving) options.record(movedChange(id, before, placementOf(item)));
+    show();
+  };
+
   return {
+    settle,
     get selected() {
       return selected;
     },
@@ -140,6 +151,7 @@ export function createArrangeTool(options: Options) {
       putDown();
     },
     letGo() {
+      settle();
       carried = undefined;
       selected = undefined;
       show();
@@ -148,7 +160,12 @@ export function createArrangeTool(options: Options) {
     /** Returns whether the press landed on an item and is now ours. */
     press(event: PointerEvent): boolean {
       press = { x: event.clientX, y: event.clientY };
-      if (carried || drag) return false;
+      if (carried) {
+        // A finger has not moved over the jar before it lands there.
+        carry(event);
+        return false;
+      }
+      if (drag) return false;
       const hit = find(event);
       const item = hit && findItem(state, hit.id);
       if (!hit || !item) return false;
@@ -180,6 +197,8 @@ export function createArrangeTool(options: Options) {
         return;
       }
       if (event.pointerId !== drag.pointer) return;
+      // The release happened somewhere we could not see it.
+      if (event.buttons === 0) return settle();
       const travel = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
       if (!drag.moving && travel < CLICK_SLOP) return;
       const item = findItem(state, drag.id);
@@ -199,18 +218,16 @@ export function createArrangeTool(options: Options) {
     },
 
     release(event: PointerEvent) {
+      const cancelled = event.type === "pointercancel";
+      if (event.button !== 0 && !cancelled) return;
       const still =
         press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < CLICK_SLOP;
       if (carried) {
         // Either dragged here from the bar, or clicked. A drag on the canvas turned the camera.
-        if (event.target === canvas && carried.over && (still || !press)) putDown();
+        if (!cancelled && event.target === canvas && carried.over && (still || !press)) putDown();
       } else if (drag && event.pointerId === drag.pointer) {
-        const { id, before, moving } = drag;
-        drag = undefined;
-        const item = findItem(state, id);
-        if (item && moving) options.record(movedChange(id, before, placementOf(item)));
-        else selected = id;
-        show();
+        selected = drag.id;
+        settle();
       } else if (still && event.target === canvas && selected !== undefined) {
         selected = undefined;
         show();
@@ -233,6 +250,7 @@ export function createArrangeTool(options: Options) {
       show();
     },
     remove() {
+      settle();
       if (selected === undefined) return;
       options.record(removeItem(state, selected));
       show();

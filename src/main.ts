@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
 import { createHandles } from "./app/handles";
+import { followOtherTabs } from "./app/otherTabs";
 import { createPicker } from "./app/pointer";
 import { createSoilTool } from "./app/soilTool";
 import { openJar } from "./app/storage";
@@ -17,9 +18,10 @@ import { findItem, reachOf, type ItemKind } from "./sim/items";
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
 const newSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-const { state, save } = openJar(window.localStorage, Date.now(), newSeed);
+const { state, save } = openJar(() => window.localStorage, Date.now(), newSeed);
 save(state);
 const autosave = createAutosave(() => save(state));
+followOtherTabs(autosave.stop);
 const history = new History();
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -86,12 +88,21 @@ function refreshBar() {
   undoButton.disabled = !history.canUndo;
 }
 
+/** Ends whatever is being dragged, so that a key pressed meanwhile starts from a finished step. */
+function settle() {
+  soilTool.settle();
+  arrange.settle();
+  handles.settle();
+}
+
 function shapeSoil(on: boolean) {
+  settle();
   soilTool.active = on;
   arrange.letGo();
 }
 
 function stepHistory(direction: "undo" | "redo") {
+  settle();
   history[direction](state);
   soilView.update(state.soil);
   arrange.refresh();
@@ -121,6 +132,9 @@ for (const end of ["pointerup", "pointercancel"] as const) {
   });
 }
 
+// Ctrl and a click would otherwise open the browser's menu on a Mac.
+canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+
 for (const button of kindButtons) {
   const kind = button.dataset.kind as ItemKind;
   let wasCarrying = false;
@@ -146,7 +160,10 @@ window.addEventListener("keydown", (event) => {
     stepHistory(event.shiftKey ? "redo" : "undo");
   } else if (event.key === "Escape") shapeSoil(false);
   else if (event.key === "s") shapeSoil(!soilTool.active);
-  else if (event.key === "Delete" || event.key === "Backspace") arrange.remove();
+  else if (event.key === "Delete" || event.key === "Backspace") {
+    settle();
+    arrange.remove();
+  }
 });
 refreshBar();
 

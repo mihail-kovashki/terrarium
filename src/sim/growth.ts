@@ -10,7 +10,7 @@ export const MATURE_MS = 14 * DAY_MS;
  */
 export function growthAt(ageMs: number): number {
   const t = Math.min(Math.max(ageMs / MATURE_MS, 0), 1);
-  return 1 - (1 - t) ** 2;
+  return 1 - (1 - t) ** 2.5;
 }
 
 /** Lets every plant grow. Its age is all that changes. */

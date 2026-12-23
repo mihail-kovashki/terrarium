@@ -39,21 +39,21 @@ describe("save format", () => {
 describe("opening the jar", () => {
   it("starts fresh when nothing is saved", () => {
     const { store } = memoryStore();
-    expect(openJar(store, 0, 7).state).toEqual(createJar(7, 0));
+    expect(openJar(() => store, 0, 7).state).toEqual(createJar(7, 0));
   });
 
   it("opens what was saved", () => {
     const { store } = memoryStore();
-    const first = openJar(store, 0, 7);
+    const first = openJar(() => store, 0, 7);
     first.state.view.distance = 4.5;
     first.save(first.state);
-    expect(openJar(store, 1, 8).state).toEqual(first.state);
+    expect(openJar(() => store, 1, 8).state).toEqual(first.state);
   });
 
   it("keeps an unreadable save aside and starts fresh", () => {
     quiet();
     const { items, store } = memoryStore({ [SAVE_KEY]: "{oops" });
-    const jar = openJar(store, 99, 7);
+    const jar = openJar(() => store, 99, 7);
     jar.save(jar.state);
     expect(jar.state).toEqual(createJar(7, 99));
     expect(items.get(ASIDE_PREFIX + 99)).toBe("{oops");
@@ -69,7 +69,7 @@ describe("opening the jar", () => {
         throw new Error("full");
       },
     };
-    const jar = openJar(full, 99, 7);
+    const jar = openJar(() => full, 99, 7);
     full.setItem = store.setItem;
     jar.save(jar.state);
     expect(items.get(SAVE_KEY)).toBe("{oops");
@@ -83,6 +83,12 @@ describe("opening the jar", () => {
       },
       setItem: () => {},
     };
-    expect(openJar(blocked, 0, 7).state).toEqual(createJar(7, 0));
+    expect(openJar(() => blocked, 0, 7).state).toEqual(createJar(7, 0));
+    const denied = () => {
+      throw new Error("denied");
+    };
+    const jar = openJar(denied, 0, 7);
+    jar.save(jar.state);
+    expect(jar.state).toEqual(createJar(7, 0));
   });
 });
