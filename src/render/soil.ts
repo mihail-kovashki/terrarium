@@ -9,7 +9,7 @@ import {
   type GroundUniforms,
 } from "./groundShader";
 import { SHADE, SHADE_AT } from "./shade";
-import { createPouredUniforms, POURED_COLOR, POURED_FUNCTIONS } from "./pouredShader";
+import { createPouredUniforms, colorOfLayers, POURED_FUNCTIONS } from "./pouredShader";
 import type { Layer } from "../sim/layers";
 import type { Line, LinePoint } from "../sim/lines";
 import { FLOOR, innerRadiusAt } from "../sim/vessel";
@@ -199,9 +199,7 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
       .replace(
         "#include <color_fragment>",
         /* glsl */ `
-        ${GROUND_COLOR}
-        // Layers put on top of the ground go here.
-        ${POURED_COLOR}
+        ${colorOfLayers(GROUND_COLOR)}
         diffuseColor.rgb *= 1.0 - 0.85 * smoothstep(0.0, 0.3, soilUp) * shadeAt(soilPoint);
         float away = distance(soilPoint.xz, brush.xy) / brush.z;
         diffuseColor.rgb *= 1.0 + brush.w * 0.55 * pow(max(1.0 - away * away, 0.0), 2.0);
