@@ -368,3 +368,25 @@ body {
 #views button:focus-visible {
   outline: 2px solid #6c7f58;
 }
+
+/* While the jar's life is shown, there is only the jar. */
+.bar,
+#views,
+.corner,
+.time,
+#hint {
+  transition: opacity 0.6s;
+}
+
+.watching .bar,
+.watching #views,
+.watching .corner,
+.watching .time,
+.watching #hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.watching {
+  cursor: none;
+}
