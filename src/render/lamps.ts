@@ -27,6 +27,18 @@ const LIT: ReadonlyMap<string, { shines: readonly Shine[]; from: Place; strength
     },
   ],
   [
+    "ornament-lighthouse-standing",
+    {
+      // The panes of its lamp room, between eight bars.
+      shines: Array.from({ length: 8 }, (_, i): Shine => {
+        const turn = (i / 8) * 2 * Math.PI;
+        return { shape: "square", at: [0.013 + Math.sin(turn) * 0.0432, 0.725, Math.cos(turn) * 0.0432], size: [0.0245, 0.072], turn };
+      }),
+      from: [0.013, 0.725, 0],
+      strength: 1,
+    },
+  ],
+  [
     "ornament-cottage-stump",
     { shines: [{ shape: "round", at: [0.118, 0.198, 0.1063], size: [0.052, 0.052], turn: 0.838 }], from: [0.22, 0.17, 0.2], strength: 0.32 },
   ],
