@@ -13,6 +13,13 @@ export type Store = Pick<Storage, "getItem" | "setItem">;
 /** What came of putting another jar in place of this one. Only "opened" changes anything. */
 export type Swap = "opened" | "not a jar" | "newer" | "not kept";
 
+/** A jar on the shelf. */
+export interface Shelved {
+  /** Its place in the list, for taking it down. */
+  at: number;
+  state: JarState;
+}
+
 export interface OpenedJar {
   state: JarState;
   /**
@@ -23,6 +30,10 @@ export interface OpenedJar {
   /** Puts the jar from a file in place of this one, which is kept. Reload afterwards. */
   open(text: string, current: JarState, now: number): Swap;
   hasBefore(): boolean;
+  /** The jars that were replaced and are kept, latest first. One that cannot be read is left out. */
+  shelf(now: number): Shelved[];
+  /** Swaps this jar with one from the shelf. Reload afterwards. */
+  takeFromShelf(at: number, current: JarState, now: number): Swap;
   /**
    * Swaps this jar with the one it replaced. This one goes to the far end of the
    * list, so going back again and again comes round to every jar. Reload afterwards.
@@ -80,11 +91,11 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
    * last one that was replaced. The order matters. Being cut short may leave a
    * jar in two places, but never in none.
    */
-  function swap(current: JarState, now: number, given?: string): Swap {
+  function swap(current: JarState, now: number, given?: string, at?: number): Swap {
     try {
       if (!store) return "not kept";
       const before = readBefore(store);
-      const text = given ?? before.at(-1);
+      const text = given ?? before.at(at ?? -1);
       if (text === undefined) return "not a jar";
       const next = deserialize(text, now);
       if (!next.ok) return isNewer(text) ? "newer" : "not a jar";
@@ -106,7 +117,9 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
       known = null;
       if (given === undefined) {
         try {
-          store.setItem(BEFORE_KEY, JSON.stringify([present, ...before.slice(0, -1)]));
+          // Going back goes round the whole list. Taking one from the shelf puts this one in reach of going back.
+          const rest = at === undefined ? [present, ...before.slice(0, -1)] : [...before.filter((_, i) => i !== at), present];
+          store.setItem(BEFORE_KEY, JSON.stringify(rest));
         } catch {
           // The jar just opened stays in the list too, which loses nothing.
         }
@@ -137,6 +150,20 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
     },
     open: (text, current, now) => swap(current, now, text),
     goBack: (current, now) => swap(current, now),
+    takeFromShelf: (at, current, now) => swap(current, now, undefined, at),
+    shelf(now) {
+      try {
+        if (!store) return [];
+        return readBefore(store)
+          .flatMap((text, at) => {
+            const read = deserialize(text, now);
+            return read.ok ? [{ at, state: read.state }] : [];
+          })
+          .reverse();
+      } catch {
+        return [];
+      }
+    },
     hasBefore() {
       try {
         return store !== undefined && readBefore(store).length > 0;

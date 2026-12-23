@@ -5,7 +5,7 @@ import { createHandles } from "./app/handles";
 import { createGroundBar } from "./app/groundBar";
 import { createHourControl } from "./app/hourControl";
 import { createItemBar } from "./app/itemBar";
-import { createJarMenu } from "./app/jarMenu";
+import { createJarMenu, newSeed } from "./app/jarMenu";
 import { offers } from "./app/offers";
 import { followOtherTabs } from "./app/otherTabs";
 import { createPicker } from "./app/pointer";
@@ -16,6 +16,7 @@ import { createTimeControl } from "./app/timeControl";
 import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
 import { landscapeOf } from "./landscape";
+import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
 import { atHour } from "./render/daylight";
@@ -25,18 +26,22 @@ import { ItemsView } from "./render/items";
 import { createSoilView } from "./render/soil";
 import { loadModels, setDusting } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
-import { History, soilChange, type Change } from "./sim/history";
+import { History, setLandscape, soilChange, type Change } from "./sim/history";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
 import { soilHeight } from "./sim/soil";
 
 const tryouts = readTryouts(() => window.localStorage, window.location.search);
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
-const newSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-const jar = openJar(() => window.localStorage, Date.now(), newSeed);
+const jar = openJar(() => window.localStorage, Date.now(), newSeed());
 const { state } = jar;
 const autosave = createAutosave(() => jarMenu.saved(jar.save(state)));
-const jarMenu = createJarMenu(jar, autosave.stop);
+const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
+  settle();
+  if (name === state.landscape) return;
+  record(setLandscape(state, name));
+  showLandscape();
+});
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const history = new History();
@@ -129,6 +134,7 @@ const itemBar = createItemBar({
   take: arrange.take,
   letGo: () => shapeSoil(false),
   drop: arrange.drop,
+  fetch: ({ models }) => loadModels(models),
 });
 
 /** Raked lines flow around the rocks, wherever they are by now. */
@@ -147,6 +153,8 @@ const fireflies =
   );
 if (fireflies) scene.add(fireflies.points);
 let night = 0;
+/** Glowing specks of the landscape's own fade by day. */
+let speckLight = 1;
 
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
@@ -169,6 +177,7 @@ function showLight() {
   air.dress(look);
   // A landscape can have fireflies of its own.
   night = own.specks?.glow ? 0 : (day?.night ?? 0);
+  speckLight = day && own.specks?.glow ? Math.max(day.night, 0.2) : 1;
   document.body.dataset.tone = isDark(look) ? "dark" : "light";
 }
 showLandscape();
@@ -260,13 +269,6 @@ window.addEventListener("keydown", (event) => {
 });
 refreshBar();
 
-// The looks that are not in the bar itself can wait until the jar is showing.
-for (const offer of offers(state.landscape).more) {
-  if (offer.models.length === 0) continue;
-  itemBar.setReady(offer, false);
-  void loadModels(offer.models).then(() => itemBar.setReady(offer, true));
-}
-
 // Drawing
 
 function resize() {
@@ -286,6 +288,18 @@ showTryouts(tryouts, () => {
   window.location.reload();
 });
 
+const watchLife = createWatchLife({
+  state,
+  view: itemsView,
+  orbit,
+  settle() {
+    shapeSoil(false);
+    itemBar.close();
+  },
+  done: arrange.refresh,
+});
+if (tryouts.on("grow")) watchLife.show();
+
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
@@ -299,15 +313,19 @@ for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", 
   window.addEventListener(type, () => void (touched = performance.now()), { capture: true, passive: true });
 }
 
+let drift = 0;
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   // After a long pause, such as a hidden tab, carry on as if no time had passed.
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  const turning = orbit.step(seconds);
+  const turning = watchLife.step(seconds) || orbit.step(seconds);
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
+  // Specks drift while the picture is drawn for some other reason, and never keep it awake.
+  drift += seconds;
+  air.step(drift, speckLight);
   const rest = fireflies?.out ? FIREFLIES_MS : STILL_MS;
   if (!turning && !shaping && !moving && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;
   if (hours && now - lit >= STILL_MS) {
