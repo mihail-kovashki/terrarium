@@ -4,6 +4,7 @@ export default {
   label: "Harvest moon",
   group: "Night",
   feel: "Full and round",
+  vessel: "bowl",
   terrain: [
     { kind: "furrows", towards: 8, height: 0.075, apart: 0.24 },
     { kind: "slope", towards: 90, height: 0.14 },

@@ -4,6 +4,7 @@ export default {
   label: "Tulip rows",
   group: "Meadows and gardens",
   feel: "Bold and orderly",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.02 },
     { kind: "furrows", towards: 90, height: 0.045, apart: 0.34 },

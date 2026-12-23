@@ -4,6 +4,7 @@ export default {
   label: "Agave ridge",
   group: "Dry places",
   feel: "Sharp, sculpted and blue",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.04 },
     { kind: "ridge", x: 0, z: -0.1, angle: 24, height: 0.42, width: 0.3, winding: 0.1 },

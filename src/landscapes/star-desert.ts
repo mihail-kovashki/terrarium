@@ -4,6 +4,7 @@ export default {
   label: "Star desert",
   group: "Night",
   feel: "Endless overhead",
+  vessel: "globe",
   terrain: [
     { kind: "level", height: -0.08 },
     { kind: "dunes", towards: 25, height: 0.24, length: 1.3 },

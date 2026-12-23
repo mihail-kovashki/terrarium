@@ -4,6 +4,7 @@ export default {
   label: "Coming storm",
   group: "Coasts",
   feel: "Charged, and safe behind glass",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.14 },
     { kind: "table", x: -0.6, z: -0.3, height: 0.48, width: 0.62 },

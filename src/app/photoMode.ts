@@ -4,6 +4,7 @@ import { createPhoto } from "../render/photo";
 import { ageOf } from "../render/portrait";
 import type { JarState } from "../sim/state";
 import { nameOfJar, renameJar } from "./names";
+import { tint } from "./tint";
 
 interface Options {
   renderer: THREE.WebGLRenderer;
@@ -24,6 +25,7 @@ type FrameName = keyof typeof FRAMES;
 const LARGE = 3840;
 /** The widest the lens opens, in units of the jar. */
 const WIDEST = 0.16;
+const FURTHER = 3;
 /** Time for each frame of the preview, in milliseconds. */
 const BUDGET = 10;
 
@@ -60,6 +62,53 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
     aperture: Number(blur.value) ** 1.5 * WIDEST,
   });
 
+  /** Where the whole vessel is on the page: its left, top, right and bottom. */
+  const outline = () => {
+    const { vessel } = state.soil;
+    const wide = Math.max(...vessel.outer.map(([radius]) => radius)) + (vessel.base ? 0.2 : 0);
+    const [across, deep] = [vessel.half.x - vessel.innerRadius + wide, vessel.half.z - vessel.innerRadius + wide];
+    const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    orbit.camera.updateMatrixWorld();
+    for (const y of [-(vessel.base ?? 0), vessel.rim]) {
+      for (let i = 0; i < 16; i++) {
+        const angle = (i / 16) * Math.PI * 2;
+        const at = new THREE.Vector3(Math.cos(angle) * across, y, Math.sin(angle) * deep).project(orbit.camera);
+        const [px, py] = [((at.x + 1) / 2) * canvas.clientWidth, ((1 - at.y) / 2) * canvas.clientHeight + (orbit.camera.view?.offsetY ?? 0)];
+        box.left = Math.min(box.left, px);
+        box.right = Math.max(box.right, px);
+        box.top = Math.min(box.top, py);
+        box.bottom = Math.max(box.bottom, py);
+      }
+    }
+    return box;
+  };
+  /** How far the camera was moved back for a frame, and the picture up. */
+  let [back, moved] = [1, 0];
+  const undoFit = () => {
+    if (back !== 1) orbit.nudge(0, 0, 1 / back);
+    orbit.raise(0);
+    [back, moved] = [1, 0];
+  };
+  /** Brings a jar that is seen whole into the frame as a whole. A close-up is left as it is. */
+  const fit = () => {
+    undoFit();
+    if (chosen === "free") return;
+    const seen = outline();
+    if (seen.left < 0 || seen.right > canvas.clientWidth || seen.top < -20 || seen.bottom > canvas.clientHeight + 20) return;
+    const part = area();
+    const room = 0.92;
+    back = Math.max((seen.right - seen.left) / (part.width * room), (seen.bottom - seen.top) / (part.height * room), 1);
+    if (back !== 1) {
+      const before = orbit.view().distance;
+      orbit.nudge(0, 0, back);
+      // What really came of it is what has to be undone.
+      back = orbit.view().distance / before;
+    }
+    const now = outline();
+    moved = (now.top + now.bottom) / 2 - (part.y + part.height / 2);
+    orbit.raise(moved);
+  };
+
   const layOut = () => {
     const { x, y, width, height } = area();
     frame.hidden = chosen === "free";
@@ -73,7 +122,10 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
   const show = (next: boolean) => {
     if (next === open) return;
     if (next) opening();
+    if (!next) undoFit();
     open = next;
+    // A small upright frame needs more distance than the game allows.
+    orbit.controls.maxDistance *= open ? FURTHER : 1 / FURTHER;
     document.body.classList.toggle("photographing", open);
     bar.hidden = !open;
     frame.hidden = true;
@@ -85,6 +137,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
     photo ??= createPhoto(renderer, scene);
     focus.copy(orbit.controls.target);
     name.value = nameOfJar(state.seed);
+    fit();
     layOut();
   };
 
@@ -107,9 +160,11 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
     ink.fillStyle = "#fbfaf4";
     ink.fillRect(0, 0, paper.width, paper.height);
     const plain = Object.assign(document.createElement("canvas"), { width, height });
+    // An ink landscape has a filter over the page. Safari has none for a canvas, so there it is worked out by hand.
+    const { filter } = canvas.style;
+    if (filter && !("filter" in ink)) tint(image, filter);
     plain.getContext("2d")!.putImageData(image, 0, 0);
-    // An ink landscape has a filter over the page. Safari has none here, and keeps the picture in colour.
-    ink.filter = canvas.style.filter || "none";
+    ink.filter = filter || "none";
     ink.drawImage(plain, edge, edge);
     ink.filter = "none";
     if (chosen === "card") {
@@ -161,6 +216,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
   for (const button of frameButtons) {
     button.addEventListener("click", () => {
       chosen = button.dataset.frame as FrameName;
+      fit();
       layOut();
     });
   }
@@ -168,7 +224,11 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
   document.querySelector("#photo-copy")!.addEventListener("click", () => void copy());
   document.querySelector("#photo-done")!.addEventListener("click", () => show(false));
   document.querySelector("#view-picture")!.addEventListener("click", () => show(true));
-  window.addEventListener("resize", () => open && layOut());
+  window.addEventListener("resize", () => {
+    if (!open) return;
+    fit();
+    layOut();
+  });
   canvas.addEventListener("pointerdown", ({ clientX: x, clientY: y }) => void (press = { x, y }));
   canvas.addEventListener("click", (event) => {
     if (!open || !press || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) return;

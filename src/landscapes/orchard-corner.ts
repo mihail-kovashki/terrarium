@@ -4,6 +4,7 @@ export default {
   label: "Orchard corner",
   group: "Meadows and gardens",
   feel: "Ripe and unhurried",
+  vessel: "bell",
   terrain: [
     { kind: "slope", towards: 130, height: 0.24 },
     { kind: "mound", x: 0.3, z: 0.3, height: -0.05, width: 0.35 },

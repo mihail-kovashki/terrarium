@@ -4,6 +4,7 @@ export default {
   label: "Fynbos hill",
   group: "Mountains and moors",
   feel: "Rich and odd",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.06 },
     { kind: "slope", towards: 60, height: 0.42 },

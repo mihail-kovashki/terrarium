@@ -4,6 +4,7 @@ export default {
   label: "Dawn in the valley",
   group: "Mountains and moors",
   feel: "Beginning",
+  vessel: "bell",
   terrain: [
     { kind: "level", height: 0.12 },
     { kind: "ridge", x: 0, z: 0, angle: 72, height: -0.4, width: 0.42, winding: 0.06 },

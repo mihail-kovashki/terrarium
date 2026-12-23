@@ -5,6 +5,7 @@ export default {
   label: "Forest pool",
   group: "Water",
   feel: "A held breath",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.07 },
     { kind: "mound", x: 0.14, z: 0.42, height: -0.4, width: 0.66 },

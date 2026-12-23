@@ -4,6 +4,7 @@ export default {
   label: "Beaver dam",
   group: "Water",
   feel: "Busy, but nobody is home",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.12 },
     { kind: "slope", towards: 70, height: 0.1 },
