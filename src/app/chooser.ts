@@ -1,5 +1,6 @@
 import { landscapeOf, LANDSCAPE_GROUPS, LANDSCAPES, vesselOf } from "../landscape";
 import { TANK } from "../sim/tank";
+import type { JarState } from "../sim/state";
 import type { Vessel } from "../sim/vessel";
 import { VESSELS } from "../sim/vessels";
 import { aFew, inMood, MOODS, surprise } from "./moods";
@@ -96,7 +97,7 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
       };
       const kept = mode === "new" ? shelf() : [];
       const jars = kept.map(({ at, state }) =>
-        createCard(state.landscape, landscapeOf(state.landscape).label, describe(state.items.length, state.lastSeen), () => {
+        createCard(state.landscape, landscapeOf(state.landscape).label, describe(state), () => {
           dialog.close();
           take(at);
         }),
@@ -192,7 +193,7 @@ function drawVessel({ core, outer, base = 0 }: Vessel): SVGSVGElement {
 }
 
 /** Such as "12 things, from 3 December". */
-export function describe(things: number, lastSeen: number): string {
+export function describe({ items: { length: things }, layers, lastSeen }: JarState): string {
   const day = new Date(lastSeen).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-  return `${things === 0 ? "Still empty" : things === 1 ? "1 thing" : `${things} things`}, from ${day}`;
+  return `${things === 0 ? (layers.length > 0 ? "Only ground so far" : "Still empty") : things === 1 ? "1 thing" : `${things} things`}, from ${day}`;
 }

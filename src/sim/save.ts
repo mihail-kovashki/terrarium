@@ -11,7 +11,7 @@ import { VESSELS } from "./vessels";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 
 type Json = Record<string, unknown>;
 
@@ -54,6 +54,8 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
     items: list(save.items, "items").map((item) => ({ ...object(item, "item"), moss: 0 })),
   }),
   16: (save) => ({ ...save, lines: [] }),
+  // As old as its oldest plant, which is what it said of itself until then.
+  17: (save) => ({ ...save, age: Math.max(0, ...list(save.items, "items").map((item) => number(object(item, "item").age, "item.age"))) }),
 };
 
 export type LoadResult =
@@ -61,7 +63,7 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, landscape, soil, layers, scatter, lines, water, items, nextId, lastSeen, view } = state;
+  const { seed, landscape, soil, layers, scatter, lines, water, items, nextId, age, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
@@ -74,6 +76,7 @@ export function serialize(state: JarState): string {
     water,
     items,
     nextId,
+    age,
     lastSeen,
     view,
   });
@@ -105,6 +108,7 @@ export function deserialize(json: string, now: number): LoadResult {
         water: save.water === null ? null : number(save.water, "water"),
         items: list(save.items, "items").map(readItem),
         nextId: number(save.nextId, "nextId"),
+        age: number(save.age, "age"),
         lastSeen: number(save.lastSeen, "lastSeen"),
         view: readView(save.view),
       },

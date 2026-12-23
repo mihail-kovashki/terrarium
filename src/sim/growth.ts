@@ -31,8 +31,9 @@ export function trimPlant(item: Item, amount: number): void {
   item.trim = wanted >= growthAt(item.age) ? null : Math.round(ageAt(wanted));
 }
 
-/** Lets every plant grow. Its age is all that changes. */
+/** Lets every plant grow, and the jar with them. Ages are all that changes. */
 export function grow(state: JarState, ms: number): void {
+  state.age += ms;
   for (const item of state.items) if (isPlant(item.kind)) item.age += ms;
 }
 
