@@ -103,3 +103,22 @@ describe.each([...SPECIES.keys()])("%s", (kind) => {
     }
   });
 });
+
+describe("a plant taller than the jar", () => {
+  it("rises out of the neck and only spreads little by little above it", () => {
+    const state = createJar(1, 0);
+    state.soil = pullSoil(state.soil, 0.7, 0, 0.8);
+    const item = nextItem(state, "kelp", { x: 0.9, z: 0, scale: 1.7 });
+    const { positions } = fitPlant(itemShape("kelp", item.seed, MATURE_MS), item, { soil: state.soil });
+    const foot = soilHeight(state.soil, item.x, item.z);
+    const neck = innerRadiusAt(JAR, JAR.rim);
+    let highest = 0;
+    for (let v = 0; v < positions.length; v += 3) {
+      const y = foot + positions[v + 1]!;
+      highest = Math.max(highest, y);
+      if (y < JAR.rim) continue;
+      expect(Math.hypot(item.x + positions[v]!, item.z + positions[v + 2]!)).toBeLessThan(neck + (y - JAR.rim));
+    }
+    expect(highest).toBeGreaterThan(JAR.rim);
+  });
+});
