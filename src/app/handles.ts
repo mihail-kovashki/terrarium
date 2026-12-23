@@ -11,6 +11,7 @@ const TIP_PER_PIXEL = 0.011;
 const LIFT_PER_PIXEL = 0.004;
 const GROW_PER_PIXEL = 0.006;
 const TRIM_PER_PIXEL = 0.006;
+const MOSS_PER_PIXEL = 0.006;
 /** Movement up to this, in pixels, is a click and not a drag. */
 const CLICK_SLOP = 4;
 /** A plant this young has nothing to cut yet. */
@@ -58,6 +59,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
   const bar = document.querySelector<HTMLElement>("#handles")!;
   const { edit } = tool;
   const trim = button("trim");
+  const mossy = button("mossy");
   const group = button("group");
   const exactly = button("exactly");
 
@@ -121,12 +123,24 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
       ],
     },
     {
+      button: mossy,
+      drag: (right) => edit.moss(right * MOSS_PER_PIXEL),
+      sliders: [
+        {
+          name: "How far moss has grown over it",
+          range: () => [0, 1],
+          read: ({ moss }) => moss,
+          write: (value, last) => edit.moss(value - last),
+        },
+      ],
+    },
+    {
       // To the left cuts it back, and to the right lets it grow again.
       button: trim,
       drag: (right) => edit.trim(-right * TRIM_PER_PIXEL),
       sliders: [
         {
-          name: "How much of the plant is left",
+          name: "How much is left",
           range: (item) => [0, growthAt(item.age)],
           read: (item) => growthAt(looksAge(item)),
           write: (value, _, item) => {
@@ -148,7 +162,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
 
   // Sliders, for whoever would not think of dragging a button.
   const amounts = document.querySelector<HTMLElement>("#amounts")!;
-  let open: { handle: Handle; inputs: { slider: Slider; input: HTMLInputElement; last: number }[] } | undefined;
+  let open: { handle: Handle; inputs: { slider: Slider; row: HTMLElement; input: HTMLInputElement; last: number }[] } | undefined;
   let shownFor = "";
   let dragged = false;
   const trimTitle = trim.title;
@@ -178,9 +192,9 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
         const input = document.createElement("input");
         input.type = "range";
         input.step = "any";
-        input.title = slider.name;
-        input.setAttribute("aria-label", slider.name);
-        const entry = { slider, input, last: 0 };
+        const row = document.createElement("label");
+        row.append(slider.name, input);
+        const entry = { slider, row, input, last: 0 };
         input.addEventListener("input", () => {
           const [item] = tool.chosen;
           if (!item) return;
@@ -195,7 +209,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     };
     amounts.hidden = !handle;
     forms.hidden = !handle?.forms;
-    amounts.replaceChildren(...(open?.inputs.map(({ input }) => input) ?? []));
+    amounts.replaceChildren(...(open?.inputs.map(({ row }) => row) ?? []));
     for (const { button } of handles) button.setAttribute("aria-pressed", String(button === handle?.button));
   };
   show(undefined);
@@ -204,6 +218,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     const [item] = chosen as [Item];
     const several = chosen.length > 1;
     trim.hidden = several || !isPlant(item.kind);
+    mossy.hidden = chosen.every(({ kind }) => isPlant(kind));
     group.hidden = !several && !tool.grouped;
     group.setAttribute("aria-pressed", String(tool.grouped));
     const young = growthAt(item.age) < TRIMMABLE;
@@ -217,7 +232,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     // While one is held it already shows what the player asked for.
     if (!open || edit.busy) return;
     for (const entry of open.inputs) {
-      entry.input.hidden = !(entry.slider.for?.(item) ?? true);
+      entry.row.hidden = !(entry.slider.for?.(item) ?? true);
       const [least, most] = entry.slider.range(item);
       const value = entry.slider.read(item);
       entry.input.min = String(least);

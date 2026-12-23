@@ -10,7 +10,12 @@
   </head>
   <body>
     <canvas id="scene" aria-label="A glass jar on a table"></canvas>
-    <p id="hint" hidden>Drag something into the jar</p>
+    <div id="hint" hidden>
+      <span>Drag something in, or</span>
+      <button id="plant-pictured" type="button" title="Put in what stands in this landscape's picture. Undo takes it out again.">start with it planted</button>
+      <span>or</span>
+      <button id="other-landscape" type="button" title="Start in one of the other landscapes">choose a landscape</button>
+    </div>
     <div class="bar" role="toolbar" aria-label="Tools">
       <div id="items" role="group" aria-label="Things to put in the jar"></div>
       <div class="more">
@@ -69,6 +74,9 @@
       </button>
       <button id="size" type="button" aria-label="Resize" title="Resize: click for a slider, or drag sideways">
         <svg viewBox="0 0 20 20"><path d="M11.5 4H16v4.500M16 4l-5 5M8.500 16H4v-4.500M4 16l5-5" /></svg>
+      </button>
+      <button id="mossy" class="further" type="button" aria-label="Moss" title="Moss: click for a slider, or drag right to let it grow over">
+        <svg viewBox="0 0 20 20"><path d="M3.500 15.500c0-5 2.800-8.500 6.500-8.500s6.500 3.500 6.500 8.500zM6 8.500V6M10 7V4M14 8.500V6M4 12c2 1.500 3.500-1 5.500 0s4 1 6.500-.5" /></svg>
       </button>
       <button id="trim" type="button" aria-label="Trim" title="Trim: click for a slider and shapes to cut it to, or drag left to cut and right to let it grow back">
         <svg viewBox="0 0 20 20"><circle cx="5.500" cy="14.500" r="2" /><circle cx="14.500" cy="14.500" r="2" /><path d="M6.700 12.900L14 3.500M13.300 12.900L6 3.500" /></svg>

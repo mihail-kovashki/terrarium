@@ -27,6 +27,7 @@ export default {
       { to: 0.26, color: "#7a3d27", streaks: "#94533a", wavy: 0.04 },
     ],
   },
+  sounds: ["birds", "drips"],
   first: ["monstera", "calathea", "bromeliad", "palm", "vine", "fern", "wood-forest"],
   sample: [
     ["wood-forest", 0.18, 0, 1.3, 0.4],

@@ -29,6 +29,7 @@ export default {
       { to: 0.3, color: "#8c3e24", streaks: "#a9573a", wavy: 0.03 },
     ],
   },
+  sounds: ["crickets"],
   first: ["baobab", "acacia", "dry-grass", "feather-grass", "rock-layered", "wood-driftwood"],
   sample: [
     ["baobab", -0.2, -0.2, 1.9],

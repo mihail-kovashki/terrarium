@@ -15,6 +15,7 @@ import { followOtherTabs } from "./app/otherTabs";
 import { createPicker } from "./app/pointer";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
+import { pictured, plantAsPictured } from "./app/planting";
 import { openJar } from "./app/storage";
 import { createSteps } from "./app/steps";
 import { createTimeControl } from "./app/timeControl";
@@ -36,8 +37,8 @@ import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
 import { blow, loadModels, dressItems, setItemsWater } from "./render/shape";
-import { createStage, isDark } from "./render/stage";
-import { groundChange, History, setLandscape, type Change } from "./sim/history";
+import { createStage, needsLightWords } from "./render/stage";
+import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
 import { soilHeight } from "./sim/soil";
 import { standingWater } from "./sim/water";
@@ -242,7 +243,9 @@ function showLight() {
   // A landscape can have fireflies of its own.
   night = own.specks?.glow ? 0 : (day?.night ?? 0);
   speckLight = day && own.specks?.glow ? Math.max(day.night, 0.2) : 1;
-  document.body.dataset.tone = isDark(look) ? "dark" : "light";
+  // Words stand at the top of the screen, and the hint at the bottom.
+  document.body.dataset.tone = needsLightWords(look, "top") ? "dark" : "light";
+  document.body.dataset.foot = needsLightWords(look, "bottom") ? "dark" : "light";
 }
 showLandscape();
 
@@ -280,6 +283,20 @@ const steps = createSteps(history, (position) => {
   air.update(state.soil);
   arrange.refresh();
 });
+
+/** For who would rather change a planted jar than start with bare ground. It is one step, so one undo takes it out. */
+async function startPlanted() {
+  const { landscape } = state;
+  const planting = pictured(landscape);
+  await planting.load();
+  // Meanwhile the player may have begun, or gone somewhere else.
+  if (hint.hidden || state.landscape !== landscape) return;
+  const ids = plantAsPictured(state, itemsView, planting);
+  record(together(ids.map(placedChange)), "Planted as in the picture");
+  arrange.refresh();
+}
+document.querySelector("#plant-pictured")!.addEventListener("click", () => void startPlanted());
+document.querySelector("#other-landscape")!.addEventListener("click", jarMenu.choose);
 
 // Listening on the way down lets a press on the soil or an item keep the camera still.
 canvas.addEventListener(

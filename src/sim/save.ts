@@ -10,7 +10,7 @@ import { VESSELS } from "./vessels";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 type Json = Record<string, unknown>;
 
@@ -48,6 +48,10 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
     items: list(save.items, "items").map((item) => ({ ...object(item, "item"), cut: null })),
   }),
   14: (save) => ({ ...save, vessel: "jar" }),
+  15: (save) => ({
+    ...save,
+    items: list(save.items, "items").map((item) => ({ ...object(item, "item"), moss: 0 })),
+  }),
 };
 
 export type LoadResult =
@@ -178,6 +182,7 @@ function readItem(value: unknown): Item {
     age: number(item.age, "item.age"),
     trim: item.trim === null ? null : number(item.trim, "item.trim"),
     cut: readCut(item.cut),
+    moss: number(item.moss, "item.moss"),
     model: item.model === null ? null : text(item.model, "item.model"),
     group: item.group === null ? null : number(item.group, "item.group"),
     x: number(item.x, "item.x"),
