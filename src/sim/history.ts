@@ -85,6 +85,17 @@ export function movedChange(id: number, before: Placement, after: Placement, rai
   };
 }
 
+export function trimmedChange(id: number, before: Item["trim"], after: Item["trim"]): Change {
+  const set = (state: JarState, trim: Item["trim"]) => {
+    const item = findItem(state, id);
+    if (item) item.trim = trim;
+  };
+  return {
+    undo: (state) => set(state, before),
+    redo: (state) => set(state, after),
+  };
+}
+
 interface Raised {
   from: number;
   to: number;

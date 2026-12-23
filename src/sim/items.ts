@@ -19,6 +19,8 @@ export interface Item extends Placement {
   seed: number;
   /** How long it has been growing, in milliseconds. Things that do not grow stay at 0. */
   age: number;
+  /** A trimmed plant looks no older than this, in milliseconds. Its age still goes on. */
+  trim: number | null;
 }
 
 export type ItemKind = "moss" | "fern" | "vine" | "rock" | "wood";
@@ -95,6 +97,7 @@ export function nextItem(
     kind,
     seed,
     age: 0,
+    trim: null,
     ...fitPlacement(kind, { x: 0, z: 0, turn, scale, ...wanted }),
   };
 }

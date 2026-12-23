@@ -109,8 +109,13 @@ body {
   padding: 7px;
 }
 
+#handles button[hidden] {
+  display: none;
+}
+
 #turn,
-#size {
+#size,
+#trim {
   cursor: ew-resize;
   touch-action: none;
 }

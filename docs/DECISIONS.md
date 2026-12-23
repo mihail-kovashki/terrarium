@@ -89,3 +89,7 @@ Each frame still asks the camera and the items whether anything is moving, which
 ## Sounds are made in code
 
 There are no sound files to license or load. A sound plays when a thing touches down, which is about 0.2 seconds after it is let go, and the soil's crumble follows how fast the ground really moves. Audio starts only after the player has touched the page, and rests after 15 quiet seconds, because running audio can keep a Mac awake.
+
+## Trimming limits how old a plant looks
+
+A trimmed plant keeps its age and seed, and stores the age it may look at most. It therefore looks like its younger self, and stays that size however long the player is away. Letting it grow back to its real age removes the limit.

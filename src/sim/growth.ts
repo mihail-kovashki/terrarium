@@ -1,4 +1,4 @@
-import { isPlant } from "./items";
+import { isPlant, type Item } from "./items";
 import type { JarState } from "./state";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -11,6 +11,24 @@ export const MATURE_MS = 14 * DAY_MS;
 export function growthAt(ageMs: number): number {
   const t = Math.min(Math.max(ageMs / MATURE_MS, 0), 1);
   return 1 - (1 - t) ** 2.5;
+}
+
+/** The age at which a plant is this grown. */
+export function ageAt(growth: number): number {
+  return MATURE_MS * (1 - (1 - Math.min(Math.max(growth, 0), 1)) ** (1 / 2.5));
+}
+
+/** The age a plant looks, which trimming holds back. */
+export const looksAge = ({ age, trim }: Pick<Item, "age" | "trim">): number =>
+  trim === null ? age : Math.min(age, trim);
+
+/**
+ * Trims a plant by a share of its full growth, or lets it grow back when that
+ * is negative. Once it is back to its real age it is no longer trimmed.
+ */
+export function trimPlant(item: Item, amount: number): void {
+  const wanted = growthAt(looksAge(item)) - amount;
+  item.trim = wanted >= growthAt(item.age) ? null : Math.round(ageAt(wanted));
 }
 
 /** Lets every plant grow. Its age is all that changes. */
