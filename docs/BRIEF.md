@@ -1,6 +1,17 @@
 # Terrarium Game: Project Brief
  
-Working title only. Status: concept, nothing built yet.
+Working title only. Status on 2026-12-23: Milestones 1 and 2 are finished, and the hundred landscapes are being built.
+
+## What the game is now
+
+- **Landscapes:** most of the hundred can be chosen for a new jar, and changed later. [LANDSCAPES.md](LANDSCAPES.md) says which are built.
+- **Things to place:** plants grown in code from a seed, and rocks, wood and ornaments made in Blender. The bar offers what suits the landscape first, and **More** has everything else.
+- **Tools:** brushes for the ground and its layers, things to scatter, moss, trimming and cutting plants to shape, tilting, burying, groups, copies, redo and exact numbers. [TOOLS.md](TOOLS.md) has them all. A new player sees only the simplest.
+- **Keeping:** a jar saves itself in the browser and can be saved to a file. The jar before the present one can be fetched back.
+- **Pictures and sound:** a photo mode, and quiet sounds that can be turned off.
+- **Being tried, off until switched on under Time:** still water, visitors, day and night, an aquarium, and watching a jar's whole life. [IDEAS.md](IDEAS.md) describes most of them. The owner decides which stay.
+
+The milestones below are kept as they were agreed, because they say why things are as they are.
  
 ## The idea
  
@@ -41,7 +52,7 @@ Done when:
 - It holds 60 fps on a recent Mac laptop with 30 placed items
 - The owner has played it for ten minutes and decided: continue, change or stop
  
-**Do not start Milestone 2 until that decision is made.**
+The owner played it on 2026-12-23 and decided to continue.
  
 ## Milestone 2: one jar worth coming back to
 
@@ -94,29 +105,27 @@ On 2026-12-23, after the forest, the owner asked to go further: a list of 100 la
 - **Structure:** keep the simulation (what is placed, age, growth) separate from rendering, so it can be tested without a browser.
 - **Saves:** versioned JSON from the first commit. Store each plant's seed and age, not its geometry.
 - **Plants:** generated from a seed, so the same seed and age always give the same plant.
-- **Glass:** the main technical risk. Compare real refraction with a cheaper fake (reflections, rim highlights, slight tint) early, measure both, and keep the cheapest one that looks good.
+- **Glass:** a cheap fake (reflections, rim highlights, slight tint) without refraction, chosen by the owner after comparing both.
  
 ## Assets
  
-- **Milestone 1:** code-generated plants and simple shapes only. No Blender needed.
-- **Later:** jars, rocks, wood and ornaments made in Blender and exported as GLB. Plants stay code-generated.
-- **Before any final model:** write `docs/STYLE.md` covering palette, scale, polygon budget and materials.
-- **Third-party assets:** CC0 only, with the source recorded in `docs/ASSETS.md`.
-- Keep `.blend` source files in the repo under `assets-src/`, using Git LFS.
-- - **Blender method:** explore live through the Blender MCP, then turn the approved result into a script at `assets-src/<name>.py`. Run final builds and GLB exports with `blender --background --python`, never through the MCP. The script is the source of truth. Hand-sculpted models are the exception: there, the `.blend` is the source.
+- **Plants** are generated in code. **Jars, rocks, wood and ornaments** are made in Blender and exported as GLB.
+- **Before any final model:** read [STYLE.md](STYLE.md), which covers palette, scale, polygon budget and materials.
+- **Third-party assets:** CC0 only, with the source recorded in `docs/ASSETS.md`. There are none so far, so that file does not exist yet.
+- Keep `.blend` source files in the repo under `assets-src/`, using Git LFS. There are none so far, because every model comes from a script.
+- **Blender method:** explore live through the Blender MCP, then turn the approved result into a script at `assets-src/<name>.py`. Run final builds and GLB exports with `blender --background --python`, never through the MCP. The script is the source of truth. Hand-sculpted models are the exception: there, the `.blend` is the source.
  
 ## How to work
  
 - **GitHub is the source of truth.** Tasks are Issues, and changes arrive as small pull requests.
-- **Milestone 1 runs one thread at a time.** The pieces depend on each other, and usage is shared with another active project.
-- **After Milestone 1:** two threads at most, and only for work touching different parts of the code.
+- **Many threads may work at once** until about 2026-12-30, as the owner agreed on 2026-12-23. `CLAUDE.md` says how they take turns with the files they share. After that it is two at most again, on different parts of the code, unless the owner says otherwise.
 - **Blender work runs on the owner's Mac.** Cloud threads must not attempt it.
 - **Visual changes** include a screenshot or short clip in the pull request.
 - **Ask the owner** about anything that changes the feel, scope or art direction. Decide routine technical matters yourself and record notable ones in `docs/DECISIONS.md`.
  
 ## Later ideas (not commitments)
  
-More vessels, an aquarium with water, day and night, ambient sound, small creatures, a shelf of finished jars, photo mode, a desktop version.
+[IDEAS.md](IDEAS.md) has the list. Of the first ones, photo mode is built, water, an aquarium, day and night and small creatures are being tried, and more vessels and a shelf of jars are being built. A desktop version is still only an idea.
  
 ## Open questions for the owner
  
@@ -126,7 +135,6 @@ Assume the default until told otherwise.
 |---|---|
 | Art style | Soft, stylised, no need to be super realistic for a start, but maybe aiming for more realism once we start iterating with blender|
 | Growth speed | Noticeable after a day, mature in about two weeks |
-| Trimming plants | After Milestone 1 |
 | Main device | Desktop browser first, phone later |
 | Name | Undecided |
  
