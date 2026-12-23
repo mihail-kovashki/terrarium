@@ -12,11 +12,8 @@ import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { openJar } from "./app/storage";
 import { createTimeControl } from "./app/timeControl";
-<<<<<<< HEAD
 import { createViews } from "./app/views";
-=======
 import { landscapeOf } from "./landscape";
->>>>>>> claude/tools-brushes
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
