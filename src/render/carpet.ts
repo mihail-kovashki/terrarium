@@ -5,6 +5,7 @@ import { surfaceAt, type Layer } from "../sim/layers";
 import { createRandom } from "../sim/random";
 import { soilHeight, soilPoint } from "../sim/soil";
 import { CELL, fromCore, type Vessel } from "../sim/vessel";
+import { MOONLIGHT, UNDER_MOON } from "./moonlight";
 
 /** Tufts around each point of the ground's grid. */
 const EACH = 4;
@@ -13,6 +14,12 @@ const EACH = 4;
 export function createCarpetView(vessel: Vessel) {
   const most = vessel.grid.columns * vessel.grid.rows * EACH;
   const material = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, side: THREE.DoubleSide });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, MOONLIGHT);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", `${UNDER_MOON}\nvoid main() {`)
+      .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = underMoon(diffuseColor.rgb);");
+  };
   const mesh = new THREE.InstancedMesh(tuft(), material, most);
   mesh.count = 0;
   mesh.receiveShadow = true;
