@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { MATURE_MS } from "../src/sim/growth";
-import { groundHeight, layOut, restingPose, sameGround, settledPose } from "../src/sim/ground";
+import { footing, groundHeight, layOut, restingPose, sameGround, settledPose } from "../src/sim/ground";
 import { nextItem, type Item, type ItemKind } from "../src/sim/items";
 import { itemShape } from "../src/sim/shapes";
 import { fitPlant } from "../src/sim/shapes/fit";
@@ -115,5 +115,25 @@ describe.each(["moss", "fern", "vine"] as const)("%s among rocks and wood", (kin
       expect(item).toEqual(before);
       expect(fitPlant(itemShape(kind, item.seed, MATURE_MS), item, ground)).toEqual(fitted);
     }
+  });
+});
+
+describe("plants that stand on their own foot", () => {
+  const rock = thing(put("rock", 0, 0, 1.6));
+  const ground = laid(soil, [rock]);
+
+  it("stand on the soil right beside a rock, where moss would climb", () => {
+    // The first spot clear of the rock itself, going right from its middle.
+    let x = 0;
+    while (groundHeight({ soil, lift: ground.bare }, x, 0) - soilHeight(soil, x, 0) > 0.001) x += 0.01;
+    expect(groundHeight(ground, x, 0)).toBeGreaterThan(soilHeight(soil, x, 0) + 0.05);
+    const beside = { ...put("grass", 0, 0), x };
+    expect(groundHeight(footing(ground, beside), x, 0)).toBe(soilHeight(soil, x, 0));
+  });
+
+  it("stand level on top of one", () => {
+    const top = footing(ground, put("grass", 0, 0));
+    expect(groundHeight(top, 0, 0)).toBeGreaterThan(soilHeight(soil, 0, 0) + 0.3);
+    expect(groundHeight(top, 0.3, 0.2)).toBe(groundHeight(top, 0, 0));
   });
 });

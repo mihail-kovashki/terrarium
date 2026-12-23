@@ -11,6 +11,21 @@ export interface Ground {
   soil: Soil;
   /** How far things rise above the soil, on a square grid over the jar. Absent when there are none. */
   lift?: Float32Array | undefined;
+  /** The same without the steep sides filled in, for plants that stand and don't climb. */
+  bare?: Float32Array | undefined;
+  /** Level ground at this height everywhere, in place of all the rest. */
+  level?: number | undefined;
+}
+
+/**
+ * The ground as a plant that stands on its own foot feels it. Beside a rock it
+ * stands on the soil, and on top of one it stands level. Only plants that cling
+ * follow the slopes in between.
+ */
+export function footing(ground: Ground, { x, z }: Placement): Ground {
+  if (!ground.bare) return ground;
+  const raised = groundHeight({ soil: ground.soil, lift: ground.bare }, x, z);
+  return raised - soilHeight(ground.soil, x, z) < 0.012 ? { soil: ground.soil } : { soil: ground.soil, level: raised };
 }
 
 export const LIFT_SIZE = 121;
@@ -91,7 +106,7 @@ export function layOut(soil: Soil, things: readonly Thing[]): Layout {
   }
   const filled = lift.slice();
   slope(filled);
-  return { poses, ground: { soil, lift: filled }, tops, outside };
+  return { poses, ground: { soil, lift: filled, bare: lift }, tops, outside };
 }
 
 /** How far something reaches through the glass, and the step that would bring that part back inside. */
@@ -291,7 +306,8 @@ function shapeMiddle(points: Float32Array): number {
   return highest;
 }
 
-export function groundHeight({ soil, lift }: Ground, x: number, z: number): number {
+export function groundHeight({ soil, lift, level }: Ground, x: number, z: number): number {
+  if (level !== undefined) return level;
   const height = soilHeight(soil, x, z);
   if (!lift) return height;
   const last = LIFT_SIZE - 1.001;
