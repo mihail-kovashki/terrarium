@@ -1,8 +1,7 @@
 """
 Makes a rock and exports it as a GLB. This script is the source of truth.
 
-  blender --background --factory-startup --python assets-src/rock.py -- \
-      --look river --shape tall --glb public/models/rock-river-tall.glb --render renders/
+  python3 assets-src/build.py rock-river
 
 A finely detailed rock is built from numbers, simplified to a few thousand
 triangles, and its detail is baked into a colour and a normal texture.
@@ -18,13 +17,18 @@ import numpy as np
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from kit import chips, coloured, fractal, linear, run, smoothstep  # noqa: E402
 
+FAMILIES = [
+    {"kind": "rock", "look": "river", "label": "River stone", "shapes": ["round", "tall", "flat"], "triangles": 2400, "quality": 88},
+    {"kind": "rock", "look": "craggy", "label": "Craggy rock", "shapes": ["round", "tall", "flat"], "triangles": 2400, "quality": 88},
+    {"kind": "rock", "look": "layered", "label": "Layered rock", "shapes": ["round", "tall", "flat"], "triangles": 2400, "quality": 88},
+]
+
 # Half the width, depth and height (z is up in Blender), and a step added to the look's seed.
 SHAPES = {
     "round": (np.array([0.30, 0.26, 0.23]), 0),
     "tall": (np.array([0.215, 0.20, 0.33]), 300),
     "flat": (np.array([0.31, 0.26, 0.135]), 600),
 }
-TRIANGLES = 2400
 
 # Turns the folds of the craggy rock away from upright.
 TILT = np.array([[0.82, 0.12, -0.56], [-0.2, 0.98, -0.08], [0.54, 0.18, 0.82]])
@@ -133,4 +137,4 @@ def detailed(name, shape, draft):
     return obj
 
 
-run("rock", LOOKS, SHAPES, TRIANGLES, detailed)
+run(FAMILIES, detailed)

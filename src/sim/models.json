@@ -1,0 +1,8 @@
+[
+  {"kind": "rock", "look": "craggy", "label": "Craggy rock", "shapes": ["round", "tall", "flat"]},
+  {"kind": "rock", "look": "layered", "label": "Layered rock", "shapes": ["round", "tall", "flat"]},
+  {"kind": "rock", "look": "river", "label": "River stone", "shapes": ["round", "tall", "flat"]},
+  {"kind": "wood", "look": "driftwood", "label": "Driftwood", "shapes": ["long", "short"]},
+  {"kind": "wood", "look": "forest", "label": "Mossy log", "shapes": ["long", "short"]},
+  {"kind": "wood", "look": "root", "label": "Weathered root", "shapes": ["long", "short"]}
+]
