@@ -83,7 +83,8 @@ itemsView.onLand = (item) => {
   if (!calm.matches) ripple.start(item.x, water, item.z, item.scale);
 };
 const glass = createGlass(vessel);
-air.leaveOut([glass, ripple.mesh]);
+// Tufts and pebbles are too small to be missed in the water.
+air.leaveOut([glass, ripple.mesh, carpet.mesh, scatterView.group]);
 scene.add(soilView.mesh, carpet.mesh, scatterView.group, itemsView.group, lamps.group, air.group, ripple.mesh, glass);
 
 const orbit = createOrbitCamera(canvas, state.view, vessel);
