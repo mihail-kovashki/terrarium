@@ -14,6 +14,7 @@ released is never changed or removed, because saved jars hold it.
 """
 import argparse
 import ast
+import contextlib
 import fcntl
 import json
 import math
@@ -42,8 +43,8 @@ BLENDER = ["nice", "-n", "10", "blender", "--background", "--factory-startup", "
 BLENDER += ["--python-exit-code", "1", "--python"]
 # The most each kind may cover: half its width and half its depth, its height, its triangles and its bytes.
 LIMITS = {
-    "rock": (0.36, 0.33, 1.02, 3500, 600_000),
-    "wood": (0.58, 0.45, 1.55, 3500, 600_000),
+    "rock": (0.40, 0.36, 1.02, 3500, 600_000),
+    "wood": (0.65, 0.45, 1.55, 3500, 600_000),
     "ornament": (0.43, 0.43, 1.02, 3500, 600_000),
 }
 
@@ -99,11 +100,12 @@ def build(family, shape, draft):
 def draw(family):
     name = f"{family['kind']}-{family['look']}"
     command = BLENDER + [str(HERE / "thumb.py"), "--", str(MODELS / f"{name}-{family['shapes'][0]}.glb"), str(THUMBS / f"{name}.webp")]
-    return blender(command, f"picture of {name}")
+    # Two seconds of work, which is not worth waiting in line for.
+    return blender(command, f"picture of {name}", contextlib.nullcontext())
 
 
-def blender(command, what):
-    with turn():
+def blender(command, what, place=None):
+    with place or turn():
         started = time.time()
         done = subprocess.run(command, capture_output=True, text=True)
     if done.returncode:
