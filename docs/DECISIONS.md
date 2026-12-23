@@ -125,3 +125,7 @@ The jar stores only its landscape's name. `src/landscapes/<name>.ts` describes t
 Changing the landscape is one undo step that touches only the name. A jar whose landscape this version does not know still opens. It looks like a forest and keeps its name.
 
 `src/sim/terrain.ts` builds the starting ground from a few named features, such as a mound, a ridge or dunes. Their places are given as the player first sees them, and each seed shifts them a little.
+
+## Ground brushes work on a copy of the heights, and only a terrace may be steep
+
+`src/sim/brushes.ts` turns the soil into new soil and knows nothing of the pointer. Brushes that are held work once a frame by the time that has passed, so the frame rate does not change how fast they are. One press is one undo step. Soil slides from slopes steeper than 1.15, but the side of a terrace may stand at 2.6, and an edge that is already there is left alone by the other brushes unless they work on it.

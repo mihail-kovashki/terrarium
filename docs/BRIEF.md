@@ -76,6 +76,10 @@ Agreed on 2026-12-23. A jar gets one of three landscapes, finished one at a time
 
 The steps are the GitHub issues marked "Milestone 3, step n of 14".
 
+## Building tools
+
+On 2026-12-23 MiKo asked for more variety in the editing tools and more precision. `docs/TOOLS.md` lists them. They add to the simple bar and never replace it.
+
 ## After the first three: a hundred landscapes
 
 On 2026-12-23, after the forest, the owner asked to go further: a list of 100 landscapes, as many of them built as we can, and more variety in the editing tools. This replaces the limit of three landscapes and four new plants above, and the stop after each one.
