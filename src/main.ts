@@ -364,6 +364,8 @@ const LIVELY_MS = 120_000;
 const LIVELY_FRAME_MS = 32;
 /** Fireflies drift slowly enough for about 20 pictures a second. A little less than 50, because frames never come exactly on time. */
 const FIREFLIES_MS = 45;
+/** Once nobody has touched the page for a minute, half as many pictures will do. After ten, the fireflies go to sleep until someone is back. */
+const UNWATCHED = { after: 60_000, every: 95, asleep: 600_000 };
 let touched = performance.now();
 let drawn = -Infinity;
 let lit = performance.now();
@@ -390,13 +392,14 @@ renderer.setAnimationLoop((now) => {
   drift += seconds;
   air.step(drift, speckLight);
   const spreading = ripple.step(seconds);
-  const rest = fireflies?.out ? FIREFLIES_MS : STILL_MS;
+  const quiet = now - touched;
+  const rest = !fireflies?.out ? STILL_MS : quiet > UNWATCHED.after ? UNWATCHED.every : FIREFLIES_MS;
   if (!turning && !shaping && !moving && !spreading && !visiting && !floating && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;
   if (hours && now - lit >= STILL_MS) {
     lit = now;
     showLight();
   }
-  fireflies?.step(plantsIn(state), dark, Math.min((now - drawn) / 1000, 0.2));
+  fireflies?.step(plantsIn(state), quiet > UNWATCHED.asleep ? 0 : dark, Math.min((now - drawn) / 1000, 0.2));
   drawn = now;
   handles.follow();
   exactPanel.refresh();
