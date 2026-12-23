@@ -20,7 +20,6 @@ interface Options {
 
 const CLOSE = 2.3;
 
-/** The small column of ways to look at the jar. */
 /** The picture as it looks on the page. A filter over it, as an ink landscape has, is otherwise left out. */
 function withFilter(canvas: HTMLCanvasElement): HTMLCanvasElement {
   const { filter } = canvas.style;
@@ -33,6 +32,7 @@ function withFilter(canvas: HTMLCanvasElement): HTMLCanvasElement {
   return copy;
 }
 
+/** The small column of ways to look at the jar. */
 export function createViews(options: Options) {
   const { canvas, orbit, state, items } = options;
   const top = new THREE.Vector3();
