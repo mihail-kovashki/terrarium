@@ -1,7 +1,7 @@
 """
 Old bones, bleached and cracked by the weather.
 
-  python3 assets-src/build.py ornament-skull ornament-bones
+  python3 assets-src/build.py ornament-skull ornament-bones ornament-whale
 
 The skulls look along -y. Bone and horn are measured apart, so that each keeps
 its own colour and grain where they meet.
@@ -18,6 +18,7 @@ from solids import ball, carve, common, finish, join, rod, turning  # noqa: E402
 FAMILIES = [
     {"kind": "ornament", "look": "skull", "label": "Weathered skull", "shapes": ["ram", "deer"], "triangles": 3000, "cage": 0.008},
     {"kind": "ornament", "look": "bones", "label": "Old bones", "shapes": ["ribs", "spine"], "triangles": 2800, "cage": 0.008},
+    {"kind": "ornament", "look": "whale", "label": "Whale bones", "shapes": ["ribs", "spine"], "triangles": 3400, "cage": 0.012, "quality": 76},
 ]
 SEED = 401
 
@@ -259,8 +260,179 @@ def bones(shape, draft):
     return finish(obj, p, soiled(colour, p, 0.030, 0.65))
 
 
+# The whale. Its bones are large, so they show more: pits, long cracks, algae and sand.
+
+
+def old_bone(p, out, seed, along, hollow=0.0):
+    """
+    Pale bone that has lain by the sea for a lifetime. `along` is a place on the
+    bone, stretched in the direction of its grain.
+    """
+    broad, worn, grain = fractal(p * 4, seed, 3), fractal(p * 13, seed + 1, 4), fractal(p * 85, seed + 2, 2)
+    fibre = fractal(along * 60, seed + 3, 3)
+    crack = smoothstep(0.80, 0.95, fractal(along * 21 + fractal(p * 7, seed + 4, 2)[:, None] * 0.25, seed + 5, 2, ridged=True)) * smoothstep(-0.15, 0.25, fractal(p * 6, seed + 6, 2))
+    # Pits gather in patches, where the hard skin of the bone has worn through.
+    patch = smoothstep(-0.02, 0.38, fractal(p * 6.5, seed + 7, 3))
+    pits = smoothstep(0.12, 0.42, fractal(p * 58, seed + 8, 2)) * patch
+    colour = mix("#aea38f", "#e4ddcc", 0.62 + worn * 0.50 + broad * 0.25 + fibre * 0.28 + grain * 0.15)
+    colour = mix(colour, "#b59f7c", smoothstep(0.0, 0.5, fractal(p * 5, seed + 9, 3)) * 0.38)
+    colour = mix(colour, "#6e604c", np.clip(crack * 0.62 + pits * 0.50 + hollow, 0, 1))
+    # Algae on what faces the sky and low down where it stays damp, sand below that.
+    low = smoothstep(0.30, 0.02, p[:, 2])
+    green = smoothstep(0.30, 0.62, fractal(p * 8, seed + 10, 4) + 0.36 * low + 0.12 * out[:, 2])
+    colour = mix(colour, mix("#5d6b45", "#93996c", 0.5 + grain * 0.7 + worn * 0.5), green * (0.28 + 0.36 * low))
+    sand = smoothstep(0.085, -0.01, p[:, 2] + worn * 0.05 - 0.02 * out[:, 2])
+    colour = mix(colour, mix("#8f7857", "#b89f78", 0.5 + grain * 0.8), sand * 0.72)
+    return fibre * 0.0016 + worn * 0.0034 + broad * 0.004 - crack * 0.0042 - pits * 0.0032, colour
+
+
+def great_ribs(draft):
+    """Pairs of ribs that stand like the arches of a hall. The front is widest, so that each shows within the last."""
+    random = np.random.default_rng(SEED + 40)
+    pairs = 5
+    squeeze = np.array([1, 0.60, 1])
+    ribs, breaks = [], []
+    for k in range(pairs):
+        at = -0.300 + 0.142 * k
+        grand = (0.965, 1.0, 0.94, 0.84, 0.71)[k]
+        for side in (-1, 1):
+            tall, wide = 0.865 * grand * random.uniform(0.97, 1.02), 0.372 * (0.45 + 0.55 * grand) * random.uniform(0.97, 1.03)
+            rake, sway = random.uniform(-0.012, 0.020) + 0.030, random.uniform(-0.012, 0.012)
+            line = np.array([
+                (wide * 0.86, at, -0.085, 0.0270), (wide * 0.97, at + rake * 0.2, tall * 0.13, 0.0262), (wide * 1.02 + sway * 0.4, at + rake * 0.5, tall * 0.34, 0.0245), (wide * 0.95 + sway, at + rake * 0.9, tall * 0.57, 0.0230),
+                (wide * 0.72 + sway, at + rake * 1.3, tall * 0.79, 0.0212), (wide * 0.42 + sway, at + rake * 1.6, tall * 0.93, 0.0185), (wide * 0.12 + sway, at + rake * 1.9, tall * 0.985, 0.0120),
+            ])
+            line[:, 0] *= side
+            path = smooth(line, 30)
+            # Two did not last: one broke off half way, another lost its tip.
+            keep = {(1, 1): 25, (3, -1): 15}.get((k, side), 30)
+            if keep < 30:
+                breaks.append((path[keep - 1, :3], path[keep - 1, :3] - path[keep - 3, :3]))
+            ribs.append(Line(path[:keep] * np.r_[squeeze, 1]))
+    ends = [(at, way / np.linalg.norm(way)) for at, way in breaks]
+
+    def solid(p):
+        q = p * squeeze
+        best = np.full(len(p), 9.0)
+        for line in ribs:
+            # Only the ribs near this slice, to save time.
+            near = (np.abs(q[:, 1] - line.path[:, 1].mean()) < 0.085) & (q[:, 0] * np.sign(line.path[0, 0]) > -0.08)
+            if near.any():
+                best[near] = np.minimum(best[near], line(q[near]))
+        for at, way in ends:
+            # A ragged end instead of a round one.
+            close = np.linalg.norm(p - at, axis=1) < 0.075
+            if close.any():
+                r = p[close]
+                best[close] = np.maximum(best[close], ((r - at) @ way + fractal(r * 38, SEED + 41, 3) * 0.020 + 0.004) * 0.8)
+        return best * 0.85
+
+    obj, p, out = carve(solid, (-0.44, -0.42, -0.09), (0.44, 0.42, 0.92), 0.0056, 1, draft)
+    q = p * squeeze
+    measured = [line.measure(q) for line in ribs]
+    pick = np.argmin([m[0] for m in measured], 0)
+    down = np.choose(pick, [m[1] for m in measured])
+    # Runs with the rib, so that its grain does.
+    along = np.stack([np.hypot(p[:, 0], p[:, 2] * 0.6) + pick * 0.7, p[:, 1], down / 9], -1)
+    inner = smoothstep(0.35, 0.85, -(out[:, 0] * np.sign(p[:, 0]) * 0.75 + out[:, 2] * 0.65))
+    relief, colour = old_bone(p, out, SEED + 42, along)
+    # A shallow groove runs down the hollow side of each rib.
+    mean = np.array([line.path[:, 1].mean() for line in ribs])[pick] / squeeze[1]
+    groove = inner * np.exp(-(((p[:, 1] - mean) / 0.010) ** 2)) * 0.6
+    colour = mix(colour, "#8b7c64", groove * 0.45)
+    raw = np.zeros(len(p))
+    for at, way in ends:
+        raw = np.maximum(raw, smoothstep(0.055, 0.035, np.linalg.norm(p - at, axis=1)) * smoothstep(0.35, 0.7, out @ way))
+    spongy = smoothstep(0.0, 0.35, fractal(p * 75, SEED + 43, 2))
+    colour = mix(colour, mix("#cbb794", "#6f5a41", spongy), raw * 0.85)
+    relief = relief - groove * 0.004 - raw * spongy * 0.003
+    p = p + out * relief[:, None]
+    size = min(1, 0.84 / max(np.ptp(p[:, 0]), np.ptp(p[:, 1])))
+    low = p[:, 2].min()
+    p = (p - np.array([(p[:, 0].min() + p[:, 0].max()) / 2, (p[:, 1].min() + p[:, 1].max()) / 2, 0])) * size
+    p[:, 2] = np.maximum(p[:, 2], low * size)
+    return finish(obj, p, colour)
+
+
+def drum_bone(p):
+    """One bone of a whale's back, 1 in radius: a waisted drum along x, an arch and a tall blade above, a wing to each side."""
+    x, y, z = p[:, 0], p[:, 1], p[:, 2]
+    r = np.hypot(y, z)
+    ends = np.clip(np.abs(x) / 0.66, 0, 1.2)
+    # The two end plates stand out as rims.
+    body = np.maximum(r - (0.80 + 0.17 * ends**2.5), np.abs(x) - 0.66 - 0.05 * np.clip(1 - r**2, 0, 1))
+    body = np.minimum(body, np.maximum(r - 1.0, np.abs(np.abs(x) - 0.60) - 0.085))
+
+    def slab(a, b, c, round_):
+        q = np.stack([np.abs(a[0]) - a[1], np.abs(b[0]) - b[1], np.abs(c[0]) - c[1]], -1) + round_
+        return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - round_
+
+    # The blade leans back and is widest at its top.
+    up = np.clip((z - 0.8) / 1.9, 0, 1)
+    blade = slab((x + 0.10 + 0.42 * up, 0.36 + 0.13 * up**2), (y, 0.125 + 0.055 * up**3), (z - 1.72, 0.98), 0.11)
+    out = np.clip((np.abs(y) - 0.7) / 1.1, 0, 1)
+    wings = slab((x + 0.06, 0.33 + 0.16 * out**2), (np.abs(y) - 1.18, 0.76), (z - 0.22 + 0.16 * out, 0.135 - 0.03 * out), 0.10)
+    arch = np.maximum(np.hypot(y / 0.52, (z - 1.12) / 0.46) - 1, np.abs(x + 0.03) - 0.40) * 0.45
+    hole = np.hypot(y / 0.23, (z - 1.10) / 0.21) - 1
+
+    def soft(a, b, s):
+        h = np.maximum(s - np.abs(a - b), 0) / s
+        return np.minimum(a, b) - h * h * s / 4
+
+    d = soft(soft(soft(body, arch, 0.18), blade, 0.26), wings, 0.30)
+    return np.maximum(d, -hole * 0.22)
+
+
+def great_spine(draft):
+    """Four great bones of the back in a line, sinking into the ground, and one that rolled over."""
+    bones_ = [
+        # Middle, size, and its turns: about the upright, over to the side, and nose down.
+        ((-0.285, 0.050, 0.070), 0.118, 10, -8, 5),
+        ((-0.085, 0.015, 0.048), 0.110, -5, 7, -4),
+        ((0.105, 0.030, 0.022), 0.101, 8, -12, 7),
+        ((0.275, 0.085, -0.010), 0.090, 24, 16, 10),
+        ((0.150, -0.215, 0.040), 0.082, -62, 74, 12),
+    ]
+    frames = [(np.array(at), size, turning((0, 0, 1), a) @ turning((1, 0, 0), b) @ turning((0, 1, 0), c)) for at, size, a, b, c in bones_]
+
+    def solid(p):
+        best = np.full(len(p), 0.05)
+        for at, size, turn in frames:
+            near = np.linalg.norm(p - at, axis=1) < size * 3.3
+            if near.any():
+                best[near] = np.minimum(best[near], drum_bone((p[near] - at) @ turn / size) * size * 0.8)
+        # Nothing is needed far below the ground.
+        return np.maximum(best, -0.085 - p[:, 2])
+
+    obj, p, out = carve(solid, (-0.45, -0.42, -0.09), (0.45, 0.36, 0.44), 0.0046, 1, draft)
+    distance = []
+    for at, size, turn in frames:
+        distance.append(drum_bone((p - at) @ turn / size) * size)
+    pick = np.argmin(distance, 0)
+    local, facing = np.empty_like(p), np.empty_like(p)
+    for k, (at, size, turn) in enumerate(frames):
+        mine = pick == k
+        local[mine], facing[mine] = (p[mine] - at) @ turn / size, out[mine] @ turn
+    r = np.hypot(local[:, 1], local[:, 2])
+    plate = smoothstep(0.7, 0.92, np.abs(facing[:, 0])) * smoothstep(1.02, 0.96, r) * (np.abs(local[:, 0]) > 0.55)
+    seam = np.exp(-(((np.abs(local[:, 0]) - 0.505) / 0.022) ** 2)) * smoothstep(0.7, 0.8, r) * smoothstep(1.15, 1.02, r)
+    canal = smoothstep(1.35, 0.95, np.hypot(local[:, 1] / 0.23, (local[:, 2] - 1.10) / 0.21)) * (np.abs(local[:, 0]) < 0.5)
+    along = np.stack([p[:, 0] * 0.35, p[:, 1], p[:, 2] * 0.35], -1) + pick[:, None] * 0.31
+    relief, colour = old_bone(p, out, SEED + 50, along, np.clip(seam * 0.40 + canal * 0.45, 0, 1))
+    # The end plates have rings, as wood has, and low bumps that once held the next bone.
+    rings = np.sin(r * 34 + fractal(local * 2.2, SEED + 51, 3) * 3.0)
+    colour = mix(colour, "#8a7a60", plate * (0.16 + 0.20 * np.clip(-rings, 0, 1) + 0.35 * np.exp(-((r / 0.12) ** 2))))
+    relief = relief + plate * rings * 0.0016 - seam * 0.0050
+    p = p + out * relief[:, None]
+    size = min(1, 0.84 / max(np.ptp(p[:, 0]), np.ptp(p[:, 1])))
+    middle = np.array([(p[:, 0].min() + p[:, 0].max()) / 2, (p[:, 1].min() + p[:, 1].max()) / 2, 0])
+    return finish(obj, (p - middle) * size, colour)
+
+
 def detailed(look, shape, draft):
+    if look == "whale":
+        return {"ribs": great_ribs, "spine": great_spine}[shape](draft)
     return (skull if look == "skull" else bones)(shape, draft)
 
 
-run(FAMILIES, detailed, away=1.9 if "deer" in sys.argv else 1.6)
+run(FAMILIES, detailed, away=3.3 if "whale" in sys.argv else 1.9 if "deer" in sys.argv else 1.6)

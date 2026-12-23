@@ -304,9 +304,13 @@ A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was roc
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
 
-## Moss hugs, and climbs only a little way
+## Moss lies on slopes in whole cushions
 
-Moss followed every slope as a cloth would, so on a steep stone its blades were drawn out like long grass and the cushions hung down like curtains. Now each blade keeps its shape and turns with the slope, and a species can say how far above and below its foot it goes (`climbs`). What would climb higher stays hidden in the stone, and what would hang lower is drawn in to the edge. Vines still climb as high as they reach. Moss in saved jars stays where it was and only looks different.
+Moss followed every slope as a cloth would, so on a steep stone it was drawn out: long blades like grass, or bare green between short ones. Now each cushion is laid on the ground whole (`drapes` in `Shape`). It goes as far from the plant's foot as on level ground, but measured along the ground, stands out from the slope there, and follows what is under it. So moss reaches only a little way up or down a stone and has the same soft look everywhere. Moss in saved jars stays where it was and only looks different.
+
+## Less to see at the start
+
+Found by playing as someone who had never seen the game. The buttons for the views wait until something stands in the jar or the ground is being shaped, because an empty jar gives no reason to look at it another way. Their keys work all the time. Precise tools are last in the Jar menu, the experiments under Time have a heading of their own, and the frame rate is only shown there with `?fps` in the address.
 
 ## Dew is a small map of the glass, and is never saved
 

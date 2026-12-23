@@ -27,7 +27,7 @@ describe("the catalogue", () => {
 
   it("finds things by any part of their name or group", () => {
     expect(names(matching(everything, "RIFTW"))).toEqual(["wood-driftwood"]);
-    expect(names(matching(everything, "wood root"))).toEqual(["wood-root"]);
+    expect(names(matching(everything, "wood weathered"))).toEqual(["wood-root"]);
     expect(names(matching(everything, " "))).toEqual(names(everything));
     expect(matching(everything, "submarine")).toEqual([]);
     expect(names(matching(inGroup(everything, undefined), "fern")).slice(0, 3)).toEqual(["bronze-fern", "fern", "tree-fern"]);
