@@ -272,24 +272,90 @@ body {
   position: relative;
 }
 
-#more-items {
+#catalogue {
   position: absolute;
   bottom: calc(100% + 14px);
   left: 50%;
   translate: -50% 0;
   display: grid;
-  padding: 6px;
+  gap: 10px;
+  width: min(560px, calc(100vw - 32px));
+  padding: 14px;
+  box-sizing: border-box;
   border-radius: 24px;
-  background: #f4f1e8e0;
+  background: #f4f1e8f2;
   box-shadow: 0 6px 24px #4a403024;
 }
 
-#more-items[hidden] {
+#catalogue[hidden] {
   display: none;
 }
 
-#more-items button {
-  white-space: nowrap;
+#search {
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #e8e4d7;
+  color: #4b4a3f;
+  font: 500 14px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+#search:focus-visible {
+  outline: 2px solid #6c7f58;
+  outline-offset: 1px;
+}
+
+#groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+#groups button {
+  padding: 6px 11px;
+  font-size: 13px;
+}
+
+#tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  align-content: start;
+  gap: 4px;
+  height: min(312px, 42vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#tiles button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 6px 4px 8px;
+  border-radius: 16px;
+  font-size: 12.5px;
+  touch-action: pan-y;
+}
+
+#tiles img {
+  width: 72px;
+  height: 72px;
+}
+
+#tiles img.missing {
+  visibility: hidden;
+}
+
+.item[aria-busy="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+#none {
+  margin: 0;
+  color: #77725f;
+  font: 500 14px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  text-align: center;
 }
 
 .bar #more[aria-expanded="true"] {
@@ -372,6 +438,28 @@ body {
   outline: 2px solid #6c7f58;
 }
 
+/* While the jar's life is shown, there is only the jar. */
+.bar,
+#views,
+.corner,
+.time,
+#hint {
+  transition: opacity 0.6s;
+}
+
+.watching .bar,
+.watching #views,
+.watching .corner,
+.watching .time,
+.watching #hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.watching {
+  cursor: none;
+}
+
 /* On a dark backdrop, what is written straight on it turns light. */
 [data-tone="dark"] :is(.time, .jar):not([open]) summary,
 [data-tone="dark"] #hint {
@@ -380,4 +468,139 @@ body {
 
 [data-tone="dark"] :is(.time, .jar):not([open]) summary {
   opacity: 0.75;
+}
+
+#chooser {
+  width: min(920px, calc(100vw - 32px));
+  max-height: min(820px, calc(100vh - 48px));
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: #f6f3ea;
+  color: #4b4a3f;
+  box-shadow: 0 24px 80px #2b251c4d;
+  font: 400 14px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+#chooser[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#chooser::backdrop {
+  background: #2b2a2459;
+}
+
+#chooser header {
+  position: relative;
+  padding: 24px 72px 14px 28px;
+}
+
+#chooser h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+#chooser header p {
+  margin: 4px 0 0;
+  color: #75725f;
+}
+
+#chooser-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  padding: 9px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+#chooser-close:hover {
+  background: #e4e0d2;
+}
+
+#chooser-close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+#chooser-list {
+  overflow-y: auto;
+  padding: 0 28px 28px;
+}
+
+#chooser h3 {
+  margin: 18px 0 10px;
+  color: #75725f;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  padding: 0 0 10px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  background: #fffdf6;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    box-shadow 160ms,
+    translate 160ms;
+}
+
+.card:hover {
+  box-shadow: 0 8px 24px #4a403029;
+  translate: 0 -2px;
+}
+
+.card img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.card strong {
+  padding: 9px 12px 0;
+  font-weight: 600;
+}
+
+.card span {
+  padding: 1px 12px 0;
+  color: #75725f;
+  font-size: 12.5px;
+}
+
+.card[aria-current="true"] {
+  box-shadow: 0 0 0 3px #6c7f58;
+}
+
+#chooser :focus-visible {
+  outline: 2px solid #6c7f58;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
 }
