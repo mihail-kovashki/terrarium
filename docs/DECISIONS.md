@@ -174,6 +174,12 @@ The shader does the same walk for every point, from three small pictures with fo
 
 A leaf or a pebble can't be chosen or moved by itself. It is a place and a seed (save version 13), and its size, turn, shade and height follow from those and the ground below. Each kind is drawn in one go, so hundreds cost about as much as one plant.
 
+## The hour bends the light and is never saved
+
+This is the experiment `day`. `atHour` in `src/render/daylight.ts` takes a landscape and an hour and gives back the same landscape with its light, backdrop and fill changed. From 10:30 to 15:30 it gives back the landscape itself. The hours are the same all year, so that an evening in December is as golden as one in June. The sun hands over to the moon at dawn and dusk, when there is almost no direct light, so that the shadows are never seen to turn. At night a moon stands where the light comes from, with stars, and a landscape's own low sun is gone by then. The room that the glass reflects is drawn again only when its colour has changed a little.
+
+Fireflies are drawn apart from the specks of a landscape, because each keeps to a plant and comes and goes on its own. They light nothing around them. A landscape with glowing specks of its own gets no others. A landscape that is dark by design, such as moonlit dunes, keeps its own light all day.
+
 ## The player's water level is saved, and the landscape's is not
 
 A jar stores `water`: a height, 0 for none, or null while the player leaves it to the landscape. So a pool stays where the player put it when the landscape changes, and a jar that nobody touched follows its landscape. The slider runs from the lowest to just under the highest ground, or a little above a level bed. Shaping the ground never changes the level, only where the slider stands. While the experiment `water` is off, a level the player set is kept but not used, and a landscape's own water shows as always.

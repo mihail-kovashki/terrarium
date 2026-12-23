@@ -6,11 +6,14 @@
  * &at=600 is the second of the day.
  *
  * /picture.html?landscape=forest&empty&close&polar=1.2&azimuth=0.45&distance=6.4
+ * &hour=23 shows it at that hour, as the experiment with day and night does.
  */
 import * as THREE from "three";
 import { offers } from "./app/offers";
 import { isWinter, landscapeOf, newJar, waterOf } from "./landscape";
 import { createAir } from "./render/air";
+import { atHour } from "./render/daylight";
+import { createFireflies } from "./render/fireflies";
 import { createGlass, loadGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { loadModels, dressItems, setItemsWater } from "./render/shape";
@@ -20,7 +23,8 @@ import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
 import { VisitorsView } from "./render/visitors";
 import { MATURE_MS } from "./sim/growth";
-import { nextItem, placeItem, placementOf, rocksIn } from "./sim/items";
+import { nextItem, placeItem, placementOf, plantsIn, rocksIn } from "./sim/items";
+import { soilHeight } from "./sim/soil";
 import { FRONT } from "./sim/terrain";
 import { standingWater } from "./sim/water";
 import { visitorsOf } from "./sim/visitors";
@@ -64,12 +68,15 @@ renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 
 const stage = createStage(renderer);
-stage.dress(landscape);
+const hour = params.get("hour");
+const day = hour === null ? undefined : atHour(landscape, Number(hour));
+if (day) stage.light(day);
+else stage.dress(landscape);
 const soil = createSoilView(state.soil);
 soil.lay(state.layers);
 soil.dress(landscape);
 const air = createAir(state.soil);
-air.dress(landscape);
+air.dress(day?.look ?? landscape);
 dressItems(landscape);
 soil.rakeAround(rocksIn(state));
 // &water=0.55 sets a level as the player would.
@@ -87,6 +94,15 @@ scatter.step(state.scatter, items.lying.tops);
 const carpet = createCarpetView();
 carpet.step(state.layers, items.lying.tops);
 stage.scene.add(scatter.group, carpet.mesh);
+
+if (day) {
+  const fireflies = createFireflies(state.seed, {
+    topOf: (id, target) => items.topOf(id, target),
+    heightAt: (x, z) => Math.max(soilHeight(state.soil, x, z), level ?? 0),
+  });
+  stage.scene.add(fireflies.points);
+  for (let i = 0; i < 200; i++) fireflies.step(plantsIn(state), landscape.specks?.glow ? 0 : day.night, 0.05);
+}
 
 const close = params.has("close");
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);
