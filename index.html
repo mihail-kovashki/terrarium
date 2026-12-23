@@ -6,6 +6,7 @@
     <title>Terrarium</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/tools.css" />
   </head>
   <body>
     <canvas id="scene" aria-label="A glass jar on a table"></canvas>
@@ -13,8 +14,13 @@
     <div class="bar" role="toolbar" aria-label="Tools">
       <div id="items" role="group" aria-label="Things to put in the jar"></div>
       <div class="more">
-        <button id="more" type="button" aria-expanded="false" aria-controls="more-items" title="More things to put in the jar">More</button>
-        <div id="more-items" role="group" aria-label="More things to put in the jar" hidden></div>
+        <button id="more" type="button" aria-expanded="false" aria-controls="catalogue" title="More things to put in the jar">More</button>
+        <div id="catalogue" role="group" aria-label="More things to put in the jar" hidden>
+          <input id="search" type="search" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false" />
+          <div id="groups" role="group" aria-label="Groups"></div>
+          <div id="tiles" role="group" aria-label="Things"></div>
+          <p id="none" role="status" hidden>Nothing by that name</p>
+        </div>
       </div>
       <span class="divider"></span>
       <button id="shape" type="button" aria-pressed="false" title="Shape the ground (S)">Ground</button>
@@ -89,6 +95,10 @@
     <div class="corner">
       <details class="jar">
         <summary title="Keep a copy of this jar, or open one">Jar</summary>
+        <div role="group" aria-label="Jars">
+          <button id="new-jar" type="button" title="Choose a landscape and start with fresh ground. This jar is kept.">New jar or another of yours</button>
+          <button id="change-landscape" type="button" title="Give this jar other light and ground. Nothing in it moves.">Change the landscape</button>
+        </div>
         <div role="group" aria-label="Copies">
           <button id="save-copy" type="button" title="Keep this jar as a file">Save a copy</button>
           <button id="open-copy" type="button" title="Open a jar from a file. This one is kept.">Open a copy</button>
@@ -99,6 +109,16 @@
       </details>
       <p id="unsaved" role="status"></p>
     </div>
+    <dialog id="chooser" aria-labelledby="chooser-title">
+      <header>
+        <h2 id="chooser-title"></h2>
+        <p id="chooser-note"></p>
+        <button id="chooser-close" type="button" aria-label="Close">
+          <svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" /></svg>
+        </button>
+      </header>
+      <div id="chooser-list"></div>
+    </dialog>
     <details class="time">
       <summary title="Speed up time, for trying things out">Time</summary>
       <div role="group" aria-label="Speed">

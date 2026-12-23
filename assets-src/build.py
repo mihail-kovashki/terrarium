@@ -15,6 +15,7 @@ import argparse
 import ast
 import fcntl
 import json
+import math
 import os
 import struct
 import subprocess
@@ -27,15 +28,17 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 MODELS, THUMBS, LIST = ROOT / "public/models", ROOT / "public/thumbs", ROOT / "src/sim/models.json"
+# The first models keep the outline of their kind, so that nothing placed before there were footprints moves.
+FIRST = {"rock-river", "rock-craggy", "rock-layered", "wood-forest", "wood-driftwood", "wood-root"}
 # Other work shares this computer, so only this many builds run at once, whoever starts them.
 AT_ONCE, THREADS = 2, 4
 BLENDER = ["nice", "-n", "10", "blender", "--background", "--factory-startup", "--threads", str(THREADS)]
 BLENDER += ["--python-exit-code", "1", "--python"]
 # The most each kind may cover: half its width and half its depth, its height, its triangles and its bytes.
 LIMITS = {
-    "rock": (0.34, 0.30, 0.56, 2600, 500_000),
-    "wood": (0.57, 0.16, 0.46, 3200, 500_000),
-    "ornament": (0.22, 0.22, 0.60, 3200, 400_000),
+    "rock": (0.34, 0.30, 0.98, 3500, 500_000),
+    "wood": (0.57, 0.33, 1.06, 3500, 500_000),
+    "ornament": (0.42, 0.42, 0.98, 3500, 500_000),
 }
 
 
@@ -87,10 +90,33 @@ def blender(command, what):
     return done.returncode == 0
 
 
-def measure(path):
+def opened(path):
     data = path.read_bytes()
     length = struct.unpack("<I", data[12:16])[0]
-    model = json.loads(data[20 : 20 + length])
+    return json.loads(data[20 : 20 + length]), data
+
+
+def footprint(path):
+    """How much room a model takes, for src/sim/footprints.ts."""
+    model, data = opened(path)
+    part = model["accessors"][model["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
+    view = model["bufferViews"][part["bufferView"]]
+    start = 28 + struct.unpack("<I", data[12:16])[0] + view.get("byteOffset", 0) + part.get("byteOffset", 0)
+    points = list(struct.iter_unpack("<3f", data[start : start + 12 * part["count"]]))
+    outline = []
+    for step in range(20):
+        turn = step * math.pi / 10
+        x, _, z = max(points, key=lambda p: p[0] * math.cos(turn) + p[2] * math.sin(turn))
+        if [round(x, 3), round(z, 3)] not in outline:
+            outline.append([round(x, 3), round(z, 3)])
+    foot = max(min(p[1] for p in points), -0.02) + 0.03
+    low = [p for p in points if p[1] < foot]
+    base = [round(max(0.8 * max(abs(p[axis]) for p in low), 0.03), 3) for axis in (0, 2)]
+    return {"outline": outline, "base": base, "height": round(max(p[1] for p in points), 3)}
+
+
+def measure(path):
+    model, data = opened(path)
     part = model["meshes"][0]["primitives"][0]
     corners = model["accessors"][part["attributes"]["POSITION"]]
     return corners["min"], corners["max"], model["accessors"][part["indices"]]["count"] // 3, len(data)
@@ -127,6 +153,10 @@ def write_list(all_families):
         if all((MODELS / f"{family['kind']}-{family['look']}-{shape}.glb").exists() for shape in family["shapes"])
     ]
     ready.sort(key=lambda f: (f["kind"], f["look"]))
+    written = ROOT / "src/sim/footprints.json"
+    names = [f"{f['kind']}-{f['look']}-{shape}" for f in ready for shape in f["shapes"] if f"{f['kind']}-{f['look']}" not in FIRST]
+    prints = [f"  {json.dumps(name)}: {json.dumps(footprint(MODELS / f'{name}.glb'))}" for name in names]
+    written.write_text("{\n" + ",\n".join(prints) + "\n}\n" if prints else "{}\n")
     LIST.write_text("[\n" + ",\n".join("  " + json.dumps(f) for f in ready) + "\n]\n")
 
 

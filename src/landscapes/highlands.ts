@@ -2,6 +2,7 @@ import type { Landscape } from "../landscape";
 
 export default {
   label: "Highlands",
+  group: "Mountains and moors",
   feel: "Wide and airy",
   terrain: [
     { kind: "level", height: 0.07 },
