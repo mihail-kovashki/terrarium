@@ -21,7 +21,7 @@ import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
 import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
-import { floatingGround } from "../sim/water";
+import { floatingGround, type Floating } from "../sim/water";
 import { materialsFor, setShape, shapeGeometry } from "./shape";
 
 const HELD_LIFT = 0.13;
@@ -107,7 +107,7 @@ export class ItemsView {
   private stiff: Thing[] = [];
   /** How high water stands, or undefined when there is none. Floating plants rise and sink with it. */
   water: number | undefined;
-  private readonly floating = new WeakMap<Ground, { water: number | undefined; ground: Ground }>();
+  private readonly floating = new WeakMap<Ground, { water: number; on: Floating }>();
   /** Where the next round of reshaping starts. */
   private turn = 0;
 
@@ -282,14 +282,15 @@ export class ItemsView {
   }
 
   /** What an item lies on, which is the water for something that floats. */
-  private under({ kind }: Item, ground: Ground): Ground {
-    if (this.water === undefined || !SPECIES.get(kind)?.floats) return ground;
+  private under({ kind, x, z }: Item, ground: Ground): Ground {
+    const { water } = this;
+    if (water === undefined || !SPECIES.get(kind)?.floats) return ground;
     let made = this.floating.get(ground);
-    if (made?.water !== this.water) {
-      made = { water: this.water, ground: floatingGround(ground, this.water) };
+    if (made?.water !== water) {
+      made = { water, on: floatingGround(ground, water) };
       this.floating.set(ground, made);
     }
-    return made.ground;
+    return groundHeight(ground, x, z) > water ? made.on.ashore : made.on.afloat;
   }
 
   private layoutWithout(id: number): Layout {

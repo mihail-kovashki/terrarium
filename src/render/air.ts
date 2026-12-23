@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { Landscape } from "../landscape";
 import { innerRadiusAt, JAR } from "../sim/jar";
 import { soilHeight, type Soil } from "../sim/soil";
+import { createMirror } from "./mirror";
 
 const RINGS = 36;
 const SEGMENTS = 96;
@@ -10,10 +11,17 @@ const SIDE = 20;
 const SPREAD = 1.03;
 const MIST_SHEETS = 9;
 
+/** The colour of water where the landscape says nothing about it: a dark, still pool. */
+const POOL = { shallow: "#4a4f38", deep: "#0d1a18", clear: 0.11 };
+
 /** Water, mist and tiny things in the air. They are only drawn: nothing floats, sinks or gets wet. */
 export interface Air {
   group: THREE.Group;
   dress(look: Landscape): void;
+  /** How high the water stands, or undefined for none. A jar whose landscape has no water of its own gets that of a pool. */
+  setLevel(level: number | undefined): void;
+  /** Glass and the like, which is not worth mirroring in the water. */
+  leaveOut(things: readonly THREE.Object3D[]): void;
   /** The water's depth and its edge follow the ground. */
   update(soil: Soil): void;
 }
@@ -26,16 +34,20 @@ export function createAir(soil: Soil): Air {
   group.add(water.group, mist.group, specks.points);
   let ground = soil;
   let level = 0;
+  water.leaveOut([group]);
 
   return {
     group,
     dress(look) {
-      level = look.water ? JAR.floor + look.water.level : 0;
       water.dress(look);
-      water.update(ground, level);
       mist.dress(look.mist);
       specks.dress(look.specks);
     },
+    setLevel(next) {
+      level = next ?? 0;
+      water.update(ground, level);
+    },
+    leaveOut: (things) => water.leaveOut([group, ...things]),
     update(next) {
       ground = next;
       water.update(ground, level);
@@ -52,7 +64,11 @@ function createWater() {
     /** Water is as bright as the day around it. */
     daylight: { value: new THREE.Color() },
   };
-  const surface = sheet(RINGS + 1, new THREE.Mesh(new THREE.BufferGeometry(), waterMaterial(uniforms, false)));
+  const mirror = createMirror();
+  Object.assign(uniforms, mirror.uniforms);
+  mirror.mesh.material = waterMaterial(uniforms, false);
+  mirror.mesh.rotation.x = -Math.PI / 2;
+  const surface = sheet(RINGS + 1, mirror.mesh);
   const side = sheet(SIDE, new THREE.Mesh(new THREE.BufferGeometry(), waterMaterial(uniforms, true)));
   side.mesh.renderOrder = 6;
   surface.mesh.renderOrder = 5;
@@ -60,9 +76,8 @@ function createWater() {
 
   return {
     group,
-    dress({ water: look, light, fill }: Landscape) {
-      group.visible = !!look;
-      if (!look) return;
+    leaveOut: mirror.leaveOut,
+    dress({ water: look = POOL, light, fill }: Omit<Landscape, "water"> & { water?: typeof POOL }) {
       const { r, g, b } = uniforms.daylight.value.set(light.color).multiplyScalar(light.strength * 0.27);
       uniforms.daylight.value.setRGB(Math.min(r + fill * 0.6, 1.1), Math.min(g + fill * 0.6, 1.1), Math.min(b + fill * 0.6, 1.1));
       uniforms.shallow.value.set(look.shallow);
@@ -70,13 +85,15 @@ function createWater() {
       uniforms.clear.value = look.clear;
     },
     update(soil: Soil, level: number) {
+      group.visible = level > 0;
       if (level <= 0) return;
       const wide = innerRadiusAt(level) * SPREAD;
       surface.fill((row, angle, put) => {
         const radius = (row / RINGS) * wide;
         const [x, z] = [Math.sin(angle) * radius, Math.cos(angle) * radius];
-        put(x, level, z, level - soilHeight(soil, x / SPREAD, z / SPREAD));
+        put(x, -z, 0, level - soilHeight(soil, x / SPREAD, z / SPREAD));
       });
+      surface.mesh.position.y = level;
       side.fill((row, angle, put) => {
         const [sx, sz] = [Math.sin(angle), Math.cos(angle)];
         const foot = soilHeight(soil, sx * JAR.innerRadius, sz * JAR.innerRadius);
@@ -124,6 +141,29 @@ function sheet(rows: number, mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Materi
   };
 }
 
+/** What stands around the water shows in it, more so the flatter one looks across. */
+const MIRRORED = /* glsl */ `
+        // It fades out in the last shallows, where the ground shows through.
+        float bank = smoothstep(0.0, 0.05, vDepth);
+        if (gl_FrontFacing) {
+          vec2 from = vMirror.xy / vMirror.w + swell * 0.0016;
+          vec3 seen = texture2D(mirror, from).rgb;
+          // Now and then a point in the picture is no colour at all and would show as a dot, so look beside it.
+          if (any(isnan(seen)) || any(lessThan(seen, vec3(0.0))) || any(greaterThan(seen, vec3(20.0)))) {
+            seen = clamp(texture2D(mirror, from + 0.006).rgb, 0.0, 20.0);
+          }
+          float grazing = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
+          float mirrored = (0.07 + 0.75 * grazing * grazing) * bank;
+          water = mix(water, seen, mirrored / max(mirrored + cover * (1.0 - mirrored), 1e-4));
+          cover = mirrored + cover * (1.0 - mirrored);
+        }
+        gl_FragColor = vec4(water, cover * mix(1.0, edge, 0.7));`;
+
+/** Against the glass, the surface is seen edge-on as a thin bright line. */
+const SIDE_LINE = /* glsl */ `
+        float line = exp(-pow((vDepth - 0.006) / 0.005, 2.0)) * 0.55;
+        gl_FragColor = vec4(mix(water, daylight, line), max(cover, line));`;
+
 function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean): THREE.Material {
   const material = new THREE.MeshStandardMaterial({
     color: "#000000",
@@ -137,12 +177,12 @@ function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean):
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace(
       "void main() {",
-      "attribute float depth;\nvarying float vDepth;\nvarying vec3 vWater;\nvoid main() {\n  vDepth = depth;\n  vWater = position;",
+      `attribute float depth;\nuniform mat4 mirrorMatrix;\nvarying vec4 vMirror;\nvarying float vDepth;\nvarying vec3 vWater;\nvoid main() {\n  vDepth = depth;\n  vWater = (modelMatrix * vec4(position, 1.0)).xyz;${side ? "" : "\n  vMirror = mirrorMatrix * vec4(position, 1.0);"}`,
     );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "varying float vDepth;\nvarying vec3 vWater;\nuniform vec3 shallow;\nuniform vec3 deep;\nuniform float clear;\nuniform vec3 daylight;\nvoid main() {",
+        "varying float vDepth;\nvarying vec3 vWater;\nvarying vec4 vMirror;\nuniform sampler2D mirror;\nuniform vec3 shallow;\nuniform vec3 deep;\nuniform float clear;\nuniform vec3 daylight;\nvoid main() {",
       )
       .replace(
         "#include <normal_fragment_maps>",
@@ -163,12 +203,14 @@ function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean):
         float murk = 1.0 - exp(-vDepth / slant / clear);
         ${side ? "murk = 1.0 - exp(-(0.25 + vDepth) / clear);" : ""}
         vec3 tint = mix(shallow, deep, clamp(murk * 1.15, 0.0, 1.0));
+        ${side ? "tint = mix(shallow, deep, smoothstep(-0.12, 0.3, vDepth));" : ""}
         float strength = max(max(totalSpecular.r, totalSpecular.g), totalSpecular.b);
         float shine = ${side ? "0.0" : "1.0 - exp(-2.2 * strength)"};
         float edge = smoothstep(0.0, 0.02, vDepth);
         float body = clamp(murk * 0.92 + 0.08, 0.0, 0.96) * ${side ? "0.8" : "edge"};
         float cover = body + shine * (1.0 - body);
-        gl_FragColor = vec4(mix(tint * daylight, totalSpecular / max(strength, 1e-4), shine / max(cover, 1e-4)), cover * mix(1.0, edge, ${side ? "0.0" : "0.7"}));
+        vec3 water = mix(tint * daylight, totalSpecular / max(strength, 1e-4), shine / max(cover, 1e-4));
+        ${side ? SIDE_LINE : MIRRORED}
         `,
       );
   };

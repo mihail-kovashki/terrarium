@@ -6,7 +6,7 @@
  */
 import * as THREE from "three";
 import { offers } from "./app/offers";
-import { landscapeOf, newJar } from "./landscape";
+import { landscapeOf, newJar, waterOf } from "./landscape";
 import { createAir } from "./render/air";
 import { createGlass, loadGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
@@ -16,6 +16,7 @@ import { createStage } from "./render/stage";
 import { MATURE_MS } from "./sim/growth";
 import { nextItem, placeItem, rocksIn } from "./sim/items";
 import { FRONT } from "./sim/terrain";
+import { standingWater } from "./sim/water";
 
 const params = new URLSearchParams(location.search);
 const name = params.get("landscape") ?? "forest";
@@ -59,7 +60,14 @@ air.dress(landscape);
 setDusting(landscape.dusting);
 soil.rakeAround(rocksIn(state));
 const items = new ItemsView(state);
-stage.scene.add(soil.mesh, items.group, air.group, createGlass());
+// &water=0.55 sets a level as the player would.
+const level = standingWater(params.has("water") ? Number(params.get("water")) : null, waterOf(landscape));
+items.water = level;
+air.setLevel(level);
+soil.setWater(level);
+const glass = createGlass();
+air.leaveOut([glass]);
+stage.scene.add(soil.mesh, items.group, air.group, glass);
 for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
 
 const close = params.has("close");

@@ -66,19 +66,20 @@ describe("what floats", () => {
   const level = 0.55;
 
   it("lies level on the water, and on the ground where that stands out", () => {
-    const ground = floatingGround({ soil: shaped }, level);
+    const ground = floatingGround({ soil: shaped }, level).afloat;
     expect(groundHeight(ground, -0.4, 0)).toBeCloseTo(level, 6);
     expect(groundHeight(ground, -0.5, 0.1)).toBeCloseTo(level, 6);
     expect(groundHeight(ground, 0.5, 0)).toBeCloseTo(soilHeight(shaped, 0.5, 0), 6);
-    expect(floatingGround({ soil: shaped }, undefined).soil).toBe(shaped);
   });
 
-  it("passes over a sunken rock and rests on one that stands out", () => {
+  it("is not lifted by a rock beside it, but can lie on one that stands out", () => {
     const state = createJar(1, 0);
     const item = nextItem(state, "rock", { x: -0.4, z: 0, scale: 0.6 });
     const { ground } = layOut(shaped, [{ item, shape: itemShape("rock", item.seed, 0) }]);
     const top = groundHeight(ground, -0.4, 0);
-    expect(groundHeight(floatingGround(ground, top + 0.1), -0.4, 0)).toBeCloseTo(top + 0.1, 5);
-    expect(groundHeight(floatingGround(ground, top - 0.1), -0.4, 0)).toBeCloseTo(top, 1);
+    expect(groundHeight(floatingGround(ground, top + 0.1).ashore, -0.4, 0)).toBeCloseTo(top + 0.1, 5);
+    const low = floatingGround(ground, top - 0.1);
+    expect(groundHeight(low.ashore, -0.4, 0)).toBeCloseTo(top, 1);
+    expect(groundHeight(low.afloat, -0.4, 0)).toBeCloseTo(top - 0.1, 5);
   });
 });

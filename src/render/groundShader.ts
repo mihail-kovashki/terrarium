@@ -49,7 +49,7 @@ export function createGroundUniforms() {
 
 export type GroundUniforms = ReturnType<typeof createGroundUniforms>;
 
-export function setGround(uniforms: GroundUniforms, { ground, water }: Landscape): void {
+export function setGround(uniforms: GroundUniforms, { ground }: Landscape): void {
   uniforms.crumbColor.value.set(ground.crumbs);
   uniforms.grain.value.set(ground.crumbsShow, ground.fine ?? 1);
   for (let i = 0; i < PATCHES; i++) setPatch(uniforms, i, ground.patches?.[i]);
@@ -76,7 +76,6 @@ export function setGround(uniforms: GroundUniforms, { ground, water }: Landscape
       layer?.streaks ? 1 : 0,
     );
   }
-  uniforms.waterLevel.value = water ? JAR.floor + water.level : 0;
 }
 
 function setLines(uniform: THREE.Vector4, lines: Ground["ripples"]): void {

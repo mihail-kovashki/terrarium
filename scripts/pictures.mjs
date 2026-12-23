@@ -29,7 +29,7 @@ function findPlaywright() {
 
 const args = process.argv.slice(2);
 const flag = (name) => args.find((arg) => arg === `--${name}` || arg.startsWith(`--${name}=`));
-const value = (name) => flag(name)?.split("=")[1];
+const value = (name) => flag(name)?.slice(name.length + 3);
 const all = readdirSync("src/landscapes").map((file) => file.replace(/\.ts$/, "")).sort();
 const chosen = args.filter((arg) => !arg.startsWith("--"));
 const names = chosen.length ? chosen : all;

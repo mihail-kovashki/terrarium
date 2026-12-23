@@ -15,7 +15,7 @@ import { createTimeControl } from "./app/timeControl";
 import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
 import { createWaterControl } from "./app/waterControl";
-import { landscapeOf } from "./landscape";
+import { landscapeOf, waterOf } from "./landscape";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
@@ -59,7 +59,9 @@ itemsView.onLand = (item) => {
   sounds.splash(item.scale);
   if (!calm.matches) ripple.start(item.x, water, item.z, item.scale);
 };
-scene.add(soilView.mesh, itemsView.group, air.group, ripple.mesh, createGlass());
+const glass = createGlass();
+air.leaveOut([glass, ripple.mesh]);
+scene.add(soilView.mesh, itemsView.group, air.group, ripple.mesh, glass);
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -117,9 +119,11 @@ const groundBar = createGroundBar(soilTool);
 
 /** Shows the water where it stands now. With the experiment off, a level the player set is kept and not used. */
 function showWater() {
-  const level = standingWater(tryouts.on("water") ? state.water : null, undefined);
+  const level = standingWater(tryouts.on("water") ? state.water : null, waterOf(landscapeOf(state.landscape)));
   if (level !== itemsView.water) ripple.stop();
   itemsView.water = level;
+  air.setLevel(level);
+  soilView.setWater(level);
 }
 const waterControl = tryouts.on("water")
   ? createWaterControl({ state, level: () => itemsView.water, change: showWater, record })

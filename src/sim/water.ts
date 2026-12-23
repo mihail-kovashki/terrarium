@@ -52,17 +52,25 @@ export function partOf(soil: Soil, level: number | undefined): number {
   return Math.min(Math.max((level - low) / (high - low), 0), 1);
 }
 
-/** What a floating plant lies on: the water, and whatever stands out of it. */
-export function floatingGround(ground: Ground, level: number | undefined): Ground {
-  if (level === undefined) return ground;
+/**
+ * What a floating plant lies on. In the water it lies level and passes over
+ * whatever is below, and a rock beside it does not lift its leaves. On a bank or
+ * on something that stands out of the water, it lies there and hangs over it.
+ */
+export interface Floating {
+  afloat: Ground;
+  ashore: Ground;
+}
+
+export function floatingGround(ground: Ground, level: number): Floating {
   const soil = ground.soil.map((height) => Math.max(height, level));
-  if (!ground.lift) return { soil };
+  const afloat: Ground = { soil };
+  if (!ground.lift) return { afloat, ashore: afloat };
   const cell = (2 * HALF) / (LIFT_SIZE - 1);
   const lift = ground.lift.map((rise, i) => {
     if (rise === 0) return 0;
     const [x, z] = [(i % LIFT_SIZE) * cell - HALF, Math.floor(i / LIFT_SIZE) * cell - HALF];
-    // Things under water lift nothing, and the rest only by what stands out of it.
     return Math.max(soilHeight(ground.soil, x, z) + rise - soilHeight(soil, x, z), 0);
   });
-  return { soil, lift };
+  return { afloat, ashore: { soil, lift } };
 }
