@@ -1,10 +1,12 @@
 import type { Item } from "./items";
-import { createSoil, type Soil } from "./soil";
+import { FIRST_LANDSCAPE, startingSoil, type Landscape } from "./landscapes";
+import type { Soil } from "./soil";
 
 /** Everything about a jar that is worth keeping between visits. */
 export interface JarState {
   /** Source of all chance in this jar. Never changes once the jar is made. */
   seed: number;
+  landscape: Landscape;
   soil: Soil;
   /** Everything in the jar, in the order it was put there. */
   items: Item[];
@@ -30,10 +32,15 @@ export const DEFAULT_VIEW: Readonly<View> = {
 };
 
 /** The seed and the time come from outside, so that the simulation holds no chance or clock of its own. */
-export function createJar(seed: number, now: number): JarState {
+export function createJar(
+  seed: number,
+  now: number,
+  landscape: Landscape = FIRST_LANDSCAPE,
+): JarState {
   return {
     seed: seed >>> 0,
-    soil: createSoil(seed),
+    landscape,
+    soil: startingSoil(landscape, seed),
     items: [],
     nextId: 1,
     lastSeen: now,

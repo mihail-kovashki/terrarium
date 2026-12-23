@@ -54,6 +54,16 @@ export function soilChange(before: JarState["soil"], after: JarState["soil"]): C
   };
 }
 
+/** Gives the jar another landscape and returns the step that did it. Nothing in the jar moves. */
+export function setLandscape(state: JarState, landscape: JarState["landscape"]): Change {
+  const before = state.landscape;
+  state.landscape = landscape;
+  return {
+    undo: (state) => void (state.landscape = before),
+    redo: (state) => void (state.landscape = landscape),
+  };
+}
+
 export function placedChange(id: number): Change {
   let taken: Taken | undefined;
   return {

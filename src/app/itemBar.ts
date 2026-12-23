@@ -1,7 +1,6 @@
-import type { Offer } from "./offers";
+import type { Offer, Offers } from "./offers";
 
 interface Options {
-  offers: { first: readonly Offer[]; more: readonly Offer[] };
   carrying(): Offer | undefined;
   /** Takes something in hand, to be put down with the pointer. */
   take(offer: Offer): void;
@@ -12,17 +11,20 @@ interface Options {
 }
 
 /** The buttons for things to put in the jar, and the panel with the rest of them. */
-export function createItemBar({ offers, carrying, take, letGo, drop }: Options) {
+export function createItemBar({ carrying, take, letGo, drop }: Options) {
   const first = document.querySelector<HTMLElement>("#items")!;
   const panel = document.querySelector<HTMLElement>("#more-items")!;
   const more = document.querySelector<HTMLButtonElement>("#more")!;
   const buttons = new Map<Offer, HTMLButtonElement>();
+  const waiting = new Set<Offer>();
+  let further: readonly Offer[] = [];
 
   const add = (offer: Offer, label: string) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "item";
     button.textContent = label;
+    button.disabled = waiting.has(offer);
     button.title = "Drag into the jar, or click and then click in the jar";
     button.addEventListener("pointerdown", (event) => {
       // Touch would otherwise keep sending the finger's movement to the button.
@@ -38,9 +40,6 @@ export function createItemBar({ offers, carrying, take, letGo, drop }: Options) 
     buttons.set(offer, button);
     return button;
   };
-  first.replaceChildren(...offers.first.map((offer) => add(offer, offer.label)));
-  panel.replaceChildren(...offers.more.map((offer) => add(offer, offer.fullLabel)));
-
   const show = (open: boolean) => {
     panel.hidden = !open;
     more.setAttribute("aria-expanded", String(open));
@@ -59,15 +58,23 @@ export function createItemBar({ offers, carrying, take, letGo, drop }: Options) 
   }
 
   return {
+    offer(offers: Offers) {
+      buttons.clear();
+      further = offers.more;
+      first.replaceChildren(...offers.first.map((offer) => add(offer, offer.label)));
+      panel.replaceChildren(...offers.more.map((offer) => add(offer, offer.fullLabel)));
+    },
     close: () => show(false),
     refresh() {
       const held = carrying();
       for (const [offer, button] of buttons) button.setAttribute("aria-pressed", String(offer === held));
       // The panel may be closed by now, so its button shows that something from it is in hand.
-      more.classList.toggle("holding", held !== undefined && offers.more.includes(held));
+      more.classList.toggle("holding", held !== undefined && further.includes(held));
     },
     /** Until its models are here, something can't be taken. */
     setReady(offer: Offer, ready: boolean) {
+      if (ready) waiting.delete(offer);
+      else waiting.add(offer);
       const button = buttons.get(offer);
       if (button) button.disabled = !ready;
     },

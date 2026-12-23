@@ -117,3 +117,7 @@ They first worked only by dragging the button itself, and the owner took the lac
 ## Each rock keeps the name of its model
 
 A rock from Blender is saved with its model's name, such as `rock-craggy-tall`, picked when it is taken from the bar from those the jar has fewest of. One jar can mix looks, and adding models later never changes a rock that is already placed. Rocks from before this have no model and are still made in code. The bar loads the looks it offers first before the jar shows, and those under "More" right after. If a model cannot be loaded, its rock is drawn in code for that visit and the name is kept. Thirty items with ten of these rocks take 3.1 ms a frame, the same as with rocks made in code (M1 Max, 3024 × 1964, close up).
+
+## A landscape is a name in the save, and each layer decides what it means
+
+The jar stores only its landscape's name. `src/sim/landscapes.ts` gives a new jar the starting shape of its ground, `src/render/landscapes.ts` has the colours and the light, and `src/app/offers.ts` has what comes first in the bar. Everything else that can be placed goes under "More" by itself, so nothing can be left out. Changing the landscape is one undo step that touches only the name.

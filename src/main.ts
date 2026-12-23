@@ -15,6 +15,7 @@ import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createSoilView } from "./render/soil";
+import { LOOKS } from "./render/landscapes";
 import { loadModels } from "./render/shape";
 import { createStage } from "./render/stage";
 import { History, soilChange, type Change } from "./sim/history";
@@ -36,7 +37,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
 
-const scene = createStage(renderer);
+const stage = createStage(renderer);
+const { scene } = stage;
 const soilView = createSoilView(state.soil);
 const itemsView = new ItemsView(state);
 itemsView.onLand = (item) => sounds.land(item.kind, item.scale);
@@ -93,12 +95,20 @@ const soilTool = createSoilTool({
 });
 
 const itemBar = createItemBar({
-  offers: offers(),
   carrying: () => arrange.carrying,
   take: arrange.take,
   letGo: () => shapeSoil(false),
   drop: arrange.drop,
 });
+
+/** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
+function showLandscape() {
+  const look = LOOKS[state.landscape];
+  stage.dress(look);
+  soilView.dress(look);
+  itemBar.offer(offers(state.landscape));
+}
+showLandscape();
 
 function refreshBar() {
   shapeButton.setAttribute("aria-pressed", String(soilTool.active));
@@ -123,7 +133,9 @@ function shapeSoil(on: boolean) {
 
 function stepHistory(direction: "undo" | "redo") {
   settle();
+  const { landscape } = state;
   history[direction](state);
+  if (state.landscape !== landscape) showLandscape();
   soilView.update(state.soil);
   arrange.refresh();
 }
@@ -182,7 +194,7 @@ window.addEventListener("keydown", (event) => {
 refreshBar();
 
 // The looks that are not in the bar itself can wait until the jar is showing.
-for (const offer of offers().more) {
+for (const offer of offers(state.landscape).more) {
   const models = modelsFor(offer);
   if (models.length === 0) continue;
   itemBar.setReady(offer, false);

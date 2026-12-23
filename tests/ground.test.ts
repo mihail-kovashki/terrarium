@@ -5,7 +5,7 @@ import { groundHeight, layOut, restingPose, sameGround, settledPose } from "../s
 import { nextItem, type Item, type ItemKind } from "../src/sim/items";
 import { itemShape } from "../src/sim/shapes";
 import { fitPlant } from "../src/sim/shapes/fit";
-import { pullSoil, soilHeight } from "../src/sim/soil";
+import { createSoil, pullSoil, soilHeight } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
 
 const state = createJar(3, 0);
@@ -55,7 +55,7 @@ describe("ground", () => {
 });
 
 describe("things resting on each other", () => {
-  const level = createJar(3, 0).soil;
+  const level = createSoil(3);
   const at = (kind: ItemKind, x: number, z: number, id: number, turn = 0) => ({
     ...thing({ ...put(kind, x, z, 1.2), turn }),
     id,
