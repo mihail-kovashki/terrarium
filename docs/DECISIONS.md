@@ -244,7 +244,7 @@ An aquarium is full of water unless its landscape has a level of its own. The mo
 
 ## The shelf shows pictures of jars and not jars
 
-`src/render/portrait.ts` draws one whole jar with nothing behind it, with the same parts as the game, and `src/app/shelf.ts` keeps the picture in the browser's cache under the jar's seed. A picture is taken again when its jar has changed or grown by a day, one at a time and only while the shelf is open, and the old one shows until then. All pictures have the same scale, so an aquarium is really wider than a jar.
+`src/render/portrait.ts` draws one whole jar with nothing behind it, with the same parts as the game, and `src/app/shelf.ts` keeps the picture in the browser's cache under the jar's seed. A picture is taken again when its jar has changed or grown by a day, one at a time and only while the shelf is open, and the old one shows until then. All pictures have the same scale, so an aquarium is really wider than a jar and a bowl really lower.
 
 Snow, wind and water are shared by everything the renderer draws. The portraits dress them for each jar, so the game stands still while the shelf is open and is dressed again when it closes.
 

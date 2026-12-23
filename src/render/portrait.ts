@@ -14,10 +14,10 @@ import { createSoilView } from "./soil";
 import { createStage, type Stage } from "./stage";
 
 /** Pixels to a unit of ten centimetres, the same for every vessel, so that they stand on a shelf at their real sizes. */
-const SCALE = 190;
+export const SCALE = 190;
 /** Room around the vessel, in units. */
-const SIDE = 0.55;
-const ABOVE = 0.3;
+const SIDE = 0.4;
+const ABOVE = 0.2;
 const BELOW = 0.22;
 /** Far away with a long lens, as things on a shelf are seen. */
 const AWAY = 16;
@@ -50,7 +50,7 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
   flat.add(quad);
 
   return {
-    /** Every model in the jar has to be loaded before. */
+    /** Every model in the jar has to be loaded before, and its glass. */
     draw(state: JarState): HTMLCanvasElement {
       stage ??= createStage(renderer);
       const { scene } = stage;
@@ -89,9 +89,12 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       const parts = [soil.mesh, carpet.mesh, scatter.group, items.group, lamps.group, air.group, glass];
       scene.add(...parts);
 
-      const [across, tall] = [2 * (vessel.half.x + SIDE), vessel.rim + ABOVE + BELOW];
+      // With its cork or its wooden foot, and with what grows out of a low bowl.
+      const { min, max } = new THREE.Box3().setFromObject(glass);
+      if (state.items.length > 0) max.y = Math.max(max.y, new THREE.Box3().setFromObject(items.group).max.y);
+      const [across, tall] = [2 * (Math.max(max.x, -min.x) + SIDE), max.y - min.y + ABOVE + BELOW];
       const [width, height] = [Math.round(across * SCALE), Math.round(tall * SCALE)];
-      const middle = (vessel.rim + ABOVE - BELOW) / 2;
+      const middle = (max.y + ABOVE + min.y - BELOW) / 2;
       const camera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(2 * Math.atan(tall / 2 / AWAY)), width / height, 2, 40);
       const target3 = new THREE.Vector3(0, middle, 0);
       camera.position.setFromSphericalCoords(AWAY, 1.42, vessel.view.azimuth).add(target3);

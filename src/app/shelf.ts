@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import { FIRST_LANDSCAPE, landscapeOf, LANDSCAPES } from "../landscape";
-import { ageOf, createPortraits } from "../render/portrait";
+import { loadGlass } from "../render/glass";
+import { ageOf, createPortraits, SCALE } from "../render/portrait";
 import { loadModels } from "../render/shape";
 import { catchUp } from "../sim/growth";
 import { serialize } from "../sim/save";
@@ -23,9 +24,11 @@ interface Options {
 }
 
 const ORDER_KEY = "terrarium.shelf";
-const PICTURES = "terrarium-shelf-1";
+const PICTURES = "terrarium-shelf-2";
 /** A quiet moment between two pictures, in milliseconds, so that the page stays quick. */
 const PAUSE = 60;
+/** Pixels to a unit on the page. The tallest vessel just fits under the next board, and all have the same scale. */
+const UNIT = 80;
 
 interface Place {
   state: JarState;
@@ -83,6 +86,8 @@ export function createShelf(options: Options) {
   const showPicture = (image: HTMLImageElement, blob: Blob) => {
     const address = URL.createObjectURL(blob);
     addresses.push(address);
+    image.style.aspectRatio = "";
+    image.addEventListener("load", () => void (image.style.height = `${(image.naturalHeight / SCALE) * UNIT}px`), { once: true });
     image.src = address;
     image.classList.remove("stand-in");
     image.classList.add("there");
@@ -110,7 +115,7 @@ export function createShelf(options: Options) {
     const far = (image: HTMLImageElement) => Math.abs(image.getBoundingClientRect().top + image.clientHeight / 2 - middle);
     wanting.sort((a, b) => far(a.image) - far(b.image));
     for (const { place, image, key } of wanting) {
-      await loadModels(place.state.items.flatMap(({ model }) => model ?? []));
+      await Promise.all([loadModels(place.state.items.flatMap(({ model }) => model ?? [])), loadGlass(place.state.soil.vessel)]);
       await new Promise((done) => window.setTimeout(done, PAUSE));
       if (mine !== visit || !open) return;
       try {
@@ -142,8 +147,10 @@ export function createShelf(options: Options) {
     button.type = "button";
     const image = document.createElement("img");
     image.alt = "";
-    // As wide as its picture will be, so that nothing moves when it comes.
-    image.style.aspectRatio = String((2 * (state.soil.vessel.half.x + 0.55)) / (state.soil.vessel.rim + 0.52));
+    // About as large as its picture will be, so that little moves when it comes.
+    const { half, rim } = state.soil.vessel;
+    image.style.height = `${(rim + 0.42) * UNIT}px`;
+    image.style.aspectRatio = String((2 * (half.x + 0.5)) / (rim + 0.42));
     button.append(image);
     button.setAttribute("aria-label", `Open ${nameOfJar(state.seed) || label}`);
     if (at === undefined) button.setAttribute("aria-current", "true");
