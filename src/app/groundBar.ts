@@ -61,7 +61,7 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
   };
   const showMaterials = choices(
     "#materials",
-    MATERIALS,
+    MATERIALS.filter(({ forLayers }) => !forLayers),
     ({ dark, light, label, onlyPainted }) => ({ dark, light, hint: onlyPainted ? `${label} (it grows on the surface)` : label }),
     () => tool.material,
     (material) => void (tool.material = material),

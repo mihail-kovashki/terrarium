@@ -1,5 +1,6 @@
 import type { Item } from "./items";
 import type { Layer } from "./layers";
+import type { Line } from "./lines";
 import type { Piece } from "./scatter";
 import { createSoil, type Soil } from "./soil";
 import type { WaterLevel } from "./water";
@@ -16,6 +17,8 @@ export interface JarState {
   layers: readonly Layer[];
   /** Small things strewn on the ground. */
   scatter: readonly Piece[];
+  /** Lines the player drew through the layers at the glass, oldest first. */
+  lines: readonly Line[];
   /** The level the player gave the water, or null while they leave it to the landscape. */
   water: WaterLevel;
   /** Everything in the jar, in the order it was put there. */
@@ -50,6 +53,7 @@ export function createJar(
     soil,
     layers: [],
     scatter: [],
+    lines: [],
     water: null,
     items: [],
     nextId: 1,
