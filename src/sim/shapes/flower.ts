@@ -25,11 +25,12 @@ interface ScaleOptions {
   tip: Vec3;
   /** Added to every normal, as for a blade. */
   soften?: Vec3;
+  glow?: number;
 }
 
 /** The smallest leaf, bud or petal there is: two triangles with a ridge between them. `up` is the way its upper side faces. */
 export function flake(shape: ShapeBuilder, at: Vec3, towards: Vec3, up: Vec3, options: ScaleOptions): void {
-  const { length, width, widest = 0.5, ridge = 0.6, root, edge, tip, soften = [0, 0, 0] } = options;
+  const { length, width, widest = 0.5, ridge = 0.6, root, edge, tip, soften = [0, 0, 0], glow = 0 } = options;
   const forward = unit(towards);
   const across = unit(cross(forward, up));
   const face = cross(across, forward);
@@ -37,10 +38,10 @@ export function flake(shape: ShapeBuilder, at: Vec3, towards: Vec3, up: Vec3, op
   const middle = along(along(at, forward, length * widest), face, -width * ridge);
   const [left, right] = [along(middle, across, -width), along(middle, across, width)];
   const normal = add(face, soften);
-  const from = shape.vertex(at, normal, root);
-  const to = shape.vertex(end, normal, tip);
-  const l = shape.vertex(left, along(normal, across, -0.6), edge);
-  const r = shape.vertex(right, along(normal, across, 0.6), edge);
+  const from = shape.vertex(at, normal, root, glow);
+  const to = shape.vertex(end, normal, tip, glow);
+  const l = shape.vertex(left, along(normal, across, -0.6), edge, glow);
+  const r = shape.vertex(right, along(normal, across, 0.6), edge, glow);
   facet(shape, [at, left, end], [from, l, to], face);
   facet(shape, [at, end, right], [from, to, r], face);
 }
@@ -68,18 +69,19 @@ interface FloretOptions {
   eye: Vec3;
   rim: Vec3;
   soften?: Vec3;
+  glow?: number;
 }
 
 /** A tiny open flower facing `out`, with one triangle for each petal. */
 export function floret(shape: ShapeBuilder, at: Vec3, out: Vec3, options: FloretOptions): void {
-  const { size, petals = 5, cup = 0.35, spin, eye, rim, soften = [0, 0, 0] } = options;
+  const { size, petals = 5, cup = 0.35, spin, eye, rim, soften = [0, 0, 0], glow = 0 } = options;
   const right = sideOf(out);
   const front = cross(right, out);
-  const middle = shape.vertex(at, add(out, soften), eye);
+  const middle = shape.vertex(at, add(out, soften), eye, glow);
   const point = (angle: number): readonly [Vec3, number] => {
     const level = add(scale(right, Math.cos(angle)), scale(front, Math.sin(angle)));
     const place = along(along(at, level, size), out, size * cup);
-    return [place, shape.vertex(place, add(along(out, level, -cup * 0.6), soften), rim)];
+    return [place, shape.vertex(place, add(along(out, level, -cup * 0.6), soften), rim, glow)];
   };
   for (let p = 0; p < petals; p++) {
     const angle = spin + (p / petals) * Math.PI * 2;

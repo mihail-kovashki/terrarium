@@ -1,0 +1,32 @@
+/** What the player can pour or paint on the ground. The name is what a jar saves. */
+export interface Material {
+  name: string;
+  label: string;
+  /** Its colours, from the gaps between the grains to their tops. */
+  dark: string;
+  light: string;
+  /** Loose grains, rounded stones, or a soft carpet. */
+  kind: "grains" | "stones" | "carpet";
+  /** How many grains or stones there are to a unit. */
+  scale: number;
+  /** How high and how wide the tufts of a carpet are, and how much they are of one colour. */
+  tufts?: readonly [high: number, wide: number, even: number];
+  /** A carpet grows on the ground, and can't be poured. */
+  onlyPainted?: boolean;
+}
+
+export const MATERIALS: readonly Material[] = [
+  { name: "soil", label: "Soil", dark: "#2b1f18", light: "#5a4434", kind: "grains", scale: 42 },
+  { name: "sand", label: "Sand", dark: "#b79a6c", light: "#dcc498", kind: "grains", scale: 110 },
+  { name: "white-sand", label: "White sand", dark: "#cdc7b9", light: "#f0ebdf", kind: "grains", scale: 110 },
+  { name: "red-clay", label: "Red clay", dark: "#7c3f28", light: "#ab6240", kind: "grains", scale: 24 },
+  { name: "gravel", label: "Gravel", dark: "#5c5e5b", light: "#a9a89e", kind: "stones", scale: 24 },
+  { name: "pebbles", label: "Pebbles", dark: "#6b655a", light: "#cbc1ac", kind: "stones", scale: 11 },
+  { name: "charcoal", label: "Charcoal", dark: "#161616", light: "#3a3a3b", kind: "stones", scale: 19 },
+  { name: "moss", label: "Moss", dark: "#33481f", light: "#84a04a", kind: "carpet", scale: 60, tufts: [0.45, 0.75, 0.62], onlyPainted: true },
+  { name: "short-grass", label: "Short grass", dark: "#3f5a22", light: "#9ab650", kind: "carpet", scale: 90, tufts: [1.1, 0.95, 0.35], onlyPainted: true },
+];
+
+/** A jar can come from a version with more materials than this one. They look like soil and keep their names. */
+export const materialOf = (name: string): Material =>
+  MATERIALS.find((material) => material.name === name) ?? MATERIALS[0]!;

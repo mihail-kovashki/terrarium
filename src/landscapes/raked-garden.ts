@@ -24,6 +24,7 @@ export default {
       { to: 0.2, color: "#8d897e" },
     ],
   },
+  sounds: ["stream"],
   first: ["pine", "moss", "bamboo", "rock-craggy", "rock-river"],
   sample: [
     ["pine", -0.42, -0.36, 1.25],

@@ -144,9 +144,9 @@ An experiment behind the switch `visitors`. `src/sim/visitors.ts` works out from
 
 There are three places to fill: a snail where it is damp, something that walks on wood and rocks (a beetle, or a ladybird among grass, flowers and trees), and something with wings (a moth, a butterfly among flowers, trees and dry plants, or a damselfly on reeds and lilies). So a jar never has more than three, however much grows in it. Where snow lies, only the moth is about.
 
-They walk on `src/sim/surface.ts`: the bare tops of rocks and wood, not the filled-in slopes that plants use, with moss on top. They rest where they are best seen, go around the feet of plants, and step aside for what is in hand.
+They walk on `src/sim/surface.ts`: the bare tops of rocks and wood, not the filled-in slopes that plants use, with moss on top. They rest where they are best seen, go around the feet of plants, and step aside for what is in hand. They keep to dry ground. If water is poured in over one, it is hidden until its spot is dry again.
 
-Someone walking has the jar drawn 8 (snail) or 15 times a second, a moth in flight every frame, and someone at rest not at all. In a full jar in the cloud that came to between 1 and 7 pictures a second, against 1 without visitors. With reduced motion they stay where they were when the jar was opened. **Skip a day** under Time also shows the next day's visitors.
+Someone walking has the jar drawn 5 (snail) or 15 times a second, a moth in flight every frame, and someone at rest not at all. In a full jar in the cloud that came to between 1 and 6 pictures a second, against 1 without visitors. Choosing who comes takes a while in a full jar, so when the day changes it is spread over several frames. So is working out the surface after the player has changed something. Until that is ready, visitors keep to the old one, raised or lowered with the ground. With reduced motion they stay where they were when the jar was opened. **Skip a day** under Time also shows the next day's visitors.
 
 ## Watching a jar grow needs nothing saved
 
@@ -156,7 +156,7 @@ Every plant's age says when it was planted, so `src/sim/life.ts` can work out wh
 
 `src/render/groundShader.ts` turns a landscape's data into numbers for a single shader: patches such as moss or snow, ripples, raked lines, cracks, fallen leaves, stones on top, and up to five layers seen through the glass. Changing the landscape only changes numbers, so it is instant and nothing has to compile. Raked lines get the places of the eight largest rocks and flow around them.
 
-Water, mist and specks are in `src/render/air.ts`. They are only drawn. Nothing floats or gets wet, and things rest where they would without them.
+Water, mist and specks are in `src/render/air.ts`. They are only drawn, and things rest where they would without them. Only plants with floating leaves take notice of the water.
 
 Measured with 30 grown items on the owner's M1 Max at 3024 × 1964 while the Mac was very busy: 3.8 to 4.7 ms a frame for the forest, 4.7 ms for the dry sands, and at most 5.8 ms with water, mist, leaves and snow all at once. 60 fps allows 16.7 ms.
 
@@ -164,13 +164,59 @@ Measured with 30 grown items on the owner's M1 Max at 3024 × 1964 while the Mac
 
 The ground that plants grow over has the steep sides of rocks filled in, so that moss and vines can climb. A plant that stands, such as grass or a tree, would seem to float there. It therefore stands on the bare soil beside a rock, or level on top of it. `clings` in a plant's file says that it climbs.
 
+## Layers are how thick each material lies, on top of the landscape's own ground
+
+`JarState.soil` is still the height of the surface. `layers` (save version 12) lists what the player poured or painted, from the bottom up, as a thickness for each point of the same grid. To find what is at a height, one goes down from the surface through the layers, and whatever is left is the landscape's own ground. That is why digging uncovers the right material without storing anything else, and why changing the landscape leaves the layers alone. A jar has at most 12, and pouring adds to a layer of the same material wherever nothing covers it.
+
+The shader does the same walk for every point, from three small pictures with four layers each. Materials are a table in `src/materials.ts`. A name that this version does not know looks like soil and is kept.
+
+## Scattered things are pieces, not items
+
+A leaf or a pebble can't be chosen or moved by itself. It is a place and a seed (save version 13), and its size, turn, shade and height follow from those and the ground below. Each kind is drawn in one go, so hundreds cost about as much as one plant.
+
+## The hour bends the light and is never saved
+
+This is the experiment `day`. `atHour` in `src/render/daylight.ts` takes a landscape and an hour and gives back the same landscape with its light, backdrop and fill changed. From 10:30 to 15:30 it gives back the landscape itself. The hours are the same all year, so that an evening in December is as golden as one in June. The sun hands over to the moon at dawn and dusk, when there is almost no direct light, so that the shadows are never seen to turn. At night a moon stands where the light comes from, with stars, and a landscape's own low sun is gone by then. The room that the glass reflects is drawn again only when its colour has changed a little.
+
+Fireflies are drawn apart from the specks of a landscape, because each keeps to a plant and comes and goes on its own. They light nothing around them. A landscape with glowing specks of its own gets no others. A landscape that is dark by design, such as moonlit dunes, keeps its own light all day.
+
+## The player's water level is saved, and the landscape's is not
+
+A jar stores `water`: a height, 0 for none, or null while the player leaves it to the landscape. So a pool stays where the player put it when the landscape changes, and a jar that nobody touched follows its landscape. The slider runs from the lowest to just under the highest ground, or a little above a level bed. Shaping the ground never changes the level, only where the slider stands. While the experiment `water` is off, a level the player set is kept but not used, and a landscape's own water shows as always.
+
+`floats` in a plant's file says how deep the water is that its leaves are drawn for. Its stalks are stretched to where the water really stands. That follows from the level and is not saved, as with everything else that rests on something. In a jar without water it stands as it is drawn.
+
+## Water mirrors the jar with a second, smaller picture
+
+With only the reflection of the room, a pool in a dark forest looked like grey glass. So the scene is drawn once more from below at half the width and height, without glass, water or new shadows, using three.js's `Reflector`. It costs nothing in a jar without water, and nothing while the jar rests. `src/render/mirror.ts` is separate, so it can be made smaller or taken out if it proves slow.
+
 ## What is put down on the side of a rock slides off it
 
 A thing whose middle has nothing under it would seem to hover beside the rock it touches. While it is in the player's hand, `placeOnTop` therefore moves it away from what it leans on until it stands firm on the rock, the soil or both. If the glass is in the way, it stays where it was asked for. This only happens in the hand. Things that already lie in a saved jar are never moved by it.
 
+## A cut plant is the whole plant, brought back inside a shape
+
+The cut is a form and a size (save version 14), measured against how large that very plant will be when it is grown. The plant is still made from its seed and age, and then `src/sim/shapes/cut.ts` brings back what reaches out of the shape. It needs nothing from the plant's own code, because it finds the separate leaves and stems from the triangles. Leaves outside are gone from low plants, and move into the crown of a tree. A cut therefore stays while the plant grows, and can always be taken back.
+
 ## What is behind the jar is drawn as one picture
 
 `src/render/sky.ts` draws the backdrop in a single pass: a fade, and in some landscapes a far horizon in three pale rows, a moon or low sun, stars or northern lights. It turns with the camera and repeats after a whole turn, so it feels like a place without any far scenery to model. It stays faint on purpose, because the jar is meant to be the only sharp thing in the picture.
+
+## Snow and fireflies move for two minutes after the last touch
+
+The jar is otherwise drawn only when something moves. Falling snow, rising bubbles and fireflies would keep it drawing for ever, so they move at about 30 frames a second while the player is there and for two minutes afterwards, and then rest where they are. For players who ask their computer for less movement they stay still.
+
+## Lanterns light up as it gets dark
+
+`src/render/lamps.ts` puts a flame and a warm light in every model that has one. Up to three give light, because each light costs time for every point on the screen. How dark it is comes from the landscape's `fill`, so a lantern also comes on when the day in the jar turns to evening.
+
+## Places can be heard, at a whisper
+
+`src/app/ambience.ts` makes wind, waves, a stream, rain, crickets, birds, drips, leaves and the sound of being under water, all in code. A landscape names one or two of them, or none. Measured in an offline render, the steady ones lie at about -37 to -44 dB, where a rock landing peaks at -13 dB. The mute button covers them too. They fade away two minutes after the last touch and as soon as the page is hidden, because running audio can keep a Mac awake.
+
+## Rain is drawn on the glass itself
+
+The drops are part of the glass's own shader, on its outside, so they cost nothing where it doesn't rain. They move for as long as snow does.
 
 ## Soft shade where things meet the ground
 

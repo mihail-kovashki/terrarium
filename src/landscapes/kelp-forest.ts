@@ -1,0 +1,43 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Kelp forest",
+  group: "Water",
+  feel: "Tall, slow and green-gold",
+  terrain: [
+    { kind: "level", height: -0.1 },
+    { kind: "ridge", x: -0.1, z: -0.3, angle: 20, height: 0.2, width: 0.3, winding: 0.1 },
+    { kind: "rough", height: 0.05, size: 0.35 },
+  ],
+  backdrop: { top: "#9fc49a", bottom: "#234f4c" },
+  light: { color: "#f5ffd9", strength: 3, from: [1.4, 7, -0.6] },
+  fill: 0.55,
+  tint: { sky: "#b7d99a", ground: "#2f5a52", strength: 0.75 },
+  specks: { color: "#dff0c4", count: 30, size: 0.012, from: 0.5, to: 1.7, moves: 0.05, sways: 0.04 },
+  ground: {
+    sound: "pebbles",
+    color: "#4f5046",
+    crumbs: "#80806c",
+    crumbsShow: 0.4,
+    fine: 1.8,
+    pebbles: { size: 0.09, amount: 0.5, dark: "#3b403c", light: "#7f8478" },
+    patches: [{ color: "#59633a", amount: 0.4, size: 0.25, fuzzy: true }],
+    layers: [{ to: 0.2, color: "#33362f", wavy: 0.03, stones: { size: 0.08, dark: "#454a45", light: "#84897c" } }],
+  },
+  water: { level: 1.78, shallow: "#8fb884", deep: "#1f4f49", clear: 1.7, ripples: 0.6 },
+  sounds: ["underwater"],
+  first: ["kelp", "sea-fan", "anemone", "brain-coral", "rock-river", "rock-craggy"],
+  sample: [
+    ["kelp", -0.45, -0.4, 1.35],
+    ["kelp", 0.35, -0.55, 1.4],
+    ["kelp", -0.05, -0.2, 1.3],
+    ["kelp", 0.68, -0.05, 1.2],
+    ["kelp", -0.76, 0, 1.15],
+    ["kelp", -0.1, -0.78, 1.25],
+    ["rock-river", 0.3, 0.2, 1.15],
+    ["rock-river", -0.42, 0.34, 0.85],
+    ["rock-craggy", 0.62, 0.42, 0.7],
+    ["anemone", -0.05, 0.42, 0.9],
+    ["sea-fan", -0.62, 0.42, 0.85],
+  ],
+} satisfies Landscape;

@@ -1,0 +1,228 @@
+import * as THREE from "three";
+import type { Landscape } from "../landscape";
+import { isDark, shadeFor } from "./stage";
+import { FRONT } from "../sim/terrain";
+
+/** A landscape as it looks at one hour, and what the rest of the scene needs to match it. */
+export interface Daylight {
+  look: Landscape;
+  /** From 0 by day to 1 in the middle of the night. */
+  night: number;
+  /** What colours the window and the rest of the room that the glass reflects. White is by day. */
+  room: { window: string; walls: string };
+  /** The shadow on the table. */
+  shade: { color: string; strength: number };
+}
+
+/**
+ * One moment of the day. Everything bends the landscape's own light: a colour is
+ * mixed in by `share`, and strengths are multiplied. The middle of the day changes
+ * nothing.
+ */
+interface Mood {
+  hour: number;
+  light: { color: string; share: number; strength: number };
+  /**
+   * Where the light stands, in radians from the front, towards the side that the
+   * landscape's own light comes from. It goes round once a day. Without it, the
+   * landscape decides.
+   */
+  place?: { around: number; height: number };
+  fill: number;
+  /** The colour behind the jar, at the top and at the bottom. */
+  backdrop: { top: string; bottom: string; share: number };
+  window: string;
+  walls: string;
+  shade: { color: string; strength: number };
+  night: number;
+}
+
+/** How much of a night it is when the sun has gone and the moon has not yet come. */
+const HANDOVER = 0.35;
+
+const DAY: Omit<Mood, "hour"> = {
+  light: { color: "#ffffff", share: 0, strength: 1 },
+  fill: 1,
+  backdrop: { top: "#ffffff", bottom: "#ffffff", share: 0 },
+  window: "#ffffff",
+  walls: "#ffffff",
+  shade: { color: "#4a4030", strength: 1 },
+  night: 0,
+};
+
+const NIGHT: Omit<Mood, "hour"> = {
+  // Moonlight, from behind and to the side, so that it draws the edges of the plants.
+  light: { color: "#a9c4f5", share: 0.85, strength: 1.25 },
+  place: { around: 2.45, height: 0.88 },
+  fill: 0.85,
+  backdrop: { top: "#141f3a", bottom: "#2a3a5c", share: 0.985 },
+  window: "#7f9fdc",
+  walls: "#6c84b8",
+  shade: { color: "#070d1d", strength: 1.7 },
+  night: 1,
+};
+
+/**
+ * The sun hands over to the moon while there is almost no direct light, so that
+ * nobody sees the shadows turn.
+ */
+const MOODS: readonly Mood[] = [
+  { hour: 4.8, ...NIGHT, place: { around: 3.0, height: 0.7 } },
+  {
+    hour: 5.9,
+    light: { color: "#c3c6e6", share: 0.8, strength: 0.12 },
+    place: { around: 4.4, height: 0.5 },
+    fill: 0.86,
+    backdrop: { top: "#5a688c", bottom: "#b09aa6", share: 0.9 },
+    window: "#b9c4e6",
+    walls: "#8f9cc4",
+    shade: { color: "#232a40", strength: 1.1 },
+    night: HANDOVER,
+  },
+  {
+    hour: 7.1,
+    light: { color: "#ffe6d2", share: 0.7, strength: 0.86 },
+    place: { around: 5.2, height: 0.46 },
+    fill: 0.95,
+    backdrop: { top: "#dfe2ea", bottom: "#f0dfd6", share: 0.7 },
+    window: "#fff0e4",
+    walls: "#dfe6f4",
+    shade: { color: "#4a4552", strength: 0.8 },
+    night: 0,
+  },
+  { hour: 10.5, ...DAY },
+  { hour: 15.5, ...DAY },
+  {
+    hour: 18.4,
+    light: { color: "#ffb566", share: 0.65, strength: 1.2 },
+    place: { around: 1.25, height: 0.42 },
+    fill: 0.72,
+    backdrop: { top: "#d9b594", bottom: "#eeb277", share: 0.75 },
+    window: "#ffc98f",
+    walls: "#dcc0b4",
+    shade: { color: "#54362c", strength: 1.25 },
+    night: 0,
+  },
+  {
+    hour: 20,
+    light: { color: "#b3a8cf", share: 0.8, strength: 0.12 },
+    place: { around: 1.8, height: 0.5 },
+    fill: 0.86,
+    backdrop: { top: "#4a4a72", bottom: "#a07f92", share: 0.92 },
+    window: "#c4b4cf",
+    walls: "#9a98b4",
+    shade: { color: "#221d36", strength: 1.1 },
+    night: HANDOVER,
+  },
+  { hour: 21.4, ...NIGHT },
+];
+
+/** How strong the light of a landscape usually is. */
+const USUAL = 2.1;
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const blend = (a: string, b: string, t: number) =>
+  t === 0 ? a : t === 1 ? b : `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
+
+/** Bends a landscape's light to an hour of the day. The landscape itself is not changed. */
+export function atHour(look: Landscape, hour: number): Daylight {
+  const now = ((hour % 24) + 24) % 24;
+  const next = MOODS.findIndex((mood) => mood.hour > now);
+  const to = MOODS[next === -1 ? 0 : next]!;
+  const from = MOODS.at(next === -1 ? -1 : next - 1)!;
+  const gap = (to.hour - from.hour + 24) % 24;
+  const part = ((now - from.hour + 24) % 24) / gap;
+  const t = part * part * (3 - 2 * part);
+
+  const own = placeOf(look);
+  const a = from.place ?? own;
+  const b = to.place ?? own;
+  // By the time it is day again, the light has gone all the way round.
+  const lap = from.place && !to.place ? Math.PI * 2 : 0;
+  const around = mix(a.around, b.around + lap, t);
+  const angle = FRONT + around * own.side;
+  const height = mix(a.height, b.height, t);
+
+  const tint = (value: string, of: (mood: Mood) => { color: string; share: number }) =>
+    blend(blend(value, of(from).color, of(from).share), blend(value, of(to).color, of(to).share), t);
+  const seen = look.backdrop;
+  const behind = (part: "top" | "bottom") =>
+    tint(typeof seen === "string" ? seen : seen[part], ({ backdrop }) => ({ color: backdrop[part], share: backdrop.share }));
+  const fill = mix(from.fill, to.fill, t);
+  const walls = blend(from.walls, to.walls, t);
+  /** For what has a colour of its own but no light of its own, such as mist. */
+  const dim = (value: string) =>
+    `#${new THREE.Color(value).multiply(new THREE.Color(walls)).multiplyScalar(fill).getHexString()}`;
+  // The more of the mood's own colour, the more alike the landscapes are in strength as well.
+  const strength = ({ light }: Mood) => light.strength * mix(look.light.strength, USUAL, light.share);
+  const { mist, specks } = look;
+
+  const night = mix(from.night, to.night, t);
+  const asMade = {
+    room: { window: DAY.window, walls: DAY.walls },
+    shade: { ...DAY.shade, color: shadeFor(look) },
+  };
+  // The middle of the day is the landscape as it was made.
+  if (from.fill === 1 && to.fill === 1) {
+    return { look, night: 0, ...asMade };
+  }
+  // Night, a cave or a deep wood is that at any hour, and only what comes out at night follows the clock.
+  if (isDark(look)) return { look, night, ...asMade };
+  return {
+    look: {
+      ...look,
+      backdrop: { top: behind("top"), bottom: behind("bottom") },
+      light: {
+        color: tint(look.light.color, (mood) => mood.light),
+        strength: mix(strength(from), strength(to), t),
+        from: [
+          Math.sin(angle) * Math.cos(height) * own.distance,
+          Math.sin(height) * own.distance,
+          Math.cos(angle) * Math.cos(height) * own.distance,
+        ],
+      },
+      fill: look.fill * fill,
+      sky: skyAt(look, own.side, night, blend(behind("bottom"), behind("top"), 0.7), dim),
+      ...(look.tint && { tint: { sky: dim(look.tint.sky), ground: dim(look.tint.ground), strength: look.tint.strength } }),
+      ...(mist && { mist: { ...mist, color: dim(mist.color) } }),
+      ...(specks && !specks.glow && { specks: { ...specks, color: dim(specks.color) } }),
+    },
+    night,
+    room: { window: blend(from.window, to.window, t), walls },
+    shade: {
+      color: blend(from.shade.color, to.shade.color, t),
+      strength: mix(from.shade.strength, to.shade.strength, t),
+    },
+  };
+}
+
+/** The moon stands where its light comes from, so it is seen from the front at the edge of a wide window. */
+const MOON = { across: (Math.PI - NIGHT.place!.around) / (Math.PI * 2) / 0.16, up: 0.8, size: 0.045, color: "#cfdcf5", halo: 0.085 };
+const STARS = 0.4;
+
+/** What is far away: the horizon sinks into the dark, and a sun gives way to stars and a moon. */
+function skyAt({ sky }: Landscape, side: number, night: number, behind: string, dim: (value: string) => string): Landscape["sky"] {
+  // Until dusk any sun of the landscape's own fades, and after it the moon comes.
+  const dusk = Math.min(night / HANDOVER, 1);
+  const risen = Math.max((night - HANDOVER) / (1 - HANDOVER), 0);
+  const { horizon, moon: own, stars = 0 } = sky ?? {};
+  const moon =
+    risen > 0
+      ? { x: MOON.across * side, y: MOON.up, size: MOON.size, halo: MOON.halo, color: blend(behind, MOON.color, risen) }
+      : own && { ...own, size: own.size * (1 - dusk), color: blend(own.color, behind, dusk) };
+  return {
+    ...sky,
+    ...(horizon && { horizon: { ...horizon, color: blend(dim(horizon.color), behind, 0.5 * dusk) } }),
+    ...(moon && { moon }),
+    stars: Math.max(stars, STARS * risen),
+  };
+}
+
+/** Where a landscape's own light stands, seen from the front of the jar. */
+function placeOf({ light }: Landscape) {
+  const [x, y, z] = light.from;
+  const distance = Math.hypot(x, y, z);
+  const turned = Math.atan2(x, z) - FRONT;
+  const around = Math.atan2(Math.sin(turned), Math.cos(turned));
+  return { side: around < 0 ? -1 : 1, around: Math.abs(around), height: Math.asin(y / distance), distance };
+}

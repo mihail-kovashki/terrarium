@@ -1,0 +1,46 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Glow cave",
+  group: "Night",
+  feel: "Hidden and alive",
+  terrain: [
+    { kind: "level", height: -0.12 },
+    { kind: "bowl", height: 0.38, width: 0.52 },
+    { kind: "mound", x: 0.2, z: 0.95, height: -0.32, width: 0.45 },
+    { kind: "rough", height: 0.03, size: 0.36 },
+  ],
+  backdrop: { top: "#0b1016", bottom: "#141f29" },
+  light: { color: "#7fb7d6", strength: 1.4, from: [0.4, 7, -0.4] },
+  fill: 0.19,
+  tint: { sky: "#3f86a8", ground: "#1d2c3a", strength: 1.1 },
+  specks: { color: "#7fe6df", count: 40, size: 0.05, from: 0.4, to: 1.9, glow: 1 },
+  ground: {
+    sound: "grit",
+    color: "#3a4148",
+    crumbs: "#8fb3c4",
+    crumbsShow: 0.35,
+    gloss: 0.45,
+    patches: [{ color: "#2f5a4a", amount: 0.4, size: 0.25, fuzzy: true }],
+    pebbles: { size: 0.07, amount: 0.3, dark: "#23292f", light: "#56626c" },
+    layers: [
+      { to: 0.3, color: "#1b2127", wavy: 0.04, stones: { size: 0.1, dark: "#232a31", light: "#4b5862" } },
+      { to: 0.7, color: "#252c33", streaks: "#5fa7b5", wavy: 0.03 },
+    ],
+  },
+  water: { level: 0.3, shallow: "#2f6f78", deep: "#0b2a36", clear: 0.2 },
+  sounds: ["drips"],
+  first: ["glowcap", "moss", "fern", "lichen", "rock-craggy", "rock-river"],
+  sample: [
+    ["rock-craggy", -0.5, -0.5, 1.4],
+    ["rock-craggy", 0.55, -0.45, 1.25],
+    ["glowcap", -0.12, -0.42, 1.6],
+    ["glowcap", 0.32, -0.12, 1.25],
+    ["glowcap", -0.42, 0.02, 1.35],
+    ["glowcap", 0.62, 0.12, 1],
+    ["glowcap", -0.68, 0.32, 0.9],
+    ["glowcap", 0.1, 0.42, 0.7],
+    ["lichen", -0.72, -0.12, 0.7],
+    ["moss", 0.42, 0.42, 0.65],
+  ],
+} satisfies Landscape;

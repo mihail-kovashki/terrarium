@@ -1,3 +1,4 @@
+import { JAR } from "./sim/jar";
 import type { Feature } from "./sim/terrain";
 import { layTerrain } from "./sim/terrain";
 import { createJar, type JarState } from "./sim/state";
@@ -56,8 +57,12 @@ export interface Landscape {
   dusting?: { color: string; amount: number };
   /** Low mist, thickest at its foot. Heights are from the jar's floor, as for water. */
   mist?: { color: string; amount: number; from: number; to: number };
+  /** Rain on the outside of the glass, from 0 to 1. */
+  rain?: number;
   /** Tiny things in the air or the water: snow, spores, fireflies or bubbles. */
-  specks?: { color: string; count: number; size: number; from: number; to: number; glow?: number };
+  specks?: { color: string; count: number; size: number; from: number; to: number; glow?: number; /** How fast they rise, or fall when negative, in jar units a second. */ moves?: number; sways?: number };
+  /** What can be heard there. One or two are enough, and many places are best left silent. */
+  sounds?: readonly PlaceSound[];
   /** What comes first in the bar: plants by kind, and models by family, such as "rock-river". */
   first: readonly string[];
   /**
@@ -67,6 +72,9 @@ export interface Landscape {
    */
   sample: readonly (readonly [name: string, x: number, z: number, scale?: number, turn?: number])[];
 }
+
+/** What can be heard in a place, very quietly. */
+export type PlaceSound = "wind" | "waves" | "stream" | "rain" | "crickets" | "birds" | "drips" | "underwater" | "leaves";
 
 /** What the ground sounds like as it moves. */
 export type GroundSound = "soil" | "sand" | "grit" | "leaves" | "snow" | "pebbles";
@@ -159,3 +167,6 @@ export const isWinter = ({ ground }: Landscape): boolean => ground.sound === "sn
 /** A new, empty jar, with the ground of its landscape. */
 export const newJar = (name: string, seed: number, now: number): JarState =>
   createJar(seed, now, name, layTerrain(seed, landscapeOf(name).terrain));
+
+/** The level a landscape gives its water, in jar units as the simulation counts them. */
+export const waterOf = ({ water }: Landscape): number | undefined => water && JAR.floor + water.level;

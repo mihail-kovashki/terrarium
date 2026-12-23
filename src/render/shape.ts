@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Landscape } from "../landscape";
 import { RIPPLES_OF_LIGHT } from "./groundShader";
-import { JAR } from "../sim/jar";
 import { addModel } from "../sim/shapes";
 import { shadeFoot } from "./shade";
 import type { Shape } from "../sim/shapes/shape";
@@ -60,10 +59,15 @@ const dusting = {
 
 /** Gives everything in the jar the weather and the light of a landscape. */
 export function dressItems({ dusting: dust, fill, water }: Pick<Landscape, "dusting" | "fill" | "water">): void {
-  dusting.underWater.value.set(water ? JAR.floor + water.level : 0, water?.ripples ?? 0);
+  dusting.underWater.value.y = water?.ripples ?? 0;
   dusting.dustColor.value.set(dust?.color ?? "#ffffff");
   dusting.dust.value = dust?.amount ?? 0;
   dusting.daylight.value = Math.min(Math.max((fill - 0.2) / 0.3, 0), 1);
+}
+
+/** Light ripples over what stands below this height. */
+export function setItemsWater(level: number | undefined): void {
+  dusting.underWater.value.x = level ?? 0;
 }
 
 /** Adds the dusting to a material, on whatever faces the sky. */
@@ -111,7 +115,7 @@ function material(brightness: number): THREE.Material {
     );
     shader.fragmentShader = shader.fragmentShader
       .replace("void main() {", "varying float vGlow;\nuniform float daylight;\nvoid main() {")
-      .replace("#include <emissivemap_fragment>", "// A little glow is only daylight coming through a thin leaf, so it goes when the day does.\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * mix(smoothstep(0.5, 0.65, vGlow), 1.0, daylight);");
+      .replace("#include <emissivemap_fragment>", "// A little glow is only daylight coming through a thin leaf, so it goes when the day does.\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * mix(smoothstep(0.5, 0.65, vGlow) * 2.4, 1.0, daylight);");
   };
   addDusting(made);
   return shadeFoot(made);

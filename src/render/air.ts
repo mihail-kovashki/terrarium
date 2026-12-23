@@ -2,23 +2,33 @@ import * as THREE from "three";
 import type { Landscape } from "../landscape";
 import { innerRadiusAt, JAR } from "../sim/jar";
 import { soilHeight, type Soil } from "../sim/soil";
+import { createMirror } from "./mirror";
 
 const RINGS = 36;
 const SEGMENTS = 96;
 const SIDE = 20;
 /** As the soil, water is drawn a little wider than the inside of the glass. */
 const SPREAD = 1.03;
-const MIST_SHEETS = 9;
+const MIST_SHEETS = 15;
 
-/** Water, mist and tiny things in the air. They are only drawn: nothing floats, sinks or gets wet. */
+/** The colour of water where the landscape says nothing about it: a dark, still pool. */
+const POOL = { shallow: "#3f4537", deep: "#0d1a18", clear: 0.11 };
+
+/** Water, mist and tiny things in the air. They are only drawn, and move nothing in the jar. */
 export interface Air {
   group: THREE.Group;
   /** Quick enough to call on every frame, for light that changes. */
   dress(look: Landscape): void;
+  /** How high the water stands, or undefined for none. A jar whose landscape has no water of its own gets that of a pool. */
+  setLevel(level: number | undefined): void;
+  /** Glass and the like, which is not worth mirroring in the water. */
+  leaveOut(things: readonly THREE.Object3D[]): void;
   /** The water's depth and its edge follow the ground. */
   update(soil: Soil): void;
   /** Moves the specks on to this time, in seconds, and sets how bright they are. */
   step(time: number, brightness?: number): void;
+  /** Whether something in the air is moving, such as snow or fireflies. */
+  readonly lively: boolean;
 }
 
 export function createAir(soil: Soil): Air {
@@ -29,27 +39,36 @@ export function createAir(soil: Soil): Air {
   group.add(water.group, mist.group, specks.points);
   let ground = soil;
   let level = 0;
+  water.leaveOut([group]);
 
   return {
     group,
     dress(look) {
-      const next = look.water ? JAR.floor + look.water.level : 0;
       water.dress(look);
-      if (next !== level) water.update(ground, next);
-      level = next;
       mist.dress(look.mist);
       specks.dress(look.specks);
     },
+    setLevel(next) {
+      if ((next ?? 0) === level) return;
+      level = next ?? 0;
+      water.update(ground, level);
+    },
+    leaveOut: (things) => water.leaveOut([group, ...things]),
     update(next) {
       ground = next;
       water.update(ground, level);
     },
     step: specks.step,
+    get lively() {
+      return specks.points.visible;
+    },
   };
 }
 
 function createWater() {
   const group = new THREE.Group();
+  // Dry until it is given a level, because its sheets have no shape before that.
+  group.visible = false;
   const uniforms = {
     shallow: { value: new THREE.Color() },
     deep: { value: new THREE.Color() },
@@ -57,7 +76,11 @@ function createWater() {
     /** Water is as bright as the day around it. */
     daylight: { value: new THREE.Color() },
   };
-  const surface = sheet(RINGS + 1, new THREE.Mesh(new THREE.BufferGeometry(), waterMaterial(uniforms, false)));
+  const mirror = createMirror();
+  Object.assign(uniforms, mirror.uniforms);
+  mirror.mesh.material = waterMaterial(uniforms, false);
+  mirror.mesh.rotation.x = -Math.PI / 2;
+  const surface = sheet(RINGS + 1, mirror.mesh);
   const side = sheet(SIDE, new THREE.Mesh(new THREE.BufferGeometry(), waterMaterial(uniforms, true)));
   side.mesh.renderOrder = 6;
   surface.mesh.renderOrder = 5;
@@ -65,9 +88,8 @@ function createWater() {
 
   return {
     group,
-    dress({ water: look, light, fill }: Landscape) {
-      group.visible = !!look;
-      if (!look) return;
+    leaveOut: mirror.leaveOut,
+    dress({ water: look = POOL, light, fill }: Omit<Landscape, "water"> & { water?: typeof POOL }) {
       const { r, g, b } = uniforms.daylight.value.set(light.color).multiplyScalar(light.strength * 0.27);
       uniforms.daylight.value.setRGB(Math.min(r + fill * 0.6, 1.1), Math.min(g + fill * 0.6, 1.1), Math.min(b + fill * 0.6, 1.1));
       uniforms.shallow.value.set(look.shallow);
@@ -75,13 +97,15 @@ function createWater() {
       uniforms.clear.value = look.clear;
     },
     update(soil: Soil, level: number) {
+      group.visible = level > 0;
       if (level <= 0) return;
       const wide = innerRadiusAt(level) * SPREAD;
       surface.fill((row, angle, put) => {
         const radius = (row / RINGS) * wide;
         const [x, z] = [Math.sin(angle) * radius, Math.cos(angle) * radius];
-        put(x, level, z, level - soilHeight(soil, x / SPREAD, z / SPREAD));
+        put(x, -z, 0, level - soilHeight(soil, x / SPREAD, z / SPREAD));
       });
+      surface.mesh.position.y = level;
       side.fill((row, angle, put) => {
         const [sx, sz] = [Math.sin(angle), Math.cos(angle)];
         const foot = soilHeight(soil, sx * JAR.innerRadius, sz * JAR.innerRadius);
@@ -129,6 +153,31 @@ function sheet(rows: number, mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Materi
   };
 }
 
+/** What stands around the water shows in it, more so the flatter one looks across. */
+const MIRRORED = /* glsl */ `
+        // It fades out in the last shallows, where the ground shows through.
+        float bank = smoothstep(0.0, 0.05, vDepth);
+        if (gl_FrontFacing) {
+          vec2 from = vMirror.xy / vMirror.w + swell * 0.0016;
+          vec3 seen = texture2D(mirror, from).rgb;
+          // Now and then a point in the picture is no colour at all and would show as a dot, so look beside it.
+          if (any(isnan(seen)) || any(lessThan(seen, vec3(0.0))) || any(greaterThan(seen, vec3(20.0)))) {
+            seen = clamp(texture2D(mirror, from + 0.006).rgb, 0.0, 20.0);
+          }
+          float grazing = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
+          // A pale backdrop would turn the pool to milk, so the brightest parts are held back.
+          seen *= mix(1.0, 0.4, smoothstep(0.25, 0.75, dot(seen, vec3(0.21, 0.72, 0.07))));
+          float mirrored = (0.06 + 0.7 * grazing * grazing) * bank;
+          water = mix(water, seen, mirrored / max(mirrored + cover * (1.0 - mirrored), 1e-4));
+          cover = mirrored + cover * (1.0 - mirrored);
+        }
+        gl_FragColor = vec4(water, cover * mix(1.0, edge, 0.7));`;
+
+/** Against the glass, the surface is seen edge-on as a thin bright line. */
+const SIDE_LINE = /* glsl */ `
+        float line = exp(-pow((vDepth - 0.006) / 0.005, 2.0)) * 0.55;
+        gl_FragColor = vec4(mix(water, daylight, line), max(cover, line));`;
+
 function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean): THREE.Material {
   const material = new THREE.MeshStandardMaterial({
     color: "#000000",
@@ -142,12 +191,12 @@ function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean):
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace(
       "void main() {",
-      "attribute float depth;\nvarying float vDepth;\nvarying vec3 vWater;\nvoid main() {\n  vDepth = depth;\n  vWater = position;",
+      `attribute float depth;\nuniform mat4 mirrorMatrix;\nvarying vec4 vMirror;\nvarying float vDepth;\nvarying vec3 vWater;\nvoid main() {\n  vDepth = depth;\n  vWater = (modelMatrix * vec4(position, 1.0)).xyz;${side ? "" : "\n  vMirror = mirrorMatrix * vec4(position, 1.0);"}`,
     );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "varying float vDepth;\nvarying vec3 vWater;\nuniform vec3 shallow;\nuniform vec3 deep;\nuniform float clear;\nuniform vec3 daylight;\nvoid main() {",
+        "varying float vDepth;\nvarying vec3 vWater;\nvarying vec4 vMirror;\nuniform sampler2D mirror;\nuniform vec3 shallow;\nuniform vec3 deep;\nuniform float clear;\nuniform vec3 daylight;\nvoid main() {",
       )
       .replace(
         "#include <normal_fragment_maps>",
@@ -168,12 +217,14 @@ function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean):
         float murk = 1.0 - exp(-vDepth / slant / clear);
         ${side ? "murk = 1.0 - exp(-(0.25 + vDepth) / clear);" : ""}
         vec3 tint = mix(shallow, deep, clamp(murk * 1.15, 0.0, 1.0));
+        ${side ? "tint = mix(shallow, deep, smoothstep(-0.12, 0.3, vDepth));" : ""}
         float strength = max(max(totalSpecular.r, totalSpecular.g), totalSpecular.b);
         float shine = ${side ? "0.0" : "1.0 - exp(-2.2 * strength)"};
         float edge = smoothstep(0.0, 0.02, vDepth);
         float body = clamp(murk * 0.92 + 0.08, 0.0, 0.96) * ${side ? "0.8" : "edge"};
         float cover = body + shine * (1.0 - body);
-        gl_FragColor = vec4(mix(tint * daylight, totalSpecular / max(strength, 1e-4), shine / max(cover, 1e-4)), cover * mix(1.0, edge, ${side ? "0.0" : "0.7"}));
+        vec3 water = mix(tint * daylight, totalSpecular / max(strength, 1e-4), shine / max(cover, 1e-4));
+        ${side ? SIDE_LINE : MIRRORED}
         `,
       );
   };
@@ -213,7 +264,9 @@ function createMist() {
       }
       void main() {
         float cloud = noise(place * vec3(2.3, 5.0, 2.3) + 3.0) * 0.65 + noise(place * vec3(5.5, 9.0, 5.5)) * 0.35;
-        float alpha = amount * thick * smoothstep(0.25, 0.75, cloud) * (1.0 - smoothstep(0.8, 1.0, rim));
+        // Thick enough, it closes into a sea of cloud that reaches the glass.
+        float closed = smoothstep(0.36, 0.58, amount);
+        float alpha = amount * thick * mix(smoothstep(0.25, 0.75, cloud), 0.55 + 0.45 * cloud, closed) * (1.0 - smoothstep(0.8, 1.0, rim) * (1.0 - closed));
         gl_FragColor = vec4(mistColor, alpha);
         #include <colorspace_fragment>
       }`,
@@ -234,7 +287,7 @@ function createMist() {
       group.visible = !!look;
       if (!look) return;
       uniforms.mistColor.value.set(look.color);
-      uniforms.amount.value = look.amount * 0.55;
+      uniforms.amount.value = look.amount * 0.36;
       sheets.forEach((mesh, i) => {
         const y = JAR.floor + look.from + ((look.to - look.from) * (i + 0.5)) / MIST_SHEETS;
         const radius = innerRadiusAt(y) * 1.01;
@@ -252,6 +305,8 @@ function createSpecks() {
     glow: { value: 0 },
     time: { value: 0 },
     brightness: { value: 1 },
+    /** The lowest place, the height they move through, how fast, and how far they sway. */
+    travel: { value: new THREE.Vector4(0, 1, 0, 0) },
   };
   let scattered = "";
   const material = new THREE.ShaderMaterial({
@@ -264,14 +319,23 @@ function createSpecks() {
       uniform float glow;
       uniform float time;
       uniform float brightness;
+      uniform vec4 travel;
       varying float bright;
       void main() {
         float own = chance * 40.0;
         // Each wanders around its own place, and the glowing ones come and go.
         vec3 place = position + 0.05 * vec3(sin(time * 0.31 + own), sin(time * 0.43 + own * 1.7), cos(time * 0.27 + own * 2.3));
+        float ends = 1.0;
+        if (travel.z != 0.0) {
+          // Some are quicker than others. At one end they fade away, and start again at the other.
+          float along = mod(position.y - travel.x + time * travel.z * (0.7 + 0.6 * fract(chance * 5.0)), travel.y);
+          place.y = travel.x + along;
+          place.xz += travel.w * vec2(sin(time * 0.9 + own * 1.3 + along * 5.0), cos(time * 0.7 + own + along * 4.0));
+          ends = smoothstep(0.0, 0.08, along) * smoothstep(travel.y, travel.y - 0.12, along);
+        }
         vec4 seen = viewMatrix * vec4(place, 1.0);
         float pulse = smoothstep(-0.5, 0.7, sin(time * (0.5 + 0.4 * chance) + own * 3.0));
-        bright = (0.45 + 0.55 * chance) * mix(1.0, pulse, glow) * brightness;
+        bright = (0.45 + 0.55 * chance) * mix(1.0, pulse, glow) * brightness * ends;
         gl_Position = projectionMatrix * seen;
         gl_PointSize = size * (0.6 + 0.8 * fract(chance * 7.0)) * projectionMatrix[1][1] / -seen.z;
       }`,
@@ -299,7 +363,8 @@ function createSpecks() {
       uniforms.speckColor.value.set(look.color);
       uniforms.glow.value = look.glow ?? 0;
       uniforms.size.value = look.size * window.innerHeight * Math.min(window.devicePixelRatio, 2) * 0.5;
-      const scatter = [look.count, look.from, look.to].join();
+      uniforms.travel.value.set(JAR.floor + look.from, look.to - look.from, look.moves ?? 0, look.sways ?? 0);
+      const scatter = [look.count, look.from, look.to, !!look.moves].join();
       if (scatter === scattered) return;
       scattered = scatter;
       const positions = new Float32Array(look.count * 3);
@@ -308,7 +373,9 @@ function createSpecks() {
         // The same scattering every time, so that pictures can be compared.
         const [a, b, c] = [0.7548777, 0.5698403, 0.3819660].map((step) => (0.5 + step * (i + 1)) % 1) as [number, number, number];
         const y = JAR.floor + look.from + (look.to - look.from) * c;
-        const radius = Math.sqrt(a) * (innerRadiusAt(y) - 0.06);
+        // Those that travel have to fit everywhere on their way.
+        const wide = look.moves ? innerRadiusAt(JAR.floor + look.to) - (look.sways ?? 0) : innerRadiusAt(y);
+        const radius = Math.sqrt(a) * (wide - 0.06);
         positions.set([Math.cos(b * Math.PI * 2) * radius, y, Math.sin(b * Math.PI * 2) * radius], i * 3);
         chances[i] = (a * 13.7 + b * 5.1) % 1;
       }
