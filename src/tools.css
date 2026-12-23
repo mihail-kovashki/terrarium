@@ -181,3 +181,19 @@
   display: grid;
   min-width: 128px;
 }
+
+/* Pointing at what is already chosen keeps it chosen. */
+.bar button[aria-pressed="true"]:hover:not(:disabled) {
+  background: #7a8d65;
+}
+
+/* What fewer people look for waits behind a button with three dots. */
+.bar:not(.all) .further,
+#handles:not(.all) .further,
+.bar .icon[hidden] {
+  display: none;
+}
+
+.bar [aria-expanded="true"]:not(#more) {
+  background: #e4e0d2;
+}

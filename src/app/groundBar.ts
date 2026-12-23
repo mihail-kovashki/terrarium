@@ -1,5 +1,6 @@
 import { MATERIALS } from "../materials";
 import { SCATTERS } from "../scatters";
+import { createMoreButton } from "./moreButton";
 import { BRUSHES, type SoilTool } from "./soilTool";
 
 /** The bar with the brushes, which shows only while the ground is being shaped. */
@@ -14,6 +15,7 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = brush.label;
+    button.classList.toggle("further", brush.further ?? false);
     button.title = `${brush.hint}${i < 9 ? ` (${i + 1})` : ""}`;
     button.addEventListener("click", () => choose(brush));
     group.append(button);
@@ -84,7 +86,12 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
 
   size.addEventListener("input", () => void (tool.reach = Number(size.value)));
   strength.addEventListener("input", () => void (tool.strength = Number(strength.value)));
-  refresh();
+  createMoreButton(document.querySelector<HTMLButtonElement>("#more-brushes")!, "terrarium.tools.ground", (open) => {
+    bar.classList.toggle("all", open);
+    // A brush that is no longer in sight should not go on being used.
+    if (!open && tool.brush.further) tool.brush = BRUSHES[0]!;
+    refresh();
+  });
 
   return {
     refresh,

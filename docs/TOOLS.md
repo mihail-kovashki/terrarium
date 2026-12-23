@@ -17,11 +17,15 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Plants | Lean them, and cut them to a ball, dome, cone or flat top, which they keep as they grow | Built |
 | History | Redo, and a list of steps to go back to | Built |
 
+## First impression
+
+A new player sees five brushes (pull, dig, pour, paint and scatter) and, above a chosen thing, only turn, size, trim and remove. The button with three dots shows everything else, and stays open for whoever opens it. Keys work either way. Redo and the list of steps appear once there is something in them.
+
 ## Ground
 
-`S` opens the brushes. `1` to `9` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and lowering.
+`S` opens the brushes. `1` to `9` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and digging.
 
-Pour adds a layer on top, and every layer shows through the glass. Paint changes only the surface and leaves the height alone. Lower, smooth, level, slope and terrace cut into the layers and uncover what lies below, while pull and raise carry them along. A new material is one line in `src/materials.ts`.
+Pour adds a layer on top, and every layer shows through the glass. Paint changes only the surface and leaves the height alone. Dig, smooth, level, slope and terrace cut into the layers and uncover what lies below, while pull and raise carry them along. A new material is one line in `src/materials.ts`.
 
 Scatter strews small things, and sweep takes them away again. They lie on rocks and wood as well as on the ground, and follow both. A jar holds up to 1,500. A new kind is one line in `src/scatters.ts` and a shape in `src/render/scatter.ts`.
 

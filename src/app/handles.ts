@@ -3,6 +3,7 @@ import type { ItemsView } from "../render/items";
 import { growthAt, looksAge } from "../sim/growth";
 import { isPlant, LIFT, mostTilt, SCALE, type Item } from "../sim/items";
 import { CUT_FORMS, CUT_SIZE, type CutForm } from "../sim/shapes/cut";
+import { createMoreButton } from "./moreButton";
 import type { ArrangeTool } from "./arrangeTool";
 
 const TURN_PER_PIXEL = 0.013;
@@ -260,6 +261,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
       edit.brief(() => (button.id === "tilt" ? drag(right * 8, -up * 8) : drag(along * 12, -along * 12)));
     });
   }
+  createMoreButton(button("more-handles"), "terrarium.tools.things", (open) => bar.classList.toggle("all", open));
   button("copy").addEventListener("click", tool.copy);
   button("another").addEventListener("click", () => void edit.another());
   group.addEventListener("click", tool.group);

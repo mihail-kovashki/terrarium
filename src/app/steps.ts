@@ -47,8 +47,9 @@ export function createSteps(history: History, go: (position: number) => void) {
     close: () => show(false),
     refresh() {
       undo.disabled = !history.canUndo;
-      redo.disabled = !history.canRedo;
-      button.disabled = history.labels.length === 0;
+      // They come when there is something for them to do.
+      redo.hidden = !history.canRedo;
+      button.hidden = history.labels.length < 2;
     },
   };
 }

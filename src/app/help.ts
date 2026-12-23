@@ -44,7 +44,7 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
       ["1 – 9", "Choose a brush"],
       ["[  ]", "Size of the brush"],
       ["⇧", "Smooth, with any brush"],
-      ["⌥", "Swap raise and lower"],
+      ["⌥", "Swap raise and dig"],
     ],
   ],
   [

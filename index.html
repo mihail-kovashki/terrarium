@@ -46,6 +46,9 @@
       <div id="scatters" role="group" aria-label="What to scatter" hidden></div>
       <div id="brush-row">
       <div id="brushes" role="group" aria-label="Brush"></div>
+      <button id="more-brushes" class="icon" type="button" aria-label="More brushes" title="More brushes">
+        <svg viewBox="0 0 20 20"><path d="M5 10h.01M10 10h.01M15 10h.01" stroke-width="2.600" /></svg>
+      </button>
       <span class="divider"></span>
       <label title="Size of the brush ([ and ])">Size <input id="brush-size" type="range" min="0.12" max="1" step="0.01" /></label>
       <label id="brush-strength-label" title="How quickly the brush works">Strength <input id="brush-strength" type="range" min="0" max="1" step="0.05" /></label>
@@ -58,10 +61,10 @@
       <button id="turn" type="button" aria-label="Turn" title="Turn: click for a slider, or drag sideways">
         <svg viewBox="0 0 20 20"><path d="M4 11a6 6 0 1 0 2-5.2M6 2.5v3.6h3.6" /></svg>
       </button>
-      <button id="tilt" type="button" aria-label="Tilt" title="Tilt: click for sliders, or drag any way to tip it over">
+      <button id="tilt" class="further" type="button" aria-label="Tilt" title="Tilt: click for sliders, or drag any way to tip it over">
         <svg viewBox="0 0 20 20"><rect x="7.500" y="3" width="6" height="11" rx="1.500" transform="rotate(24 10 9)" /><path d="M3.500 17h13" /></svg>
       </button>
-      <button id="lift" type="button" aria-label="Bury or lift" title="Bury or lift: click for a slider, or drag up and down">
+      <button id="lift" class="further" type="button" aria-label="Bury or lift" title="Bury or lift: click for a slider, or drag up and down">
         <svg viewBox="0 0 20 20"><path d="M10 3v14M7 5.800L10 3l3 2.800M7 14.200L10 17l3-2.800" /></svg>
       </button>
       <button id="size" type="button" aria-label="Resize" title="Resize: click for a slider, or drag sideways">
@@ -70,21 +73,23 @@
       <button id="trim" type="button" aria-label="Trim" title="Trim: click for a slider and shapes to cut it to, or drag left to cut and right to let it grow back">
         <svg viewBox="0 0 20 20"><circle cx="5.500" cy="14.500" r="2" /><circle cx="14.500" cy="14.500" r="2" /><path d="M6.700 12.900L14 3.500M13.300 12.900L6 3.500" /></svg>
       </button>
-      <span class="divider"></span>
-      <button id="another" type="button" aria-label="Another one" title="Another one of its kind (R)">
+      <button id="another" class="further" type="button" aria-label="Another one" title="Another one of its kind (R)">
         <svg viewBox="0 0 20 20"><rect x="3.500" y="3.500" width="13" height="13" rx="3" /><path d="M7 7h.01M13 7h.01M10 10h.01M7 13h.01M13 13h.01" stroke-width="2.200" /></svg>
       </button>
-      <button id="copy" type="button" aria-label="Copy" title="Copy (⌘D, or drag it with Alt)">
+      <button id="copy" class="further" type="button" aria-label="Copy" title="Copy (⌘D, or drag it with Alt)">
         <svg viewBox="0 0 20 20"><rect x="7" y="7" width="9" height="9" rx="2" /><path d="M13 7V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1" /></svg>
       </button>
-      <button id="group" type="button" aria-label="Keep together" title="Keep together as a group, or take the group apart (G)">
+      <button id="group" class="further" type="button" aria-label="Keep together" title="Keep together as a group, or take the group apart (G)">
         <svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3" stroke-dasharray="3 2.500" /><circle cx="8" cy="11.500" r="2" /><circle cx="12.500" cy="8" r="2" /></svg>
       </button>
-      <button id="exactly" type="button" aria-label="Exact numbers" title="Exact numbers (E)">
+      <button id="exactly" class="further" type="button" aria-label="Exact numbers" title="Exact numbers (E)">
         <svg viewBox="0 0 20 20"><path d="M3 7h14v6H3zM6 7v2.500M9 7v3.500M12 7v2.500M15 7v3.500" /></svg>
       </button>
       <button id="remove" type="button" aria-label="Remove" title="Remove (Delete)">
         <svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M5.500 6l.7 10h7.600l.7-10" /></svg>
+      </button>
+      <button id="more-handles" type="button" aria-label="More tools" title="More: tilt, lift, copy and exact numbers">
+        <svg viewBox="0 0 20 20"><path d="M5 10h.01M10 10h.01M15 10h.01" stroke-width="2.600" /></svg>
       </button>
     </div>
     <div id="exact" role="group" aria-label="Exact numbers" hidden>
