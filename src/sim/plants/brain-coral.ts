@@ -7,6 +7,7 @@ export default {
   label: "Brain coral",
   group: "water",
   foot: 0.28,
+  sways: 0,
   rustle: { brushes: 2, spread: 0.1, frequency: 900, fade: 0.05, level: 0.12 },
   grow: brainCoral,
 } satisfies Species;

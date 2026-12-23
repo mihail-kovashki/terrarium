@@ -1,7 +1,9 @@
 import * as THREE from "three";
-import type { Landscape } from "../landscape";
-import { innerRadiusAt, JAR } from "../sim/jar";
+import { waterLook, type Landscape } from "../landscape";
+import { createBrook } from "./brook";
+import { FLOOR, innerRadiusAt, type Vessel } from "../sim/vessel";
 import { soilHeight, type Soil } from "../sim/soil";
+import { goAround, scatterIn, spread, type Step } from "./around";
 import { createMirror } from "./mirror";
 
 const RINGS = 36;
@@ -10,9 +12,6 @@ const SIDE = 20;
 /** As the soil, water is drawn a little wider than the inside of the glass. */
 const SPREAD = 1.03;
 const MIST_SHEETS = 15;
-
-/** The colour of water where the landscape says nothing about it: a dark, still pool. */
-const POOL = { shallow: "#3f4537", deep: "#0d1a18", clear: 0.11 };
 
 /** Water, mist and tiny things in the air. They are only drawn, and move nothing in the jar. */
 export interface Air {
@@ -33,10 +32,11 @@ export interface Air {
 
 export function createAir(soil: Soil): Air {
   const group = new THREE.Group();
-  const water = createWater();
-  const mist = createMist();
-  const specks = createSpecks();
-  group.add(water.group, mist.group, specks.points);
+  const water = createWater(soil.vessel);
+  const mist = createMist(soil.vessel);
+  const specks = createSpecks(soil.vessel);
+  const brook = createBrook(soil);
+  group.add(water.group, brook.mesh, mist.group, specks.points);
   let ground = soil;
   let level = 0;
   water.leaveOut([group]);
@@ -45,6 +45,7 @@ export function createAir(soil: Soil): Air {
     group,
     dress(look) {
       water.dress(look);
+      brook.dress(look);
       mist.dress(look.mist);
       specks.dress(look.specks);
     },
@@ -57,15 +58,21 @@ export function createAir(soil: Soil): Air {
     update(next) {
       ground = next;
       water.update(ground, level);
+      brook.update(ground);
     },
-    step: specks.step,
+    step(time, brightness) {
+      specks.step(time, brightness);
+      brook.step(time);
+    },
     get lively() {
-      return specks.points.visible;
+      return specks.points.visible || brook.mesh.visible;
     },
   };
 }
 
-function createWater() {
+function createWater(vessel: Vessel) {
+  const steps = goAround(vessel, SEGMENTS);
+  const wide = spread(vessel, SPREAD);
   const group = new THREE.Group();
   // Dry until it is given a level, because its sheets have no shape before that.
   group.visible = false;
@@ -80,8 +87,8 @@ function createWater() {
   Object.assign(uniforms, mirror.uniforms);
   mirror.mesh.material = waterMaterial(uniforms, false);
   mirror.mesh.rotation.x = -Math.PI / 2;
-  const surface = sheet(RINGS + 1, mirror.mesh);
-  const side = sheet(SIDE, new THREE.Mesh(new THREE.BufferGeometry(), waterMaterial(uniforms, true)));
+  const surface = sheet(RINGS + 1, steps, mirror.mesh);
+  const side = sheet(SIDE, steps, new THREE.Mesh(new THREE.BufferGeometry(), waterMaterial(uniforms, true)));
   side.mesh.renderOrder = 6;
   surface.mesh.renderOrder = 5;
   group.add(surface.mesh, side.mesh);
@@ -89,7 +96,9 @@ function createWater() {
   return {
     group,
     leaveOut: mirror.leaveOut,
-    dress({ water: look = POOL, light, fill }: Omit<Landscape, "water"> & { water?: typeof POOL }) {
+    dress(landscape: Landscape) {
+      const { light, fill } = landscape;
+      const look = waterLook(landscape, vessel);
       const { r, g, b } = uniforms.daylight.value.set(light.color).multiplyScalar(light.strength * 0.27);
       uniforms.daylight.value.setRGB(Math.min(r + fill * 0.6, 1.1), Math.min(g + fill * 0.6, 1.1), Math.min(b + fill * 0.6, 1.1));
       uniforms.shallow.value.set(look.shallow);
@@ -99,32 +108,30 @@ function createWater() {
     update(soil: Soil, level: number) {
       group.visible = level > 0;
       if (level <= 0) return;
-      const wide = innerRadiusAt(level) * SPREAD;
-      surface.fill((row, angle, put) => {
-        const radius = (row / RINGS) * wide;
-        const [x, z] = [Math.sin(angle) * radius, Math.cos(angle) * radius];
-        put(x, -z, 0, level - soilHeight(soil, x / SPREAD, z / SPREAD));
+      const radius = innerRadiusAt(vessel, level);
+      surface.fill((row, { cx, cz, nx, nz }, put) => {
+        const [x, z] = [(cx + nx * radius) * (row / RINGS), (cz + nz * radius) * (row / RINGS)];
+        put(x * wide.x, -z * wide.z, 0, level - soilHeight(soil, x, z));
       });
       surface.mesh.position.y = level;
-      side.fill((row, angle, put) => {
-        const [sx, sz] = [Math.sin(angle), Math.cos(angle)];
-        const foot = soilHeight(soil, sx * JAR.innerRadius, sz * JAR.innerRadius);
+      side.fill((row, { cx, cz, nx, nz }, put) => {
+        const foot = soilHeight(soil, cx + nx * vessel.innerRadius, cz + nz * vessel.innerRadius);
         const y = level + (Math.min(foot, level) - level) * (row / (SIDE - 1));
-        const radius = innerRadiusAt(y) * SPREAD;
-        put(sx * radius, y, sz * radius, level - y);
+        const inside = innerRadiusAt(vessel, y);
+        put((cx + nx * inside) * wide.x, y, (cz + nz * inside) * wide.z, level - y);
       });
     },
   };
 }
 
 /** A sheet of points in rows around the jar, each with a depth below the water. */
-function sheet(rows: number, mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>) {
-  const columns = SEGMENTS + 1;
+function sheet(rows: number, steps: readonly Step[], mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>) {
+  const columns = steps.length;
   const positions = new Float32Array(rows * columns * 3);
   const depths = new Float32Array(rows * columns);
   const indices: number[] = [];
   for (let row = 0; row < rows - 1; row++) {
-    for (let column = 0; column < SEGMENTS; column++) {
+    for (let column = 0; column < columns - 1; column++) {
       const a = row * columns + column;
       const b = a + columns;
       indices.push(a, b, a + 1, b, b + 1, a + 1);
@@ -136,14 +143,14 @@ function sheet(rows: number, mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Materi
   geometry.setIndex(indices);
   return {
     mesh,
-    fill(place: (row: number, angle: number, put: (x: number, y: number, z: number, depth: number) => void) => void) {
+    fill(place: (row: number, step: Step, put: (x: number, y: number, z: number, depth: number) => void) => void) {
       let i = 0;
       const put = (x: number, y: number, z: number, depth: number) => {
         positions.set([x, y, z], i * 3);
         depths[i++] = depth;
       };
       for (let row = 0; row < rows; row++) {
-        for (let segment = 0; segment <= SEGMENTS; segment++) place(row, (segment / SEGMENTS) * Math.PI * 2, put);
+        for (const step of steps) place(row, step, put);
       }
       geometry.attributes.position!.needsUpdate = true;
       geometry.attributes.depth!.needsUpdate = true;
@@ -231,7 +238,7 @@ function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean):
   return material;
 }
 
-function createMist() {
+function createMist(vessel: Vessel) {
   const group = new THREE.Group();
   const uniforms = { mistColor: { value: new THREE.Color() }, amount: { value: 0 } };
   const material = new THREE.ShaderMaterial({
@@ -241,12 +248,13 @@ function createMist() {
     side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
       attribute float strength;
+      attribute float edge;
       varying vec3 place;
       varying float rim;
       varying float thick;
       void main() {
         place = (modelMatrix * vec4(position, 1.0)).xyz;
-        rim = length(position.xz);
+        rim = edge;
         thick = strength;
         gl_Position = projectionMatrix * viewMatrix * vec4(place, 1.0);
       }`,
@@ -271,8 +279,13 @@ function createMist() {
         #include <colorspace_fragment>
       }`,
   });
+  const steps = goAround(vessel, 64);
+  let laid = "";
   const sheets = Array.from({ length: MIST_SHEETS }, (_, i) => {
-    const geometry = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array((steps.length + 1) * 3), 3));
+    geometry.setAttribute("edge", new THREE.BufferAttribute(new Float32Array(steps.length + 1).fill(1, 1), 1));
+    geometry.setIndex(steps.slice(1).flatMap((_, k) => [0, k + 1, k + 2]));
     // Thickest at the foot, and thinning out upwards.
     const strength = (1 - i / MIST_SHEETS) ** 1.3;
     geometry.setAttribute("strength", new THREE.BufferAttribute(new Float32Array(geometry.attributes.position!.count).fill(strength), 1));
@@ -288,17 +301,23 @@ function createMist() {
       if (!look) return;
       uniforms.mistColor.value.set(look.color);
       uniforms.amount.value = look.amount * 0.36;
-      sheets.forEach((mesh, i) => {
-        const y = JAR.floor + look.from + ((look.to - look.from) * (i + 0.5)) / MIST_SHEETS;
-        const radius = innerRadiusAt(y) * 1.01;
-        mesh.position.y = y;
-        mesh.scale.set(radius, 1, radius);
+      const lies = [look.from, look.to].join();
+      if (lies === laid) return;
+      laid = lies;
+      sheets.forEach(({ geometry }, i) => {
+        const y = FLOOR + look.from + ((look.to - look.from) * (i + 0.5)) / MIST_SHEETS;
+        const radius = innerRadiusAt(vessel, y) * 1.01;
+        const place = geometry.attributes.position!;
+        place.setXYZ(0, 0, y, 0);
+        steps.forEach(({ cx, cz, nx, nz }, k) => place.setXYZ(k + 1, cx + nx * radius, y, cz + nz * radius));
+        place.needsUpdate = true;
+        geometry.computeBoundingSphere();
       });
     },
   };
 }
 
-function createSpecks() {
+function createSpecks(vessel: Vessel) {
   const uniforms = {
     speckColor: { value: new THREE.Color() },
     size: { value: 1 },
@@ -363,7 +382,7 @@ function createSpecks() {
       uniforms.speckColor.value.set(look.color);
       uniforms.glow.value = look.glow ?? 0;
       uniforms.size.value = look.size * window.innerHeight * Math.min(window.devicePixelRatio, 2) * 0.5;
-      uniforms.travel.value.set(JAR.floor + look.from, look.to - look.from, look.moves ?? 0, look.sways ?? 0);
+      uniforms.travel.value.set(FLOOR + look.from, look.to - look.from, look.moves ?? 0, look.sways ?? 0);
       const scatter = [look.count, look.from, look.to, !!look.moves].join();
       if (scatter === scattered) return;
       scattered = scatter;
@@ -372,11 +391,11 @@ function createSpecks() {
       for (let i = 0; i < look.count; i++) {
         // The same scattering every time, so that pictures can be compared.
         const [a, b, c] = [0.7548777, 0.5698403, 0.3819660].map((step) => (0.5 + step * (i + 1)) % 1) as [number, number, number];
-        const y = JAR.floor + look.from + (look.to - look.from) * c;
+        const y = FLOOR + look.from + (look.to - look.from) * c;
         // Those that travel have to fit everywhere on their way.
-        const wide = look.moves ? innerRadiusAt(JAR.floor + look.to) - (look.sways ?? 0) : innerRadiusAt(y);
-        const radius = Math.sqrt(a) * (wide - 0.06);
-        positions.set([Math.cos(b * Math.PI * 2) * radius, y, Math.sin(b * Math.PI * 2) * radius], i * 3);
+        const wide = look.moves ? innerRadiusAt(vessel, FLOOR + look.to) - (look.sways ?? 0) : innerRadiusAt(vessel, y);
+        const [x, z] = scatterIn(vessel, a, b, wide - 0.06);
+        positions.set([x, y, z], i * 3);
         chances[i] = (a * 13.7 + b * 5.1) % 1;
       }
       points.geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));

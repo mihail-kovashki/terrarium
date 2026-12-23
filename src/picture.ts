@@ -3,7 +3,7 @@
  * serves it, and `npm run pictures` takes the pictures.
  *
  * With &visitors=3 it shows who visits on day 3, and &near=0 goes close to the first of them.
- * &at=600 is the second of the day.
+ * &vessel=tank puts it in another vessel. &at=600 is the second of the day.
  *
  * /picture.html?landscape=forest&empty&close&polar=1.2&azimuth=0.45&distance=6.4
  * &hour=23 shows it at that hour, as the experiment with day and night does.
@@ -27,8 +27,9 @@ import { VisitorsView } from "./render/visitors";
 import { MATURE_MS } from "./sim/growth";
 import { nextItem, placeItem, placementOf, plantsIn, rocksIn } from "./sim/items";
 import { soilHeight } from "./sim/soil";
-import { FRONT } from "./sim/terrain";
+import { placeIn } from "./sim/terrain";
 import { standingWater } from "./sim/water";
+import { VESSELS } from "./sim/vessels";
 import { visitorsOf } from "./sim/visitors";
 
 const params = new URLSearchParams(location.search);
@@ -37,7 +38,8 @@ const landscape = landscapeOf(name);
 const { first, more } = offers(name);
 const all = [...first, ...more];
 
-const state = newJar(name, Number(params.get("seed") ?? 7), 0);
+const state = newJar(name, Number(params.get("seed") ?? 7), 0, VESSELS.get(params.get("vessel") ?? "jar"));
+const { vessel } = state.soil;
 const planting = params.has("empty") ? [] : landscape.sample;
 const wanted = planting.map(([offer, x, z, scale = 1, turn]) => {
   const shape = all.find((one) => one.models.includes(offer));
@@ -47,12 +49,11 @@ const wanted = planting.map(([offer, x, z, scale = 1, turn]) => {
 });
 await Promise.all([loadGlass(), loadModels(wanted.flatMap(({ found }) => found.models))]);
 const items = new ItemsView(state);
-const [cos, sin] = [Math.cos(FRONT), Math.sin(FRONT)];
 for (const { found, x, z, scale, turn } of wanted) {
   const item = nextItem(
     state,
     found.kind,
-    { x: x * cos + z * sin, z: z * cos - x * sin, scale, ...(turn !== undefined && { turn: turn + FRONT }) },
+    { ...placeIn(vessel, x, z), scale, ...(turn !== undefined && { turn: turn + vessel.front }) },
     found.models,
   );
   item.age = item.age === 0 && found.models.length === 0 ? MATURE_MS * Number(params.get("age") ?? 0.75) : 0;
@@ -64,6 +65,7 @@ for (const { found, x, z, scale, turn } of wanted) {
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
+canvas.style.filter = landscape.filter ?? "";
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -80,23 +82,23 @@ soil.lay(state.layers);
 soil.dress(landscape);
 const air = createAir(state.soil);
 air.dress(day?.look ?? landscape);
-dressItems(landscape);
+dressItems(landscape, vessel);
 setRain(landscape.rain ?? 0);
 stepRain(7);
 soil.rakeAround(rocksIn(state));
 // &water=0.55 sets a level as the player would.
-const level = standingWater(params.has("water") ? Number(params.get("water")) : null, waterOf(landscape));
+const level = standingWater(state.soil, params.has("water") ? Number(params.get("water")) : null, waterOf(landscape));
 items.water = level;
 air.setLevel(level);
 soil.setWater(level);
 setItemsWater(level);
-const glass = createGlass();
+const glass = createGlass(vessel);
 air.leaveOut([glass]);
 stage.scene.add(soil.mesh, items.group, air.group, glass);
 for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
 const scatter = createScatterView();
 scatter.step(state.scatter, items.lying.tops);
-const carpet = createCarpetView();
+const carpet = createCarpetView(state.soil.vessel);
 carpet.step(state.layers, items.lying.tops);
 stage.scene.add(scatter.group, carpet.mesh);
 const lamps = createLamps();
@@ -106,7 +108,7 @@ lamps.follow(items.group, state);
 stage.scene.add(lamps.group);
 
 if (day) {
-  const fireflies = createFireflies(state.seed, {
+  const fireflies = createFireflies(vessel, state.seed, {
     topOf: (id, target) => items.topOf(id, target),
     heightAt: (x, z) => Math.max(soilHeight(state.soil, x, z), level ?? 0),
   });
@@ -114,16 +116,16 @@ if (day) {
   for (let i = 0; i < 200; i++) fireflies.step(plantsIn(state), landscape.specks?.glow ? 0 : day.night, 0.05);
 }
 
-createShade(renderer, stage.scene).update();
+createShade(renderer, stage.scene, vessel).update();
 
 const close = params.has("close");
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);
-const target = new THREE.Vector3(0, close ? 0.75 : 1.2, 0);
+const target = new THREE.Vector3(0, close ? 0.75 : vessel.view.at.y + 0.05, 0);
 camera.position
   .setFromSphericalCoords(
-    Number(params.get("distance") ?? (close ? 4 : 6.4)),
+    Number(params.get("distance") ?? (close ? 4 : 6.4 + (vessel.half.x - 1.145) * 3.6)),
     Number(params.get("polar") ?? (close ? 1.18 : 1.2)),
-    Number(params.get("azimuth") ?? FRONT),
+    Number(params.get("azimuth") ?? vessel.view.azimuth),
   )
   .add(target);
 camera.lookAt(target);

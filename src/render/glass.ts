@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { JAR } from "../sim/jar";
+import type { Vessel } from "../sim/vessel";
+import { goAround } from "./around";
 
 const TINT = new THREE.Color("#5f7a70");
 /** What the edges of the glass look like now. Darker at night, when there is little light to catch. */
@@ -29,8 +31,8 @@ export async function loadGlass(): Promise<void> {
  * real wall is seen side-on. Only the outside is drawn, because an inner wall
  * that bends nothing shows up as a stray line across the soil.
  */
-export function createGlass(): THREE.Object3D {
-  const geometry = model ?? new THREE.LatheGeometry(outline(), 128);
+export function createGlass(vessel: Vessel): THREE.Object3D {
+  const geometry = (vessel === JAR && model) || swept(vessel);
   const glass = new THREE.Group();
   // The far wall first, then the near one, so that both blend over the contents.
   for (const [order, side] of [THREE.BackSide, THREE.FrontSide].entries()) {
@@ -41,20 +43,45 @@ export function createGlass(): THREE.Object3D {
   return glass;
 }
 
-/** The outside of the jar, with a softly rounded lip. */
-function outline(): THREE.Vector2[] {
-  const [outerRadius] = JAR.outer.at(-1)!;
-  const [innerRadius] = JAR.inner.at(-1)!;
+/** The outside of a vessel, all the way around. */
+function swept(vessel: Vessel): THREE.BufferGeometry {
+  const steps = goAround(vessel, 128);
+  const rows = outline(vessel);
+  const positions: number[] = [0, 0, 0];
+  const indices: number[] = [];
+  for (const { x: radius, y } of rows) {
+    for (const { cx, cz, nx, nz } of steps) positions.push(cx + nx * radius, y, cz + nz * radius);
+  }
+  const columns = steps.length;
+  for (let column = 0; column < columns - 1; column++) {
+    indices.push(0, column + 2, column + 1);
+    for (let row = 0; row < rows.length - 1; row++) {
+      const a = 1 + row * columns + column;
+      const b = a + columns;
+      indices.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** The silhouette from the bottom up, with a softly rounded lip. */
+function outline({ outer, inner, rim }: Vessel): THREE.Vector2[] {
+  const [outerRadius] = outer.at(-1)!;
+  const [innerRadius] = inner.at(-1)!;
   const middle = (outerRadius + innerRadius) / 2;
   const bead = (outerRadius - innerRadius) * 0.72;
 
-  const points = JAR.outer.slice(0, -1).map(([r, y]) => new THREE.Vector2(r, y));
+  const points = outer.slice(0, -1).map(([r, y]) => new THREE.Vector2(r, y));
   for (let i = 0; i <= 12; i++) {
     const a = -0.8 + (i / 12) * (Math.PI + 1.6);
     points.push(
       new THREE.Vector2(
         middle + Math.cos(a) * bead,
-        JAR.rim - bead + Math.sin(a) * bead,
+        rim - bead + Math.sin(a) * bead,
       ),
     );
   }
@@ -125,6 +152,19 @@ const DROPS = /* glsl */ `
   }
 `;
 
+/** Only for the near wall, because drops on the far one hardly show. */
+const RAIN = /* glsl */ `
+  if (rain.x > 0.0) {
+    vec3 drop = dropsAt(onGlass);
+    // A drop shows the bright sky upside down: light at its foot and dark at its top.
+    float light = smoothstep(-0.75, 0.75, -drop.y);
+    vec3 seen = mix(vec3(0.24, 0.28, 0.3), vec3(0.86, 0.9, 0.92), light);
+    float spark = smoothstep(0.3, 0.0, length(drop.xy - vec2(-0.32, 0.42)));
+    seen = mix(seen, vec3(1.0), spark);
+    gl_FragColor = mix(gl_FragColor, vec4(seen, 0.62), drop.z * 0.9);
+  }
+`;
+
 function createMaterial(side: THREE.Side): THREE.Material {
   const material = new THREE.MeshStandardMaterial({
     color: "#000000",
@@ -152,15 +192,7 @@ function createMaterial(side: THREE.Side): THREE.Material {
         float cover = density + shine * (1.0 - density);
         vec3 glint = totalSpecular / max(strength, 1e-4);
         gl_FragColor = vec4(mix(tint, glint, shine / cover), cover);
-        if (rain.x > 0.0) {
-          vec3 drop = dropsAt(onGlass);
-          // A drop shows the bright sky upside down: light at its foot and dark at its top.
-          float light = smoothstep(-0.75, 0.75, -drop.y);
-          vec3 seen = mix(vec3(0.24, 0.28, 0.3), vec3(0.86, 0.9, 0.92), light);
-          float spark = smoothstep(0.3, 0.0, length(drop.xy - vec2(-0.32, 0.42)));
-          seen = mix(seen, vec3(1.0), spark);
-          gl_FragColor = mix(gl_FragColor, vec4(seen, 0.62), drop.z * ${side === THREE.FrontSide ? "0.9" : "0.35"});
-        }
+        ${side === THREE.FrontSide ? RAIN : ""}
         `,
       );
   };

@@ -11,6 +11,7 @@ export default {
   label: "Water lily",
   group: "water",
   foot: 0.08,
+  sways: 0.05,
   rustle: { brushes: 3, spread: 0.24, frequency: 1500, fade: 0.06, level: 0.09 },
   floats: WATER,
   grow: waterLily,

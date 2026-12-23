@@ -7,6 +7,7 @@ export default {
   label: "Reindeer lichen",
   group: "ground cover",
   foot: 0.2,
+  sways: 0,
   rustle: { brushes: 3, spread: 0.08, frequency: 2600, fade: 0.03, level: 0.08 },
   grow: lichen,
 } satisfies Species;

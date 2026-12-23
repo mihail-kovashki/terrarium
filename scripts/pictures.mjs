@@ -129,7 +129,7 @@ try {
     const pictures = await each(names, (name) =>
       shoot(`/picture.html?landscape=${name}${options}`, { width: 700, height: 700 }, `${out}/${name}${suffix}.jpg`),
     );
-    if (names.length > 1) await sheet(pictures, names, Math.min(4, names.length), 480, `${out}/landscapes${suffix}.jpg`);
+    if (names.length > 1) await sheet(pictures, names, Math.min(Math.max(4, Math.ceil(Math.sqrt(names.length))), names.length), names.length > 16 ? 300 : 480, `${out}/landscapes${suffix}.jpg`);
   }
 } finally {
   await browser.close();

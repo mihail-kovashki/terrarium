@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
-import { JAR } from "../sim/jar";
+import type { Vessel } from "../sim/vessel";
 
-const SIZE = 192;
+/** Points of the picture for each unit across. */
+const FINE = 76;
 /** The shade is darkest close to a thing, and spreads out faintly from there. */
 const CLOSE = 0.032;
 const WIDE = 0.13;
@@ -62,12 +63,13 @@ export const castShade = (object: THREE.Object3D): void => object.layers.enable(
  * The soft shade where things meet the ground, which no light in the scene can
  * give. The things are looked at from below, and what is seen is blurred.
  */
-export function createShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene): { update(): void } {
+export function createShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, vessel: Vessel): { update(): void } {
+  const reach = Math.max(vessel.half.x, vessel.half.z) * 1.1;
+  const size = Math.round(FINE * 2 * reach);
   const target = () =>
-    new THREE.WebGLRenderTarget(SIZE, SIZE, { type: THREE.HalfFloatType, depthBuffer: true });
+    new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, depthBuffer: true });
   const [close, wide, between] = [target(), target(), target()];
-  const reach = JAR.innerRadius * 1.1;
-  const camera = new THREE.OrthographicCamera(-reach, reach, reach, -reach, 0, JAR.rim);
+  const camera = new THREE.OrthographicCamera(-reach, reach, reach, -reach, 0, vessel.rim);
   camera.up.set(0, 0, 1);
   camera.lookAt(0, 1, 0);
   camera.layers.set(LAYER);

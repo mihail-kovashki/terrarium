@@ -11,6 +11,7 @@ export default {
   backdrop: { top: "#dcdcd4", bottom: "#ebe8de" },
   light: { color: "#fffaf0", strength: 2.4, from: [1.6, 7, 2.4] },
   fill: 0.72,
+  wind: { strength: 0.3 },
   ground: {
     sound: "pebbles",
     color: "#cfcabd",
@@ -28,7 +29,7 @@ export default {
   first: ["pine", "moss", "bamboo", "rock-craggy", "rock-river"],
   sample: [
     ["pine", -0.42, -0.36, 1.25],
-    ["rock-craggy", 0.35, 0.05, 1.15, 0.3],
+    ["rock-crag", 0.36, 0, 1.2, 0.3],
     ["rock-craggy", 0.62, 0.28, 0.65],
     ["rock-craggy", 0.16, -0.62, 0.7],
     ["moss", -0.66, -0.2, 0.62],
