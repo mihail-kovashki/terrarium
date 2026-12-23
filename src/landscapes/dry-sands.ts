@@ -30,11 +30,11 @@ export default {
     ],
   },
   sounds: ["wind"],
-  first: ["succulent", "cactus", "saguaro", "dry-grass", "rock-layered", "wood-driftwood"],
+  first: ["succulent", "cactus", "saguaro", "dry-grass", "rock-layered", "wood-driftwood", "ornament-skull"],
   sample: [
     ["saguaro", 0.42, -0.42, 1.55],
     ["rock-layered", -0.5, -0.4, 1.6, 0.5],
-    ["rock-layered", 0.74, -0.2, 0.7],
+    ["ornament-skull-ram", 0.62, 0.06, 0.95, -0.4],
     ["cactus", 0.06, -0.12, 0.85],
     ["wood-driftwood", 0.3, 0.36, 0.95, 0.3],
     ["succulent", -0.4, 0.28, 1],

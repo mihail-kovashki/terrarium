@@ -304,6 +304,10 @@ A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was roc
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
 
+## Less to see at the start
+
+Found by playing as someone who had never seen the game. The buttons for the views wait until something stands in the jar or the ground is being shaped, because an empty jar gives no reason to look at it another way. Their keys work all the time. Precise tools are last in the Jar menu, the experiments under Time have a heading of their own, and the frame rate is only shown there with `?fps` in the address.
+
 ## Dew is a small map of the glass, and is never saved
 
 With the switch `dew`, fine drops gather inside the glass in the cool morning and are gone by midday. There is more near water and in a well planted jar, and none in dry or far places. The simulation keeps a map of 384 × 128 cells around the glass that says how wet each is (`src/sim/dew.ts`), and the glass draws a drop wherever a place is wet enough for one. So there is no geometry for them, and a drop that runs down leaves a clear track by wiping its cells. At most six run at once, and only while the jar is awake: they rest with the wind after a minute, and never run for someone who prefers less motion.
