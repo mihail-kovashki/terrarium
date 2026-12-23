@@ -834,6 +834,8 @@ body:has(#catalogue:not([hidden])) #handles {
 
 #layer-materials,
 #layer-row,
+#layer-pattern-row,
+#layer-patterns,
 #layer-ways {
   display: flex;
   flex-wrap: wrap;
@@ -850,6 +852,12 @@ body:has(#catalogue:not([hidden])) #handles {
   font-size: 13px;
 }
 
+#layer-materials[hidden],
+#layer-pattern-row[hidden] {
+  display: none;
+}
+
+#layer-patterns button,
 #layer-ways button {
   padding: 7px 11px;
 }
