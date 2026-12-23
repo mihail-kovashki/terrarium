@@ -32,8 +32,6 @@ import { createSoilView } from "./render/soil";
 import { loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
 import { groundChange, History, setLandscape, type Change } from "./sim/history";
-import { findItem, reachOf, rocksIn } from "./sim/items";
-import { History, setLandscape, soilChange, type Change } from "./sim/history";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
 import { soilHeight } from "./sim/soil";
 import { standingWater } from "./sim/water";
