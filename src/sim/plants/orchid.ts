@@ -2,7 +2,7 @@ import { createRandom, deriveSeed, type Random } from "../random";
 import type { Species } from "../species";
 import { add, along, bend, between, clamp, cross, ease, lathe, lerp, scale, subtract, tube, unit } from "../shapes/kit";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
-import { sheet } from "../shapes/sheet";
+import { sheet } from "../shapes/broadleaf";
 
 export default {
   label: "Orchid",
