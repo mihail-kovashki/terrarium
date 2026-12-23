@@ -17,7 +17,7 @@ export function createGroundUniforms() {
     /** How much crumbs show, how fine the ground is, and how it shines. */
     grain: { value: new THREE.Vector3(0, 1, 0) },
     patchColor: colors(PATCHES),
-    /** Amount, size, whether it keeps to level ground, whether it is fuzzy. */
+    /** Amount, size, whether it keeps to level ground, and 1 when it is fuzzy or -1 when it is wet. */
     patchShape: vectors(PATCHES),
     /** Lowest and highest place, and how softly it ends there. */
     patchRange: vectors(PATCHES),
@@ -106,7 +106,7 @@ function setLines(uniform: THREE.Vector4, lines: Ground["ripples"], front: numbe
 
 function setPatch(uniforms: GroundUniforms, i: number, patch: NonNullable<Ground["patches"]>[number] | undefined, soft: number): void {
   uniforms.patchColor.value[i]!.set(patch?.color ?? "#000000");
-  uniforms.patchShape.value[i]!.set(patch?.amount ?? 0, patch?.size ?? 1, patch?.level ? 1 : 0, patch?.fuzzy ? 1 : 0);
+  uniforms.patchShape.value[i]!.set(patch?.amount ?? 0, patch?.size ?? 1, patch?.level ? 1 : 0, patch?.fuzzy ? 1 : patch?.wet ? -1 : 0);
   const [low, high] = patch?.between ?? [-1, 9];
   uniforms.patchRange.value[i]!.set(FLOOR + low, FLOOR + high, soft, patch?.thins ? 1 : 0);
 }
@@ -306,6 +306,8 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     for (int i = 0; i < ${PATCHES}; i++) {
       vec4 shape = patchShape[i];
       if (shape.x <= 0.0) continue;
+      float wet = step(shape.w, -0.5);
+      shape.w = max(shape.w, 0.0);
       vec4 range = patchRange[i];
       float up = soilPoint.y + edge * 7.0 * range.z;
       float cover = mix(1.0, smoothstep(0.72, 0.9, soilUp + edge * 0.6), shape.z);
@@ -324,10 +326,10 @@ export const GROUND_FUNCTIONS = /* glsl */ `
         tufts = soilNoise(soilPoint * 90.0) * 0.6 + soilNoise(soilPoint * 210.0) * 0.4;
         across = soilNoise(soilPoint * 90.0 + 9.0);
       }
-      vec3 patchLook = patchColor[i] * mix(0.93 + 0.14 * tufts, 0.45 + 1.0 * tufts, shape.w);
+      vec3 patchLook = patchColor[i] * mix(0.93 + 0.14 * tufts * (1.0 - wet), 0.45 + 1.0 * tufts, shape.w);
       color = mix(color, patchLook, cover);
-      snowed = max(snowed * (1.0 - cover), cover * patchRange[i].w);
-      groundCover = max(groundCover, cover);
+      groundCover = mix(max(groundCover, cover), 0.0, wet * cover);
+      snowed = max(snowed * (1.0 - cover), cover * range.w);
       groundTilt = mix(groundTilt, (vec3(tufts, 0.5, across) - 0.5) * shape.w * 1.4, cover);
       groundGlow *= 1.0 - cover;
     }
