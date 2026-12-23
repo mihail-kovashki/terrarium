@@ -5,6 +5,8 @@ import type { Shape } from "../src/sim/shapes/shape";
 import { SPECIES } from "../src/sim/species";
 import { createSoil, pullSoil, SOIL, soilHeight } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
+import { innerRadiusAt } from "../src/sim/vessel";
+import { VESSELS } from "../src/sim/vessels";
 import { DRY, levelAt, partOf, reachWater, standingWater, waterRange } from "../src/sim/water";
 
 /** A hollow on one side and a hill on the other. */
@@ -18,13 +20,24 @@ describe("the level of the water", () => {
     expect(standingWater(shaped, DRY, 0.6)).toBeUndefined();
   });
 
-  it("goes from none to just under the highest ground", () => {
+  it("goes from none past the highest ground to a full jar", () => {
     expect(levelAt(shaped, 0)).toBe(DRY);
-    const { low, high } = waterRange(shaped);
+    const { low, high, full } = waterRange(shaped);
     expect(low).toBeGreaterThanOrEqual(SOIL.lowest);
     expect(levelAt(shaped, 0.01)).toBeGreaterThan(low);
-    expect(levelAt(shaped, 1)).toBeCloseTo(high, 3);
+    expect(levelAt(shaped, 0.65)).toBeCloseTo(high, 3);
+    expect(levelAt(shaped, 1)).toBeCloseTo(full, 3);
+    expect(full).toBeGreaterThan(1.8);
+    expect(full).toBeLessThan(shaped.vessel.rim);
     expect(high).toBeLessThan(soilHeight(shaped, 0.5, 0));
+  });
+
+  it("stays inside every vessel", () => {
+    for (const vessel of VESSELS.values()) {
+      const { high, full } = waterRange(createSoil(3, vessel));
+      expect(full, vessel.name).toBeGreaterThan(high);
+      expect(innerRadiusAt(vessel, full), vessel.name).toBeGreaterThan(vessel.innerRadius - 0.01);
+    }
   });
 
   it("still fills a jar with a level bed", () => {
@@ -33,9 +46,9 @@ describe("the level of the water", () => {
   });
 
   it("finds its place on the slider again", () => {
-    for (const part of [0.1, 0.5, 1]) expect(partOf(shaped, levelAt(shaped, part))).toBeCloseTo(part, 2);
+    for (const part of [0.1, 0.5, 0.65, 0.8, 1]) expect(partOf(shaped, levelAt(shaped, part))).toBeCloseTo(part, 2);
     expect(partOf(shaped, undefined)).toBe(0);
-    expect(partOf(shaped, 2)).toBe(1);
+    expect(partOf(shaped, 3)).toBe(1);
   });
 
   it("is saved, and absent from jars made before there was water", () => {
