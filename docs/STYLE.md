@@ -40,17 +40,23 @@ blender --background --factory-startup --python assets-src/jar.py -- --glb publi
 
 ## Wood
 
-`assets-src/wood.py` makes three finishes (forest, driftwood, root) in two shapes each (long, short), with the same options as for the rocks below.
+`assets-src/wood.py` makes three finishes (forest, driftwood, root) in two shapes each (long, short).
 
 - **Space:** within about 1.12 long and 0.3 deep, and no more than 0.45 high.
 - **Budget:** about 3,000 triangles, with the same textures as a rock.
 
-## Rocks
+## Building models
 
-`assets-src/rock.py` makes three looks (river, craggy, layered) in three shapes each (round, tall, flat). To rebuild one:
+`assets-src/build.py` builds models with Blender, checks them against the limits for their kind, draws their small pictures and writes `src/sim/models.json`, the list the game reads.
 
 ```
-blender --background --factory-startup --python assets-src/rock.py -- --look river --shape tall --glb public/models/rock-river-tall.glb
+python3 assets-src/build.py                          # whatever is missing
+python3 assets-src/build.py rock-river               # one family again
+python3 assets-src/build.py rock-river --draft /tmp  # quick pictures only
+python3 assets-src/build.py --check                  # only check, and write the list
 ```
 
-Add `--draft --render <folder>` instead of `--glb` for a quick picture. `src/app/offers.ts` decides which looks are in the bar and which are under "More".
+- A family is one look in a few shapes, listed under `FAMILIES` at the top of its script. The script needs a function that makes the finely detailed model. `assets-src/kit.py` does the rest.
+- Models are named `kind-look-shape`. A name that has been released is never changed or removed, because saved jars hold it.
+- Judge them in the game's light: `/models.html?names=rock-river,wood-forest` on the dev server.
+- `assets-src/rock.py` makes the river, craggy and layered rocks.

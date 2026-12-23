@@ -1,8 +1,7 @@
 """
 Makes a piece of wood and exports it as a GLB. This script is the source of truth.
 
-  blender --background --factory-startup --python assets-src/wood.py -- \
-      --look forest --glb public/models/wood-forest-long.glb --render renders/
+  python3 assets-src/build.py wood-forest
 
 Each piece is a few limbs, grown together into one surface. Bark, grain and moss
 follow each limb, and are then baked as for the rocks. Wood lies along x, keeps
@@ -17,7 +16,11 @@ import numpy as np
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from kit import coloured, fractal, hashed, linear, only, run, smoothstep  # noqa: E402
 
-TRIANGLES = 3000
+FAMILIES = [
+    {"kind": "wood", "look": "forest", "label": "Mossy log", "shapes": ["long", "short"], "triangles": 3000, "quality": 78},
+    {"kind": "wood", "look": "driftwood", "label": "Driftwood", "shapes": ["long", "short"], "triangles": 3000, "quality": 78},
+    {"kind": "wood", "look": "root", "label": "Weathered root", "shapes": ["long", "short"], "triangles": 3000, "quality": 78},
+]
 STEPS = 200
 
 # Each limb is a list of points to pass through: x, depth, height and thickness.
@@ -266,4 +269,4 @@ def detailed(name, shape, draft):
     return obj
 
 
-run("wood", LOOKS, ["long", "short"], TRIANGLES, detailed, away=2.3, quality=78)
+run(FAMILIES, detailed, away=2.3)
