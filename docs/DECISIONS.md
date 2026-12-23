@@ -303,3 +303,7 @@ In one and the same jar, low landscapes looked lost under a lot of empty glass. 
 A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was rocks and wood that were only on offer. Now the start waits for the glass and for what is in the jar, about 750 KB. The rest follows at once, and anything wanted sooner is fetched when it is pointed at. `npm run smoke` fails above 850 KB.
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
+
+## Moss hugs, and climbs only a little way
+
+Moss followed every slope as a cloth would, so on a steep stone its blades were drawn out like long grass and the cushions hung down like curtains. Now each blade keeps its shape and turns with the slope, and a species can say how far above and below its foot it goes (`climbs`). What would climb higher stays hidden in the stone, and what would hang lower is drawn in to the edge. Vines still climb as high as they reach. Moss in saved jars stays where it was and only looks different.

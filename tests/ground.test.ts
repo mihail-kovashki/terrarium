@@ -5,6 +5,7 @@ import { footing, groundHeight, layOut, placeOnTop, restingPose, sameGround, set
 import { placementOf, nextItem, type Item, type ItemKind } from "../src/sim/items";
 import { itemShape } from "../src/sim/shapes";
 import { fitPlant } from "../src/sim/shapes/fit";
+import { groundOf } from "../src/sim/surface";
 import { createSoil, pullSoil, soilHeight } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
 
@@ -116,6 +117,24 @@ describe.each(["moss", "fern", "vine"] as const)("%s among rocks and wood", (kin
       expect(fitPlant(itemShape(kind, item.seed, MATURE_MS), item, ground)).toEqual(fitted);
     }
   });
+});
+
+it("lets moss climb and hang only a little way, however tall the stone", () => {
+  const ground = laid(soil, [thing(put("rock", 0, 0, 1.7))]);
+  for (const x of [0, 0.2, 0.35, 0.5]) {
+    const item = put("moss", x, 0);
+    const under = groundOf(item, ground);
+    const shape = itemShape("moss", item.seed, MATURE_MS);
+    const { positions } = fitPlant(shape, item, under);
+    let [lowest, highest] = [0, 0];
+    for (let i = 0; i < positions.length; i += 3) {
+      if (shape.positions[i + 1]! < 0) continue;
+      lowest = Math.min(lowest, positions[i + 1]!);
+      highest = Math.max(highest, positions[i + 1]!);
+    }
+    expect(lowest).toBeGreaterThan(-0.2);
+    expect(highest).toBeLessThan(0.16 + 0.3);
+  }
 });
 
 describe("plants that stand on their own foot", () => {
