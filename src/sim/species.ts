@@ -28,8 +28,6 @@ export interface Species {
   floats?: number;
   /** It follows steep sides and climbs over rocks, as moss does. Other plants stand upright on their foot. */
   clings?: boolean;
-  /** How far above and below its own foot a plant that clings can be. Left out, it goes wherever it reaches. */
-  climbs?: number;
   /** How easily it moves in the wind, from 0 to 1. Left out, it moves as its group usually does. */
   sways?: number;
   /** What it sounds like when it is put down: a few overlapping brushes, each a leaf or two moving. */

@@ -41,11 +41,15 @@ export function setShape(geometry: THREE.BufferGeometry, shape: Shape): void {
     if (shape.uvs) geometry.setAttribute("uv", new THREE.BufferAttribute(shape.uvs, 2));
     if (shape.sways) geometry.setAttribute("sways", new THREE.BufferAttribute(new Float32Array(positions.length / 3).fill(shape.sways), 1));
     if (glow) geometry.setAttribute("glow", new THREE.BufferAttribute(glow.slice(), 1));
+    if (shape.drapes) geometry.setAttribute("moss", new THREE.BufferAttribute(new Float32Array(positions.length / 3).fill(CUSHION), 1));
     geometry.setIndex(new THREE.BufferAttribute(indices.slice(), 1));
   }
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
 }
+
+/** The value of `moss` for a cushion that is moss itself. It keeps its own colours and only gets the fine look. */
+const CUSHION = -1;
 
 const sameValues = (a: ArrayLike<number>, b: ArrayLike<number>) => {
   for (let i = 0; i < b.length; i++) if (a[i] !== b[i]) return false;
@@ -191,6 +195,13 @@ function addDusting(made: THREE.Material): void {
           diffuseColor.rgb = mix(diffuseColor.rgb, green, lies);
           vec3 rough = vec3(tufts, mossNoise(vPlace * 95.0 + 9.0), mossNoise(vPlace * 95.0 + 23.0)) - 0.5;
           normal = normalize(normal + rough * 0.9 * lies);
+        }
+        if (vMoss < 0.0) {
+          // Between the blades there are countless smaller ones.
+          float tufts = mossNoise(vOwn * 130.0) * 0.55 + mossNoise(vOwn * 290.0) * 0.45;
+          diffuseColor.rgb *= 0.3 + 1.45 * tufts * tufts + 0.5 * tufts;
+          vec3 rough = vec3(tufts, mossNoise(vOwn * 150.0 + 9.0), mossNoise(vOwn * 150.0 + 23.0)) - 0.5;
+          normal = normalize(normal + rough * 1.1);
         }
         if (folded > 0.0) {
           // One flat face for each triangle, in one of a few plain colours, with a little grain.

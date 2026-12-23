@@ -5,7 +5,6 @@ import { footing, groundHeight, layOut, placeOnTop, restingPose, sameGround, set
 import { placementOf, nextItem, type Item, type ItemKind } from "../src/sim/items";
 import { itemShape } from "../src/sim/shapes";
 import { fitPlant } from "../src/sim/shapes/fit";
-import { groundOf } from "../src/sim/surface";
 import { createSoil, pullSoil, soilHeight } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
 
@@ -119,22 +118,19 @@ describe.each(["moss", "fern", "vine"] as const)("%s among rocks and wood", (kin
   });
 });
 
-it("lets moss climb and hang only a little way, however tall the stone", () => {
+it("lays moss on a tall stone without stretching it", () => {
   const ground = laid(soil, [thing(put("rock", 0, 0, 1.7))]);
-  for (const x of [0, 0.2, 0.35, 0.5]) {
-    const item = put("moss", x, 0);
-    const under = groundOf(item, ground);
+  const level = laid(soil, []);
+  /** The longest side of any blade or bit of cushion. */
+  const longest = (at: number, on: typeof ground) => {
+    const item = put("moss", at, 0);
     const shape = itemShape("moss", item.seed, MATURE_MS);
-    const { positions } = fitPlant(shape, item, under);
-    let [lowest, highest] = [0, 0];
-    for (let i = 0; i < positions.length; i += 3) {
-      if (shape.positions[i + 1]! < 0) continue;
-      lowest = Math.min(lowest, positions[i + 1]!);
-      highest = Math.max(highest, positions[i + 1]!);
-    }
-    expect(lowest).toBeGreaterThan(-0.2);
-    expect(highest).toBeLessThan(0.16 + 0.3);
-  }
+    const { positions } = fitPlant(shape, item, on);
+    const side = (a: number, b: number) => Math.hypot(...[0, 1, 2].map((axis) => positions[a * 3 + axis]! - positions[b * 3 + axis]!));
+    return shape.indices.reduce((most, a, i) => Math.max(most, side(a, shape.indices[i % 3 === 2 ? i - 2 : i + 1]!)), 0);
+  };
+  const usual = longest(0.5, level);
+  for (const at of [0, 0.2, 0.35, 0.5]) expect(longest(at, ground)).toBeLessThan(usual * 3);
 });
 
 describe("plants that stand on their own foot", () => {

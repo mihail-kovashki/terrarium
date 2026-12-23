@@ -19,6 +19,11 @@ export interface Shape {
    * otherwise NaN. A leaf tilts as a whole on uneven ground, and never stretches.
    */
   anchors?: Float32Array;
+  /**
+   * What hangs on each anchor is a cushion that lies on the ground. It stands
+   * out from a slope and follows what is under it, and never stretches.
+   */
+  drapes?: boolean;
 }
 
 export type Vec3 = readonly [x: number, y: number, z: number];
