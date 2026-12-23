@@ -34,6 +34,7 @@ body {
   border-radius: 999px;
   background: #f4f1e8e0;
   box-shadow: 0 6px 24px #4a403024;
+  -webkit-user-select: none;
   user-select: none;
   width: max-content;
 }
@@ -252,6 +253,7 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   border-radius: 20px;
   color: #4b4a3f;
   font: 500 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  -webkit-user-select: none;
   user-select: none;
   pointer-events: auto;
 }

@@ -1,4 +1,5 @@
 import type { OrbitCamera } from "../render/camera";
+import { pinchLikeOthers } from "./pinch";
 
 const TURN_PER_PIXEL = 0.006;
 
@@ -57,6 +58,8 @@ export function createGestures({ canvas, orbit, interrupt }: Options) {
       orbit.controls.enabled = true;
     });
   }
+
+  pinchLikeOthers(canvas, () => fingers.size > 0);
 
   return {
     get active() {

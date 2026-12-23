@@ -8,6 +8,8 @@ import type { Shelved } from "./storage";
 
 interface Options {
   shelf(): Shelved[];
+  /** Shows all jars on the shelf. False means that it could not be shown. */
+  seeShelf(): boolean;
   /** Starts a new jar in this landscape. */
   start(name: string, vessel: Vessel): void;
   /** Opens a jar from the shelf. */
@@ -29,7 +31,7 @@ const TEXT = {
 };
 
 /** Pictures of every landscape to choose from, and of the jars the player already has. */
-export function createChooser({ shelf, start, take, change, current, offersTank }: Options) {
+export function createChooser({ shelf, seeShelf, start, take, change, current, offersTank }: Options) {
   const dialog = document.querySelector<HTMLDialogElement>("#chooser")!;
   const title = document.querySelector<HTMLElement>("#chooser-title")!;
   const note = document.querySelector<HTMLElement>("#chooser-note")!;
@@ -117,7 +119,14 @@ export function createChooser({ shelf, start, take, change, current, offersTank 
         chips.push(button);
       };
       chip("A few", () => [section("", aFew(FEW, Math.random).map(card), true)], "Click again for others");
-      if (jars.length) chip("Your other jars", () => [section("", jars, true)]);
+      // The shelf shows them better. The list is for when that fails.
+      const others = () => {
+        dialog.close();
+        if (seeShelf()) return [];
+        dialog.showModal();
+        return [section("", jars, true)];
+      };
+      if (jars.length) chip("Your other jars", others, "All of them, on the shelf");
       for (const mood of MOODS) chip(mood.label, () => [section("", inMood(mood).map(card), true)]);
       chip(`All ${LANDSCAPES.size}`, all);
 

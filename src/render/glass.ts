@@ -23,7 +23,7 @@ const made = new Map<string, Made>();
 
 /** Loads the glass made in Blender for a vessel. Without it, a plain one is made from the same shape. */
 export async function loadGlass({ glass: file }: Vessel): Promise<void> {
-  if (!file) return;
+  if (!file || made.has(file)) return;
   try {
     const { scene } = await new GLTFLoader().loadAsync(`models/${file}.glb`);
     let glass: THREE.BufferGeometry | undefined;
@@ -55,8 +55,10 @@ export function createGlass(vessel: Vessel): THREE.Object3D {
     glass.add(mesh);
   }
   if (trim) {
-    trim.castShadow = trim.receiveShadow = true;
-    glass.add(trim);
+    // One of its own, because the same vessel can stand in two places at once.
+    const own = trim.clone();
+    own.castShadow = own.receiveShadow = true;
+    glass.add(own);
   }
   return glass;
 }
