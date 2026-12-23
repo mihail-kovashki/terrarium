@@ -46,12 +46,10 @@ for (const [row, family] of rows.entries()) {
   }
 }
 
-const view = { azimuth: number("azimuth", 0), polar: number("polar", 1.05), distance: number("distance", 3.4) };
+const view = { azimuth: number("azimuth", 0), polar: number("polar", 1.05), distance: number("distance", 3.4), at: { x: 0, y: 0.2, z: 0 } };
 const orbit = createOrbitCamera(canvas, view);
 // Closer than the game allows.
 orbit.controls.minDistance = 0.8;
-orbit.controls.target.set(0, 0.2, 0);
-orbit.camera.position.setFromSphericalCoords(view.distance, view.polar, view.azimuth).add(orbit.controls.target);
 orbit.camera.aspect = window.innerWidth / window.innerHeight;
 orbit.camera.updateProjectionMatrix();
 
