@@ -26,7 +26,7 @@ export default {
       { to: 0.3, color: "#f1edef", streaks: "#dcd3da" },
     ],
   },
-  water: { level: 0.375, shallow: "#d3cbe0", deep: "#8f97c2", clear: 0.5 },
+  water: { level: 0.4, shallow: "#cfc6e2", deep: "#8390c6", clear: 0.16 },
   first: ["cactus", "saguaro", "dry-grass", "rock-craggy", "rock-layered"],
   sample: [
     ["rock-craggy", -0.4, -0.4, 1.25, 0.7],
