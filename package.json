@@ -1,0 +1,26 @@
+{
+  "name": "terrarium",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.11.1"
+  },
+  "scripts": {
+    "dev": "vite --open",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "types": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json",
+    "check": "npm run types && npm test && npm run build"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
+  }
+}

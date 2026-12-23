@@ -1,0 +1,88 @@
+import { describe, expect, it, vi } from "vitest";
+import { ASIDE_PREFIX, openJar, SAVE_KEY, type Store } from "../src/app/storage";
+import { deserialize, SAVE_VERSION, serialize } from "../src/sim/save";
+import { createJar } from "../src/sim/state";
+
+function memoryStore(initial: Record<string, string> = {}) {
+  const items = new Map(Object.entries(initial));
+  const store: Store = {
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, value) => void items.set(key, value),
+  };
+  return { items, store };
+}
+
+const quiet = () => vi.spyOn(console, "warn").mockImplementation(() => {});
+
+describe("save format", () => {
+  it("gives back the state it was given", () => {
+    const state = createJar(1234);
+    state.view = { azimuth: -2.123456789012345, polar: 0.1 + 0.2, distance: 5 };
+    expect(deserialize(serialize(state))).toEqual({ ok: true, state });
+  });
+
+  it("carries its version", () => {
+    expect(JSON.parse(serialize(createJar(1))).version).toBe(SAVE_VERSION);
+  });
+
+  it.each([
+    ["broken JSON", "{oops"],
+    ["not an object", "[]"],
+    ["no version", "{}"],
+    ["a missing field", `{"version":${SAVE_VERSION}}`],
+    ["a newer version", `{"version":${SAVE_VERSION + 1}}`],
+  ])("refuses %s without throwing", (_, text) => {
+    expect(deserialize(text).ok).toBe(false);
+  });
+});
+
+describe("opening the jar", () => {
+  it("starts fresh when nothing is saved", () => {
+    const { store } = memoryStore();
+    expect(openJar(store, 0, 7).state).toEqual(createJar(7));
+  });
+
+  it("opens what was saved", () => {
+    const { store } = memoryStore();
+    const first = openJar(store, 0, 7);
+    first.state.view.distance = 4.5;
+    first.save(first.state);
+    expect(openJar(store, 1, 8).state).toEqual(first.state);
+  });
+
+  it("keeps an unreadable save aside and starts fresh", () => {
+    quiet();
+    const { items, store } = memoryStore({ [SAVE_KEY]: "{oops" });
+    const jar = openJar(store, 99, 7);
+    jar.save(jar.state);
+    expect(jar.state).toEqual(createJar(7));
+    expect(items.get(ASIDE_PREFIX + 99)).toBe("{oops");
+    expect(deserialize(items.get(SAVE_KEY)!).ok).toBe(true);
+  });
+
+  it("never overwrites an unreadable save it could not keep aside", () => {
+    quiet();
+    const { items, store } = memoryStore({ [SAVE_KEY]: "{oops" });
+    const full: Store = {
+      getItem: store.getItem,
+      setItem: () => {
+        throw new Error("full");
+      },
+    };
+    const jar = openJar(full, 99, 7);
+    full.setItem = store.setItem;
+    jar.save(jar.state);
+    expect(items.get(SAVE_KEY)).toBe("{oops");
+  });
+
+  it("still opens when storage is blocked", () => {
+    quiet();
+    const blocked: Store = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {},
+    };
+    expect(openJar(blocked, 0, 7).state).toEqual(createJar(7));
+  });
+});

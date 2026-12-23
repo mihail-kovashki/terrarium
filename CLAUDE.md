@@ -19,7 +19,12 @@ One jar, answering one question: is this pleasant to play with for ten minutes? 
 
 ## Stack and commands
 
-TypeScript, Three.js and Vite, built as a static site with no backend. The game must start with `npm install` and `npm run dev`. Add the test and build commands here when the project scaffold lands.
+TypeScript, Three.js and Vite, built as a static site with no backend. The game must start with `npm install` and `npm run dev`.
+
+- `npm test` runs the tests, `npm run types` checks types, `npm run build` builds into `dist/`
+- `npm run check` runs all three, as the pull request check does
+
+`src/sim` is the simulation, `src/render` draws it, and `src/app` handles input, storage and interface. When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add a migration.
 
 ## How to work
 
