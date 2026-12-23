@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { History, movedChange, placedChange, removeItem, soilChange } from "../src/sim/history";
+import { History, movedChange, placedChange, putOnTop, removeItem, soilChange } from "../src/sim/history";
 import {
   fitPlacement,
   nextItem,
@@ -79,6 +79,13 @@ describe("undo", () => {
     const after = fitPlacement("rock", { x: 0.4, z: 0.1, turn: 1.5, scale: 1.3 });
     Object.assign(item, after);
     step(movedChange(item.id, before, after));
+
+    const first = state.items[0]!;
+    const was = placementOf(first);
+    first.x += 0.05;
+    const raised = putOnTop(state, first.id);
+    expect(state.items.at(-1)).toBe(first);
+    step(movedChange(first.id, was, placementOf(first), raised));
 
     const soil = state.soil;
     state.soil = pullSoil(soil, 0, 0, 0.2);

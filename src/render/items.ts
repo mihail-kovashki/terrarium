@@ -1,6 +1,14 @@
 import * as THREE from "three";
 import { growthAt } from "../sim/growth";
-import { createGround, groundHeight, restingPose, sameGround, type Ground } from "../sim/ground";
+import {
+  groundHeight,
+  layOut,
+  sameGround,
+  settledPose,
+  type Ground,
+  type Layout,
+  type Thing,
+} from "../sim/ground";
 import { isPlant, type Item } from "../sim/items";
 import { itemShape } from "../sim/shapes";
 import { fitPlant } from "../sim/shapes/fit";
@@ -18,6 +26,8 @@ const RESHAPE_BUDGET = 7;
 const UNFOLD = 1.3;
 /** How quickly plants drape over something put down among them. Per second. */
 const DRAPE = 7;
+/** How quickly something stiff tips over to where it rests. Per second. */
+const TIP = 14;
 
 /** A value that is pulled towards a target like a weight on a soft spring. */
 class Spring {
@@ -41,6 +51,8 @@ interface Node {
   size: Spring;
   leaving: boolean;
   shape: Shape;
+  /** How something stiff lies as drawn. */
+  pose?: { y: number; up: THREE.Vector3 };
   plant?: Plant;
 }
 
@@ -52,11 +64,6 @@ interface Plant {
   /** The age it looks, which catches up with its real age. */
   shownAge: number;
   fitted?: { x: number; z: number; turn: number; scale: number; ground: Ground };
-}
-
-interface Thing {
-  item: Item;
-  shape: Shape;
 }
 
 export interface Attention {
@@ -71,8 +78,8 @@ export class ItemsView {
   attention: Attention = {};
   private readonly nodes = new Map<number, Node>();
   private readonly lean = new THREE.Quaternion();
-  /** What plants grow over, once everything has settled. */
-  ground: Ground;
+  /** How everything lies, once it has settled. */
+  private layout: Layout;
   /** The ground as drawn, which catches up when something is put down or taken away. */
   private shown: Ground;
   private stiff: Thing[] = [];
@@ -80,10 +87,11 @@ export class ItemsView {
   private turn = 0;
 
   constructor(state: JarState) {
-    this.ground = this.shown = { soil: state.soil };
+    this.layout = layOut(state.soil, []);
+    this.shown = this.layout.ground;
     this.sync(state);
     this.survey(state.soil);
-    this.shown = this.ground;
+    this.shown = this.layout.ground;
     // What was already here when the page opened should not pop into view.
     for (const { size } of this.nodes.values()) size.value = 1;
   }
@@ -134,7 +142,7 @@ export class ItemsView {
         this.drop(id, node);
         continue;
       }
-      const height = node.plant ? groundHeight(this.shown, item.x, item.z) : this.rest(node, soil);
+      const height = node.plant ? groundHeight(this.shown, item.x, item.z) : this.rest(node, seconds);
       mesh.position.set(item.x, height + lift.value, item.z);
       // Falling stretches it a little and landing squashes it, about its base.
       const stretch = THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
@@ -188,18 +196,19 @@ export class ItemsView {
       if (!plant && !leaving && item.id !== this.attention.held) stiff.push({ item: { ...item }, shape });
     }
     const same =
-      soil === this.ground.soil &&
+      soil === this.layout.ground.soil &&
       stiff.length === this.stiff.length &&
       stiff.every(({ item }, i) => sameItem(item, this.stiff[i]!.item));
     if (same) return;
     this.stiff = stiff;
-    this.ground = createGround(soil, stiff);
+    this.layout = layOut(soil, stiff);
   }
 
   private drape(seconds: number): void {
-    const { soil, lift } = this.ground;
+    const { ground } = this.layout;
+    if (this.shown === ground) return;
+    const { soil, lift } = ground;
     const from = this.shown.lift;
-    if (this.shown === this.ground) return;
     const size = (lift ?? from)?.length ?? 0;
     const next = new Float32Array(size);
     const part = 1 - Math.exp(-DRAPE * seconds);
@@ -211,15 +220,35 @@ export class ItemsView {
       next[i] = Math.abs(left) < 0.0005 ? start + left : start + left * part;
       furthest = Math.max(furthest, Math.abs(left));
     }
-    this.shown = furthest < 0.0005 ? this.ground : { soil, lift: next };
+    this.shown = furthest < 0.0005 ? ground : { soil, lift: next };
   }
 
-  /** Leans a stiff item with the ground and returns its height. */
-  private rest({ item, mesh }: Node, soil: Soil): number {
-    const { y, up } = restingPose(soil, item);
-    this.lean.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, new THREE.Vector3(...up));
+  /** The ground under something, as if it were not there itself. */
+  groundUnder(id: number): Ground {
+    const others = this.stiff.filter(({ item }) => item.id !== id);
+    return others.length === this.stiff.length
+      ? this.layout.ground
+      : layOut(this.layout.ground.soil, others).ground;
+  }
+
+  /** The height of the foot of something in the jar. */
+  footOf({ id, x, z }: Item): number {
+    return this.nodes.get(id)?.pose?.y ?? groundHeight(this.layout.ground, x, z);
+  }
+
+  /** Tips something stiff towards how it comes to rest, and returns its height. */
+  private rest(node: Node, seconds: number): number {
+    const { item, mesh, shape } = node;
+    // What is in hand hovers over the place it would take on top of the rest.
+    const pose = this.layout.poses.get(item.id) ?? settledPose(this.layout.tops, { item, shape });
+    const up = new THREE.Vector3(...pose.up);
+    if (!node.pose) node.pose = { y: pose.y, up };
+    const part = 1 - Math.exp(-TIP * seconds);
+    node.pose.y += (pose.y - node.pose.y) * part;
+    node.pose.up.lerp(up, part).normalize();
+    this.lean.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, node.pose.up);
     mesh.quaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, item.turn).multiply(this.lean);
-    return y;
+    return node.pose.y;
   }
 
   private add(item: Item): void {
