@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { growthAt, looksAge, MATURE_MS } from "../sim/growth";
 import {
   findRoom,
-  footing,
   groundHeight,
   layOut,
   placeAmong,
@@ -22,7 +21,7 @@ import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
 import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
-import { reachWater } from "../sim/water";
+import { groundOf, onWater } from "../sim/surface";
 import { materialsFor, setMoss, setShape, shapeGeometry } from "./shape";
 
 const HELD_LIFT = 0.13;
@@ -192,7 +191,7 @@ export class ItemsView {
         this.drop(id, node);
         continue;
       }
-      const height = node.plant ? groundHeight(groundFor(item, this.shown), item.x, item.z) + item.lift : this.rest(node, seconds);
+      const height = node.plant ? groundHeight(groundOf(item, this.shown), item.x, item.z) + item.lift : this.rest(node, seconds);
       if (!mesh.position.equals(this.last.set(item.x, height + lift.value, item.z))) busy = true;
       mesh.position.set(item.x, height + lift.value, item.z);
       // Falling stretches it a little and landing squashes it, about its base.
@@ -404,7 +403,7 @@ export class ItemsView {
   /** The height of the foot of something in the jar. */
   footOf(item: Item): number {
     const { id, x, z, lift } = item;
-    return this.nodes.get(id)?.pose?.y ?? groundHeight(groundFor(item, this.layout.ground), x, z) + lift;
+    return this.nodes.get(id)?.pose?.y ?? groundHeight(groundOf(item, this.layout.ground), x, z) + lift;
   }
 
   /** How far something is tipped over now, whether the player did that or it came to rest so. */
@@ -460,10 +459,6 @@ export class ItemsView {
   }
 }
 
-/** Plants that cling follow every slope. The others stand on their foot. */
-const groundFor = (item: Item, ground: Ground): Ground =>
-  SPECIES.get(item.kind)?.clings ? ground : footing(ground, item);
-
 /** The plant after the shears, which know how large it will be one day. */
 function cutShape({ kind, seed, cut }: Item, plant: Plant): Shape {
   if (!cut) return plant.shape;
@@ -492,13 +487,9 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground, water?: number):
     plant.growth = growth;
     plant.shape = itemShape(item.kind, item.seed, plant.shownAge);
   }
-  const under = groundFor(item, ground);
+  const under = groundOf(item, ground);
   const cut = cutShape(item, plant);
-  const shape =
-    floats === undefined || water === undefined
-      ? cut
-      : reachWater(cut, floats, (water - groundHeight(under, item.x, item.z)) / item.scale);
-  setShape(plant.geometry, { ...cut, ...fitPlant(shape, item, under) });
+  setShape(plant.geometry, { ...cut, ...fitPlant(onWater(cut, item, under, water), item, under) });
   plant.fitted = { place: placementOf(item), cut: item.cut, ground, water };
   return true;
 }

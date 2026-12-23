@@ -34,6 +34,7 @@ import { ItemsView } from "./render/items";
 import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
+import { createLamps } from "./render/lamps";
 import { loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
 import { groundChange, History, setLandscape, type Change } from "./sim/history";
@@ -72,6 +73,7 @@ const itemsView = new ItemsView(state);
 const air = createAir(state.soil);
 const scatterView = createScatterView();
 const carpet = createCarpetView();
+const lamps = createLamps();
 const ripple = createRipple();
 itemsView.onLand = (item) => {
   const { water } = itemsView;
@@ -81,7 +83,7 @@ itemsView.onLand = (item) => {
 };
 const glass = createGlass();
 air.leaveOut([glass, ripple.mesh]);
-scene.add(soilView.mesh, carpet.mesh, scatterView.group, itemsView.group, air.group, ripple.mesh, glass);
+scene.add(soilView.mesh, carpet.mesh, scatterView.group, itemsView.group, lamps.group, air.group, ripple.mesh, glass);
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -206,7 +208,6 @@ let speckLight = 1;
 function showLandscape() {
   const look = landscapeOf(state.landscape);
   soilView.dress(look);
-  dressItems(look);
   sounds.setGround(look.ground.sound);
   rake();
   showLight();
@@ -222,6 +223,8 @@ function showLight() {
   else stage.dress(own);
   const look = day?.look ?? own;
   air.dress(look);
+  dressItems(look);
+  lamps.dress(look);
   // A landscape can have fireflies of its own.
   night = own.specks?.glow ? 0 : (day?.night ?? 0);
   speckLight = day && own.specks?.glow ? Math.max(day.night, 0.2) : 1;
@@ -366,6 +369,10 @@ if (visitors) scene.add(visitors.group);
 const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
+/** Snow and fireflies move for this long after the player last did something, and then rest. */
+const LIVELY_MS = 120_000;
+/** They are slow, so half the usual frames are enough. */
+const LIVELY_FRAME_MS = 32;
 /** Fireflies drift slowly enough for about 20 pictures a second. A little less than 50, because frames never come exactly on time. */
 const FIREFLIES_MS = 45;
 let touched = performance.now();
@@ -388,15 +395,16 @@ renderer.setAnimationLoop((now) => {
   const moving = itemsView.step(state.soil, seconds);
   const falling = scatterView.step(state.scatter, itemsView.lying.tops);
   carpet.step(state.layers, itemsView.lying.tops);
+  lamps.follow(itemsView.group, state);
   // The jar of long ago had none of today's visitors.
   if (visitors) visitors.group.visible = !watching;
   const visiting = !watching && (visitors?.step(Date.now(), shaping || moving) ?? false);
-  // Specks drift while the picture is drawn for some other reason, and never keep it awake.
+  const floating = air.lively && !calm.matches && now - touched < LIVELY_MS && now - drawn >= LIVELY_FRAME_MS;
   drift += seconds;
   air.step(drift, speckLight);
   const spreading = ripple.step(seconds);
   const rest = fireflies?.out ? FIREFLIES_MS : STILL_MS;
-  if (!turning && !shaping && !falling && !moving && !spreading && !visiting && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;
+  if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;
   if (hours && now - lit >= STILL_MS) {
     lit = now;
     showLight();

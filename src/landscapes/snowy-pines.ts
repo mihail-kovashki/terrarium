@@ -15,7 +15,7 @@ export default {
   fill: 0.82,
   tint: { sky: "#a9c4ea", ground: "#d6e2f2", strength: 0.9 },
   dusting: { color: "#eef3fa", amount: 0.62 },
-  specks: { color: "#ffffff", count: 40, size: 0.012, from: 0.5, to: 2.2 },
+  specks: { color: "#ffffff", count: 40, size: 0.016, from: 0.5, to: 2.1, moves: -0.09, sways: 0.04 },
   ground: {
     sound: "snow",
     color: "#d3dce9",
