@@ -55,10 +55,13 @@ const dusting = {
   dustColor: { value: new THREE.Color() }, dust: { value: 0 }, daylight: { value: 1 },
   /** The height of the water, and how much light ripples below it. */
   underWater: { value: new THREE.Vector2() },
+  /** Whether everything is folded from paper. */
+  folded: { value: 0 },
 };
 
 /** Gives everything in the jar the weather and the light of a landscape. */
-export function dressItems({ dusting: dust, fill, water, wind: breeze }: Pick<Landscape, "dusting" | "fill" | "water" | "wind">): void {
+export function dressItems({ dusting: dust, fill, water, wind: breeze, paper }: Pick<Landscape, "dusting" | "fill" | "water" | "wind" | "paper">): void {
+  dusting.folded.value = paper ? 1 : 0;
   wind.value.x = breeze?.strength ?? 0.5;
   wind.value.y = breeze?.pace ?? 1;
   dusting.underWater.value.y = water?.ripples ?? 0;
@@ -90,10 +93,18 @@ function addDusting(made: THREE.Material): void {
       .replace("void main() {", "varying vec3 vPlace;\nvoid main() {")
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvPlace = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `varying vec3 vPlace;\nuniform vec3 dustColor;\nuniform float dust;\nuniform vec2 underWater;\n${RIPPLES_OF_LIGHT}\nvoid main() {`)
+      .replace("void main() {", `varying vec3 vPlace;\nuniform vec3 dustColor;\nuniform float dust;\nuniform vec2 underWater;\nuniform float folded;\n${RIPPLES_OF_LIGHT}\nvoid main() {`)
       .replace(
         "#include <normal_fragment_maps>",
         /* glsl */ `#include <normal_fragment_maps>
+        if (folded > 0.0) {
+          // One flat face for each triangle, in one of a few plain colours, with a little grain.
+          normal = normalize(cross(dFdx(-vViewPosition), dFdy(-vViewPosition)));
+          float bright = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
+          vec3 hue = diffuseColor.rgb / max(bright, 0.001);
+          float grain = fract(sin(dot(floor(vPlace * 260.0), vec3(12.99, 78.23, 37.72))) * 43758.5);
+          diffuseColor.rgb = hue * (0.16 + 0.84 * (floor(sqrt(bright) * 5.0 + 0.5) / 5.0)) * (0.95 + 0.07 * grain);
+        }
         if (dust > 0.0) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
           vec3 cell = floor(vPlace * 90.0);

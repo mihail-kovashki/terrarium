@@ -63,6 +63,8 @@ export interface Landscape {
   filter?: string;
   /** How plants move, from 0 for still. A light breeze when left out. Under water it is slower and wider. */
   wind?: { strength: number; pace?: number };
+  /** Everything looks folded from paper: flat faces, plain colours and no shine. */
+  paper?: boolean;
   /** Rain on the outside of the glass, from 0 to 1. */
   rain?: number;
   /** Tiny things in the air or the water: snow, spores, fireflies or bubbles. */

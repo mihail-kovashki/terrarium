@@ -189,7 +189,7 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 | 89 | [Lighthouse rock](#89-lighthouse-rock) | `lighthouse-rock` | Idea |
 | 90 | [Old bones](#90-old-bones) | `whale-fall` | Idea |
 | 91 | [Above the clouds](#91-above-the-clouds) | `cloud-tops` | Built |
-| 92 | [Paper garden](#92-paper-garden) | `paper-garden` | Idea |
+| 92 | [Paper garden](#92-paper-garden) | `paper-garden` | Built |
 | 93 | [Ink landscape](#93-ink-landscape) | `ink-landscape` | Built |
 | 94 | [Sugar hills](#94-sugar-hills) | `candy-hills` | Built |
 | 95 | [Moon garden](#95-moon-garden) | `moon-garden` | Built |
