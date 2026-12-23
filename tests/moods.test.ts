@@ -10,6 +10,15 @@ describe("moods", () => {
     expect(found).toBeLessThan(LANDSCAPES.size / 2);
   });
 
+  it("leaves no landscape out", () => {
+    const found = new Set(MOODS.flatMap(inMood));
+    expect([...LANDSCAPES.keys()].filter((name) => !found.has(name))).toEqual([]);
+  });
+
+  it("puts a garden of succulents where it is warm and dry", () => {
+    expect(inMood(MOODS.find(({ label }) => label === "Warm and dry")!)).toContain("succulent-mosaic");
+  });
+
   it("begins with landscapes from different groups", () => {
     for (let seed = 0; seed < 20; seed++) {
       const names = aFew(8, createRandom(seed));
