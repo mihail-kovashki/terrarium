@@ -224,6 +224,22 @@ The jar is otherwise drawn only when something moves. Falling snow, rising bubbl
 
 The drops are part of the glass's own shader, on its outside, so they cost nothing where it doesn't rain. They move for as long as snow does.
 
+## Every landscape holds 60 fps with 30 of its own grown plants
+
+Measured on 2026-12-23 on the owner's M1 Max in headless Chromium at 3024 × 1964, with 30 mature plants from each landscape's own bar, waiting for the GPU after each frame. The slowest ten, measured again after the water's mirror was made cheaper, took these times. The Mac was busy with other work.
+
+| Landscape | Default view | Close up |
+|---|---|---|
+| Hot spring | 10.5 ms | 12.4 ms |
+| Mangrove edge | 7.6 ms | 11.5 ms |
+| Jungle floor | 9.0 ms | 11.5 ms |
+| Ink landscape | 7.6 ms | 10.7 ms |
+| Waterfall gorge | 8.1 ms | 10.4 ms |
+
+60 fps allows 16.7 ms. All others were quicker than these in the first round. Mist costs the most, because it is drawn in 15 sheets that all cover the same part of the screen.
+
+One and the same jar can take 5 ms or 10 ms here, depending on what else the Mac is doing. So two versions are only comparable when both are open at once and drawn turn by turn, several times over.
+
 ## Plants move in the wind on the graphics card
 
 Each plant bends a little by its height, in the vertex shader, so nothing about its shape is worked out again. How easily it moves comes from its group, or from `sways` in its file, and how windy it is from the landscape. Rocks, wood and cacti stand still. Shadows don't follow, which doesn't show at these small distances. It comes to rest with the snow, a minute after the last touch, and stays still for players who ask for less movement.
