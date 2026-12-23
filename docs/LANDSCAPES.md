@@ -25,6 +25,17 @@ The name in the save is permanent once it is merged, because saved jars hold it.
 
 Statuses: **Idea**, **Next**, **Building**, **Built**, and **Needs work** with an issue number. Parts from Blender are listed in [MODELS.md](MODELS.md).
 
+## The bar
+
+Look at the sheet of all pictures in small before adding one, because that is how players choose. The best share four things, and one that has fewer than three of them is not ready:
+
+- **One hero** that reaches about half the height of the jar. If everything is low, the jar looks empty.
+- **Clear light and dark**, still readable at the size of a stamp.
+- **One colour that belongs only to it.** Grey on grey and brown on brown disappear.
+- **Ground that is more than a flat disc:** a slope, a channel, water, or a pattern one remembers.
+
+One that still falls short after two rounds leaves the chooser. Its file stays, because a jar may use it.
+
 ## Where each one stands
 
 ### Wave 0: The first three
@@ -67,7 +78,7 @@ Four new rock families from Blender and three plant generators.
 
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
-| 15 | [Slate steps](#15-slate-steps) | `slate-steps` | Idea |
+| 15 | [Slate steps](#15-slate-steps) | `slate-steps` | Built |
 | 16 | [Basalt coast](#16-basalt-coast) | `basalt-coast` | Idea |
 | 17 | [White karst](#17-white-karst) | `white-karst` | Idea |
 | 18 | [Jungle floor](#18-jungle-floor) | `jungle-floor` | Built |
@@ -79,7 +90,7 @@ Four new rock families from Blender and three plant generators.
 | 24 | [Alpine cushions](#24-alpine-cushions) | `alpine-cushions` | Built |
 | 25 | [Fern gully](#25-fern-gully) | `fern-gully` | Built |
 | 26 | [Copper heath](#26-copper-heath) | `copper-heath` | Built |
-| 27 | [Giant's table](#27-giants-table) | `giants-table` | Idea |
+| 27 | [Giant's table](#27-giants-table) | `giants-table` | Built |
 | 28 | [Lichen tundra](#28-lichen-tundra) | `lichen-tundra` | Built |
 | 29 | [Pebble beach](#29-pebble-beach) | `pebble-beach` | Built |
 | 30 | [Root arch](#30-root-arch) | `root-arch` | Idea |
