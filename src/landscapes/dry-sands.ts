@@ -30,6 +30,11 @@ export default {
     ],
   },
   sounds: ["wind"],
+  art: {
+    rise: 0.26,
+    layers: [["terracotta-sand", 0.8], ["ochre-sand", 0.9], ["white-sand", 0.5], ["sand", 1], ["ochre-sand", 0.6], ["white-sand", 0.6]],
+    pattern: { name: "peaks", count: 30, depth: 0.6, after: 5 },
+  },
   first: ["succulent", "cactus", "saguaro", "dry-grass", "rock-layered", "wood-driftwood", "ornament-skull"],
   sample: [
     ["saguaro", 0.42, -0.42, 1.55],

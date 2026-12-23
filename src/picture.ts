@@ -41,7 +41,7 @@ import { visitorsOf } from "./sim/visitors";
 const params = new URLSearchParams(location.search);
 const name = params.get("landscape") ?? "forest";
 const landscape = atSeason(landscapeOf(name), Number(params.get("season") ?? 1));
-const state = newJar(name, Number(params.get("seed") ?? 7), 0, VESSELS.get(params.get("vessel") ?? "") ?? vesselOf(name));
+const state = newJar(name, Number(params.get("seed") ?? 7), 0, VESSELS.get(params.get("vessel") ?? "") ?? vesselOf(name), params.has("art"));
 const { vessel } = state.soil;
 const items = new ItemsView(state);
 const planting = pictured(name);

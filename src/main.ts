@@ -73,7 +73,7 @@ const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   if (name === state.landscape) return;
   record(setLandscape(state, name), "Changed the landscape");
   showLandscape();
-}, () => tryouts.on("tank"), () => shelf.see());
+}, () => tryouts.on("tank"), () => shelf.see(), () => tryouts.on("layers"));
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const tryouts = readTryouts(() => window.localStorage, window.location.search);

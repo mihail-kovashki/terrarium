@@ -21,6 +21,11 @@ export default {
       { to: 0.34, color: "#6a5642", streaks: "#8d755a" },
     ],
   },
+  art: {
+    rise: 0.24,
+    layers: [["gravel", 0.8], ["charcoal", 0.4], ["sand", 1], ["terracotta-sand", 0.9], ["white-sand", 0.7], ["lake-sand", 0.8], ["rose-sand", 0.5]],
+    pattern: { name: "petals", count: 16, depth: 0.7, after: 6 },
+  },
   first: ["succulent", "living-stones", "agave", "cactus", "prickly-pear", "rock-river"],
   sample: [
     ["agave", -0.05, -0.12, 0.95],
