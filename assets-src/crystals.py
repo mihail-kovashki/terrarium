@@ -17,9 +17,9 @@ from kit import chips, fractal, hashed, linear, run, smoothstep  # noqa: E402
 from solids import ball, carve, finish, turning  # noqa: E402
 
 FAMILIES = [
-    {"kind": "ornament", "look": "geode", "label": "Geode", "shapes": ["open", "bowl"], "triangles": 3400, "cage": 0.014, "roughness": 0.42},
+    {"kind": "ornament", "look": "geode", "label": "Geode", "shapes": ["open", "bowl"], "triangles": 3490, "cage": 0.011, "roughness": 0.42},
     {"kind": "ornament", "look": "amethyst", "label": "Amethyst", "shapes": ["small", "large"], "triangles": 2800, "cage": 0.010, "roughness": 0.38},
-    {"kind": "ornament", "look": "crystal", "label": "Quartz crystal", "shapes": ["single", "cluster"], "triangles": 2000, "cage": 0.010, "roughness": 0.35},
+    {"kind": "ornament", "look": "crystal", "label": "Quartz crystal", "shapes": ["single", "cluster"], "triangles": 2400, "cage": 0.010, "roughness": 0.2},
 ]
 SEED = 211
 
@@ -167,7 +167,7 @@ def geode(shape, draft):
     """
     tall = shape == "open"
     seed = SEED + (40 if tall else 20)
-    half, wall, count, big, mouth = (np.array([0.395, 0.335, 0.480]), 0.060, 150, 0.088, 0.030) if tall else (np.array([0.355, 0.225, 0.300]), 0.050, 96, 0.070, 0.0)
+    half, wall, count, big, mouth = (np.array([0.395, 0.335, 0.480]), 0.072, 104, 0.112, 0.030) if tall else (np.array([0.355, 0.225, 0.300]), 0.050, 96, 0.070, 0.0)
     random = np.random.default_rng(seed)
 
     def narrow(p):
@@ -226,9 +226,9 @@ def geode(shape, draft):
     broken = smoothstep(0.35, 0.75, -out[:, 1]) * smoothstep(0.030, 0.012, np.abs(face(p)))
     t = -outer / wall + fractal(p * 12, seed + 6, 3) * 0.07
     lines = fractal(np.stack([t * 8.5, t * 0, t * 0 + 0.5], -1), seed + 10, 2)
-    fine = np.sin(t * 74 + fractal(p * 7, seed + 11, 2) * 2)
+    fine = np.sin(t * (46 if tall else 74) + fractal(p * 7, seed + 11, 2) * 2)
     bands = mix("#5f574c", "#75806f", smoothstep(0.08, 0.20, t))
-    agate = mix("#7f949c", "#dcd8cb", 0.55 + lines * 1.3 + fine * 0.16)
+    agate = mix("#7f949c", "#dcd8cb", 0.50 + lines * 1.3 + fine * (0.30 if tall else 0.18))
     agate = mix(agate, "#a9805f", smoothstep(0.25, 0.55, lines) * 0.35)
     bands = bands + (agate - bands) * smoothstep(0.22, 0.30, t)[:, None]
     bands = mix(bands, "#c3bac6", smoothstep(0.68, 0.90, t))
@@ -248,40 +248,48 @@ def geode(shape, draft):
 # Quartz
 
 
-def quartz(draft, each, seed, low, high, foot, smoke, fine):
+def quartz(draft, each, seed, low, high, foot, smoke, fine, base):
+    """`base` is half the size of the dark rock the crystals stand on, and how high its middle is."""
     crystals = Crystals(each, seed)
-    obj, p, out = carve(crystals, low, high, fine, 1, draft)
+    wide, middle = np.array(base[:3]), base[3]
+    mound = ball(wide, (0, 0, middle))
+    rock = lambda p: mound(p) + chips(p * 9, seed + 8)[0] * 0.022 + chips(p * 21, seed + 9)[0] * 0.008
+    obj, p, out = carve(lambda p: np.minimum(rock(p), crystals(p)), low, high, fine, 1, draft)
     d, owner, m = crystals.measure(p, 0.03)
     face = face_tone(owner, m["face"], seed + 1)
     whole = face_tone(owner, owner * 0 + 40, seed + 1)
     along, tip = m["along"], m["face"] > 5
-    # What one sees within a clear crystal: veils of tiny bubbles near the root, and
-    # flat patches where the far faces shine through.
-    veil = fractal(p * np.array([20, 20, 13]), seed + 2, 4)
-    turned = p @ turning((0.4, 0.2, 0.7), 35) + face[:, None] * 3
-    _, patch, gap = chips(turned * np.array([15, 15, 5]) + veil[:, None] * 0.5, seed + 3)
-    patch = 0.5 + (patch - 0.5) * smoothstep(0.0, 0.30, gap)
-    glint = np.exp(-((gap / 0.05) ** 2)) * smoothstep(0.1, 0.45, fractal(p * 12, seed + 6, 2))
-    milky = smoothstep(0.62, 0.05, along + veil * 0.45)
-    colour = mix("#7f8685", "#dde2e1", 0.46 + (face - 0.5) * 0.95 + (patch - 0.5) * 0.55 + tip * 0.16 + along * 0.10)
-    colour = mix(colour, "#64564b", smoke * smoothstep(0.15, 0.95, along + (face - 0.5) * 0.3 + veil * 0.25) * (0.65 + 0.35 * whole))
-    colour = mix(colour, "#e9e8e2", milky * (0.45 + veil * 0.5))
-    colour = mix(colour, "#f3f4f1", glint * 0.35 * (1 - milky))
-    colour = mix(colour, "#f6f6f2", smoothstep(-0.0034, 0.0, -np.abs(m["edge"])) * 0.20)
-    # Fine lines across the sides, as quartz grows.
-    lines = fractal(np.stack([along * m["length"] * 160, owner * 3.1, m["face"] * 5.7], -1), seed + 4, 2)
-    colour *= 1 + (lines * (1 - tip) * 0.07)[:, None]
-    dirt = smoothstep(0.45, 0.75, fractal(p * 30, seed + 5, 3) + 0.45 * smoothstep(0.18, 0.0, along))
-    colour = mix(colour, "#94785a", dirt * 0.5)
-    p = grounded((p + out * (lines * (1 - tip) * 0.0004)[:, None]), foot)
-    return finish(obj, p, soiled(colour, p, 0.025, 0.55))
+    veil = fractal(p * np.array([15, 15, 9]), seed + 2, 4)
+    # Long pale and dark streaks, as light bends through the column.
+    streak = fractal(p * np.array([26, 26, 2.6]) + face[:, None] * 5, seed + 7, 2)
+    colour = mix("#93a9ba", "#f7fbfd", 0.56 + (face - 0.5) * 1.35 + streak * 0.35 + tip * 0.12 + (whole - 0.5) * 0.15)
+    # Smoke rises from the root, more in some crystals than in others.
+    colour = mix(colour, "#8d7763", smoothstep(0.46, 0.05, along + veil * 0.28 - (whole - 0.5) * 0.12) * smoke)
+    # Milky veils, and one or two bright cracks within the larger crystals.
+    colour = mix(colour, "#fbfcfb", smoothstep(0.12, 0.42, veil) * smoothstep(0.12, 0.35, along) * 0.75)
+    big = smoothstep(0.030, 0.045, m["radius"])
+    for k, (toward, share) in enumerate((((0.55, 0.25, 0.80), 0.43), ((-0.62, 0.30, 0.72), 0.66))):
+        height = (along - share - whole * 0.10) * m["length"]
+        across = height + (p[:, 0] * toward[0] + p[:, 1] * toward[1]) / toward[2] + fractal(p * 16, seed + 20 + k, 3) * 0.018
+        seen = smoothstep(-0.05, 0.20, fractal(p * 11, seed + 24 + k, 2)) * big
+        colour = mix(colour, "#8fa3b3", np.exp(-(((across + 0.007) / 0.006) ** 2)) * seen * 0.45)
+        colour = mix(colour, "#ffffff", np.exp(-((across / 0.0035) ** 2)) * seen * 0.95)
+    colour = mix(colour, "#ffffff", smoothstep(-0.0060, 0.0, -np.abs(m["edge"])) * 0.62)
+    relief, ground = stone(p, seed + 10, "#35322f", "#6b665f")
+    on = smoothstep(0.0015, -0.0015, d - rock(p))
+    ground = mix(ground, "#8a7d70", smoothstep(0.014, 0.001, d) * 0.5)
+    colour = ground + (colour - ground) * on[:, None]
+    p = grounded(p + out * (relief * (1 - on))[:, None], foot)
+    # Soil only on the rock, for the crystals stay clean.
+    dirty = soiled(colour, p, 0.020, 0.5)
+    return finish(obj, p, dirty + (colour - dirty) * (on * 0.7)[:, None])
 
 
 def quartz_single(draft):
     """One great point, a little off upright, with small ones about its foot."""
     each = [((0, 0, -0.10), (0.10, -0.05, 1), 0.86, 0.098), ((-0.075, -0.03, -0.09), (-0.28, -0.15, 1), 0.330, 0.050), ((0.085, -0.055, -0.09), (0.42, -0.30, 1), 0.260, 0.042), ((0.02, 0.085, -0.09), (-0.05, 0.36, 1), 0.380, 0.052),
             ((-0.01, -0.095, -0.09), (-0.08, -0.45, 1), 0.215, 0.036), ((-0.10, 0.04, -0.09), (-0.60, 0.20, 1), 0.225, 0.036), ((0.105, 0.04, -0.09), (0.55, 0.30, 1), 0.240, 0.040), ((-0.065, -0.085, -0.09), (-0.45, -0.65, 1), 0.175, 0.027), ((0.055, -0.105, -0.09), (0.25, -0.75, 1), 0.165, 0.025)]
-    return quartz(draft, each, SEED + 90, (-0.24, -0.24, -0.11), (0.26, 0.24, 0.80), 0.08, 0.62, fine=0.0040)
+    return quartz(draft, each, SEED + 90, (-0.24, -0.24, -0.11), (0.26, 0.24, 0.80), 0.08, 0.80, 0.0040, (0.165, 0.150, 0.075, -0.045))
 
 
 def quartz_cluster(draft):
@@ -293,7 +301,7 @@ def quartz_cluster(draft):
         root = (np.cos(angle) * 0.085, np.sin(angle) * 0.080, -0.05)
         each.append((root, (np.cos(angle) * 0.95 + random.normal() * 0.2, np.sin(angle) * 0.95 + random.normal() * 0.2, 0.8), random.uniform(0.10, 0.165), random.uniform(0.016, 0.026)))
     each = [(np.array(root) * 1.4, toward, length * 1.4, radius * 1.4) for root, toward, length, radius in each]
-    return quartz(draft, each, SEED + 82, (-0.31, -0.31, -0.12), (0.31, 0.31, 0.48), 0.06, 0.16, fine=0.0040)
+    return quartz(draft, each, SEED + 82, (-0.31, -0.31, -0.12), (0.31, 0.31, 0.48), 0.06, 0.62, 0.0040, (0.200, 0.185, 0.075, -0.045))
 
 
 def detailed(look, shape, draft):

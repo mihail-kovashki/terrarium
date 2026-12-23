@@ -14,6 +14,7 @@ export default {
   backdrop: { top: "#c3cbbb", bottom: "#aab5a2" },
   light: { color: "#eaf0d0", strength: 1.9, from: [-2.4, 5.4, 1.2] },
   fill: 0.55,
+  seasons: true,
   ground: {
     ...forest.ground,
     patches: [

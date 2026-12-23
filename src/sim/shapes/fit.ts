@@ -19,6 +19,9 @@ const CLEAR = 0.004;
 const FEELS = 0.05;
 const STEEPEST = 2.5;
 const PACES = 8;
+/** On a slope cushions lie further apart and wider, or they would cover less of a stone than of level ground. */
+const REACHES = 1.3;
+const WIDENS = 0.45;
 
 type Fitted = Pick<Shape, "positions" | "normals">;
 type Plant = Fitted & Pick<Shape, "anchors" | "drapes">;
@@ -73,10 +76,10 @@ export function fitPlant(
     const goZ = (az * cos - ax * sin) * scale;
     const far = Math.hypot(goX, goZ);
     let [part, walked, height] = [0, 0, foot];
-    for (let i = 1; i <= PACES && walked < far; i++) {
+    for (let i = 1; i <= PACES && walked < far * REACHES; i++) {
       const next = under(x + (goX * i) / PACES, z + (goZ * i) / PACES);
       const pace = Math.hypot(far / PACES, next - height);
-      part += Math.min((far - walked) / pace, 1) / PACES;
+      part += Math.min((far * REACHES - walked) / pace, 1) / PACES;
       walked += pace;
       height = next;
     }
@@ -110,8 +113,12 @@ export function fitPlant(
       const across = (upX * outX + upZ * outZ) / (1 + upY);
       if (drapes) {
         // Along the slope first, then down to what is really there, and out from it by the cushion's own height.
-        const [onX, onZ] = [leaf.atX + outX - upX * across, leaf.atZ + outZ - upZ * across];
-        [px, py, pz] = [onX + upX * outY, under(onX, onZ) + upY * outY, onZ + upZ * outY];
+        const wide = 1 + WIDENS * (1 - upY);
+        const [onX, onZ] = ay > 0 ? [leaf.atX, leaf.atZ] : [leaf.atX + (outX - upX * across) * wide, leaf.atZ + (outZ - upZ * across) * wide];
+        const out = ay > 0 ? ay * scale : outY;
+        [px, py, pz] = [onX + upX * out, under(onX, onZ) + upY * out, onZ + upZ * out];
+        // A stalk starts on its cushion, and grows straight up from there.
+        if (ay > 0) [px, py, pz] = [px + outX, py + outY, pz + outZ];
       } else {
         px = leaf.atX + outX + upX * (outY - across);
         py = leaf.atY + upY * outY - upX * outX - upZ * outZ;

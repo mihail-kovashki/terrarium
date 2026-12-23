@@ -108,7 +108,7 @@ function setPatch(uniforms: GroundUniforms, i: number, patch: NonNullable<Ground
   uniforms.patchColor.value[i]!.set(patch?.color ?? "#000000");
   uniforms.patchShape.value[i]!.set(patch?.amount ?? 0, patch?.size ?? 1, patch?.level ? 1 : 0, patch?.fuzzy ? 1 : patch?.wet ? -1 : 0);
   const [low, high] = patch?.between ?? [-1, 9];
-  uniforms.patchRange.value[i]!.set(FLOOR + low, FLOOR + high, soft, 0);
+  uniforms.patchRange.value[i]!.set(FLOOR + low, FLOOR + high, soft, patch?.thins ? 1 : 0);
 }
 
 /** Everything the ground's fragments need before `main`. */
@@ -206,17 +206,20 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     return shown;
   }
 
-  vec3 grainOf(vec3 color, vec3 other, float show) {
+  /** How much the grain of the ground here lightens or darkens it, and how much of it is crumbs. */
+  vec2 grainHere() {
     float crumbs = soilNoise(soilPoint * 34.0 * grain.y) * 0.6 + soilNoise(soilPoint * 80.0 * grain.y) * 0.4;
     float patches = soilNoise(soilPoint * 5.0);
     // Fine ground is more even.
     float rough = 1.0 / grain.y;
-    color *= 1.0 + (crumbs - 0.5) * 0.62 * (0.4 + 0.6 * rough) + 0.18 * (patches - 0.5) + 0.02;
-    return mix(color, other, show * smoothstep(0.7, 0.82, crumbs));
+    return vec2(1.0 + (crumbs - 0.5) * 0.62 * (0.4 + 0.6 * rough) + 0.18 * (patches - 0.5) + 0.02, smoothstep(0.7, 0.82, crumbs));
+  }
+  vec3 grainOf(vec2 grains, vec3 color, vec3 other, float show) {
+    return mix(color * grains.x, other, show * grains.y);
   }
 
   vec3 surfaceColor(vec3 base) {
-    vec3 color = grainOf(base, crumbColor, grain.x);
+    vec3 color = grainOf(grainHere(), base, crumbColor, grain.x);
     vec2 flat2 = soilPoint.xz;
 
     if (ripples.w > 0.0) {
@@ -267,6 +270,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       groundTilt += vec3(cell.from.x, 0.0, cell.from.y) * 1.3 * shown;
     }
 
+    float snowed = 0.0;
     for (int i = 0; i < ${PATCHES}; i++) {
       vec4 shape = patchShape[i];
       if (shape.x <= 0.0) continue;
@@ -275,6 +279,12 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       float n = soilNoise(vec3(flat2 / shape.y, float(i) * 7.0 + 2.0)) * 0.7 + soilNoise(vec3(flat2 / shape.y * 3.7, float(i) * 5.0)) * 0.3;
       float edge = soilNoise(vec3(flat2 * 40.0, 4.0)) * 0.12;
       float cover = smoothstep(0.0, mix(0.07, 0.16, shape.w), n + edge - 1.06 + shape.x * 1.02);
+      if (patchRange[i].w > 0.0) {
+        // It gets thinner first, and then only lies between the crumbs.
+        float grain = soilNoise(soilPoint * 75.0) * 0.45 + soilNoise(soilPoint * 170.0) * 0.55;
+        float depth = smoothstep(-0.16, 0.2, n - 1.06 + shape.x * 1.02);
+        cover = smoothstep(0.0, 0.3, depth * 1.3 - grain);
+      }
       cover *= mix(1.0, smoothstep(0.72, 0.9, soilUp + edge * 0.6), shape.z);
       cover *= smoothstep(patchRange[i].x - patchRange[i].z, patchRange[i].x + patchRange[i].z, soilPoint.y + edge * 7.0 * patchRange[i].z);
       cover *= 1.0 - smoothstep(patchRange[i].y - patchRange[i].z, patchRange[i].y + patchRange[i].z, soilPoint.y + edge * 7.0 * patchRange[i].z);
@@ -282,6 +292,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       vec3 patchLook = patchColor[i] * mix(0.93 + 0.14 * tufts * (1.0 - wet), 0.45 + 1.0 * tufts, shape.w);
       color = mix(color, patchLook, cover);
       groundCover = mix(max(groundCover, cover), 0.0, wet * cover);
+      snowed = max(snowed * (1.0 - cover), cover * patchRange[i].w);
       groundTilt = mix(groundTilt, (vec3(tufts, 0.5, soilNoise(soilPoint * 90.0 + 9.0)) - 0.5) * shape.w * 1.4, cover);
       groundGlow *= 1.0 - cover;
     }
@@ -298,11 +309,13 @@ export const GROUND_FUNCTIONS = /* glsl */ `
         vec2 leaf = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * cell.from / 0.5;
         float edge = litter.z * (1.0 - leaf.x * leaf.x) - abs(leaf.y);
         float shown = smoothstep(0.0, 0.1, edge);
+        // Some lie half under the snow.
+        if (snowed > 0.0) shown *= 1.0 - snowed * smoothstep(0.42, 0.56, soilNoise(vec3(p * 2.2, 3.0)) + 0.25 * (soilNoise(soilPoint * 170.0) - 0.5));
         float pick = soilHash(vec3(cell.own, 13.0)) * 3.0;
         vec3 leafColor = pick < 1.0 ? litterColor[0] : pick < 2.0 ? litterColor[1] : litterColor[2];
         leafColor *= 0.78 + 0.35 * soilHash(vec3(cell.own, 17.0));
         leafColor *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.07, abs(leaf.y)));
-        color *= 1.0 - 0.35 * smoothstep(-0.18, 0.0, edge) * (1.0 - shown);
+        color *= 1.0 - 0.35 * smoothstep(-0.18, 0.0, edge) * (1.0 - shown) * (1.0 - snowed);
         color = mix(color, leafColor, shown);
         groundTilt = mix(groundTilt, vec3(cos(angle), 0.0, sin(angle)) * (soilHash(vec3(cell.own, 19.0)) - 0.5) * 0.9, shown);
       }
@@ -321,7 +334,10 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       groundTilt = vec3(0.0);
       return surfaceColor(base);
     }
-    vec3 color = grainOf(base, crumbColor, grain.x);
+    // The noise is the dear part, so all the layers share it.
+    vec2 grains = grainHere();
+    float rough = (soilNoise(soilPoint * 45.0) - 0.5) * 0.014;
+    vec3 color = grainOf(grains, base, crumbColor, grain.x);
     // How far around the glass, as an angle.
     float turn = soilTurn;
     vec2 outwards = vec2(sin(turn), cos(turn));
@@ -334,16 +350,16 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       // Every layer stays under the surface, and under the ones above it.
       float under = 0.05 + 0.035 * float(${LAYERS - 1} - i);
       float top = min(shape.x + wave * shape.y, soilTop - under);
-      float rough = (soilNoise(soilPoint * 45.0) - 0.5) * 0.014;
       if (soilPoint.y > below && soilPoint.y + rough < top) {
         vec3 inside = layerColor[i];
         if (shape.w > 0.0) {
           float streak = soilNoise(vec3(outwards * 3.0, soilPoint.y * 70.0 + float(i) * 9.0));
           inside = mix(inside, layerStreaks[i], smoothstep(0.42, 0.68, streak));
         }
-        color = grainOf(inside, inside * 1.35, 0.4);
+        color = grainOf(grains, inside, inside * 1.35, 0.4);
       }
-      if (shape.z > 0.0) {
+      // No stone reaches further than this from where its layer is.
+      if (shape.z > 0.0 && soilPoint.y > below - 0.7 * shape.z && soilPoint.y < min(shape.x + shape.y, soilTop - under) + 1.1 * shape.z) {
         float around = floor(wayAround / shape.z);
         vec2 p = vec2((turn / 6.2831853 + 0.5) * around, soilPoint.y / shape.z * 1.2);
         Cell cell = cellAt(p, around);

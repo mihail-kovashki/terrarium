@@ -107,7 +107,7 @@ export function createScatterView() {
 function shapeOf(what: string): THREE.BufferGeometry {
   switch (scatterOf(what).name) {
     case "leaves":
-      return blade(0.5, 0.23, 0.16, 6);
+      return leafShape();
     case "petals":
       return blade(0.5, 0.36, 0.22, 5);
     case "needles":
@@ -124,6 +124,9 @@ function shapeOf(what: string): THREE.BufferGeometry {
       return stone();
   }
 }
+
+/** A dry leaf. */
+export const leafShape = (): THREE.BufferGeometry => blade(0.5, 0.23, 0.16, 6);
 
 function shaded(geometry: THREE.BufferGeometry, light: (x: number, y: number, z: number) => number): THREE.BufferGeometry {
   const position = geometry.getAttribute("position");

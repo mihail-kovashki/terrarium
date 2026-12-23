@@ -69,6 +69,8 @@ export interface Landscape {
   brook?: { path: readonly (readonly [x: number, z: number])[]; width: number };
   /** A filter over the whole picture, as in CSS, for places that are drawn rather than seen. */
   filter?: string;
+  /** Whether spring, autumn and winter come there. As it was made, it is summer. */
+  seasons?: boolean;
   /** How plants move, from 0 for still. A light breeze when left out. Under water it is slower and wider. */
   wind?: { strength: number; pace?: number };
   /** Everything looks folded from paper: flat faces, plain colours and no shine. */
@@ -137,6 +139,8 @@ export interface Patch {
   fuzzy?: boolean;
   /** Shallow water: flat, and it shines as much as `gloss` says. */
   wet?: boolean;
+  /** Whether it grows thin towards its edge, as melting snow does, instead of ending there. */
+  thins?: boolean;
 }
 
 export interface Stones {

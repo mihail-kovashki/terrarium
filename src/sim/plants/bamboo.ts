@@ -6,6 +6,7 @@ import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shap
 export default {
   label: "Bamboo",
   group: "grasses",
+  turns: "evergreen",
   foot: 0.12,
   sways: 0.55,
   rustle: { brushes: 7, spread: 0.32, frequency: 3900, fade: 0.035, level: 0.1 },

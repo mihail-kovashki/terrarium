@@ -12,6 +12,8 @@ export interface Shape {
   uvs?: Float32Array;
   /** How easily it moves in the wind, from 0 to 1. Left out for stiff things. */
   sways?: number;
+  /** What its leaves turn to in autumn. Left out for what never changes. */
+  turns?: "evergreen" | "gold" | "russet" | "crimson";
   /** How much of its own colour each vertex gives off as light, from 0. Left out when nothing glows. */
   glow?: Float32Array;
   /**
@@ -21,7 +23,8 @@ export interface Shape {
   anchors?: Float32Array;
   /**
    * What hangs on each anchor is a cushion that lies on the ground. It stands
-   * out from a slope and follows what is under it, and never stretches.
+   * out from a slope and follows what is under it, and never stretches. An
+   * anchor above the ground is where a stalk starts, which grows straight up.
    */
   drapes?: boolean;
 }

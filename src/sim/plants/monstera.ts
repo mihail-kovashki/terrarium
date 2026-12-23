@@ -7,6 +7,7 @@ import { sheet } from "../shapes/broadleaf";
 export default {
   label: "Monstera",
   group: "ferns and leaves",
+  turns: "evergreen",
   foot: 0.07,
   rustle: { brushes: 4, spread: 0.3, frequency: 1500, fade: 0.06, level: 0.14 },
   grow: monstera,

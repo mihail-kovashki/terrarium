@@ -200,6 +200,8 @@ function createMaterial(side: THREE.Side): THREE.Material {
     Object.assign(shader.uniforms, dewUniforms);
     shader.vertexShader = shader.vertexShader.replace("void main() {", "varying vec3 onGlass;\nvoid main() {\n  onGlass = position;");
     shader.fragmentShader = shader.fragmentShader
+      // Black glass scatters no light, so what the room sheds on it from all around is not worth looking up.
+      .replace("#include <lights_fragment_maps>", THREE.ShaderChunk.lights_fragment_maps.replace("irradiance += getIBLIrradiance( geometryNormal );", ""))
       .replace("void main() {", `uniform vec3 tint;\n${DROPS}\n${side === THREE.FrontSide ? DEW_FUNCTIONS : ""}\nvoid main() {`)
       .replace(
         "#include <opaque_fragment>",

@@ -6,6 +6,7 @@ import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shap
 export default {
   label: "Tree fern",
   group: "ferns and leaves",
+  turns: "evergreen",
   foot: 0.08,
   rustle: { brushes: 8, spread: 0.34, frequency: 2700, fade: 0.036, level: 0.12 },
   grow: treeFern,
