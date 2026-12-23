@@ -155,8 +155,10 @@ export function createArrangeTool(options: Options) {
     },
     /** Puts a new item straight into the middle, for when there is no pointer to carry it with. */
     drop(kind: ItemKind) {
-      carried = { item: nextItem(state, kind), over: true };
+      const item = nextItem(state, kind);
+      carried = { item, over: true };
       putDown();
+      view.expectLanding(item.id);
     },
     letGo() {
       settle();

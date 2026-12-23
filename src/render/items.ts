@@ -58,6 +58,8 @@ interface Node {
   lift: Spring;
   size: Spring;
   leaving: boolean;
+  /** Has been in hand, and has not touched down since. */
+  aloft: boolean;
   shape: Shape;
   /** How something stiff lies as drawn. */
   pose?: { y: number; up: THREE.Vector3 };
@@ -84,6 +86,8 @@ export interface Attention {
 export class ItemsView {
   readonly group = new THREE.Group();
   attention: Attention = {};
+  /** Called at the moment something that was put down touches what is below it. */
+  onLand: (item: Item) => void = () => {};
   private readonly nodes = new Map<number, Node>();
   private readonly lean = new THREE.Quaternion();
   private readonly last = new THREE.Vector3();
@@ -126,6 +130,12 @@ export class ItemsView {
     return hit && { id: hit.object.userData.id as number, point: hit.point };
   }
 
+  /** Lets something that was put down without being carried be heard as well. */
+  expectLanding(id: number): void {
+    const node = this.nodes.get(id);
+    if (node) node.aloft = true;
+  }
+
   /** The point just above an item, where its handles go. */
   topOf(id: number, target: THREE.Vector3): THREE.Vector3 | undefined {
     const mesh = this.nodes.get(id)?.mesh;
@@ -150,6 +160,11 @@ export class ItemsView {
       }
       const raised = lift.busy(id === held ? HELD_LIFT : 0);
       if (size.busy(node.leaving ? 0 : 1) || raised) busy = true;
+      if (id === held) node.aloft = true;
+      else if (node.aloft && !node.leaving && lift.value <= 0) {
+        node.aloft = false;
+        this.onLand(item);
+      }
       if (node.leaving && size.value < 0.05) {
         this.drop(id, node);
         continue;
@@ -287,6 +302,7 @@ export class ItemsView {
       lift: new Spring(0, 190, 17),
       size: new Spring(0.55, 260, 26),
       leaving: false,
+      aloft: false,
       shape,
       ...(isPlant(item.kind) && { plant: { geometry, shape, growth: growthAt(item.age), shownAge: item.age } }),
     });

@@ -6,6 +6,7 @@ import { createJarMenu } from "./app/jarMenu";
 import { followOtherTabs } from "./app/otherTabs";
 import { createPicker } from "./app/pointer";
 import { createSoilTool } from "./app/soilTool";
+import { createSounds } from "./app/sound";
 import { openJar } from "./app/storage";
 import { createTimeControl } from "./app/timeControl";
 import { createOrbitCamera } from "./render/camera";
@@ -26,6 +27,7 @@ const jarMenu = createJarMenu(jar, autosave.stop);
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const history = new History();
+const sounds = createSounds(() => window.localStorage);
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
@@ -34,6 +36,7 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 const scene = createStage(renderer);
 const soilView = createSoilView(state.soil);
 const itemsView = new ItemsView(state);
+itemsView.onLand = (item) => sounds.land(item.kind, item.scale);
 scene.add(soilView.mesh, itemsView.group, createGlass());
 
 const orbit = createOrbitCamera(canvas, state.view);
@@ -46,6 +49,7 @@ orbit.controls.addEventListener("change", () => {
 
 const shapeButton = document.querySelector<HTMLButtonElement>("#shape")!;
 const undoButton = document.querySelector<HTMLButtonElement>("#undo")!;
+const soundButton = document.querySelector<HTMLButtonElement>("#sound")!;
 const hint = document.querySelector<HTMLElement>("#hint")!;
 const kindButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-kind]")];
 const pick = createPicker(canvas, orbit.camera);
@@ -81,6 +85,7 @@ const soilTool = createSoilTool({
     state.soil = soil;
     soilView.update(soil);
   },
+  moved: sounds.soil,
   finish: (before) => record(soilChange(before, state.soil)),
 });
 
@@ -90,6 +95,7 @@ function refreshBar() {
     button.setAttribute("aria-pressed", String(button.dataset.kind === arrange.carrying));
   }
   undoButton.disabled = !history.canUndo;
+  soundButton.setAttribute("aria-pressed", String(!sounds.muted));
   hint.hidden = state.items.length > 0 || arrange.carrying !== undefined;
 }
 
@@ -158,6 +164,12 @@ for (const button of kindButtons) {
 shapeButton.addEventListener("click", () => shapeSoil(!soilTool.active));
 undoButton.addEventListener("click", () => stepHistory("undo"));
 
+function toggleSound() {
+  sounds.setMuted(!sounds.muted);
+  refreshBar();
+}
+soundButton.addEventListener("click", toggleSound);
+
 window.addEventListener("keydown", (event) => {
   if (event.metaKey || event.ctrlKey) {
     if (event.key.toLowerCase() !== "z") return;
@@ -165,6 +177,7 @@ window.addEventListener("keydown", (event) => {
     stepHistory(event.shiftKey ? "redo" : "undo");
   } else if (event.key === "Escape") shapeSoil(false);
   else if (event.key === "s") shapeSoil(!soilTool.active);
+  else if (event.key === "m") toggleSound();
   else if (event.key === "Delete" || event.key === "Backspace") {
     settle();
     arrange.remove();

@@ -1,5 +1,5 @@
 import type * as THREE from "three";
-import { pullSoil, type Soil } from "../sim/soil";
+import { pullSoil, soilHeight, type Soil } from "../sim/soil";
 import type { SoilView } from "../render/soil";
 import { unitsPerPixel } from "./pointer";
 
@@ -11,6 +11,8 @@ interface Options {
   soil(): Soil;
   /** Called as the soil moves under the pointer. */
   change(soil: Soil): void;
+  /** Called with how far the ground really moved, which is less near its limits. */
+  moved(distance: number): void;
   /** Called once when the player lets go, with the soil from before the drag. */
   finish(before: Soil): void;
 }
@@ -68,10 +70,13 @@ export function createSoilTool(options: Options) {
       if (event.pointerId !== drag.pointer) return;
       // The release happened somewhere we could not see it.
       if (event.buttons === 0) return settle();
+      const { x, z } = drag;
+      const was = soilHeight(options.soil(), x, z);
       const amount = (drag.startY - event.clientY) * drag.scale;
       options.change(
-        amount === 0 ? drag.before : pullSoil(drag.before, drag.x, drag.z, amount),
+        amount === 0 ? drag.before : pullSoil(drag.before, x, z, amount),
       );
+      options.moved(Math.abs(soilHeight(options.soil(), x, z) - was));
     },
     release(event: PointerEvent) {
       if (event.pointerId === drag?.pointer) settle();
