@@ -28,7 +28,7 @@ export default {
       { to: 0.3, color: "#51402f", streaks: "#6d563e", wavy: 0.03 },
     ],
   },
-  first: ["cherry", "clover", "grass", "edelweiss", "moss", "rock-river"],
+  first: ["cherry", "clover", "grass", "meadow-daisy", "moss", "rock-river"],
   sample: [
     ["cherry", 0, -0.1, 1.65],
     ["rock-river", 0.52, 0.32, 0.7],
@@ -36,7 +36,7 @@ export default {
     ["grass", -0.6, 0.2, 0.7],
     ["grass", 0.3, 0.62, 0.62],
     ["clover", -0.32, 0.52, 0.85],
-    ["edelweiss", 0.72, -0.36, 0.75],
-    ["edelweiss", -0.74, -0.24, 0.7],
+    ["meadow-daisy", 0.72, -0.36, 0.75],
+    ["meadow-daisy", -0.74, -0.24, 0.7],
   ],
 } satisfies Landscape;

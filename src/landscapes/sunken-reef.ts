@@ -1,0 +1,46 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Sunken reef",
+  group: "Water",
+  feel: "Weightless and bright",
+  terrain: [
+    { kind: "level", height: -0.08 },
+    { kind: "mound", x: -0.42, z: -0.38, height: 0.34, width: 0.42 },
+    { kind: "mound", x: 0.55, z: -0.12, height: 0.2, width: 0.32 },
+    { kind: "rough", height: 0.02, size: 0.4 },
+  ],
+  backdrop: { top: "#7fcfdc", bottom: "#2f8fae" },
+  light: { color: "#f2fdff", strength: 3, from: [0.8, 7, 1.2] },
+  fill: 0.75,
+  tint: { sky: "#9fe3ee", ground: "#4f9fb5", strength: 0.7 },
+  specks: { color: "#eafcff", count: 34, size: 0.02, from: 0.5, to: 1.7 },
+  ground: {
+    sound: "sand",
+    color: "#dfd6bb",
+    crumbs: "#ffffff",
+    crumbsShow: 0.2,
+    fine: 3,
+    ripples: { size: 0.06, depth: 0.4, towards: 20 },
+    pebbles: { size: 0.045, amount: 0.08, dark: "#d8a99a", light: "#fbf4ea" },
+    layers: [
+      { to: 0.12, color: "#b9ae92", stones: { size: 0.055, dark: "#b59a8c", light: "#eee4d2" } },
+      { to: 0.24, color: "#e6dec6", streaks: "#cdbfa0" },
+    ],
+  },
+  water: { level: 1.78, shallow: "#8fdbe2", deep: "#1c7f9c", clear: 2.6, ripples: 0.75 },
+  first: ["coral", "brain-coral", "sea-fan", "anemone", "kelp", "rock-river"],
+  sample: [
+    ["rock-craggy", -0.45, -0.42, 1.5, 0.2],
+    ["coral", -0.2, -0.2, 1.35],
+    ["coral", 0.6, -0.35, 1.2],
+    ["coral", -0.74, 0.02, 0.95],
+    ["brain-coral", 0.3, 0.1, 1.1],
+    ["brain-coral", -0.42, 0.28, 0.8],
+    ["sea-fan", 0.2, -0.62, 1.5, 0.2],
+    ["sea-fan", -0.74, -0.42, 1.2, 1],
+    ["anemone", 0.72, 0.2, 1],
+    ["anemone", -0.08, 0.5, 0.95],
+    ["kelp", 0.5, -0.72, 0.9],
+  ],
+} satisfies Landscape;
