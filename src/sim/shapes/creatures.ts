@@ -182,16 +182,117 @@ export function beetle(seed: number): { body: Shape; legs: readonly [Shape, Shap
   return { body: shape.build(), legs };
 }
 
+/** A round beetle with spots. Its `legs` work like those of the bigger one. */
+export function ladybird(seed: number): { body: Shape; legs: readonly [Shape, Shape] } {
+  const random = createRandom(deriveSeed(seed, 1));
+  random();
+  const red = linear(["#b8392a", "#c4552b", "#c98a2e"][Math.floor(random() * 3)]!);
+  const black = linear("#191615");
+  const shape = new ShapeBuilder();
+  const [long, wide, high] = [0.026, 0.021, 0.0225];
+  // Three spots on each side and one shared at the front, as on the seven-spot.
+  const spots = [[0.019, 0], [0.006, 0.0125], [-0.006, 0.0065], [-0.014, 0.0125]] as const;
+  const [rings, around] = [18, 40];
+  const vertices: number[] = [];
+  for (let i = 0; i <= rings; i++) {
+    const down = (i / rings) * (Math.PI / 2);
+    for (let k = 0; k <= around; k++) {
+      const angle = (k / around) * Math.PI * 2;
+      const at: Vec3 = [Math.cos(angle) * Math.sin(down) * long - 0.003, 0.0045 + Math.cos(down) * high, Math.sin(angle) * Math.sin(down) * wide];
+      const near = Math.min(...spots.map(([x, z]) => Math.hypot(at[0] - x, Math.abs(at[2]) - z)));
+      const dark = Math.max(ease(0.0044, 0.0032, near), ease(0.0011, 0.0005, Math.abs(at[2])) * 0.8, ease(0.97, 1, i / rings));
+      vertices.push(shape.vertex(at, [Math.cos(angle) * Math.sin(down) / long, Math.cos(down) / high, Math.sin(angle) * Math.sin(down) / wide], mix(red, black, dark)));
+    }
+  }
+  shape.grid(vertices, around + 1);
+  lathe(shape, [0.018, 0.0085, 0], [[0, 0], [0.0125, 0.001], [0.0115, 0.006], [0.0075, 0.0105], [0, 0.013]], {
+    up: [1, 0, 0],
+    sides: 16,
+    // White cheeks on a black neck.
+    color: (t, angle) => mix(black, linear("#e8e0cc"), t < 0.6 && Math.sin(angle) > 0.05 && Math.abs(Math.cos(angle)) > 0.6 ? 0.9 : 0),
+  });
+  for (const side of [-1, 1]) {
+    tube(shape, [[0.029, 0.009, side * 0.003], [0.034, 0.0105, side * 0.0075]], { sides: 4, radius: () => 0.0008, color: () => black });
+  }
+  const legs = ([0, 1] as const).map((set) => {
+    const some = new ShapeBuilder();
+    for (const [i, x] of [0.013, 0, -0.012].entries()) {
+      const side = (i % 2 === 0) === (set === 0) ? 1 : -1;
+      const reach = [0.006, 0, -0.006][i]!;
+      tube(some, [[x, 0.006, side * 0.014], [x + reach * 0.6, 0.007, side * 0.0235], [x + reach, 0, side * 0.0275]], {
+        sides: 5,
+        radius: (t) => lerp(0.0014, 0.0008, t),
+        color: () => black,
+      });
+    }
+    return some.build();
+  }) as [Shape, Shape];
+  return { body: shape.build(), legs };
+}
+
+/** A long thin body and clear wings, which it holds together along its back. */
+export function damselfly(seed: number): { body: Shape; wings: Shape } {
+  const random = createRandom(deriveSeed(seed, 1));
+  random();
+  const bright = linear(["#3f8fc0", "#3e9a86", "#b0503c"][Math.floor(random() * 3)]!);
+  const black = linear("#1c1f22");
+  const shape = new ShapeBuilder();
+  const tail = Array.from({ length: 33 }, (_, i): Vec3 => {
+    const t = i / 32;
+    return [0.03 - t * 0.2, 0.017 + 0.012 * Math.sin(t * 1.8), 0];
+  });
+  tube(shape, tail, {
+    sides: 7,
+    radius: (t) => (t < 0.16 ? 0.0048 * Math.sin(Math.PI * clamp(t / 0.16, 0.12, 0.72)) + 0.0014 : t > 0.99 ? 0.0003 : 0.0021),
+    color: (t) => mix(bright, black, t < 0.16 ? 0.25 : ease(0.62, 0.82, (t * 8) % 1) * 0.9),
+  });
+  dot3(shape, [0.034, 0.0165, 0], 0.0042, mix(bright, black, 0.4));
+  for (const side of [-1, 1]) {
+    dot3(shape, [0.0355, 0.0178, side * 0.0052], 0.0034, mix(bright, black, 0.15));
+    for (const x of [0.022, 0.016, 0.01]) {
+      tube(shape, [[x, 0.014, side * 0.003], [x + 0.006, 0.0085, side * 0.0105], [x + 0.009, 0, side * 0.008]], { sides: 4, radius: () => 0.0008, color: () => black });
+    }
+  }
+  const wings = new ShapeBuilder();
+  const glassy = linear("#cfdcd8");
+  const vein = linear("#6c7c7c");
+  for (const [root, sweep] of [[0.014, 0.05], [0.007, 0.036]] as const) {
+    const [along, across] = [16, 5];
+    const vertices: number[] = [];
+    for (let i = 0; i <= along; i++) {
+      const s = i / along;
+      const width = 0.0115 * Math.sin(Math.PI * clamp(s * 0.94 + 0.04)) ** 0.6 * lerp(0.35, 1, ease(0, 0.6, s));
+      for (let k = 0; k < across; k++) {
+        const c = k / (across - 1) - 0.4;
+        const mark = s > 0.84 && s < 0.92 && k < 2 ? 0.9 : 0;
+        vertices.push(wings.vertex([root - s * 0.1 - c * width * 0.8, 0.0025 + 0.0015 * (root > 0.01 ? 1 : 0), 0.002 + s * sweep - c * width * 1.6], [0, 1, 0], mix(mix(glassy, vein, k % 2 ? 0.05 : 0.35), black, mark)));
+      }
+    }
+    wings.grid(vertices, across);
+  }
+  return { body: shape.build(), wings: wings.build() };
+}
+
 const WINGS = [
   { pale: "#d8ccb0", band: "#8b7355", edge: "#5f4c3a" },
   { pale: "#c9cdb8", band: "#7c8469", edge: "#4f5743" },
   { pale: "#dcc3ab", band: "#a06f55", edge: "#64432f" },
 ] as const;
 
+const SUNNY = [
+  { pale: "#93a3bd", band: "#7487a6", edge: "#3a4358" },
+  { pale: "#c99a68", band: "#a97248", edge: "#4a372c" },
+  { pale: "#e0d6a6", band: "#c9b77c", edge: "#6a5b45" },
+] as const;
+
 /** One pair of wings on the +z side, hinged on the x axis. The other pair is its mirror image. */
-export function moth(seed: number): { body: Shape; wings: Shape } {
+export const moth = (seed: number) => winged(seed, WINGS);
+/** The same with brighter wings. */
+export const butterfly = (seed: number) => winged(seed, SUNNY);
+
+function winged(seed: number, looks: typeof WINGS | typeof SUNNY): { body: Shape; wings: Shape } {
   const random = createRandom(deriveSeed(seed, 1));
-  const look = WINGS[Math.floor(random() * WINGS.length)]!;
+  const look = looks[Math.floor(random() * looks.length)]!;
   const [pale, band, edge] = [linear(look.pale), linear(look.band), linear(look.edge)];
   const shift = between(random, -0.05, 0.05);
 
