@@ -10,13 +10,15 @@ export interface Stage {
 /** The plain backdrop, the table's soft shadow and the lighting. */
 export function createStage(renderer: THREE.WebGLRenderer): Stage {
   const scene = new THREE.Scene();
-  const backdrop = new THREE.Color();
-  scene.background = backdrop;
+  const plain = new THREE.Color();
+  let fade: THREE.Texture | undefined;
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(createStudio(), 0.03).texture;
   pmrem.dispose();
 
+  const sky = new THREE.HemisphereLight();
+  scene.add(sky);
   const key = new THREE.DirectionalLight();
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -29,10 +31,8 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
   scene.add(key);
 
   // The table is only ever seen by the shadow on it, so the backdrop stays plain.
-  const table = new THREE.Mesh(
-    new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2),
-    new THREE.ShadowMaterial({ color: "#4a4030", opacity: 0.22 }),
-  );
+  const shade = new THREE.ShadowMaterial({ opacity: 0.22 });
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), shade);
   table.position.y = -0.005;
   table.receiveShadow = true;
   scene.add(table);
@@ -40,13 +40,38 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
   return {
     scene,
     dress(look) {
-      backdrop.set(look.backdrop);
+      fade?.dispose();
+      fade = typeof look.backdrop === "string" ? undefined : createFade(look.backdrop);
+      scene.background = fade ?? plain.set(look.backdrop as string);
+      shade.color.set(look.backdrop && isDark(look) ? "#000000" : "#4a4030");
+      sky.color.set(look.tint?.sky ?? "#ffffff");
+      sky.groundColor.set(look.tint?.ground ?? "#ffffff");
+      sky.intensity = look.tint?.strength ?? 0;
       scene.environmentIntensity = look.fill;
       key.color.set(look.light.color);
       key.intensity = look.light.strength;
       key.position.set(...look.light.from);
     },
   };
+}
+
+/** Whether the backdrop is dark, so that what is written on it has to be light. */
+export function isDark({ backdrop }: Landscape): boolean {
+  const { r, g, b } = new THREE.Color(typeof backdrop === "string" ? backdrop : backdrop.top);
+  return 0.21 * r + 0.72 * g + 0.07 * b < 0.16;
+}
+
+function createFade({ top, bottom }: { top: string; bottom: string }): THREE.Texture {
+  const canvas = Object.assign(document.createElement("canvas"), { width: 4, height: 512 });
+  const context = canvas.getContext("2d")!;
+  const gradient = context.createLinearGradient(0, 40, 0, 470);
+  gradient.addColorStop(0, top);
+  gradient.addColorStop(1, bottom);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 4, 512);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 /**
