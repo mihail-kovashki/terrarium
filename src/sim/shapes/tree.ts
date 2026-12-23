@@ -55,6 +55,8 @@ export interface Tree {
   bark(place: Bark, seed: number): Vec3;
   /** Changes the trunk's radius, for roots, rings and scars. */
   girth?(place: Omit<Bark, "at">, seed: number): number;
+  /** Shades the trunk by the form that `girth` gives it. Only for one that swells or folds a lot. */
+  carved?: boolean;
   leaves(shape: ShapeBuilder, bunch: Bunch, random: Random): void;
   /** Anything else on the trunk, given its path and radius at each point. */
   extras?(shape: ShapeBuilder, path: readonly Vec3[], radius: readonly number[], random: Random): void;
@@ -215,19 +217,29 @@ function drawLimb(
   const thick = radius[1]! / thickest;
   const sides = trunk ? (tree.sides ?? 8) : thick > 0.4 ? 6 : thick > 0.2 ? 4 : 3;
   let side: Vec3 | undefined;
-  let below: number[] = [];
-  path.forEach((at, i) => {
+  const rings = path.map((at, i) => {
     const forward = unit(subtract(path[Math.min(i + 1, path.length - 1)]!, path[Math.max(i - 1, 0)]!));
     const kept: Vec3 = side ? unit(along(side, forward, -dot(side, forward))) : sideOf(forward);
     side = kept;
     const up = cross(kept, forward);
-    const ring = Array.from({ length: sides }, (_, s) => {
+    return Array.from({ length: sides }, (_, s) => {
       const angle = (s / sides) * Math.PI * 2;
       const out = add(scale(kept, Math.cos(angle)), scale(up, Math.sin(angle)));
       const place = { t: i / (path.length - 1), angle, thick: clamp(radius[i]! / thickest), trunk };
-      const point = along(at, out, radius[i]! * (tree.girth?.(place, seed) ?? 1));
-      return shape.vertex(point, out, tree.bark({ ...place, at: point }, seed));
+      return { place, out, point: along(at, out, radius[i]! * (tree.girth?.(place, seed) ?? 1)) };
     });
+  });
+  const facing = (i: number, s: number): Vec3 => {
+    const { out } = rings[i]![s]!;
+    if (!trunk || !tree.carved) return out;
+    const rise = subtract(rings[Math.min(i + 1, rings.length - 1)]![s]!.point, rings[Math.max(i - 1, 0)]![s]!.point);
+    const round = subtract(rings[i]![(s + 1) % sides]!.point, rings[i]![(s + sides - 1) % sides]!.point);
+    const normal = unit(cross(rise, round));
+    return dot(normal, out) > 0 ? normal : out;
+  };
+  let below: number[] = [];
+  rings.forEach((points, i) => {
+    const ring = points.map(({ place, point }, s) => shape.vertex(point, facing(i, s), tree.bark({ ...place, at: point }, seed)));
     for (let s = 0; s < below.length; s++) {
       const beside = (s + 1) % sides;
       shape.triangle(below[s]!, ring[s]!, below[beside]!);
