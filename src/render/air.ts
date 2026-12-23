@@ -12,7 +12,7 @@ const SPREAD = 1.03;
 const MIST_SHEETS = 9;
 
 /** The colour of water where the landscape says nothing about it: a dark, still pool. */
-const POOL = { shallow: "#4a4f38", deep: "#0d1a18", clear: 0.11 };
+const POOL = { shallow: "#3f4537", deep: "#0d1a18", clear: 0.11 };
 
 /** Water, mist and tiny things in the air. They are only drawn, and move nothing in the jar. */
 export interface Air {
@@ -153,7 +153,9 @@ const MIRRORED = /* glsl */ `
             seen = clamp(texture2D(mirror, from + 0.006).rgb, 0.0, 20.0);
           }
           float grazing = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
-          float mirrored = (0.07 + 0.75 * grazing * grazing) * bank;
+          // A pale backdrop would turn the pool to milk, so the brightest parts are held back.
+          seen *= mix(1.0, 0.4, smoothstep(0.25, 0.75, dot(seen, vec3(0.21, 0.72, 0.07))));
+          float mirrored = (0.06 + 0.7 * grazing * grazing) * bank;
           water = mix(water, seen, mirrored / max(mirrored + cover * (1.0 - mirrored), 1e-4));
           cover = mirrored + cover * (1.0 - mirrored);
         }
