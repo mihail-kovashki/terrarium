@@ -153,6 +153,8 @@ export interface Water {
   deep: string;
   /** How far one can see into it, in jar units. */
   clear: number;
+  /** How much more it mirrors than a pond does, from 0 to 1 for a perfect mirror. */
+  mirror?: number;
   /** How strongly the bright lines that light draws through ripples show on what lies under it. */
   ripples?: number;
 }

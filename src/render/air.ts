@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Landscape } from "../landscape";
+import type { Landscape, Water } from "../landscape";
 import { createBrook } from "./brook";
 import { innerRadiusAt, JAR } from "../sim/jar";
 import { soilHeight, type Soil } from "../sim/soil";
@@ -80,6 +80,7 @@ function createWater() {
     shallow: { value: new THREE.Color() },
     deep: { value: new THREE.Color() },
     clear: { value: 1 },
+    mirrors: { value: 0 },
     /** Water is as bright as the day around it. */
     daylight: { value: new THREE.Color() },
   };
@@ -96,12 +97,13 @@ function createWater() {
   return {
     group,
     leaveOut: mirror.leaveOut,
-    dress({ water: look = POOL, light, fill }: Omit<Landscape, "water"> & { water?: typeof POOL }) {
+    dress({ water: look = POOL, light, fill }: Omit<Landscape, "water"> & { water?: Omit<Water, "level"> }) {
       const { r, g, b } = uniforms.daylight.value.set(light.color).multiplyScalar(light.strength * 0.27);
       uniforms.daylight.value.setRGB(Math.min(r + fill * 0.6, 1.1), Math.min(g + fill * 0.6, 1.1), Math.min(b + fill * 0.6, 1.1));
       uniforms.shallow.value.set(look.shallow);
       uniforms.deep.value.set(look.deep);
       uniforms.clear.value = look.clear;
+      uniforms.mirrors.value = look.mirror ?? 0;
     },
     update(soil: Soil, level: number) {
       group.visible = level > 0;
@@ -174,7 +176,7 @@ const MIRRORED = /* glsl */ `
           float grazing = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
           // A pale backdrop would turn the pool to milk, so the brightest parts are held back.
           seen *= mix(1.0, 0.4, smoothstep(0.25, 0.75, dot(seen, vec3(0.21, 0.72, 0.07))));
-          float mirrored = (0.06 + 0.7 * grazing * grazing) * bank;
+          float mirrored = mix(0.06 + 0.7 * grazing * grazing, 0.94, mirrors) * bank;
           water = mix(water, seen, mirrored / max(mirrored + cover * (1.0 - mirrored), 1e-4));
           cover = mirrored + cover * (1.0 - mirrored);
         }
@@ -203,7 +205,7 @@ function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean):
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "varying float vDepth;\nvarying vec3 vWater;\nvarying vec4 vMirror;\nuniform sampler2D mirror;\nuniform vec3 shallow;\nuniform vec3 deep;\nuniform float clear;\nuniform vec3 daylight;\nvoid main() {",
+        "varying float vDepth;\nvarying vec3 vWater;\nvarying vec4 vMirror;\nuniform sampler2D mirror;\nuniform vec3 shallow;\nuniform vec3 deep;\nuniform float clear;\nuniform float mirrors;\nuniform vec3 daylight;\nvoid main() {",
       )
       .replace(
         "#include <normal_fragment_maps>",
