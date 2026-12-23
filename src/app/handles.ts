@@ -11,6 +11,7 @@ const TIP_PER_PIXEL = 0.011;
 const LIFT_PER_PIXEL = 0.004;
 const GROW_PER_PIXEL = 0.006;
 const TRIM_PER_PIXEL = 0.006;
+const MOSS_PER_PIXEL = 0.006;
 /** Movement up to this, in pixels, is a click and not a drag. */
 const CLICK_SLOP = 4;
 /** A plant this young has nothing to cut yet. */
@@ -58,6 +59,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
   const bar = document.querySelector<HTMLElement>("#handles")!;
   const { edit } = tool;
   const trim = button("trim");
+  const mossy = button("mossy");
   const group = button("group");
   const exactly = button("exactly");
 
@@ -117,6 +119,18 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
           range: () => [SCALE.smallest, SCALE.largest],
           read: (item) => item.scale,
           write: (value, last) => edit.grow(value / last),
+        },
+      ],
+    },
+    {
+      button: mossy,
+      drag: (right) => edit.moss(right * MOSS_PER_PIXEL),
+      sliders: [
+        {
+          name: "How far moss has grown over it",
+          range: () => [0, 1],
+          read: ({ moss }) => moss,
+          write: (value, last) => edit.moss(value - last),
         },
       ],
     },
@@ -204,6 +218,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     const [item] = chosen as [Item];
     const several = chosen.length > 1;
     trim.hidden = several || !isPlant(item.kind);
+    mossy.hidden = chosen.every(({ kind }) => isPlant(kind));
     group.hidden = !several && !tool.grouped;
     group.setAttribute("aria-pressed", String(tool.grouped));
     const young = growthAt(item.age) < TRIMMABLE;
