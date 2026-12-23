@@ -1,0 +1,35 @@
+# Terrarium
+
+A calm browser game about building a small terrarium in a glass jar and coming back to find it has grown a little. It should feel quiet, tactile and unhurried.
+
+`docs/BRIEF.md` is the source of truth. Read it before starting any task. If this file and the brief disagree, the brief wins.
+
+## Current scope: Milestone 1 only
+
+One jar, answering one question: is this pleasant to play with for ten minutes? Do not start Milestone 2 work until the owner has played it and decided to continue. If a task seems to need something the brief lists as out of scope, ask first.
+
+## Rules the code must keep
+
+- Nothing can go wrong for the player: no death, timers, scores, currency or streaks.
+- Growth never moves or removes anything the player placed.
+- Simulation (what is placed, age, growth) stays separate from rendering. It imports neither Three.js nor the DOM, so it can be tested without a browser.
+- Saves are versioned JSON. Store each plant's seed and age, never its geometry. A reload restores the arrangement exactly.
+- The same plant type, seed and age always give the same plant. No `Math.random()` or clock reads inside plant generation or growth; pass seeds and time in.
+- 60 fps on a recent Mac laptop with 30 placed items.
+
+## Stack and commands
+
+TypeScript, Three.js and Vite, built as a static site with no backend. The game must start with `npm install` and `npm run dev`. Add the test and build commands here when the project scaffold lands.
+
+## How to work
+
+- Tasks are GitHub Issues. Changes arrive as small pull requests, one issue at a time and in order.
+- Visual changes include a screenshot or short clip in the pull request.
+- Ask the owner about anything that changes feel, scope or art direction. Decide routine technical matters yourself and record notable ones in `docs/DECISIONS.md`.
+- Cloud machines have no GPU, so take frame rate measurements on the owner's Mac.
+
+## Assets
+
+- Milestone 1 uses code-generated plants and simple shapes only. It needs no Blender models.
+- Blender work runs on the owner's Mac, never in a cloud thread. Follow the Blender method in the brief.
+- Third-party assets are CC0 only, with the source recorded in `docs/ASSETS.md`.
