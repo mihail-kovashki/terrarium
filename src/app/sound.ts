@@ -33,6 +33,7 @@ export function createSounds(getStore: () => Store) {
   let places: readonly PlaceSound[] = [];
   let ambience: Ambience | undefined;
   let voices = 0;
+  let nextSpray = 0;
   let resting = false;
   let timer: number | undefined;
 
@@ -130,6 +131,16 @@ export function createSounds(getStore: () => Store) {
         if (voices >= MOST_VOICES) return;
         voices++;
         playLanding(context, output, kind, scale, after, () => voices--);
+      });
+    },
+    /** A mister sprays. Call it as long as it does. */
+    spray() {
+      whenAwake((context, output) => {
+        if (context.currentTime < nextSpray || voices >= MOST_VOICES) return;
+        nextSpray = context.currentTime + 0.17;
+        voices++;
+        const voice = createVoice(context, output, about(0.5, 0.12), () => voices--);
+        voice.noise({ start: context.currentTime, type: "highpass", frequency: about(4200, 0.1), q: 0.4, attack: 0.05, fade: 0.05, level: 0.05 });
       });
     },
     /** Something went into still water. */

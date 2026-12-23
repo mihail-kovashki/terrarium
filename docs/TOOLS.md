@@ -10,6 +10,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Layers | Pour or paint soil, sand, white sand, red clay, gravel, pebbles and charcoal, paint moss and short grass, and dig down to what lies below | Built |
 | Aquarium | A long glass tank instead of the jar, chosen when starting a new one, with a few small fish. Behind the switch `tank` | Trying out |
 | Water | A level, set with a slider beside the brushes, from a small pool to a full jar. Behind the switch `water` | Trying out |
+| Mister | Spray the glass and the leaves, and wipe the glass with a finger. Fine dew gathers by itself in the morning. Behind the switch `dew` | Trying out |
 | Views | The whole jar, front, above and close-up, a double click to look closer, and views to come back to | Built |
 | Pictures | Soft focus, frames, a postcard with name and age, large files | Built |
 | Pose | Tilt freely, bury and lift | Built |

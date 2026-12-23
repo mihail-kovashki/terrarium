@@ -18,6 +18,10 @@ body {
   cursor: grabbing;
 }
 
+#scene.misting {
+  cursor: crosshair;
+}
+
 .bar {
   position: fixed;
   bottom: 28px;
