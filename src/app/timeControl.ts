@@ -7,6 +7,7 @@ export function createTimeControl(state: JarState, hurried: () => void) {
   const frames = document.querySelector<HTMLOutputElement>("#frames")!;
   const speeds = [...panel.querySelectorAll<HTMLButtonElement>("[data-speed]")];
   let speed = 1;
+  let skipped = 0;
   let counted = { frames: 0, seconds: 0 };
 
   const setSpeed = (next: number) => {
@@ -22,12 +23,16 @@ export function createTimeControl(state: JarState, hurried: () => void) {
   }
   for (const button of panel.querySelectorAll<HTMLButtonElement>("[data-days]")) {
     button.addEventListener("click", () => {
-      grow(state, Number(button.dataset.days) * DAY_MS);
+      const days = Number(button.dataset.days);
+      grow(state, days * DAY_MS);
+      skipped += days;
       hurried();
     });
   }
 
   return {
+    /** How many days have been skipped since the page was opened. */
+    skipped: () => skipped,
     step(now: number, seconds: number) {
       // Real growth needs no saving, because it is worked out again from the time.
       catchUp(state, now);

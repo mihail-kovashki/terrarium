@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { Landscape } from "../landscape";
 import { addModel } from "../sim/shapes";
 import type { Shape } from "../sim/shapes/shape";
 
@@ -48,11 +49,13 @@ const sameValues = (a: ArrayLike<number>, b: ArrayLike<number>) => {
 };
 
 /** What has settled on everything in the jar, shared by every material. */
-const dusting = { dustColor: { value: new THREE.Color() }, dust: { value: 0 } };
+const dusting = { dustColor: { value: new THREE.Color() }, dust: { value: 0 }, daylight: { value: 1 } };
 
-export function setDusting(look: { color: string; amount: number } | undefined): void {
-  dusting.dustColor.value.set(look?.color ?? "#ffffff");
-  dusting.dust.value = look?.amount ?? 0;
+/** Gives everything in the jar the weather and the light of a landscape. */
+export function dressItems({ dusting: dust, fill }: Pick<Landscape, "dusting" | "fill">): void {
+  dusting.dustColor.value.set(dust?.color ?? "#ffffff");
+  dusting.dust.value = dust?.amount ?? 0;
+  dusting.daylight.value = Math.min(Math.max((fill - 0.2) / 0.3, 0), 1);
 }
 
 /** Adds the dusting to a material, on whatever faces the sky. */
@@ -95,8 +98,8 @@ function material(brightness: number): THREE.Material {
       "attribute float glow;\nvarying float vGlow;\nvoid main() {\n  vGlow = glow;",
     );
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", "varying float vGlow;\nvoid main() {")
-      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * vGlow;");
+      .replace("void main() {", "varying float vGlow;\nuniform float daylight;\nvoid main() {")
+      .replace("#include <emissivemap_fragment>", "// A little glow is only daylight coming through a thin leaf, so it goes when the day does.\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * mix(smoothstep(0.5, 0.65, vGlow), 1.0, daylight);");
   };
   addDusting(made);
   return made;
