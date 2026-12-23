@@ -43,7 +43,7 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
     "Ground",
     [
       ["S", "Shape the ground"],
-      ["1 – 9", "Choose a brush"],
+      ["1 – 8", "Choose a brush"],
       ["[  ]", "Size of the brush"],
       ["⇧", "Smooth, with any brush"],
       ["⌥", "Swap raise and dig"],

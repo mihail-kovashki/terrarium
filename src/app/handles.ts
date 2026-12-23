@@ -14,7 +14,7 @@ const TRIM_PER_PIXEL = 0.006;
 const MOSS_PER_PIXEL = 0.006;
 /** Movement up to this, in pixels, is a click and not a drag. */
 const CLICK_SLOP = 4;
-/** A plant this young has nothing to cut yet. */
+/** How grown a plant has to be before it can be cut. */
 const TRIMMABLE = 0.03;
 
 const FORM_NAMES: Record<CutForm | "free", string> = {
@@ -55,13 +55,12 @@ interface Handle {
 const button = (id: string) => document.querySelector<HTMLButtonElement>(`#${id}`)!;
 
 /** The small bar above what is chosen. */
-export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.Camera, exact: () => void, snapTurn: () => number) {
+export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.Camera, snapTurn: () => number) {
   const bar = document.querySelector<HTMLElement>("#handles")!;
   const { edit } = tool;
   const trim = button("trim");
   const mossy = button("mossy");
   const group = button("group");
-  const exactly = button("exactly");
 
   /** Tips things as seen on the screen: to the right, and towards the player. */
   const tip = (right: number, near: number) => {
@@ -176,7 +175,6 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
   let open: { handle: Handle; inputs: { slider: Slider; row: HTMLElement; input: HTMLInputElement; last: number }[] } | undefined;
   let shownFor = "";
   let dragged = false;
-  const trimTitle = trim.title;
 
   const forms = document.querySelector<HTMLElement>("#forms")!;
   const formButtons = ([null, ...CUT_FORMS] as const).map((form) => {
@@ -229,15 +227,11 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     const [item] = chosen as [Item];
     const several = chosen.length > 1;
     bar.classList.toggle("several", several);
-    trim.hidden = several || !isPlant(item.kind);
+    // A plant this young has nothing to cut yet.
+    trim.hidden = several || !isPlant(item.kind) || growthAt(item.age) < TRIMMABLE;
     mossy.hidden = chosen.every(({ kind }) => isPlant(kind));
     group.hidden = !several && !tool.grouped;
     group.setAttribute("aria-pressed", String(tool.grouped));
-    const young = growthAt(item.age) < TRIMMABLE;
-    if (trim.disabled !== young) {
-      trim.disabled = young;
-      trim.title = young ? "Too young to trim" : trimTitle;
-    }
     for (const { form, button } of formButtons) {
       button.setAttribute("aria-pressed", String(form === (item.cut?.form ?? null)));
     }
@@ -289,11 +283,13 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
       edit.brief(() => (button.id === "tilt" ? drag(right * 8, -up * 8) : drag(along * 12, -along * 12)));
     });
   }
-  createMoreButton(button("more-handles"), "terrarium.tools.things", (open) => bar.classList.toggle("all", open));
+  createMoreButton(button("more-handles"), "terrarium.tools.things", (open) => {
+    bar.classList.toggle("all", open);
+    if (!open) show(undefined);
+  });
   button("copy").addEventListener("click", tool.copy);
   button("another").addEventListener("click", () => void edit.another());
   group.addEventListener("click", tool.group);
-  exactly.addEventListener("click", exact);
   button("remove").addEventListener("click", tool.remove);
 
   const top = new THREE.Vector3();
@@ -302,7 +298,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     /** Keeps the bar above what is chosen as the camera or the things move. */
     follow() {
       const { chosen } = tool;
-      bar.hidden = chosen.length === 0 || tool.dragging;
+      bar.hidden = chosen.length === 0 || tool.dragging || tool.quiet;
       const now = chosen.map(({ id }) => id).join();
       if (now !== shownFor) show(undefined);
       shownFor = now;
