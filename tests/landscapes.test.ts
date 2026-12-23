@@ -53,6 +53,8 @@ describe("a jar's landscape", () => {
   });
 });
 
+const pictures = Object.keys(import.meta.glob("../public/landscapes/*.webp", { query: "?url" }));
+
 /** Every colour in a description, however deep. */
 const colours = (value: unknown): string[] =>
   typeof value === "string"
@@ -66,6 +68,10 @@ describe.each([...LANDSCAPES])("the landscape %s", (name, landscape) => {
     expect(landscape.label.length).toBeLessThan(26);
     expect(landscape.feel.length).toBeLessThan(60);
     for (const colour of colours(landscape)) expect(colour).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it("has a small picture for the New jar menu", () => {
+    expect(pictures, "npm run pictures -- --thumbs makes it").toContain(`../public/landscapes/${name}.webp`);
   });
 
   it("offers between five and seven things first, all of which exist, and the rest once", () => {

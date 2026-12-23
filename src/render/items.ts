@@ -318,10 +318,10 @@ export class ItemsView {
     for (let round = 0; ; round++) {
       let furthest = 1e-4;
       const push = { x: 0, z: 0 };
-      for (const { id, kind } of items) {
+      for (const { id, kind, model } of items) {
         const place = wanted.get(id)!;
         const moved = { ...place, x: place.x + shift.x, z: place.z + shift.z };
-        const fitted = fitPlacement(kind, moved);
+        const fitted = fitPlacement(kind, moved, model);
         const [dx, dz] = [fitted.x - moved.x, fitted.z - moved.z];
         if (Math.hypot(dx, dz) > furthest) {
           furthest = Math.hypot(dx, dz);
@@ -347,7 +347,7 @@ export class ItemsView {
   /** Whether new things fit where they are: inside the glass, on top of what is there. */
   hasRoom(items: readonly Item[]): boolean {
     for (const item of items) {
-      const fitted = fitPlacement(item.kind, item);
+      const fitted = fitPlacement(item.kind, item, item.model);
       if (Math.hypot(fitted.x - item.x, fitted.z - item.z) > 1e-3) return false;
     }
     const things = items.filter(({ kind }) => !isPlant(kind)).map((item) => this.thing(item));

@@ -1,4 +1,5 @@
 [
+  {"kind": "ornament", "look": "lantern", "label": "Stone lantern", "shapes": ["tall", "snow"]},
   {"kind": "rock", "look": "craggy", "label": "Craggy rock", "shapes": ["round", "tall", "flat"]},
   {"kind": "rock", "look": "layered", "label": "Layered rock", "shapes": ["round", "tall", "flat"]},
   {"kind": "rock", "look": "river", "label": "River stone", "shapes": ["round", "tall", "flat"]},
