@@ -4,9 +4,9 @@ A calm browser game about building a small terrarium in a glass jar and coming b
 
 `docs/BRIEF.md` is the source of truth. Read it before starting any task. If this file and the brief disagree, the brief wins.
 
-## Current scope: Milestone 3
+## Current scope: a hundred landscapes
 
-Three landscapes for the jar: mossy forest, dry sands and highlands, finished one at a time. The owner agreed to them on 2026-12-23. The steps are the GitHub issues marked "Milestone 3, step n of 14", in that order. The owner plays the result after steps 7, 11 and 14 and decides whether to go on. If a task seems to need something the brief lists as a later idea, such as other jar shapes or water, ask first.
+On 2026-12-23 the owner asked to go beyond the three landscapes of Milestone 3. `docs/LANDSCAPES.md` is the list in waves, best first, and `docs/MODELS.md` the Blender models it needs. Keep the statuses there up to date in the pull request that changes them. The remaining Milestone 3 issues still count, but nobody has to wait for the owner between them. Experiments such as water or day and night stay behind a switch until the owner has seen them.
 
 ## Rules the code must keep
 
@@ -25,7 +25,7 @@ TypeScript, Three.js and Vite, built as a static site with no backend. The game 
 - `npm test` runs the tests, `npm run types` checks types, `npm run build` builds into `dist/`
 - `npm run check` runs all three, as the pull request check does
 
-`src/sim` is the simulation, `src/render` draws it, and `src/app` handles input, storage and interface. `/gallery.html?kind=fern` on the dev server shows a plant at several seeds and ages. A plant is one file in `src/sim/plants/`, and a landscape is one file in `src/landscapes/`. Nothing else has to change to add one. When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add a migration.
+`src/sim` is the simulation, `src/render` draws it, and `src/app` handles input, storage and interface. `/gallery.html?kind=fern` on the dev server shows a plant at several seeds and ages. `npm run pictures` takes a picture of every landscape into `pictures/`, and `npm run pictures -- --plants=fern,moss` does the same for plants. A plant is one file in `src/sim/plants/`, and a landscape is one file in `src/landscapes/`. Nothing else has to change to add one. When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add a migration.
 
 ## How to work
 

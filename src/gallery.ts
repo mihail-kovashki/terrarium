@@ -3,6 +3,7 @@
  * ages from left to right. Only the dev server serves it.
  *
  * /gallery.html?kind=fern&seeds=1,2,3&days=0,1,3,7,14
+ * /gallery.html?kind=fern,moss shows a row of each kind instead, with the first seed
  */
 import * as THREE from "three";
 import { landscapeOf } from "./landscape";
@@ -13,7 +14,7 @@ import { itemShape } from "./sim/shapes";
 import { DAY_MS } from "./sim/growth";
 
 const params = new URLSearchParams(location.search);
-const kind = (params.get("kind") ?? "fern");
+const kinds = (params.get("kind") ?? "fern").split(",");
 const list = (name: string, fallback: string) =>
   (params.get(name) ?? fallback).split(",").map(Number);
 const seeds = list("seeds", "1,2,3");
@@ -29,7 +30,8 @@ renderer.setSize(window.innerWidth, window.innerHeight, false);
 
 const { scene, dress } = createStage(renderer);
 dress(landscapeOf(params.get("landscape") ?? "forest"));
-for (const [row, seed] of seeds.entries()) {
+const rows = kinds.length > 1 ? kinds.map((kind) => ({ kind, seed: seeds[0]! })) : seeds.map((seed) => ({ kind: kinds[0]!, seed }));
+for (const [row, { kind, seed }] of rows.entries()) {
   for (const [column, day] of days.entries()) {
     const shape = itemShape(kind, seed, day * DAY_MS);
     const mesh = new THREE.Mesh(shapeGeometry(shape), MATERIALS.plain);
@@ -37,7 +39,7 @@ for (const [row, seed] of seeds.entries()) {
     mesh.position.set(
       (column - (days.length - 1) / 2) * gap,
       0,
-      (row - (seeds.length - 1) / 2) * gap,
+      (row - (rows.length - 1) / 2) * gap,
     );
     scene.add(mesh);
     console.info(kind, seed, `day ${day}`, `${shape.indices.length / 3} triangles`);
@@ -62,4 +64,5 @@ orbit.camera.updateProjectionMatrix();
 renderer.setAnimationLoop(() => {
   orbit.controls.update();
   renderer.render(scene, orbit.camera);
+  document.body.dataset.ready = "true";
 });

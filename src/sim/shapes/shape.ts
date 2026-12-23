@@ -10,6 +10,8 @@ export interface Shape {
   indices: Uint32Array;
   /** Where each vertex is on its model's pictures, for shapes made in Blender. */
   uvs?: Float32Array;
+  /** How much of its own colour each vertex gives off as light, from 0. Left out when nothing glows. */
+  glow?: Float32Array;
   /**
    * For each vertex of a leaf, the point where the leaf is attached, and
    * otherwise NaN. A leaf tilts as a whole on uneven ground, and never stretches.
@@ -30,6 +32,8 @@ export class ShapeBuilder {
   private readonly anchors: number[] = [];
   private anchor: Vec3 = LOOSE;
   private anchored = false;
+  private readonly glows: number[] = [];
+  private glowing = false;
 
   /** Everything added by `add` belongs to one leaf, attached at this point. */
   leaf(anchor: Vec3, add: () => void): void {
@@ -40,12 +44,14 @@ export class ShapeBuilder {
   }
 
   /** Adds a vertex and returns its index. The normal does not need unit length. */
-  vertex(position: Vec3, normal: Vec3, color: Vec3): number {
+  vertex(position: Vec3, normal: Vec3, color: Vec3, glow = 0): number {
     const length = Math.hypot(...normal) || 1;
     this.positions.push(...position);
     this.normals.push(normal[0] / length, normal[1] / length, normal[2] / length);
     this.colors.push(...color);
     this.anchors.push(...this.anchor);
+    this.glows.push(glow);
+    if (glow > 0) this.glowing = true;
     return this.positions.length / 3 - 1;
   }
 
@@ -70,6 +76,7 @@ export class ShapeBuilder {
       normals: new Float32Array(this.normals),
       colors: new Float32Array(this.colors),
       indices: new Uint32Array(this.indices),
+      ...(this.glowing && { glow: new Float32Array(this.glows) }),
       ...(this.anchored && { anchors: new Float32Array(this.anchors) }),
     };
   }
