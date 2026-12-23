@@ -15,7 +15,7 @@ import {
 } from "../sim/items";
 import { JAR } from "../sim/jar";
 import type { JarState } from "../sim/state";
-import { modelsFor, type Offer } from "./offers";
+import type { Offer } from "./offers";
 import type { Picker } from "./pointer";
 
 /** Movement smaller than this, in pixels, is a click and not a drag. */
@@ -152,13 +152,13 @@ export function createArrangeTool(options: Options) {
 
     /** Takes a new item in hand, ready to be put down in the jar. */
     take(offer: Offer) {
-      carried = { offer, item: nextItem(state, offer.kind, {}, modelsFor(offer)), over: false };
+      carried = { offer, item: nextItem(state, offer.kind, {}, offer.models), over: false };
       selected = undefined;
       show();
     },
     /** Puts a new item straight into the middle, for when there is no pointer to carry it with. */
     drop(offer: Offer) {
-      const item = nextItem(state, offer.kind, {}, modelsFor(offer));
+      const item = nextItem(state, offer.kind, {}, offer.models);
       Object.assign(item, view.placeAnywhere(item));
       carried = { offer, item, over: true };
       putDown();

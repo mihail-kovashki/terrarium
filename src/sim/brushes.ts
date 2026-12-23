@@ -1,4 +1,4 @@
-import { easeSoil, settleSoil, shapeSoil, soilHeight, STEEPEST_CUT, type Soil } from "./soil";
+import { easeSoil, shapeSoil, soilHeight, STEEPEST_CUT, type Soil } from "./soil";
 
 /** Brushes that work for as long as they are held, and not by how far they are dragged. */
 export type HeldBrush = "raise" | "lower" | "smooth" | "level" | "terrace";
@@ -35,9 +35,9 @@ export function dabSoil(soil: Soil, brush: HeldBrush, dab: Dab): Soil {
   const lift = (0.12 + 0.6 * strength) * dab.seconds;
   /** The share of the way to where the ground should be that is covered in this time. */
   const share = 1 - Math.exp(-(1.5 + 9 * strength) * dab.seconds);
-  return settleSoil(
-    shapeSoil((px, pz, index) => {
-      const height = soil[index]!;
+  return shapeSoil(
+    soil,
+    (px, pz, height) => {
       const away = Math.hypot(px - x, pz - z) / reach;
       if (away >= 1) return height;
       switch (brush) {
@@ -52,8 +52,7 @@ export function dabSoil(soil: Soil, brush: HeldBrush, dab: Dab): Soil {
         case "terrace":
           return height + (nearestStep(height) - height) * share * broadly(away);
       }
-    }),
-    soil,
+    },
     brush === "terrace" ? STEEPEST_CUT : undefined,
   );
 }
@@ -70,14 +69,13 @@ export function rampSoil(
   if (length < 1e-6) return soil;
   const start = soilHeight(soil, from.x, from.z);
   const end = soilHeight(soil, to.x, to.z);
-  return settleSoil(
-    shapeSoil((px, pz, index) => {
-      const height = soil[index]!;
+  return shapeSoil(
+    soil,
+    (px, pz, height) => {
       const along = Math.min(Math.max(((px - from.x) * dx + (pz - from.z) * dz) / length, 0), 1);
       const away = Math.hypot(px - from.x - along * dx, pz - from.z - along * dz) / reach;
       return away >= 1 ? height : height + (start + (end - start) * along - height) * broadly(away);
-    }),
-    soil,
+    },
   );
 }
 

@@ -1,5 +1,6 @@
 import { deserialize, SAVE_VERSION, serialize } from "../sim/save";
-import { createJar, type JarState } from "../sim/state";
+import { FIRST_LANDSCAPE, newJar } from "../landscape";
+import type { JarState } from "../sim/state";
 
 export const SAVE_KEY = "terrarium.save";
 export const ASIDE_PREFIX = "terrarium.unreadable.";
@@ -118,7 +119,7 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
   }
 
   return {
-    state: state ?? createJar(newSeed, now),
+    state: state ?? newJar(FIRST_LANDSCAPE, newSeed, now),
     save(next) {
       if (!writable || !store) return false;
       try {

@@ -1,5 +1,14 @@
 import { createRandom, deriveSeed, type Random } from "../random";
-import { linear, ShapeBuilder, type Shape, type Vec3 } from "./shape";
+import { linear, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
+import type { Species } from "../species";
+
+export default {
+  label: "Vine",
+  group: "ferns and leaves",
+  foot: 0.11,
+  rustle: { brushes: 5, spread: 0.42, frequency: 1900, fade: 0.05, level: 0.12 },
+  grow: vine,
+} satisfies Species;
 
 /** Distance between the rings of a stem. */
 const STEP = 0.03;
@@ -56,7 +65,7 @@ interface Stem {
  * moves its tip along that path. The parts still to come wait at the tip with no
  * size, so nothing ever pops in and the vertices always match between ages.
  */
-export function vine(seed: number, growth: number): Shape {
+function vine(seed: number, growth: number): Shape {
   const shape = new ShapeBuilder();
   const random = createRandom(deriveSeed(seed, 0));
   const count = 3 + Math.floor(random() * 3);

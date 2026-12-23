@@ -1,4 +1,4 @@
-import { fitPlacement, restingHeight, type Item, type ItemKind, type Placement } from "./items";
+import { fitPlacement, restingHeight, type Item, type ItemKind, type Placement, type StiffKind } from "./items";
 import { innerRadiusAt, JAR } from "./jar";
 import type { Shape, Vec3 } from "./shapes/shape";
 import { soilHeight, type Soil } from "./soil";
@@ -20,10 +20,12 @@ const CELL = (2 * HALF) / (LIFT_SIZE - 1);
 const CLIMB = 1.8;
 
 /** How stiff things lie on a slope: how far out they touch the ground, and how much they lean with it. */
-const STANCE: Partial<Record<ItemKind, { x: number; z: number; lean: number; sink: number }>> = {
+const STANCES: Record<StiffKind, { x: number; z: number; lean: number; sink: number }> = {
   rock: { x: 0.2, z: 0.18, lean: 0.7, sink: 0.02 },
   wood: { x: 0.42, z: 0.08, lean: 1, sink: 0.015 },
+  ornament: { x: 0.12, z: 0.12, lean: 0.6, sink: 0.012 },
 };
+const stanceOf = (kind: ItemKind) => (Object.hasOwn(STANCES, kind) ? STANCES[kind as StiffKind] : undefined);
 
 /** How something stiff lies: its height, and which way its top points before it is turned. */
 export interface Pose {
@@ -32,7 +34,7 @@ export interface Pose {
 }
 
 export function restingPose(soil: Soil, item: Item): Pose {
-  const stance = STANCE[item.kind];
+  const stance = stanceOf(item.kind);
   if (!stance) return { y: restingHeight(soil, item), up: [0, 1, 0] };
   const cos = Math.cos(item.turn);
   const sin = Math.sin(item.turn);
@@ -211,7 +213,7 @@ export function settledPose(tops: Ground, { item, shape }: Thing): Pose {
   const { x, z, turn, scale } = item;
   const cos = Math.cos(turn) * scale;
   const sin = Math.sin(turn) * scale;
-  const sink = (STANCE[item.kind]?.sink ?? 0) * scale;
+  const sink = (stanceOf(item.kind)?.sink ?? 0) * scale;
   let touching = false;
 
   /** The height at which it first touches something, leaning this way. */

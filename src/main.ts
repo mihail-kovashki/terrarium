@@ -5,19 +5,22 @@ import { createHandles } from "./app/handles";
 import { createGroundBar } from "./app/groundBar";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu } from "./app/jarMenu";
-import { modelsFor, offers } from "./app/offers";
+import { offers } from "./app/offers";
 import { followOtherTabs } from "./app/otherTabs";
 import { createPicker } from "./app/pointer";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { openJar } from "./app/storage";
 import { createTimeControl } from "./app/timeControl";
+<<<<<<< HEAD
 import { createViews } from "./app/views";
+=======
+import { landscapeOf } from "./landscape";
+>>>>>>> claude/tools-brushes
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createSoilView } from "./render/soil";
-import { LOOKS } from "./render/landscapes";
 import { loadModels } from "./render/shape";
 import { createStage } from "./render/stage";
 import { History, soilChange, type Change } from "./sim/history";
@@ -123,7 +126,7 @@ const itemBar = createItemBar({
 
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
-  const look = LOOKS[state.landscape];
+  const look = landscapeOf(state.landscape);
   stage.dress(look);
   soilView.dress(look);
   itemBar.offer(offers(state.landscape));
@@ -218,10 +221,9 @@ refreshBar();
 
 // The looks that are not in the bar itself can wait until the jar is showing.
 for (const offer of offers(state.landscape).more) {
-  const models = modelsFor(offer);
-  if (models.length === 0) continue;
+  if (offer.models.length === 0) continue;
   itemBar.setReady(offer, false);
-  void loadModels(models).then(() => itemBar.setReady(offer, true));
+  void loadModels(offer.models).then(() => itemBar.setReady(offer, true));
 }
 
 // Drawing

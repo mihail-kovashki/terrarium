@@ -1,5 +1,4 @@
 import { isItemKind, type Item } from "./items";
-import { isLandscape, type Landscape } from "./landscapes";
 import { createSoil, SOIL, SOIL_PRECISION, type Soil } from "./soil";
 import type { JarState, View } from "./state";
 
@@ -53,9 +52,9 @@ export function serialize(state: JarState): string {
   });
 }
 
-export function deserialize(text: string, now: number): LoadResult {
+export function deserialize(json: string, now: number): LoadResult {
   try {
-    let save = object(JSON.parse(text), "save");
+    let save = object(JSON.parse(json), "save");
     let version = number(save.version, "version");
     if (version > SAVE_VERSION) {
       throw new Error(`version ${version} is newer than this game`);
@@ -70,7 +69,7 @@ export function deserialize(text: string, now: number): LoadResult {
       ok: true,
       state: {
         seed: number(save.seed, "seed"),
-        landscape: readLandscape(save.landscape),
+        landscape: text(save.landscape, "landscape"),
         soil: readSoil(save.soil),
         items: list(save.items, "items").map(readItem),
         nextId: number(save.nextId, "nextId"),
@@ -84,11 +83,6 @@ export function deserialize(text: string, now: number): LoadResult {
       reason: error instanceof Error ? error.message : String(error),
     };
   }
-}
-
-function readLandscape(value: unknown): Landscape {
-  if (!isLandscape(value)) throw new Error(`landscape ${String(value)} is unknown`);
-  return value;
 }
 
 /** Whole numbers, because they are shorter to store than decimals. */

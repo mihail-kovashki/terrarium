@@ -43,7 +43,7 @@ export function createSoil(seed: number): Soil {
       height: 0.02 / frequency,
     };
   });
-  return shapeSoil((x, z) =>
+  return grid((x, z) =>
     waves.reduce<number>(
       (sum, wave) =>
         sum + wave.height * Math.sin(wave.x * x + wave.z * z + wave.phase),
@@ -52,27 +52,17 @@ export function createSoil(seed: number): Soil {
   );
 }
 
-interface Mound {
-  x: number;
-  z: number;
-  height: number;
-  /** How far out it has sunk to about a third of its height. */
-  width: number;
+/** Gives every point a new height worked out from its place and its height, and lets anything too steep slide. */
+export function shapeSoil(
+  soil: Soil,
+  height: (x: number, z: number, height: number) => number,
+  steepest: number = STEEPEST,
+): Soil {
+  const shaped = grid((x, z, index) => limit(height(x, z, soil[index]!), SOIL.lowest, SOIL.highest));
+  return settle(shaped, soil, steepest);
 }
 
-/** Adds soft mounds to a bed of soil. */
-export function heapSoil(soil: Soil, mounds: readonly Mound[]): Soil {
-  return shapeSoil((x, z, index) =>
-    mounds.reduce(
-      (sum, mound) =>
-        sum + mound.height * Math.exp(-((x - mound.x) ** 2 + (z - mound.z) ** 2) / mound.width ** 2),
-      soil[index]!,
-    ),
-  );
-}
-
-/** Makes soil from a height for each of its grid points. */
-export function shapeSoil(height: (x: number, z: number, index: number) => number): number[] {
+function grid(height: (x: number, z: number, index: number) => number): number[] {
   const heights: number[] = [];
   for (let row = 0; row < SOIL.size; row++) {
     for (let column = 0; column < SOIL.size; column++) {
@@ -106,12 +96,10 @@ export function soilHeight(soil: Soil, x: number, z: number): number {
  */
 export function pullSoil(soil: Soil, x: number, z: number, amount: number, least: number = SOIL.reach): Soil {
   const reach = Math.max(least, Math.abs(amount) * 1.5);
-  const pulled = shapeSoil((px, pz, index) => {
-    const height = soil[index]!;
+  return shapeSoil(soil, (px, pz, height) => {
     const near = 1 - ((px - x) ** 2 + (pz - z) ** 2) / reach ** 2;
     return near <= 0 ? height : easeSoil(height, amount * near * near);
   });
-  return settleSoil(pulled, soil);
 }
 
 /** Moves a height towards a limit without ever hitting it hard, which would leave a crease. */
@@ -125,7 +113,7 @@ export function easeSoil(height: number, change: number): number {
  * Lets soil slide from anywhere steeper than soil would stand. Steps that were
  * already cut into it keep their edges.
  */
-export function settleSoil(heights: number[], before: Soil, steepest: number = STEEPEST): Soil {
+function settle(heights: number[], before: Soil, steepest: number): Soil {
   const most = steepest * CELL;
   const cut = STEEPEST_CUT * CELL;
   const slide = (a: number, b: number) => {

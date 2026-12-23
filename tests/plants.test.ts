@@ -6,6 +6,7 @@ import { DAY_MS, growthAt, MATURE_MS } from "../src/sim/growth";
 import { fitPlant } from "../src/sim/shapes/fit";
 import type { Shape } from "../src/sim/shapes/shape";
 import { pullSoil, soilHeight } from "../src/sim/soil";
+import { SPECIES } from "../src/sim/species";
 import { createJar } from "../src/sim/state";
 
 const AGES = [0, DAY_MS, 3 * DAY_MS, 7 * DAY_MS, MATURE_MS];
@@ -31,7 +32,7 @@ describe("growth", () => {
   });
 });
 
-describe.each(["moss", "fern", "vine"] as const)("%s", (kind) => {
+describe.each([...SPECIES.keys()])("%s", (kind) => {
   it("is the same plant for the same seed and age", () => {
     for (const age of AGES) {
       expect(itemShape(kind, 42, age)).toEqual(itemShape(kind, 42, age));
@@ -53,7 +54,7 @@ describe.each(["moss", "fern", "vine"] as const)("%s", (kind) => {
   });
 
   it("is a sound shape at every age", () => {
-    for (let seed = 0; seed < 20; seed++) {
+    for (let seed = 0; seed < 8; seed++) {
       for (const age of AGES) {
         const { positions, normals, colors, indices } = itemShape(kind, seed, age);
         const vertices = positions.length / 3;

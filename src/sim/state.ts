@@ -1,12 +1,12 @@
 import type { Item } from "./items";
-import { FIRST_LANDSCAPE, startingSoil, type Landscape } from "./landscapes";
-import type { Soil } from "./soil";
+import { createSoil, type Soil } from "./soil";
 
 /** Everything about a jar that is worth keeping between visits. */
 export interface JarState {
   /** Source of all chance in this jar. Never changes once the jar is made. */
   seed: number;
-  landscape: Landscape;
+  /** The name of its landscape, which decides how the jar looks and never what is in it. */
+  landscape: string;
   soil: Soil;
   /** Everything in the jar, in the order it was put there. */
   items: Item[];
@@ -38,12 +38,13 @@ export const DEFAULT_VIEW: Readonly<View> = {
 export function createJar(
   seed: number,
   now: number,
-  landscape: Landscape = FIRST_LANDSCAPE,
+  landscape = "forest",
+  soil: Soil = createSoil(seed),
 ): JarState {
   return {
     seed: seed >>> 0,
     landscape,
-    soil: startingSoil(landscape, seed),
+    soil,
     items: [],
     nextId: 1,
     lastSeen: now,

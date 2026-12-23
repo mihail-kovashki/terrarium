@@ -118,9 +118,13 @@ They first worked only by dragging the button itself, and the owner took the lac
 
 A rock from Blender is saved with its model's name, such as `rock-craggy-tall`, picked when it is taken from the bar from those the jar has fewest of. One jar can mix looks, and adding models later never changes a rock that is already placed. Rocks from before this have no model and are still made in code. The bar loads the looks it offers first before the jar shows, and those under "More" right after. If a model cannot be loaded, its rock is drawn in code for that visit and the name is kept. Thirty items with ten of these rocks take 3.1 ms a frame, the same as with rocks made in code (M1 Max, 3024 × 1964, close up).
 
-## A landscape is a name in the save, and each layer decides what it means
+## A landscape and a plant are one file each
 
-The jar stores only its landscape's name. `src/sim/landscapes.ts` gives a new jar the starting shape of its ground, `src/render/landscapes.ts` has the colours and the light, and `src/app/offers.ts` has what comes first in the bar. Everything else that can be placed goes under "More" by itself, so nothing can be left out. Changing the landscape is one undo step that touches only the name.
+The jar stores only its landscape's name. `src/landscapes/<name>.ts` describes the rest: the shape a new jar's ground starts with, the look, the light and what comes first in the bar. A plant is `src/sim/plants/<name>.ts`, with its label, its foot, its rustle and the function that grows it. Both folders are read as a whole, so adding a file is all it takes, and the tests check every file in them. Everything that is not offered first goes under "More" by itself.
+
+Changing the landscape is one undo step that touches only the name. A jar whose landscape this version does not know still opens. It looks like a forest and keeps its name.
+
+`src/sim/terrain.ts` builds the starting ground from a few named features, such as a mound, a ridge or dunes. Their places are given as the player first sees them, and each seed shifts them a little.
 
 ## Ground brushes work on a copy of the heights, and only a terrace may be steep
 

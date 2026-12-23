@@ -1,0 +1,23 @@
+import type { Shape } from "./shapes/shape";
+
+/** The groups that plants are shown in when there are many to choose from. */
+export type PlantGroup = "ground cover" | "ferns and leaves" | "grasses" | "dry" | "flowers" | "trees" | "fungi" | "water";
+
+/** A kind of plant. Every file in `plants/` is one, and its file name is the kind's name in a save. */
+export interface Species {
+  /** Its name for the player. */
+  label: string;
+  group: PlantGroup;
+  /** How far from its middle its foot reaches. Only this has to stay inside the glass, because leaves bend at it. */
+  foot: number;
+  /** What it sounds like when it is put down: a few overlapping brushes, each a leaf or two moving. */
+  rustle: { brushes: number; spread: number; frequency: number; fade: number; level: number };
+  /** The plant for a seed, from 0 when planted to 1 when mature. The same numbers always give the same plant. */
+  grow(seed: number, growth: number): Shape;
+}
+
+const files = import.meta.glob<{ default: Species }>("./plants/*.ts", { eager: true });
+
+export const SPECIES: ReadonlyMap<string, Species> = new Map(
+  Object.entries(files).map(([path, file]) => [path.slice("./plants/".length, -".ts".length), file.default]),
+);
