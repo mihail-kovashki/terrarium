@@ -4,6 +4,7 @@ export default {
   label: "Pebble beach",
   group: "Coasts",
   feel: "Smooth, cool and easy to sort",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.02 },
     { kind: "slope", towards: 115, height: 0.5 },

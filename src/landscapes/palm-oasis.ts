@@ -4,6 +4,7 @@ export default {
   label: "Palm oasis",
   group: "Dry places",
   feel: "Relief",
+  vessel: "globe",
   terrain: [
     { kind: "level", height: 0.1 },
     { kind: "dunes", towards: 140, height: 0.16, length: 1 },

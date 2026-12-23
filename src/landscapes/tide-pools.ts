@@ -4,6 +4,7 @@ export default {
   label: "Tide pools",
   group: "Coasts",
   feel: "Curious and salty",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.03 },
     { kind: "slope", towards: 120, height: 0.2 },

@@ -4,6 +4,7 @@ export default {
   label: "Ink landscape",
   group: "Imagined",
   feel: "Few strokes, much space",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.16 },
     { kind: "peak", x: -0.36, z: -0.46, height: 0.7, width: 0.5 },

@@ -4,6 +4,7 @@ import { createPhoto } from "../render/photo";
 import { ageOf } from "../render/portrait";
 import type { JarState } from "../sim/state";
 import { nameOfJar, renameJar } from "./names";
+import { tint } from "./tint";
 
 interface Options {
   renderer: THREE.WebGLRenderer;
@@ -107,9 +108,11 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
     ink.fillStyle = "#fbfaf4";
     ink.fillRect(0, 0, paper.width, paper.height);
     const plain = Object.assign(document.createElement("canvas"), { width, height });
+    // An ink landscape has a filter over the page. Safari has none for a canvas, so there it is worked out by hand.
+    const { filter } = canvas.style;
+    if (filter && !("filter" in ink)) tint(image, filter);
     plain.getContext("2d")!.putImageData(image, 0, 0);
-    // An ink landscape has a filter over the page. Safari has none here, and keeps the picture in colour.
-    ink.filter = canvas.style.filter || "none";
+    ink.filter = filter || "none";
     ink.drawImage(plain, edge, edge);
     ink.filter = "none";
     if (chosen === "card") {

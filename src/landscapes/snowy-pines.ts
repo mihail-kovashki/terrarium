@@ -4,6 +4,7 @@ export default {
   label: "Snowy pines",
   group: "Winter",
   feel: "Hushed and bright",
+  vessel: "bell",
   terrain: [
     { kind: "mound", x: -0.45, z: -0.38, height: 0.26, width: 0.5 },
     { kind: "mound", x: 0.58, z: 0.1, height: 0.17, width: 0.42 },

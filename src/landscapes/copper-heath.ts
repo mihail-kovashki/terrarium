@@ -4,6 +4,7 @@ export default {
   label: "Copper heath",
   group: "Mountains and moors",
   feel: "Wide and glowing",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.05 },
     { kind: "ridge", x: 0, z: -0.5, angle: 8, height: 0.24, width: 0.32 },

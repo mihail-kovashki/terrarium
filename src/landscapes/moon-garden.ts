@@ -4,6 +4,7 @@ export default {
   label: "Moon garden",
   group: "Imagined",
   feel: "Alone, and fine with it",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.04 },
     { kind: "mound", x: 0.2, z: 0.1, height: 0.2, width: 0.4 },

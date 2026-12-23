@@ -17,6 +17,7 @@ A landscape is one file in `src/landscapes/`, and its file name is the name in t
 
 - **Terrain** from the named features in `src/sim/terrain.ts`. Add a feature there when a new form is needed: bowl, steps, channel, peak, pits.
 - **Cover** and **layers** as shared kinds with their own colours. Covers: crumbs, patches by height or slope, ripples, litter, snow, raked lines, chips, cracks. Layers: pebbles, bands, gravel, plates.
+- **Vessel**, when another one than the jar suits it better: `bowl` for what stays low, `globe` for what is dense, `bell` for a single tree, `bottle` for damp places. Try a few with `--view="vessel=bowl"`.
 - **Light and backdrop.** Vary the direction and the softness, not only the colour. A backdrop may fade gently from top to bottom.
 - **First:** about five things, the hero first.
 - **Sample:** the planting that shows the design below, with the hero at about a third of the width and open ground left somewhere.
@@ -110,7 +111,7 @@ Traces of people, never people themselves. Each ornament sits still and lets pla
 | 35 | [Walled garden](#35-walled-garden) | `walled-garden` | Idea |
 | 36 | [Lavender terraces](#36-lavender-terraces) | `lavender-terraces` | Built |
 | 37 | [Moss temple](#37-moss-temple) | `moss-temple` | Idea |
-| 38 | [Potting bench](#38-potting-bench) | `potting-bench` | Idea |
+| 38 | [Potting bench](#38-potting-bench) | `potting-bench` | Built |
 | 39 | [Stone circle](#39-stone-circle) | `stone-circle` | Built |
 | 40 | [Little bridge](#40-little-bridge) | `garden-bridge` | Idea |
 | 41 | [Orchard corner](#41-orchard-corner) | `orchard-corner` | Built |

@@ -294,6 +294,10 @@ The light in the jar comes from one side and the sky fills in the rest, so thing
 
 The globe, tall cylinder, low bowl, bottle and bell jar stand on exactly the jar's round ground and grid, so every landscape works in them and only the glass above the ground differs (`src/sim/roundVessels.ts`). A closed one bends plants under its top. Their glass comes from `assets-src/vessel.py`, which follows the same silhouettes. A vessel is chosen for a new jar only, because things already placed could stick out of another.
 
+## Each landscape suggests a vessel
+
+In one and the same jar, low landscapes looked lost under a lot of empty glass. A landscape can therefore name the vessel it looks best in: a low bowl for what stays low, a globe for what is dense, a bell jar for a single tree, a bottle for damp places. Its picture shows it that way, and a new jar starts that way unless the player picks a vessel. Jars that exist keep theirs, and changing the landscape of a jar never changes its glass.
+
 ## The jar shows before what is on offer has arrived
 
 A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was rocks and wood that were only on offer. Now the start waits for the glass and for what is in the jar, about 750 KB. The rest follows at once, and anything wanted sooner is fetched when it is pointed at. `npm run smoke` fails above 850 KB.

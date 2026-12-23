@@ -4,6 +4,7 @@ export default {
   label: "Baobab plain",
   group: "Dry places",
   feel: "Grand and slow",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: 0 },
     { kind: "mound", x: -0.1, z: -0.15, height: 0.13, width: 0.5 },

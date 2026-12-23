@@ -4,6 +4,7 @@ export default {
   label: "After the monsoon",
   group: "Woods",
   feel: "Washed and steaming",
+  vessel: "bottle",
   terrain: [
     { kind: "level", height: 0 },
     { kind: "slope", towards: 95, height: 0.34 },
