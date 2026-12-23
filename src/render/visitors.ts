@@ -1,22 +1,27 @@
 import * as THREE from "three";
 import { looksAge } from "../sim/growth";
-import type { Layout } from "../sim/ground";
-import { isPlant, reachOf, type Item } from "../sim/items";
+import { groundHeight, type Layout } from "../sim/ground";
+import { isPlant, placementOf, reachOf, type Item } from "../sim/items";
 import { beetle, butterfly, damselfly, ladybird, moth, snail } from "../sim/shapes/creatures";
 import type { Shape, Vec3 } from "../sim/shapes/shape";
 import type { JarState } from "../sim/state";
-import { isCover, surfaceOf, type Surface } from "../sim/surface";
+import { isCover, layingSurface, surfaceOf, type Surface } from "../sim/surface";
 import { feetOf, LENGTH, perchOn, restAt, type Perch, type Visitor } from "../sim/visitors";
 import { detour, insideAt, lay, standOn, stepAside, walkAt, type Foot, type Stand } from "../sim/walk";
 import { shapeGeometry } from "./shape";
 
-/** How often each is drawn while it moves, in times a second. A snail is too slow to need more. */
-const RATE = { snail: 8, other: 15 };
+/**
+ * How often each is drawn while it moves, in times a second. A snail is too slow
+ * to need more. One divides the other, so that two on the move share their pictures.
+ */
+const RATE = { snail: 5, other: 15 };
 /** How quickly a walker follows when the ground under it changes. Per second. */
 const FOLLOW = 5;
 /** A moth opens and closes its wings this often, in seconds, and takes this long for it. */
-const BREATH = 14;
+const BREATH = 45;
 const OPENING = 4;
+/** Time each frame for working out a new surface, in milliseconds. */
+const SURVEY_BUDGET = 3;
 
 const SMOOTH = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide });
 const DULL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
@@ -44,8 +49,14 @@ interface Place {
   layout: Layout;
   items: readonly Item[];
   feet: Foot[];
+  /** How high water stands, if there is any. */
+  water: number | undefined;
   /** What the player is holding over the jar. */
   hand?: Foot | undefined;
+  /** The id of what is in hand. */
+  away?: number | undefined;
+  /** How far the ground has risen since the rest of this was worked out. */
+  shift(x: number, z: number): number;
 }
 
 interface Creature {
@@ -107,7 +118,7 @@ function walker(visitor: Extract<Visitor, { walk: unknown }>): Creature {
     arrange({ surface, feet }) {
       way = lay(surface, detour(walk.loop, feet));
     },
-    step(time, seconds, { surface, hand }) {
+    step(time, seconds, { surface, hand, water, shift }) {
       const { at, walking } = walkAt(walk, time);
       const stand = standOn(surface, way, at, LENGTH[kind]);
       goal.set(...stand.at);
@@ -119,12 +130,15 @@ function walker(visitor: Extract<Visitor, { walk: unknown }>): Creature {
           goal.set(x, lay(surface, [[x, z]])[0]![1], z);
         }
       }
+      goal.y += shift(goal.x, goal.z);
       facing(stand, turn);
       if (!settled) {
         group.position.copy(goal);
         group.quaternion.copy(turn);
         settled = true;
       }
+      // Water poured in over it covers it, and it goes on once it is dry again.
+      group.visible = water === undefined || goal.y > water - 0.02;
       const part = 1 - Math.exp(-FOLLOW * seconds);
       shy += (near - shy) * part;
       if (Math.abs(near - shy) < 0.01) shy = near;
@@ -153,7 +167,7 @@ function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): C
   }
   group.add(part(body, DULL), left, right);
 
-  const perches = new Map<number, { key: string; layout: Layout; perch: Perch | undefined }>();
+  const perches = new Map<number, { key: string; layout: Layout; water: number | undefined; perch: Perch | undefined }>();
   const here = new THREE.Vector3(Infinity, 0, 0);
   const goal = new THREE.Vector3();
   const from = new THREE.Vector3();
@@ -162,17 +176,16 @@ function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): C
   let flight: { gone: number; takes: number } | undefined;
 
   /** The plant whose turn it is, or the next one that is still there. */
-  const choose = (time: number, { items, layout }: Place): Perch | undefined => {
+  const choose = (time: number, { items, layout, water, away }: Place): Perch | undefined => {
     const first = restAt(rests, time);
     for (let i = 0; i < rests.on.length; i++) {
       const id = rests.on[(first + i) % rests.on.length]!;
-      const item = items.find((one) => one.id === id);
+      const item = items.find((one) => one.id === id && id !== away);
       if (!item) continue;
-      const { x, z, scale, turn: turned } = item;
-      const key = [x, z, scale, turned, Math.round(looksAge(item) / 3_600_000)].join();
+      const key = [...Object.values(placementOf(item)), Math.round(looksAge(item) / 3_600_000)].join();
       let known = perches.get(id);
-      if (known?.key !== key || known.layout !== layout) {
-        known = { key, layout, perch: perchOn(item, layout.ground, seed) };
+      if (known?.key !== key || known.layout !== layout || known.water !== water) {
+        known = { key, layout, water, perch: perchOn(item, layout.ground, seed, water) };
         perches.set(id, known);
       }
       if (known.perch) return known.perch;
@@ -200,6 +213,9 @@ function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): C
       }
       group.visible = true;
       goal.set(...perch.at).addScaledVector(Y.set(...perch.up), 0.002);
+      goal.y += place.shift(goal.x, goal.z);
+      const risen = landed === perch && !flight ? goal.y - here.y : 0;
+      here.y += risen;
       if (perch !== landed) {
         const distance = here.distanceTo(goal);
         landed = perch;
@@ -254,12 +270,30 @@ function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): C
   };
 }
 
+/** Changes when a plant does in a way that matters to a walker. */
+const keyOf = (items: readonly Item[]): string =>
+  items
+    .filter(({ kind }) => isPlant(kind))
+    .map((item) => [item.id, ...Object.values(placementOf(item)), isCover(item) ? Math.round(looksAge(item) / 7_200_000) : 0].join())
+    .join(" ");
+
 /** Draws today's visitors. They are kept apart from the items, so nothing the player does can touch them. */
 export class VisitorsView {
   readonly group = new THREE.Group();
   private creatures: { creature: Creature; next: number; since: number }[] = [];
   private place: Place | undefined;
   private key = "";
+  /** A surface worked out beforehand, for when it is first needed. */
+  private ready: { key: string; layout: Layout; surface: Surface } | undefined;
+  /** The next surface, while it is being worked out. */
+  private work: { key: string; layout: Layout; steps: Generator<void, Surface> } | undefined;
+
+  /** Works out what the visitors will walk on, a little at a time. */
+  *prepare(state: JarState, layout: Layout): Generator<void> {
+    const items = [...state.items];
+    const key = keyOf(items);
+    this.ready = { key, layout, surface: yield* layingSurface(layout, items) };
+  }
 
   /** Shows these visitors, already in their places. */
   show(visitors: readonly Visitor[]): void {
@@ -273,7 +307,8 @@ export class VisitorsView {
       since: -1,
     }));
     for (const { creature } of this.creatures) this.group.add(creature.group);
-    this.key = "";
+    // They start on the surface that was prepared for them, or on the one that is there.
+    if (this.place) for (const { creature } of this.creatures) creature.arrange(this.place);
   }
 
   /**
@@ -281,37 +316,63 @@ export class VisitorsView {
    * is in seconds since the day began. `stirred` says that something in the jar
    * has changed.
    */
-  step(state: JarState, layout: Layout, held: Item | undefined, time: number, stirred: boolean): boolean {
+  step(state: JarState, layout: Layout, held: Item | undefined, time: number, stirred: boolean, water?: number): boolean {
     if (this.creatures.length === 0) return false;
-    if (stirred || !this.place) this.survey(state, layout, held);
+    let changed = stirred || (this.place !== undefined && this.place.water !== water);
+    if (stirred || this.work || !this.place) changed = this.survey(state, layout, held) || changed;
     const place = this.place!;
+    place.water = water;
     let draw = false;
     for (const one of this.creatures) {
-      if (time < one.next && !stirred) continue;
+      if (time < one.next && !changed) continue;
       const seconds = one.since < 0 ? 0 : Math.min(Math.max(time - one.since, 0), 0.25);
       one.since = time;
       const state = one.creature.step(time, seconds, place);
       // Someone at rest is asked again only so often as it takes to set off without being late.
-      one.next = state === "gliding" ? 0 : time + (state === "moving" ? 1 / one.creature.rate : 0.25);
+      const rate = state === "moving" ? one.creature.rate : 5;
+      one.next = state === "gliding" ? 0 : (Math.floor(time * rate + 0.001) + 1) / rate;
       if (state !== "still") draw = true;
     }
     return draw;
   }
 
-  private survey(state: JarState, layout: Layout, held: Item | undefined): void {
-    const items = state.items.filter(({ id }) => id !== held?.id);
-    const key = items
-      .filter(({ kind }) => isPlant(kind))
-      .map((item) => [item.id, item.x, item.z, item.turn, item.scale, isCover(item) ? Math.round(looksAge(item) / 7_200_000) : 0].join())
-      .join(" ");
+  /**
+   * Notices what has changed in the jar. Working out the surface takes too long
+   * for one frame, so while the player is busy the visitors keep to the old one,
+   * raised or lowered with the ground. Returns whether the new one is there.
+   */
+  private survey(state: JarState, layout: Layout, held: Item | undefined): boolean {
+    const items = state.items.filter(({ id }) => id !== held?.id).map((item) => ({ ...item }));
+    const key = keyOf(items);
     const hand = held && { x: held.x, z: held.z, radius: reachOf(held) + 0.04 };
-    if (this.place && key === this.key && layout === this.place.layout) {
-      this.place.hand = hand;
-      this.place.items = items;
-      return;
+    const { place, ready } = this;
+    const done = (surface: Surface) => {
+      this.key = key;
+      this.work = this.ready = undefined;
+      this.place = { surface, layout, items, feet: feetOf(items), water: place?.water, hand, away: held?.id, shift: () => 0 };
+      for (const { creature } of this.creatures) creature.arrange(this.place);
+      return true;
+    };
+    if (ready?.key === key && ready.layout === layout) return done(ready.surface);
+    if (!place) return done(surfaceOf(layout, items));
+    place.hand = hand;
+    place.away = held?.id;
+    if (key === this.key && layout === place.layout) {
+      this.work = undefined;
+      place.items = items;
+      place.shift = () => 0;
+      return false;
     }
-    this.key = key;
-    this.place = { surface: surfaceOf(layout, items), layout, items, feet: feetOf(items), hand };
-    for (const { creature } of this.creatures) creature.arrange(this.place);
+    const old = place.layout.tops;
+    place.shift = (x, z) => groundHeight(layout.tops, x, z) - groundHeight(old, x, z);
+    if (this.work?.key !== key || this.work.layout !== layout) {
+      this.work = { key, layout, steps: layingSurface(layout, items) };
+    }
+    const started = performance.now();
+    do {
+      const { done: finished, value } = this.work.steps.next();
+      if (finished) return done(value);
+    } while (performance.now() - started < SURVEY_BUDGET);
+    return false;
   }
 }

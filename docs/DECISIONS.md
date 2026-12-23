@@ -144,9 +144,9 @@ An experiment behind the switch `visitors`. `src/sim/visitors.ts` works out from
 
 There are three places to fill: a snail where it is damp, something that walks on wood and rocks (a beetle, or a ladybird among grass, flowers and trees), and something with wings (a moth, a butterfly among flowers, trees and dry plants, or a damselfly on reeds and lilies). So a jar never has more than three, however much grows in it. Where snow lies, only the moth is about.
 
-They walk on `src/sim/surface.ts`: the bare tops of rocks and wood, not the filled-in slopes that plants use, with moss on top. They rest where they are best seen, go around the feet of plants, and step aside for what is in hand.
+They walk on `src/sim/surface.ts`: the bare tops of rocks and wood, not the filled-in slopes that plants use, with moss on top. They rest where they are best seen, go around the feet of plants, and step aside for what is in hand. They keep to dry ground. If water is poured in over one, it is hidden until its spot is dry again.
 
-Someone walking has the jar drawn 8 (snail) or 15 times a second, a moth in flight every frame, and someone at rest not at all. In a full jar in the cloud that came to between 1 and 7 pictures a second, against 1 without visitors. With reduced motion they stay where they were when the jar was opened. **Skip a day** under Time also shows the next day's visitors.
+Someone walking has the jar drawn 5 (snail) or 15 times a second, a moth in flight every frame, and someone at rest not at all. In a full jar in the cloud that came to between 1 and 6 pictures a second, against 1 without visitors. Choosing who comes takes a while in a full jar, so when the day changes it is spread over several frames. So is working out the surface after the player has changed something. Until that is ready, visitors keep to the old one, raised or lowered with the ground. With reduced motion they stay where they were when the jar was opened. **Skip a day** under Time also shows the next day's visitors.
 
 ## Watching a jar grow needs nothing saved
 
@@ -163,6 +163,16 @@ Measured with 30 grown items on the owner's M1 Max at 3024 × 1964 while the Mac
 ## Plants that don't climb stand on their own foot
 
 The ground that plants grow over has the steep sides of rocks filled in, so that moss and vines can climb. A plant that stands, such as grass or a tree, would seem to float there. It therefore stands on the bare soil beside a rock, or level on top of it. `clings` in a plant's file says that it climbs.
+
+## Layers are how thick each material lies, on top of the landscape's own ground
+
+`JarState.soil` is still the height of the surface. `layers` (save version 12) lists what the player poured or painted, from the bottom up, as a thickness for each point of the same grid. To find what is at a height, one goes down from the surface through the layers, and whatever is left is the landscape's own ground. That is why digging uncovers the right material without storing anything else, and why changing the landscape leaves the layers alone. A jar has at most 12, and pouring adds to a layer of the same material wherever nothing covers it.
+
+The shader does the same walk for every point, from three small pictures with four layers each. Materials are a table in `src/materials.ts`. A name that this version does not know looks like soil and is kept.
+
+## Scattered things are pieces, not items
+
+A leaf or a pebble can't be chosen or moved by itself. It is a place and a seed (save version 13), and its size, turn, shade and height follow from those and the ground below. Each kind is drawn in one go, so hundreds cost about as much as one plant.
 
 ## The hour bends the light and is never saved
 
@@ -184,6 +194,26 @@ With only the reflection of the room, a pool in a dark forest looked like grey g
 
 A thing whose middle has nothing under it would seem to hover beside the rock it touches. While it is in the player's hand, `placeOnTop` therefore moves it away from what it leans on until it stands firm on the rock, the soil or both. If the glass is in the way, it stays where it was asked for. This only happens in the hand. Things that already lie in a saved jar are never moved by it.
 
+## A cut plant is the whole plant, brought back inside a shape
+
+The cut is a form and a size (save version 14), measured against how large that very plant will be when it is grown. The plant is still made from its seed and age, and then `src/sim/shapes/cut.ts` brings back what reaches out of the shape. It needs nothing from the plant's own code, because it finds the separate leaves and stems from the triangles. Leaves outside are gone from low plants, and move into the crown of a tree. A cut therefore stays while the plant grows, and can always be taken back.
+
 ## What is behind the jar is drawn as one picture
 
 `src/render/sky.ts` draws the backdrop in a single pass: a fade, and in some landscapes a far horizon in three pale rows, a moon or low sun, stars or northern lights. It turns with the camera and repeats after a whole turn, so it feels like a place without any far scenery to model. It stays faint on purpose, because the jar is meant to be the only sharp thing in the picture.
+
+## Snow and fireflies move for two minutes after the last touch
+
+The jar is otherwise drawn only when something moves. Falling snow, rising bubbles and fireflies would keep it drawing for ever, so they move at about 30 frames a second while the player is there and for two minutes afterwards, and then rest where they are. For players who ask their computer for less movement they stay still.
+
+## Lanterns light up as it gets dark
+
+`src/render/lamps.ts` puts a flame and a warm light in every model that has one. Up to three give light, because each light costs time for every point on the screen. How dark it is comes from the landscape's `fill`, so a lantern also comes on when the day in the jar turns to evening.
+
+## Places can be heard, at a whisper
+
+`src/app/ambience.ts` makes wind, waves, a stream, rain, crickets, birds, drips, leaves and the sound of being under water, all in code. A landscape names one or two of them, or none. Measured in an offline render, the steady ones lie at about -37 to -44 dB, where a rock landing peaks at -13 dB. The mute button covers them too. They fade away two minutes after the last touch and as soon as the page is hidden, because running audio can keep a Mac awake.
+
+## Rain is drawn on the glass itself
+
+The drops are part of the glass's own shader, on its outside, so they cost nothing where it doesn't rain. They move for as long as snow does.

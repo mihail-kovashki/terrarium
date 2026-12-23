@@ -8,7 +8,7 @@ interface Options {
   level(): number | undefined;
   /** Called as the water rises or falls. */
   change(): void;
-  record(change: Change): void;
+  record(change: Change, label: string): void;
 }
 
 /** The slider for the water, beside the brushes, from none to just under the highest ground. */
@@ -22,7 +22,7 @@ export function createWaterControl({ state, level, change, record }: Options) {
     if (!before) return;
     const { water } = before;
     before = undefined;
-    if (state.water !== water) record(waterChange(water, state.water));
+    if (state.water !== water) record(waterChange(water, state.water), "Set the water");
   };
   slider.addEventListener("input", () => {
     before ??= { water: state.water };

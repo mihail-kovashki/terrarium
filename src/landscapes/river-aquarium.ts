@@ -11,7 +11,7 @@ export default {
   backdrop: { top: "#eef4f3", bottom: "#b9d3d3" },
   light: { color: "#ffffff", strength: 3.1, from: [0.3, 7, 0.6] },
   fill: 0.8,
-  specks: { color: "#ffffff", count: 30, size: 0.012, from: 0.5, to: 1.7 },
+  specks: { color: "#ffffff", count: 30, size: 0.012, from: 0.5, to: 1.7, moves: 0.1, sways: 0.02 },
   ground: {
     sound: "sand",
     color: "#46382c",
@@ -25,6 +25,7 @@ export default {
     ],
   },
   water: { level: 1.78, shallow: "#cfe9e4", deep: "#5fa39f", clear: 4, ripples: 0.45 },
+  sounds: ["underwater"],
   first: ["water-grass", "moss", "baby-tears", "fern", "wood-root", "rock-river", "rock-craggy"],
   sample: [
     ["wood-root", -0.18, -0.1, 1.6, 0.4],

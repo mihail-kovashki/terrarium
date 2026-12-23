@@ -2,9 +2,11 @@ import * as THREE from "three";
 import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
+import { createClipboard } from "./app/clipboard";
 import { createExactPanel } from "./app/exactPanel";
 import { createHandles } from "./app/handles";
 import { createGroundBar } from "./app/groundBar";
+import { createHelp } from "./app/help";
 import { createHourControl } from "./app/hourControl";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed } from "./app/jarMenu";
@@ -14,6 +16,7 @@ import { createPicker } from "./app/pointer";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { openJar } from "./app/storage";
+import { createSteps } from "./app/steps";
 import { createTimeControl } from "./app/timeControl";
 import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
@@ -23,15 +26,18 @@ import { landscapeOf, waterOf } from "./landscape";
 import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
+import { createCarpetView } from "./render/carpet";
 import { atHour } from "./render/daylight";
 import { createFireflies } from "./render/fireflies";
-import { createGlass } from "./render/glass";
+import { createGlass, setRain, stepRain } from "./render/glass";
 import { ItemsView } from "./render/items";
+import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
+import { createLamps } from "./render/lamps";
 import { loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
-import { History, setLandscape, soilChange, type Change } from "./sim/history";
+import { groundChange, History, setLandscape, type Change } from "./sim/history";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
 import { soilHeight } from "./sim/soil";
 import { standingWater } from "./sim/water";
@@ -44,7 +50,7 @@ const autosave = createAutosave(() => jarMenu.saved(jar.save(state)));
 const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   settle();
   if (name === state.landscape) return;
-  record(setLandscape(state, name));
+  record(setLandscape(state, name), "Changed the landscape");
   showLandscape();
 });
 jarMenu.saved(jar.save(state));
@@ -62,8 +68,12 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 const stage = createStage(renderer);
 const { scene } = stage;
 const soilView = createSoilView(state.soil);
+soilView.lay(state.layers);
 const itemsView = new ItemsView(state);
 const air = createAir(state.soil);
+const scatterView = createScatterView();
+const carpet = createCarpetView();
+const lamps = createLamps();
 const ripple = createRipple();
 itemsView.onLand = (item) => {
   const { water } = itemsView;
@@ -73,7 +83,7 @@ itemsView.onLand = (item) => {
 };
 const glass = createGlass();
 air.leaveOut([glass, ripple.mesh]);
-scene.add(soilView.mesh, itemsView.group, air.group, ripple.mesh, glass);
+scene.add(soilView.mesh, carpet.mesh, scatterView.group, itemsView.group, lamps.group, air.group, ripple.mesh, glass);
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -84,13 +94,12 @@ orbit.controls.addEventListener("change", () => {
 // Tools
 
 const shapeButton = document.querySelector<HTMLButtonElement>("#shape")!;
-const undoButton = document.querySelector<HTMLButtonElement>("#undo")!;
 const soundButton = document.querySelector<HTMLButtonElement>("#sound")!;
 const hint = document.querySelector<HTMLElement>("#hint")!;
 const pick = createPicker(canvas, orbit.camera);
 
-function record(change: Change) {
-  history.record(change);
+function record(change: Change, label: string) {
+  history.record(change, label);
   refreshBar();
   autosave.changed();
 }
@@ -100,6 +109,8 @@ const arrange = createArrangeTool({
   camera: orbit.camera,
   state,
   view: itemsView,
+  fetch: loadModels,
+  clipboard: createClipboard(() => window.localStorage),
   pick,
   record,
   change() {
@@ -110,7 +121,7 @@ const arrange = createArrangeTool({
     autosave.changed();
   },
 });
-const exactPanel = createExactPanel(arrange);
+const exactPanel = createExactPanel(arrange, soilView.guides);
 const handles = createHandles(arrange, itemsView, orbit.camera, exactPanel.toggle);
 const arrangeKey = createArrangeKeys(arrange, orbit.camera, exactPanel.toggle);
 
@@ -119,19 +130,23 @@ const soilTool = createSoilTool({
   camera: orbit.camera,
   view: soilView,
   pick,
-  soil: () => state.soil,
+  bed: () => ({ soil: state.soil, layers: state.layers, scatter: state.scatter }),
   allows: (soil) => itemsView.allows(soil),
-  change(soil) {
-    state.soil = soil;
-    soilView.update(soil);
-    air.update(soil);
+  change({ soil, layers, scatter }) {
+    if (soil !== state.soil) {
+      soilView.update(soil);
+      air.update(soil);
+    }
+    Object.assign(state, { soil, layers, scatter });
+    soilView.lay(layers);
   },
   moved: sounds.soil,
-  finish: (before) => record(soilChange(before, state.soil)),
+  finish: (before, what) => record(groundChange(before, { soil: state.soil, layers: state.layers, scatter: state.scatter }), what),
 });
 
-const groundBar = createGroundBar(soilTool);
+const groundBar = createGroundBar(soilTool, orbit.raise);
 
+const help = createHelp();
 /** Shows the water where it stands now. With the experiment off, a level the player set is kept and not used. */
 function showWater() {
   const level = standingWater(tryouts.on("water") ? state.water : null, waterOf(landscapeOf(state.landscape)));
@@ -189,12 +204,16 @@ let night = 0;
 /** Glowing specks of the landscape's own fade by day. */
 let speckLight = 1;
 
+let raining = false;
+
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
   const look = landscapeOf(state.landscape);
   soilView.dress(look);
-  dressItems(look);
   sounds.setGround(look.ground.sound);
+  sounds.setPlace(look.sounds);
+  setRain(look.rain ?? 0);
+  raining = !!look.rain;
   rake();
   showLight();
   showWater();
@@ -209,6 +228,8 @@ function showLight() {
   else stage.dress(own);
   const look = day?.look ?? own;
   air.dress(look);
+  dressItems(look);
+  lamps.dress(look);
   // A landscape can have fireflies of its own.
   night = own.specks?.glow ? 0 : (day?.night ?? 0);
   speckLight = day && own.specks?.glow ? Math.max(day.night, 0.2) : 1;
@@ -221,7 +242,7 @@ function refreshBar() {
   groundBar.refresh();
   waterControl?.refresh();
   itemBar.refresh();
-  undoButton.disabled = !history.canUndo;
+  steps.refresh();
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
   hint.hidden = state.items.length > 0 || arrange.carrying !== undefined || soilTool.active;
 }
@@ -239,16 +260,17 @@ function shapeSoil(on: boolean) {
   arrange.letGo();
 }
 
-function stepHistory(direction: "undo" | "redo") {
+const steps = createSteps(history, (position) => {
   settle();
   const { landscape } = state;
-  history[direction](state);
+  history.go(state, position);
   if (state.landscape !== landscape) showLandscape();
   else showWater();
   soilView.update(state.soil);
+  soilView.lay(state.layers);
   air.update(state.soil);
   arrange.refresh();
-}
+});
 
 // Listening on the way down lets a press on the soil or an item keep the camera still.
 canvas.addEventListener(
@@ -278,7 +300,6 @@ for (const end of ["pointerup", "pointercancel"] as const) {
 canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
 shapeButton.addEventListener("click", () => shapeSoil(!soilTool.active));
-undoButton.addEventListener("click", () => stepHistory("undo"));
 
 function toggleSound() {
   sounds.setMuted(!sounds.muted);
@@ -298,14 +319,16 @@ window.addEventListener("keydown", (event) => {
   } else if (event.metaKey || event.ctrlKey) {
     if (event.key.toLowerCase() !== "z") return;
     event.preventDefault();
-    stepHistory(event.shiftKey ? "redo" : "undo");
+    steps.by(event.shiftKey ? 1 : -1);
   } else if (event.key === "Escape") {
     itemBar.close();
+    steps.close();
     shapeSoil(false);
   } else if (soilTool.active && groundBar.key(event)) return;
   else if (views.key(event)) return;
   else if (event.key === "s") shapeSoil(!soilTool.active);
   else if (event.key === "m") toggleSound();
+  else if (event.key === "?") help.showModal();
   else if (event.key === "Delete" || event.key === "Backspace") {
     settle();
     arrange.remove();
@@ -351,6 +374,10 @@ if (visitors) scene.add(visitors.group);
 const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
+/** Snow and fireflies move for this long after the player last did something, and then rest. */
+const LIVELY_MS = 120_000;
+/** They are slow, so half the usual frames are enough. */
+const LIVELY_FRAME_MS = 32;
 /** Fireflies drift slowly enough for about 20 pictures a second. A little less than 50, because frames never come exactly on time. */
 const FIREFLIES_MS = 45;
 let touched = performance.now();
@@ -371,15 +398,19 @@ renderer.setAnimationLoop((now) => {
   const turning = watching || orbit.step(seconds);
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
+  const falling = scatterView.step(state.scatter, itemsView.lying.tops);
+  carpet.step(state.layers, itemsView.lying.tops);
+  lamps.follow(itemsView.group, state);
   // The jar of long ago had none of today's visitors.
   if (visitors) visitors.group.visible = !watching;
   const visiting = !watching && (visitors?.step(Date.now(), shaping || moving) ?? false);
-  // Specks drift while the picture is drawn for some other reason, and never keep it awake.
+  const floating = (air.lively || raining) && !calm.matches && now - touched < LIVELY_MS && now - drawn >= LIVELY_FRAME_MS;
   drift += seconds;
   air.step(drift, speckLight);
+  stepRain(drift);
   const spreading = ripple.step(seconds);
   const rest = fireflies?.out ? FIREFLIES_MS : STILL_MS;
-  if (!turning && !shaping && !moving && !spreading && !visiting && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;
+  if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;
   if (hours && now - lit >= STILL_MS) {
     lit = now;
     showLight();

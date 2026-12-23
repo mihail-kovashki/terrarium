@@ -1,0 +1,199 @@
+/* The bars and panels of the building tools. */
+
+#ground:not([hidden]) {
+  flex-direction: column;
+  border-radius: 24px;
+}
+
+#brush-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#materials,
+#scatters {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+#materials[hidden],
+#scatters[hidden] {
+  display: none;
+}
+
+#materials button,
+#scatters button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px 6px 7px;
+}
+
+.swatch {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--light), var(--dark));
+}
+
+#brush-row button {
+  padding: 7px 10px;
+}
+
+/* Close up, the ground can be behind these. */
+#views {
+  padding: 4px;
+  border-radius: 999px;
+  background: #f4f1e88c;
+}
+
+.bar .icon {
+  display: grid;
+  padding: 8px;
+}
+
+.bar .icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#step-list {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 20px;
+  background: #f4f1e8f2;
+  box-shadow: 0 6px 24px #4a403024;
+}
+
+#step-list[hidden] {
+  display: none;
+}
+
+#step-list button {
+  padding: 7px 14px;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+#step-list .undone {
+  opacity: 0.45;
+}
+
+#step-list [aria-current] {
+  background: #6c7f58;
+  color: #fbfaf4;
+}
+
+#help {
+  max-width: min(760px, calc(100vw - 48px));
+  padding: 24px 28px;
+  border: 0;
+  border-radius: 28px;
+  background: #f6f3ea;
+  color: #4b4a3f;
+  box-shadow: 0 24px 80px #2b251c4d;
+  font: 400 13px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+#help[open] {
+  columns: 2;
+  column-gap: 40px;
+}
+
+#help::backdrop {
+  background: #2b2a2459;
+}
+
+#help section {
+  break-inside: avoid;
+  margin-bottom: 16px;
+}
+
+#help h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#help dl {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 5px 12px;
+  margin: 0;
+}
+
+#help dt {
+  color: #6c7f58;
+  font-weight: 600;
+}
+
+#help dd {
+  margin: 0;
+}
+
+/* The list of steps comes over the other bar. */
+.bar:has(#step-list:not([hidden])) {
+  z-index: 2;
+}
+
+#help {
+  outline: none;
+}
+
+#amounts input[hidden],
+#forms[hidden] {
+  display: none;
+}
+
+#forms {
+  flex: 0 0 100%;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+#exact button {
+  margin-top: 6px;
+}
+
+#exact-fields[hidden],
+#exact-several[hidden],
+#exact button[hidden] {
+  display: none;
+}
+
+#exact-several {
+  display: grid;
+  min-width: 128px;
+}
+
+/* Pointing at what is already chosen keeps it chosen. */
+.bar button[aria-pressed="true"]:hover:not(:disabled) {
+  background: #7a8d65;
+}
+
+/* What fewer people look for waits behind a button with three dots. */
+.bar:not(.all) .further,
+#handles:not(.all) .further,
+.bar .icon[hidden] {
+  display: none;
+}
+
+.bar [aria-expanded="true"]:not(#more) {
+  background: #e4e0d2;
+}

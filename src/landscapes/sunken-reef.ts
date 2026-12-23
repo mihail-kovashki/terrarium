@@ -14,7 +14,7 @@ export default {
   light: { color: "#f2fdff", strength: 3, from: [0.8, 7, 1.2] },
   fill: 0.75,
   tint: { sky: "#9fe3ee", ground: "#4f9fb5", strength: 0.7 },
-  specks: { color: "#eafcff", count: 34, size: 0.02, from: 0.5, to: 1.7 },
+  specks: { color: "#eafcff", count: 34, size: 0.02, from: 0.5, to: 1.7, moves: 0.12, sways: 0.03 },
   ground: {
     sound: "sand",
     color: "#dfd6bb",
@@ -29,6 +29,7 @@ export default {
     ],
   },
   water: { level: 1.78, shallow: "#8fdbe2", deep: "#1c7f9c", clear: 2.6, ripples: 0.75 },
+  sounds: ["underwater"],
   first: ["coral", "brain-coral", "sea-fan", "anemone", "kelp", "rock-river"],
   sample: [
     ["rock-craggy", -0.45, -0.42, 1.5, 0.2],

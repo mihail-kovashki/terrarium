@@ -13,7 +13,7 @@ export default {
   light: { color: "#f5ffd9", strength: 3, from: [1.4, 7, -0.6] },
   fill: 0.55,
   tint: { sky: "#b7d99a", ground: "#2f5a52", strength: 0.75 },
-  specks: { color: "#dff0c4", count: 30, size: 0.012, from: 0.5, to: 1.7 },
+  specks: { color: "#dff0c4", count: 30, size: 0.012, from: 0.5, to: 1.7, moves: 0.05, sways: 0.04 },
   ground: {
     sound: "pebbles",
     color: "#4f5046",
@@ -25,6 +25,7 @@ export default {
     layers: [{ to: 0.2, color: "#33362f", wavy: 0.03, stones: { size: 0.08, dark: "#454a45", light: "#84897c" } }],
   },
   water: { level: 1.78, shallow: "#8fb884", deep: "#1f4f49", clear: 1.7, ripples: 0.6 },
+  sounds: ["underwater"],
   first: ["kelp", "sea-fan", "anemone", "brain-coral", "rock-river", "rock-craggy"],
   sample: [
     ["kelp", -0.45, -0.4, 1.35],

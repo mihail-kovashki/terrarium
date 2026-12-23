@@ -143,7 +143,7 @@ The same jar at another hour. Needs the day and night experiment, then particles
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
 | 63 | [Firefly glade](#63-firefly-glade) | `firefly-glade` | Built |
-| 64 | [Rain on the glass](#64-rain-on-the-glass) | `rainy-window` | Idea |
+| 64 | [Rain on the glass](#64-rain-on-the-glass) | `rainy-window` | Built |
 | 65 | [Northern lights](#65-northern-lights) | `aurora-snow` | Built |
 | 66 | [Fog forest](#66-fog-forest) | `fog-forest` | Built |
 | 67 | [Glow cave](#67-glow-cave) | `glow-cave` | Built |
