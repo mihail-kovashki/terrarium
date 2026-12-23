@@ -24,6 +24,9 @@ export const ease = (from: number, to: number, value: number): number => {
   const t = clamp((value - from) / (to - from));
   return t * t * (3 - 2 * t);
 };
+/** Turns a heading towards another by a share of the way. */
+export const towards = (from: number, to: number, share: number): number =>
+  from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * share;
 /** Turning by this much each time spreads leaves without ever lining them up. */
 export const GOLDEN = 2.399963;
 

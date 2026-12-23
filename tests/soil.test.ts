@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { History, soilChange } from "../src/sim/history";
+import { groundChange, History } from "../src/sim/history";
 import { deserialize, serialize } from "../src/sim/save";
 import { createSoil, pullSoil, SOIL, soilHeight, type Soil } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
@@ -52,10 +52,10 @@ describe("history", () => {
   it("takes a pull back and puts it on again", () => {
     const state = createJar(5, 0);
     const history = new History();
-    const before = state.soil;
+    const { soil: before, layers, scatter } = state;
     const after = pullSoil(before, 0, 0, 0.3);
     state.soil = after;
-    history.record(soilChange(before, after));
+    history.record(groundChange({ soil: before, layers, scatter }, { soil: after, layers, scatter }));
 
     history.undo(state);
     expect(state.soil).toEqual(before);

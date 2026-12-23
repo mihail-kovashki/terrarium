@@ -1,4 +1,5 @@
 import { createRandom } from "../random";
+import { cross, dot, subtract } from "./kit";
 import { linear, mix, noise, ShapeBuilder, type Shape, type Vec3 } from "./shape";
 
 const DARK = linear("#5c5951");
@@ -61,10 +62,3 @@ function unit([x, y, z]: Vec3): Vec3 {
   const length = Math.hypot(x, y, z);
   return [x / length, y / length, z / length];
 }
-const subtract = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Vec3, b: Vec3): Vec3 => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];

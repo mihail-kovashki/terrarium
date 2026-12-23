@@ -1,5 +1,5 @@
 import { createRandom, deriveSeed } from "../random";
-import { along, bend, between, clamp, ease, GOLDEN, lerp, sideOf, subtract, unit } from "../shapes/kit";
+import { along, bend, between, clamp, ease, GOLDEN, lerp, sideOf, subtract, towards, unit } from "../shapes/kit";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
 import { strand } from "../shapes/strand";
 import type { Species } from "../species";
@@ -24,9 +24,6 @@ const STRAW = linear("#cbb98a");
 const SHEEN: Vec3 = [0, 1.9, 0];
 
 const BLADES = 100;
-
-/** Turns a heading towards another by a share of the way. */
-const towards = (from: number, to: number, share: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * share;
 
 /** Stipa: hair-fine leaves, and over them long feathered plumes that a breeze has combed one way. */
 function featherGrass(seed: number, growth: number): Shape {
