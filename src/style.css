@@ -855,6 +855,60 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   outline-offset: 2px;
 }
 
+/* On a phone, glasses and moods are one row each to swipe along, so that landscapes are in sight at once. */
+@media (max-width: 600px) {
+  #chooser header {
+    padding: 20px 20px 12px;
+  }
+
+  #chooser :is(h2, header p) {
+    padding-right: 44px;
+  }
+
+  #chooser-vessels:not([hidden]),
+  #chooser-moods {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #chooser-vessels:not([hidden]) {
+    margin: 12px -20px 0;
+    padding: 2px 20px;
+  }
+
+  #chooser-moods {
+    padding: 2px 20px 12px;
+  }
+
+  #chooser-vessels button:not([hidden]) {
+    flex: 0 0 92px;
+  }
+
+  #chooser-moods button {
+    flex-shrink: 0;
+  }
+
+  #chooser #surprise {
+    order: -1;
+    margin: 0;
+  }
+
+  /* The jar reaches down behind these words there. */
+  #hint,
+  [data-foot="dark"] #hint {
+    width: fit-content;
+    max-width: calc(100vw - 72px);
+    margin: 0 auto;
+    padding: 8px 16px;
+    box-sizing: border-box;
+    border-radius: 20px;
+    background: #f6f3eae6;
+    color: #5d5b4f;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card {
     transition: none;
