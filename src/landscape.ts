@@ -196,11 +196,24 @@ export const isWinter = ({ ground }: Landscape): boolean => ground.sound === "sn
 /** What a landscape is shown in and starts in, unless the player chooses something else. */
 export const vesselOf = (name: string): Vessel => VESSELS.get(landscapeOf(name).vessel ?? JAR.name) ?? JAR;
 
-/** A new, empty jar, with the ground of its landscape, and its layers of sand if those are wanted. */
-export function newJar(name: string, seed: number, now: number, vessel?: Vessel, withArt = false): JarState {
+/** The seed of every landscape's picture: of its ground, its sand and all that stands in it. */
+export const PICTURE_SEED = 7;
+
+/**
+ * A new, empty jar, with the ground of its landscape, and its layers of sand if those are wanted. The ground is
+ * the picture's, so that what stands in the picture also fits here. The jar's own seed is for what happens in it.
+ */
+export function newJar(
+  name: string,
+  seed: number,
+  now: number,
+  vessel?: Vessel,
+  withArt = false,
+  groundSeed = PICTURE_SEED,
+): JarState {
   const { terrain, art } = landscapeOf(name);
-  const jar = createJar(seed, now, name, layTerrain(seed, terrain, vessel));
-  return withArt && art ? { ...jar, ...layArt(jar.soil, seed, art) } : jar;
+  const jar = createJar(seed, now, name, layTerrain(groundSeed, terrain, vessel));
+  return withArt && art ? { ...jar, ...layArt(jar.soil, groundSeed, art) } : jar;
 }
 
 /** Water where the landscape says nothing about it: a dark, still pool. */

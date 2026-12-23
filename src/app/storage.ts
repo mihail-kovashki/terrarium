@@ -1,5 +1,5 @@
 import { deserialize, SAVE_VERSION, serialize } from "../sim/save";
-import { FIRST_LANDSCAPE, newJar } from "../landscape";
+import { FIRST_LANDSCAPE, newJar, PICTURE_SEED } from "../landscape";
 import type { JarState } from "../sim/state";
 
 export const SAVE_KEY = "terrarium.save";
@@ -178,10 +178,13 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
 
 /** Whether a jar is still exactly as it started, apart from its age and where it is looked at from. */
 function isUntouched(state: JarState): boolean {
-  return [false, true].some((withArt) => {
-    const fresh = newJar(state.landscape, state.seed, state.lastSeen, state.soil.vessel, withArt);
-    return serialize({ ...state, view: fresh.view, age: fresh.age }) === serialize(fresh);
-  });
+  // Jars used to have a ground of their own, made from their own seed.
+  return [PICTURE_SEED, state.seed].some((groundSeed) =>
+    [false, true].some((withArt) => {
+      const fresh = newJar(state.landscape, state.seed, state.lastSeen, state.soil.vessel, withArt, groundSeed);
+      return serialize({ ...state, view: fresh.view, age: fresh.age }) === serialize(fresh);
+    }),
+  );
 }
 
 function readBefore(store: Store): string[] {
