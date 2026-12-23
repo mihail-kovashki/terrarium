@@ -34,7 +34,8 @@ body {
   width: max-content;
 }
 
-.bar button {
+.bar button,
+.time button {
   padding: 9px 16px;
   border: 0;
   border-radius: 999px;
@@ -48,16 +49,19 @@ body {
     opacity 160ms;
 }
 
-.bar button:hover:not(:disabled) {
+.bar button:hover:not(:disabled),
+.time button:hover {
   background: #e4e0d2;
 }
 
-.bar button[aria-pressed="true"] {
+.bar button[aria-pressed="true"],
+.time button[aria-pressed="true"] {
   background: #6c7f58;
   color: #fbfaf4;
 }
 
-.bar button:focus-visible {
+.bar button:focus-visible,
+.time :focus-visible {
   outline: 2px solid #6c7f58;
   outline-offset: 2px;
 }
@@ -104,4 +108,53 @@ body {
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.time {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  padding: 6px;
+  border-radius: 20px;
+  color: #4b4a3f;
+  font: 500 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  text-align: right;
+  user-select: none;
+}
+
+.time[open] {
+  background: #f4f1e8e0;
+  box-shadow: 0 6px 24px #4a403024;
+}
+
+.time summary {
+  padding: 8px 12px;
+  border-radius: 999px;
+  list-style: none;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.time summary:hover,
+.time[open] summary {
+  opacity: 1;
+}
+
+.time div {
+  display: grid;
+  padding-top: 4px;
+  border-top: 1px solid #cfcabb;
+  margin-top: 4px;
+}
+
+.time button {
+  font-size: 13px;
+  text-align: right;
+}
+
+.time output {
+  display: block;
+  padding: 6px 12px;
+  opacity: 0.6;
+  font-weight: 400;
 }

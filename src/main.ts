@@ -5,6 +5,7 @@ import { createHandles } from "./app/handles";
 import { createPicker } from "./app/pointer";
 import { createSoilTool } from "./app/soilTool";
 import { openJar } from "./app/storage";
+import { createTimeControl } from "./app/timeControl";
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
@@ -160,11 +161,14 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
+const time = createTimeControl(state, () => autosave.changed());
+
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   // After a long pause, such as a hidden tab, carry on as if no time had passed.
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
+  time.step(Date.now(), seconds);
   orbit.controls.update();
   itemsView.step(state.soil, seconds);
   handles.follow(orbit.camera);

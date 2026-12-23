@@ -16,13 +16,13 @@ const quiet = () => vi.spyOn(console, "warn").mockImplementation(() => {});
 
 describe("save format", () => {
   it("gives back the state it was given", () => {
-    const state = createJar(1234);
+    const state = createJar(1234, 0);
     state.view = { azimuth: -2.123456789012345, polar: 0.1 + 0.2, distance: 5 };
-    expect(deserialize(serialize(state))).toEqual({ ok: true, state });
+    expect(deserialize(serialize(state), 0)).toEqual({ ok: true, state });
   });
 
   it("carries its version", () => {
-    expect(JSON.parse(serialize(createJar(1))).version).toBe(SAVE_VERSION);
+    expect(JSON.parse(serialize(createJar(1, 0))).version).toBe(SAVE_VERSION);
   });
 
   it.each([
@@ -32,14 +32,14 @@ describe("save format", () => {
     ["a missing field", `{"version":${SAVE_VERSION}}`],
     ["a newer version", `{"version":${SAVE_VERSION + 1}}`],
   ])("refuses %s without throwing", (_, text) => {
-    expect(deserialize(text).ok).toBe(false);
+    expect(deserialize(text, 0).ok).toBe(false);
   });
 });
 
 describe("opening the jar", () => {
   it("starts fresh when nothing is saved", () => {
     const { store } = memoryStore();
-    expect(openJar(store, 0, 7).state).toEqual(createJar(7));
+    expect(openJar(store, 0, 7).state).toEqual(createJar(7, 0));
   });
 
   it("opens what was saved", () => {
@@ -55,9 +55,9 @@ describe("opening the jar", () => {
     const { items, store } = memoryStore({ [SAVE_KEY]: "{oops" });
     const jar = openJar(store, 99, 7);
     jar.save(jar.state);
-    expect(jar.state).toEqual(createJar(7));
+    expect(jar.state).toEqual(createJar(7, 99));
     expect(items.get(ASIDE_PREFIX + 99)).toBe("{oops");
-    expect(deserialize(items.get(SAVE_KEY)!).ok).toBe(true);
+    expect(deserialize(items.get(SAVE_KEY)!, 0).ok).toBe(true);
   });
 
   it("never overwrites an unreadable save it could not keep aside", () => {
@@ -83,6 +83,6 @@ describe("opening the jar", () => {
       },
       setItem: () => {},
     };
-    expect(openJar(blocked, 0, 7).state).toEqual(createJar(7));
+    expect(openJar(blocked, 0, 7).state).toEqual(createJar(7, 0));
   });
 });

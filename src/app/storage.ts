@@ -26,7 +26,7 @@ export function openJar(store: Store, now: number, newSeed: number): OpenedJar {
   try {
     const text = store.getItem(SAVE_KEY);
     if (text !== null) {
-      const result = deserialize(text);
+      const result = deserialize(text, now);
       if (result.ok) {
         state = result.state;
       } else {
@@ -42,7 +42,7 @@ export function openJar(store: Store, now: number, newSeed: number): OpenedJar {
   }
 
   return {
-    state: state ?? createJar(newSeed),
+    state: state ?? createJar(newSeed, now),
     save(next) {
       if (!writable) return;
       try {

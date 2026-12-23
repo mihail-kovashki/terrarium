@@ -18,7 +18,9 @@ const HELD_LIFT = 0.13;
 /** Growing less than this is not worth drawing yet. */
 const GROWTH_STEP = 0.002;
 /** Time each frame for reshaping plants, in milliseconds. The rest wait for the next frame. */
-const RESHAPE_BUDGET = 4;
+const RESHAPE_BUDGET = 7;
+/** How quickly growth that happened all at once, such as while away, plays out. Per second. */
+const UNFOLD = 1.3;
 
 /** A value that is pulled towards a target like a weight on a soft spring. */
 class Spring {
@@ -48,6 +50,8 @@ interface Node {
 interface Plant {
   shape: Shape;
   growth: number;
+  /** The age it looks, which catches up with its real age. */
+  shownAge: number;
   fitted?: { x: number; z: number; turn: number; scale: number; soil: Soil };
 }
 
@@ -102,7 +106,7 @@ export class ItemsView {
 
   step(soil: Soil, seconds: number): void {
     const { hovered, selected, held } = this.attention;
-    this.reshape(soil);
+    this.reshape(soil, seconds);
     // Springs stay calm only in small steps, even after a slow frame.
     const steps = Math.max(1, Math.ceil(seconds / 0.008));
     for (const [id, node] of this.nodes) {
@@ -132,7 +136,7 @@ export class ItemsView {
   }
 
   /** Brings plants up to date with their age, their place and the soil, the one in hand first. */
-  private reshape(soil: Soil): void {
+  private reshape(soil: Soil, seconds: number): void {
     const started = performance.now();
     const { held, selected } = this.attention;
     const urgent = (id: number) => id === held || id === selected;
@@ -140,7 +144,10 @@ export class ItemsView {
       for (const [id, node] of this.nodes) {
         const { item, plant } = node;
         if (!plant || urgent(id) !== first) continue;
-        const growth = growthAt(item.age);
+        const behind = item.age - plant.shownAge;
+        // Ordinary growth is far slower than this, so it is simply followed.
+        plant.shownAge = Math.abs(behind) < 60_000 ? item.age : plant.shownAge + behind * (1 - Math.exp(-UNFOLD * seconds));
+        const growth = growthAt(plant.shownAge);
         const grown =
           Math.abs(growth - plant.growth) > GROWTH_STEP || (growth === 1 && plant.growth !== 1);
         const { fitted } = plant;
@@ -156,7 +163,7 @@ export class ItemsView {
         if (!first && fitted && performance.now() - started > RESHAPE_BUDGET) continue;
         if (grown) {
           plant.growth = growth;
-          plant.shape = itemShape(item.kind, item.seed, item.age);
+          plant.shape = itemShape(item.kind, item.seed, plant.shownAge);
         }
         const { x, z, turn, scale } = item;
         setShape(node.mesh.geometry, { ...plant.shape, ...fitPlant(plant.shape, item, soil) });
@@ -206,7 +213,7 @@ export class ItemsView {
       lift: new Spring(0, 190, 17),
       size: new Spring(0.55, 260, 26),
       leaving: false,
-      ...(isPlant(item.kind) && { plant: { shape, growth: growthAt(item.age) } }),
+      ...(isPlant(item.kind) && { plant: { shape, growth: growthAt(item.age), shownAge: item.age } }),
     });
   }
 

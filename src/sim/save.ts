@@ -6,12 +6,12 @@ import type { JarState, View } from "./state";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 type Json = Record<string, unknown>;
 
 /** `migrations[n]` turns a version n save into a version n + 1 save. */
-const migrations: Record<number, (save: Json) => Json> = {
+const migrations: Record<number, (save: Json, now: number) => Json> = {
   1: (save) => ({
     ...save,
     soil: writeSoil(createSoil(number(save.seed, "seed"))),
@@ -21,6 +21,7 @@ const migrations: Record<number, (save: Json) => Json> = {
     ...save,
     items: list(save.items, "items").map((item) => ({ ...object(item, "item"), age: 0 })),
   }),
+  4: (save, now) => ({ ...save, lastSeen: now }),
 };
 
 export type LoadResult =
@@ -28,18 +29,19 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, soil, items, nextId, view } = state;
+  const { seed, soil, items, nextId, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
     soil: writeSoil(soil),
     items,
     nextId,
+    lastSeen,
     view,
   });
 }
 
-export function deserialize(text: string): LoadResult {
+export function deserialize(text: string, now: number): LoadResult {
   try {
     let save = object(JSON.parse(text), "save");
     let version = number(save.version, "version");
@@ -49,7 +51,7 @@ export function deserialize(text: string): LoadResult {
     while (version < SAVE_VERSION) {
       const migrate = migrations[version];
       if (!migrate) throw new Error(`version ${version} is unknown`);
-      save = migrate(save);
+      save = migrate(save, now);
       version += 1;
     }
     return {
@@ -59,6 +61,7 @@ export function deserialize(text: string): LoadResult {
         soil: readSoil(save.soil),
         items: list(save.items, "items").map(readItem),
         nextId: number(save.nextId, "nextId"),
+        lastSeen: number(save.lastSeen, "lastSeen"),
         view: readView(save.view),
       },
     };

@@ -31,6 +31,19 @@
         <svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M5.500 6l.7 10h7.600l.7-10" /></svg>
       </button>
     </div>
+    <details class="time">
+      <summary title="Speed up time, for trying things out">Time</summary>
+      <div role="group" aria-label="Speed">
+        <button type="button" data-speed="1">Real time</button>
+        <button type="button" data-speed="3600">1 hour a second</button>
+        <button type="button" data-speed="86400">1 day a second</button>
+      </div>
+      <div role="group" aria-label="Jump ahead">
+        <button type="button" data-days="1">Skip a day</button>
+        <button type="button" data-days="14">Skip two weeks</button>
+      </div>
+      <output id="frames"></output>
+    </details>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
