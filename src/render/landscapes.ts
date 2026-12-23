@@ -11,14 +11,21 @@ export interface Look {
     /** The lighter crumbs in the soil, and how much they stand out. */
     crumbs: string;
     crumbsShow: number;
+    /** The stones at the bottom, seen through the glass, from dark to light. */
+    stones?: { dark: string; light: string };
   };
 }
 
 export const LOOKS: Record<Landscape, Look> = {
   forest: {
-    backdrop: "#d9d6cb",
-    light: { color: "#fff1dc", strength: 2.6, from: [3.2, 6, 3.4] },
-    fill: 0.55,
-    ground: { color: "#5a4133", crumbs: "#957c65", crumbsShow: 0.4 },
+    backdrop: "#cfd3c4",
+    light: { color: "#f3f0d2", strength: 2.1, from: [2.2, 6, 2.6] },
+    fill: 0.6,
+    ground: {
+      color: "#43322a",
+      crumbs: "#7c654b",
+      crumbsShow: 0.34,
+      stones: { dark: "#4f5049", light: "#a09c8f" },
+    },
   },
 };

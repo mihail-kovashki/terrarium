@@ -50,6 +50,25 @@ export function createSoil(seed: number): Soil {
   );
 }
 
+interface Mound {
+  x: number;
+  z: number;
+  height: number;
+  /** How far out it has sunk to about a third of its height. */
+  width: number;
+}
+
+/** Adds soft mounds to a bed of soil. */
+export function heapSoil(soil: Soil, mounds: readonly Mound[]): Soil {
+  return grid((x, z, index) =>
+    mounds.reduce(
+      (sum, mound) =>
+        sum + mound.height * Math.exp(-((x - mound.x) ** 2 + (z - mound.z) ** 2) / mound.width ** 2),
+      soil[index]!,
+    ),
+  );
+}
+
 function grid(height: (x: number, z: number, index: number) => number): number[] {
   const heights: number[] = [];
   for (let row = 0; row < SOIL.size; row++) {
