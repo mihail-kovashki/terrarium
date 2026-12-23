@@ -4,6 +4,7 @@ export default {
   label: "Firefly glade",
   group: "Night",
   feel: "A summer night you remember",
+  vessel: "bottle",
   terrain: [
     { kind: "level", height: -0.06 },
     { kind: "bowl", height: 0.24, width: 0.55 },

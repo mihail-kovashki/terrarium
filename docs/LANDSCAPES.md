@@ -17,6 +17,7 @@ A landscape is one file in `src/landscapes/`, and its file name is the name in t
 
 - **Terrain** from the named features in `src/sim/terrain.ts`. Add a feature there when a new form is needed: bowl, steps, channel, peak, pits.
 - **Cover** and **layers** as shared kinds with their own colours. Covers: crumbs, patches by height or slope, ripples, litter, snow, raked lines, chips, cracks. Layers: pebbles, bands, gravel, plates.
+- **Vessel**, when another one than the jar suits it better: `bowl` for what stays low, `globe` for what is dense, `bell` for a single tree, `bottle` for damp places. Try a few with `--view="vessel=bowl"`.
 - **Light and backdrop.** Vary the direction and the softness, not only the colour. A backdrop may fade gently from top to bottom.
 - **First:** about five things, the hero first.
 - **Sample:** the planting that shows the design below, with the hero at about a third of the width and open ground left somewhere.

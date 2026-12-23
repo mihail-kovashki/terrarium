@@ -4,6 +4,7 @@ export default {
   label: "Fern gully",
   group: "Woods",
   feel: "Narrow, green and wet",
+  vessel: "globe",
   terrain: [
     { kind: "level", height: 0.3 },
     { kind: "ridge", x: 0.02, z: 0, angle: 82, height: -0.48, width: 0.36, winding: 0.08 },

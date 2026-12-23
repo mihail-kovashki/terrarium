@@ -4,6 +4,7 @@ export default {
   label: "Northern lights",
   group: "Winter",
   feel: "Wonder in the cold",
+  vessel: "globe",
   terrain: [
     { kind: "level", height: -0.12 },
     { kind: "ridge", x: 0, z: -0.62, angle: 8, height: 0.4, width: 0.42, winding: 0.12 },

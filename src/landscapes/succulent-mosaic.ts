@@ -4,6 +4,7 @@ export default {
   label: "Succulent mosaic",
   group: "Meadows and gardens",
   feel: "Tidy, plump and satisfying",
+  vessel: "bowl",
   terrain: [{ kind: "mound", x: 0, z: 0, height: 0.26, width: 0.75 }],
   backdrop: { top: "#dde3df", bottom: "#eeeae0" },
   light: { color: "#fff6e6", strength: 2.5, from: [-3, 5.6, 3.2] },

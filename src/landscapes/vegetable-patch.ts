@@ -4,6 +4,7 @@ export default {
   label: "Vegetable patch",
   group: "Meadows and gardens",
   feel: "Useful and proud of it",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.02 },
     { kind: "furrows", towards: 90, height: 0.09, apart: 0.36 },

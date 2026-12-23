@@ -4,6 +4,7 @@ export default {
   label: "Potting bench",
   group: "Meadows and gardens",
   feel: "Homely and half finished",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.06 },
     { kind: "mound", x: 0.5, z: -0.36, height: 0.26, width: 0.36 },

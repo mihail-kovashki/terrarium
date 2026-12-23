@@ -4,6 +4,7 @@ export default {
   label: "Stone circle",
   group: "Meadows and gardens",
   feel: "Old, open and watchful",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.02 },
     { kind: "mound", x: 0, z: 0, height: 0.2, width: 0.8 },

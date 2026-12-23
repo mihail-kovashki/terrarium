@@ -7,6 +7,8 @@ import { JAR } from "../src/sim/jar";
 import { deserialize, serialize } from "../src/sim/save";
 import { createSoil, pullSoil, SOIL, soilHeight } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
+import { TANK } from "../src/sim/tank";
+import { VESSELS } from "../src/sim/vessels";
 
 function fullJar() {
   const state = newJar("forest", 11, 5);
@@ -68,6 +70,13 @@ describe.each([...LANDSCAPES])("the landscape %s", (name, landscape) => {
     expect(landscape.label.length).toBeLessThan(26);
     expect(landscape.feel.length).toBeLessThan(60);
     for (const colour of colours(landscape)) expect(colour).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it("suggests a vessel that everyone can choose", () => {
+    if (landscape.vessel === undefined) return;
+    expect([...VESSELS.keys()]).toContain(landscape.vessel);
+    // The aquarium is still behind a switch.
+    expect(landscape.vessel).not.toBe(TANK.name);
   });
 
   it("has a small picture for the New jar menu", () => {

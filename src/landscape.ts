@@ -1,7 +1,9 @@
 import type { Feature } from "./sim/terrain";
 import { layTerrain } from "./sim/terrain";
 import { createJar, type JarState } from "./sim/state";
+import { JAR } from "./sim/jar";
 import { FLOOR, type Vessel } from "./sim/vessel";
+import { VESSELS } from "./sim/vessels";
 import { DRY } from "./sim/water";
 
 /** In the order they are listed. */
@@ -31,6 +33,8 @@ export interface Landscape {
   group: LandscapeGroup;
   /** How it feels, in a few words. */
   feel: string;
+  /** What it looks best in, by the vessel's name: the jar when left out. The player can choose any other. */
+  vessel?: string;
   /** The shape of a new jar's ground. Changing a jar's landscape later leaves its ground alone. */
   terrain: readonly Feature[];
   /** One colour, or one at the top that turns into another at the bottom. */
@@ -174,6 +178,9 @@ export const landscapeOf = (name: string): Landscape =>
 
 /** Whether snow lies there. */
 export const isWinter = ({ ground }: Landscape): boolean => ground.sound === "snow";
+
+/** What a landscape is shown in and starts in, unless the player chooses something else. */
+export const vesselOf = (name: string): Vessel => VESSELS.get(landscapeOf(name).vessel ?? JAR.name) ?? JAR;
 
 /** A new, empty jar, with the ground of its landscape. */
 export const newJar = (name: string, seed: number, now: number, vessel?: Vessel): JarState =>

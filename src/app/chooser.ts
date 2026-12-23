@@ -1,5 +1,4 @@
-import { landscapeOf, LANDSCAPE_GROUPS, LANDSCAPES } from "../landscape";
-import { JAR } from "../sim/jar";
+import { landscapeOf, LANDSCAPE_GROUPS, LANDSCAPES, vesselOf } from "../landscape";
 import { TANK } from "../sim/tank";
 import type { Vessel } from "../sim/vessel";
 import { VESSELS } from "../sim/vessels";
@@ -19,6 +18,8 @@ interface Options {
   offersTank(): boolean;
 }
 
+const SVG = "http://www.w3.org/2000/svg";
+
 const TEXT = {
   new: { title: "Start a new jar", note: "Pick a glass, then a landscape. The jar you have now is kept, and keeps growing." },
   change: { title: "Change the landscape", note: "Only the ground's look and the light change. Nothing moves." },
@@ -32,16 +33,17 @@ export function createChooser({ shelf, start, take, change, current, offersTank 
   const list = document.querySelector<HTMLElement>("#chooser-list")!;
 
   const vessels = document.querySelector<HTMLElement>("#chooser-vessels")!;
-  let vessel: Vessel = JAR;
-  const buttons = [...VESSELS.values()].map((one) => {
+  /** Undefined for the one each landscape is pictured in. */
+  let vessel: Vessel | undefined;
+  const buttons = [undefined, ...VESSELS.values()].map((one) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.append(drawVessel(one), one.label);
+    button.append(one ? drawVessel(one) : drawPicture(), one?.label ?? "As pictured");
     button.addEventListener("click", () => pickVessel(one));
     vessels.append(button);
     return { one, button };
   });
-  function pickVessel(next: Vessel) {
+  function pickVessel(next: Vessel | undefined) {
     vessel = next;
     for (const { one, button } of buttons) button.setAttribute("aria-pressed", String(one === vessel));
   }
@@ -71,14 +73,14 @@ export function createChooser({ shelf, start, take, change, current, offersTank 
       note.textContent = TEXT[mode].note;
       vessels.hidden = mode !== "new";
       for (const { one, button } of buttons) button.hidden = one === TANK && !offersTank();
-      pickVessel(JAR);
+      pickVessel(undefined);
       const parts = LANDSCAPE_GROUPS.flatMap((group) => {
         const cards = [...LANDSCAPES]
           .filter(([, landscape]) => landscape.group === group)
           .map(([name, { label, feel }]) => {
             const card = createCard(name, label, feel, () => {
               dialog.close();
-              if (mode === "new") start(name, vessel);
+              if (mode === "new") start(name, vessel ?? vesselOf(name));
               else change(name);
             });
             if (mode === "change" && name === current()) card.setAttribute("aria-current", "true");
@@ -121,9 +123,17 @@ function createCard(landscape: string, label: string, detail: string, choose: ()
   return card;
 }
 
+/** A small picture frame, for leaving the vessel to the landscape. */
+function drawPicture(): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "-1.95 -3.3 3.9 3.6");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = `<path class="ground" d="M-1.4-.9l.9-.9.7.6.6-.5.6.7V0h-2.8z" /><rect x="-1.4" y="-2.8" width="2.8" height="2.8" rx=".4" /><circle cx=".55" cy="-2.05" r=".25" />`;
+  return svg;
+}
+
 /** A line drawing of a vessel with some ground in it, to scale with the others. */
 function drawVessel({ core, outer, base = 0 }: Vessel): SVGSVGElement {
-  const SVG = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", "-1.95 -3.3 3.9 3.6");
   svg.setAttribute("aria-hidden", "true");

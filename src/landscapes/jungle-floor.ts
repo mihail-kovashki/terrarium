@@ -4,6 +4,7 @@ export default {
   label: "Jungle floor",
   group: "Woods",
   feel: "Hot, crowded and alive",
+  vessel: "globe",
   terrain: [
     { kind: "ridge", x: -0.1, z: -0.3, angle: 24, height: 0.16, width: 0.2, winding: 0.12 },
     { kind: "ridge", x: 0.2, z: 0.3, angle: -30, height: 0.09, width: 0.13, winding: 0.12 },

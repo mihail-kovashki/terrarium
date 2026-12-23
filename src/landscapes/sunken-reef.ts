@@ -4,6 +4,7 @@ export default {
   label: "Sunken reef",
   group: "Water",
   feel: "Weightless and bright",
+  vessel: "globe",
   terrain: [
     { kind: "level", height: -0.08 },
     { kind: "mound", x: -0.42, z: -0.38, height: 0.34, width: 0.42 },

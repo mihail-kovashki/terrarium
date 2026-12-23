@@ -6,11 +6,12 @@
  * &vessel=tank puts it in another vessel. &at=600 is the second of the day.
  *
  * /picture.html?landscape=forest&empty&close&polar=1.2&azimuth=0.45&distance=6.4
+ * &zoom=1.1 comes closer, whatever the vessel.
  * &hour=23 shows it at that hour, as the experiment with day and night does.
  */
 import * as THREE from "three";
 import { PICTURED, pictured, plantAsPictured } from "./app/planting";
-import { isWinter, landscapeOf, newJar, waterOf } from "./landscape";
+import { isWinter, landscapeOf, newJar, vesselOf, waterOf } from "./landscape";
 import { createAir } from "./render/air";
 import { atHour } from "./render/daylight";
 import { createFireflies } from "./render/fireflies";
@@ -26,13 +27,14 @@ import { VisitorsView } from "./render/visitors";
 import { plantsIn, rocksIn } from "./sim/items";
 import { soilHeight } from "./sim/soil";
 import { standingWater } from "./sim/water";
+import { JAR } from "./sim/jar";
 import { VESSELS } from "./sim/vessels";
 import { visitorsOf } from "./sim/visitors";
 
 const params = new URLSearchParams(location.search);
 const name = params.get("landscape") ?? "forest";
 const landscape = landscapeOf(name);
-const state = newJar(name, Number(params.get("seed") ?? 7), 0, VESSELS.get(params.get("vessel") ?? "jar"));
+const state = newJar(name, Number(params.get("seed") ?? 7), 0, VESSELS.get(params.get("vessel") ?? "") ?? vesselOf(name));
 const { vessel } = state.soil;
 const items = new ItemsView(state);
 const planting = pictured(name);
@@ -96,7 +98,7 @@ const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerH
 const target = new THREE.Vector3(0, close ? 0.75 : vessel.view.at.y + 0.05, 0);
 camera.position
   .setFromSphericalCoords(
-    Number(params.get("distance") ?? (close ? 4 : 6.4 + (vessel.half.x - 1.145) * 3.6)),
+    Number(params.get("distance") ?? (close ? 4 : 6.4 + vessel.view.distance - JAR.view.distance + (vessel.base ?? 0) * 2)) / Number(params.get("zoom") ?? 1),
     Number(params.get("polar") ?? (close ? 1.18 : 1.2)),
     Number(params.get("azimuth") ?? vessel.view.azimuth),
   )
