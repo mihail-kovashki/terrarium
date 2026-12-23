@@ -9,6 +9,8 @@ export interface Material {
   kind: "grains" | "stones" | "carpet";
   /** How many grains or stones there are to a unit. */
   scale: number;
+  /** How high and how wide the tufts of a carpet are, and how much they are of one colour. */
+  tufts?: readonly [high: number, wide: number, even: number];
   /** A carpet grows on the ground, and can't be poured. */
   onlyPainted?: boolean;
 }
@@ -21,7 +23,8 @@ export const MATERIALS: readonly Material[] = [
   { name: "gravel", label: "Gravel", dark: "#5c5e5b", light: "#a9a89e", kind: "stones", scale: 24 },
   { name: "pebbles", label: "Pebbles", dark: "#6b655a", light: "#cbc1ac", kind: "stones", scale: 11 },
   { name: "charcoal", label: "Charcoal", dark: "#161616", light: "#3a3a3b", kind: "stones", scale: 19 },
-  { name: "moss", label: "Moss", dark: "#33481f", light: "#84a04a", kind: "carpet", scale: 60, onlyPainted: true },
+  { name: "moss", label: "Moss", dark: "#33481f", light: "#84a04a", kind: "carpet", scale: 60, tufts: [0.45, 0.75, 0.62], onlyPainted: true },
+  { name: "short-grass", label: "Short grass", dark: "#3f5a22", light: "#9ab650", kind: "carpet", scale: 90, tufts: [1.1, 0.95, 0.35], onlyPainted: true },
 ];
 
 /** A jar can come from a version with more materials than this one. They look like soil and keep their names. */
