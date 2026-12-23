@@ -145,3 +145,12 @@
 #help dd {
   margin: 0;
 }
+
+/* The list of steps comes over the other bar. */
+.bar:has(#step-list:not([hidden])) {
+  z-index: 2;
+}
+
+#help {
+  outline: none;
+}

@@ -44,6 +44,7 @@ export function createSteps(history: History, go: (position: number) => void) {
 
   return {
     by,
+    close: () => show(false),
     refresh() {
       undo.disabled = !history.canUndo;
       redo.disabled = !history.canRedo;

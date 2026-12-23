@@ -247,6 +247,7 @@ window.addEventListener("keydown", (event) => {
     steps.by(event.shiftKey ? 1 : -1);
   } else if (event.key === "Escape") {
     itemBar.close();
+    steps.close();
     shapeSoil(false);
   } else if (soilTool.active && groundBar.key(event)) return;
   else if (views.key(event)) return;

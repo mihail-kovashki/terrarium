@@ -14,7 +14,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Several at once | Choose several things, copy them, and keep them together as a group | Built |
 | Scatter | Small stones, leaves, needles, twigs, bark, acorns, petals and shells with a brush, and sweeping them away | Built |
 | Plants | Lean them, and cut them to a shape | Planned |
-| History | Redo, and a list of steps to go back to | Planned |
+| History | Redo, and a list of steps to go back to | Built |
 
 ## Ground
 
@@ -37,3 +37,7 @@ The bar above a chosen thing has turn, tilt, bury or lift, size and trim. Drag a
 - **Groups:** `G` keeps things together or takes them apart. `⌘` and a click picks one out of its group
 - **Nudging:** the arrow keys move 2 mm, with Shift 1 cm and with Alt half a millimetre. Page Up and Page Down lift and bury, `,` and `.` turn, `<` and `>` tip, `-` and `=` change the size
 - **Numbers:** `E` opens them. One unit of the jar is 10 cm
+
+## Undo and keys
+
+Beside undo there is redo, and a list of everything done on this visit. Clicking any step goes there and back again. `?` shows every key.
