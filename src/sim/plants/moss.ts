@@ -7,6 +7,7 @@ export default {
   group: "ground cover",
   foot: 0.2,
   clings: true,
+  climbs: 0.16,
   rustle: { brushes: 2, spread: 0.07, frequency: 900, fade: 0.06, level: 0.16 },
   grow: moss,
 } satisfies Species;
@@ -14,7 +15,7 @@ export default {
 const CUSHIONS = 13;
 /** Cushions that are already there when the moss is planted. */
 const PLANTED = 4;
-const BLADES = 2800;
+const BLADES = 3600;
 const STALKS = 8;
 
 /** How far inside another cushion a blade must be to have shrunk away. */
@@ -270,8 +271,8 @@ function addBlade(
     ease(-BURIED, 0, -depth) *
     (cushion.radius / cushion.full) ** 0.7 *
     mix(0.6, 1, ease(birth, birth + 0.4, growth));
-  const height = size * mix(0.024, 0.042, random() ** 1.5);
-  const width = size * mix(0.0085, 0.0125, random());
+  const height = size * mix(0.014, 0.027, random() ** 1.5);
+  const width = size * mix(0.0065, 0.0095, random());
 
   // Moss reaches for the light, so blades on the sides bend upwards and show
   // their faces, not their points, to someone looking at them.
@@ -292,13 +293,16 @@ function addBlade(
   const root = blend(DEEP, BODY, light * mix(0.45, 0.8, random()));
   const bright = blend(TIP, TIP_WARM, random() * cushion.warmth);
   const tip = blend(BODY, bright, light * mix(0.35, 0.95, random()));
-  const left = shape.vertex(at(-width, -0.3 * height, 0), normal, root);
-  const right = shape.vertex(at(width, -0.3 * height, 0), normal, root);
   const thickness = size * 0.0002;
-  const front = shape.vertex(at(0, height, thickness), normal, tip);
-  const back = shape.vertex(at(0, height, -thickness), normal, tip);
-  shape.triangle(left, right, front);
-  shape.triangle(right, left, back);
+  // Each blade keeps its shape and stands out from a slope, where one that followed it would be drawn out like grass.
+  shape.leaf(position, () => {
+    const left = shape.vertex(at(-width, -0.3 * height, 0), normal, root);
+    const right = shape.vertex(at(width, -0.3 * height, 0), normal, root);
+    const front = shape.vertex(at(0, height, thickness), normal, tip);
+    const back = shape.vertex(at(0, height, -thickness), normal, tip);
+    shape.triangle(left, right, front);
+    shape.triangle(right, left, back);
+  });
 }
 
 /** A thread-thin stalk with a nodding capsule, the last thing a moss grows. */

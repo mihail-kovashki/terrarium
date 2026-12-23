@@ -16,6 +16,10 @@ export interface Ground {
   bare?: Float32Array | undefined;
   /** Level ground at this height everywhere, in place of all the rest. */
   level?: number | undefined;
+  /** Nothing on the soil counts as higher than this, for low plants that reach only a little way up a stone. */
+  most?: number | undefined;
+  /** A low plant keeps to the parts that are higher than this, and doesn't hang down a steep side. */
+  least?: number | undefined;
 }
 
 /**
@@ -439,7 +443,7 @@ function shapeMiddle(points: Float32Array): number {
   return highest;
 }
 
-export function groundHeight({ soil, lift, level }: Ground, x: number, z: number): number {
+export function groundHeight({ soil, lift, level, most = Infinity }: Ground, x: number, z: number): number {
   if (level !== undefined) return level;
   const height = soilHeight(soil, x, z);
   if (!lift) return height;
@@ -451,11 +455,11 @@ export function groundHeight({ soil, lift, level }: Ground, x: number, z: number
   const r = Math.floor(row);
   const [u, v] = [column - c, row - r];
   const at = r * columns + c;
-  return (
+  const raised =
     height +
     (lift[at]! * (1 - u) + lift[at + 1]! * u) * (1 - v) +
-    (lift[at + columns]! * (1 - u) + lift[at + columns + 1]! * u) * v
-  );
+    (lift[at + columns]! * (1 - u) + lift[at + columns + 1]! * u) * v;
+  return Math.min(raised, Math.max(height, most));
 }
 
 /** Whether the ground within `reach` of a spot is the same in both. */

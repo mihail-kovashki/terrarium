@@ -43,13 +43,24 @@ export function fitPlant(
     return groundHeight(ground, px, pz);
   };
   const foot = under(x, z);
+  const { least } = ground;
+  /** Draws a place that is too far down a steep side back towards the foot, to the edge. */
+  const drawIn = (px: number, pz: number): readonly [number, number] => {
+    if (least === undefined || under(px, pz) >= least) return [px, pz];
+    let [near, far] = [0, 1];
+    for (let i = 0; i < 6; i++) {
+      const middle = (near + far) / 2;
+      if (under(x + (px - x) * middle, z + (pz - z) * middle) >= least) near = middle;
+      else far = middle;
+    }
+    return [x + (px - x) * near, z + (pz - z) * near];
+  };
   const lean = leanOf(plant.positions);
 
   /** The leaf being fitted: where it is attached, before and after, and the way up there. */
   const leaf = { x: NaN, y: NaN, z: NaN, atX: 0, atY: 0, atZ: 0, upX: 0, upY: 1, upZ: 0 };
   const attach = (ax: number, ay: number, az: number) => {
-    const atX = x + (ax * cos + az * sin) * scale;
-    const atZ = z + (az * cos - ax * sin) * scale;
+    const [atX, atZ] = drawIn(x + (ax * cos + az * sin) * scale, z + (az * cos - ax * sin) * scale);
     const height = ay * scale;
     const hug = hugAt(height);
     const slopeX = ((under(atX + STEP, atZ) - under(atX - STEP, atZ)) / (2 * STEP)) * hug * lean;
@@ -89,7 +100,7 @@ export function fitPlant(
         nz + upZ * (ny - facing),
       ];
     } else {
-      [px, pz] = [x + (px * cos + pz * sin) * scale, z + (pz * cos - px * sin) * scale];
+      [px, pz] = drawIn(x + (px * cos + pz * sin) * scale, z + (pz * cos - px * sin) * scale);
       const here = under(px, pz);
       const hug = hugAt(height);
       py = foot + height + (here - foot) * hug;

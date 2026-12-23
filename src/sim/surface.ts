@@ -16,8 +16,13 @@ export interface Surface extends Ground {
 }
 
 /** The ground a plant is shaped to. Plants that cling follow every slope, and the others stand on their foot. */
-export const groundOf = (item: Item, ground: Ground): Ground =>
-  SPECIES.get(item.kind)?.clings ? ground : footing(ground, item);
+export function groundOf(item: Item, ground: Ground): Ground {
+  const { clings, climbs } = SPECIES.get(item.kind) ?? {};
+  if (!clings) return footing(ground, item);
+  if (climbs === undefined || !ground.lift) return ground;
+  const foot = groundHeight(ground, item.x, item.z);
+  return { ...ground, most: foot + climbs * item.scale, least: foot - climbs * item.scale };
+}
 
 /** A plant with floating leaves, drawn for where the water really stands. Any other is left as it is. */
 export function onWater(shape: Shape, item: Item, under: Ground, water: number | undefined): Shape {
