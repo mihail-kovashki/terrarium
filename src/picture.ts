@@ -57,7 +57,7 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 
-const stage = createStage(renderer, vessel.base);
+const stage = createStage(renderer, vessel);
 const hour = params.get("hour");
 const day = hour === null ? undefined : atHour(landscape, Number(hour));
 if (day) stage.light(day);
