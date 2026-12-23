@@ -164,6 +164,12 @@ Measured with 30 grown items on the owner's M1 Max at 3024 × 1964 while the Mac
 
 The ground that plants grow over has the steep sides of rocks filled in, so that moss and vines can climb. A plant that stands, such as grass or a tree, would seem to float there. It therefore stands on the bare soil beside a rock, or level on top of it. `clings` in a plant's file says that it climbs.
 
+## Layers are how thick each material lies, on top of the landscape's own ground
+
+`JarState.soil` is still the height of the surface. `layers` (save version 12) lists what the player poured or painted, from the bottom up, as a thickness for each point of the same grid. To find what is at a height, one goes down from the surface through the layers, and whatever is left is the landscape's own ground. That is why digging uncovers the right material without storing anything else, and why changing the landscape leaves the layers alone. A jar has at most 12, and pouring adds to a layer of the same material wherever nothing covers it.
+
+The shader does the same walk for every point, from three small pictures with four layers each. Materials are a table in `src/materials.ts`. A name that this version does not know looks like soil and is kept.
+
 ## The hour bends the light and is never saved
 
 This is the experiment `day`. `atHour` in `src/render/daylight.ts` takes a landscape and an hour and gives back the same landscape with its light, backdrop and fill changed. From 10:30 to 15:30 it gives back the landscape itself. The hours are the same all year, so that an evening in December is as golden as one in June. The sun hands over to the moon at dawn and dusk, when there is almost no direct light, so that the shadows are never seen to turn. At night a moon stands where the light comes from, with stars, and a landscape's own low sun is gone by then. The room that the glass reflects is drawn again only when its colour has changed a little.

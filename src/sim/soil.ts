@@ -30,6 +30,12 @@ const position = (index: number) => index * CELL - HALF;
 const limit = (value: number, low: number, high: number) =>
   Math.min(Math.max(value, low), high);
 
+/** Where one of the grid's points is in the jar. */
+export const soilPoint = (index: number) => ({
+  x: position(index % SOIL.size),
+  z: position(Math.floor(index / SOIL.size)),
+});
+
 /** A nearly level bed, with a little unevenness so that it looks poured. */
 export function createSoil(seed: number): Soil {
   const random = createRandom(seed);

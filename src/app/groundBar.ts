@@ -1,7 +1,8 @@
+import { MATERIALS, type Material } from "../materials";
 import { BRUSHES, type SoilTool } from "./soilTool";
 
 /** The bar with the brushes, which shows only while the ground is being shaped. */
-export function createGroundBar(tool: SoilTool) {
+export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void) {
   const bar = document.querySelector<HTMLElement>("#ground")!;
   const group = document.querySelector<HTMLElement>("#brushes")!;
   const size = document.querySelector<HTMLInputElement>("#brush-size")!;
@@ -18,9 +19,32 @@ export function createGroundBar(tool: SoilTool) {
     return { brush, button };
   });
 
+  const materials = document.querySelector<HTMLElement>("#materials")!;
+  const swatches = MATERIALS.map((material) => {
+    const button = document.createElement("button");
+    const dot = document.createElement("span");
+    button.type = "button";
+    button.title = material.onlyPainted ? `${material.label} (it grows on the surface)` : material.label;
+    dot.className = "swatch";
+    dot.style.setProperty("--dark", material.dark);
+    dot.style.setProperty("--light", material.light);
+    button.append(dot, material.label);
+    button.addEventListener("click", () => pick(material));
+    materials.append(button);
+    return { material, button };
+  });
+  const pick = (material: Material) => {
+    tool.material = material;
+    refresh();
+  };
+
   const refresh = () => {
     bar.hidden = !tool.active;
+    // The layers at the bottom of the jar stay in sight.
+    raise(!tool.active ? 0 : tool.brush.material ? 64 : 34);
     for (const { brush, button } of buttons) button.setAttribute("aria-pressed", String(brush === tool.brush));
+    materials.hidden = !tool.brush.material;
+    for (const { material, button } of swatches) button.setAttribute("aria-pressed", String(material === tool.material));
     strengthLabel.hidden = !tool.brush.held;
     size.value = String(tool.reach);
     strength.value = String(tool.strength);

@@ -8,7 +8,9 @@ import {
   setGround,
   type GroundUniforms,
 } from "./groundShader";
+import { createPouredUniforms, POURED_COLOR, POURED_FUNCTIONS } from "./pouredShader";
 import { innerRadiusAt, JAR } from "../sim/jar";
+import type { Layer } from "../sim/layers";
 import { SOIL, soilHeight, type Soil } from "../sim/soil";
 
 const SEGMENTS = 128;
@@ -25,6 +27,8 @@ const SPREAD = 1.035;
 export interface SoilView {
   mesh: THREE.Mesh;
   update(soil: Soil): void;
+  /** Shows what was poured or painted on the ground. */
+  lay(layers: readonly Layer[]): void;
   /** Gives the ground the look of a landscape, without changing its shape. */
   dress(look: Landscape): void;
   /** How high the water stands, which leaves the ground wet, or undefined for none. */
@@ -62,7 +66,8 @@ export function createSoilView(soil: Soil): SoilView {
   const brush = { value: new THREE.Vector4(0, 0, SOIL.reach, 0) };
   const ring = { value: new THREE.Vector4(0, 0, 0, 0) };
   const ground = createGroundUniforms();
-  const mesh = new THREE.Mesh(geometry, createMaterial({ ...ground, brush, ring }));
+  const poured = createPouredUniforms();
+  const mesh = new THREE.Mesh(geometry, createMaterial({ ...ground, ...poured.uniforms, brush, ring }));
   mesh.receiveShadow = true;
   mesh.castShadow = true;
 
@@ -115,6 +120,7 @@ export function createSoilView(soil: Soil): SoilView {
   return {
     mesh,
     update,
+    lay: poured.lay,
     dress(look) {
       mesh.material.color.set(look.ground.color);
       setGround(ground, look);
@@ -140,7 +146,7 @@ export function createSoilView(soil: Soil): SoilView {
 }
 
 /** The ground's material. How it looks is all in the uniforms, so that dressing it is quick. */
-function createMaterial(uniforms: GroundUniforms & Record<"brush" | "ring", { value: THREE.Vector4 }>) {
+function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform>) {
   const material = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.6 });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -156,12 +162,13 @@ function createMaterial(uniforms: GroundUniforms & Record<"brush" | "ring", { va
         soilTop = surface;`,
     );
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `${GROUND_FUNCTIONS}\nuniform vec4 brush;\nuniform vec4 ring;\nvoid main() {`)
+      .replace("void main() {", `${GROUND_FUNCTIONS}\n${POURED_FUNCTIONS}\nuniform vec4 brush;\nuniform vec4 ring;\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         /* glsl */ `
         ${GROUND_COLOR}
         // Layers put on top of the ground go here.
+        ${POURED_COLOR}
         float away = distance(soilPoint.xz, brush.xy) / brush.z;
         diffuseColor.rgb *= 1.0 + brush.w * 0.55 * pow(max(1.0 - away * away, 0.0), 2.0);
         float fromRing = (distance(soilPoint.xz, ring.xy) - ring.z) / 0.014;

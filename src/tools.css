@@ -1,0 +1,37 @@
+/* The bars and panels of the building tools. */
+
+#ground:not([hidden]) {
+  flex-direction: column;
+  border-radius: 24px;
+}
+
+#brush-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#materials {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+#materials[hidden] {
+  display: none;
+}
+
+#materials button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px 6px 7px;
+}
+
+.swatch {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--light), var(--dark));
+}

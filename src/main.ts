@@ -31,7 +31,7 @@ import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
-import { History, setLandscape, soilChange, type Change } from "./sim/history";
+import { groundChange, History, setLandscape, type Change } from "./sim/history";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
 import { soilHeight } from "./sim/soil";
 import { standingWater } from "./sim/water";
@@ -62,6 +62,7 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 const stage = createStage(renderer);
 const { scene } = stage;
 const soilView = createSoilView(state.soil);
+soilView.lay(state.layers);
 const itemsView = new ItemsView(state);
 const air = createAir(state.soil);
 const ripple = createRipple();
@@ -119,18 +120,21 @@ const soilTool = createSoilTool({
   camera: orbit.camera,
   view: soilView,
   pick,
-  soil: () => state.soil,
+  bed: () => ({ soil: state.soil, layers: state.layers }),
   allows: (soil) => itemsView.allows(soil),
-  change(soil) {
-    state.soil = soil;
-    soilView.update(soil);
-    air.update(soil);
+  change({ soil, layers }) {
+    if (soil !== state.soil) {
+      soilView.update(soil);
+      air.update(soil);
+    }
+    Object.assign(state, { soil, layers });
+    soilView.lay(layers);
   },
   moved: sounds.soil,
-  finish: (before) => record(soilChange(before, state.soil)),
+  finish: (before) => record(groundChange(before, { soil: state.soil, layers: state.layers })),
 });
 
-const groundBar = createGroundBar(soilTool);
+const groundBar = createGroundBar(soilTool, orbit.raise);
 
 /** Shows the water where it stands now. With the experiment off, a level the player set is kept and not used. */
 function showWater() {
@@ -246,6 +250,7 @@ function stepHistory(direction: "undo" | "redo") {
   if (state.landscape !== landscape) showLandscape();
   else showWater();
   soilView.update(state.soil);
+  soilView.lay(state.layers);
   air.update(state.soil);
   arrange.refresh();
 }
