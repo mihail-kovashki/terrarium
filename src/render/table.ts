@@ -9,7 +9,8 @@ const REACH = 2.4;
 
 export interface Table {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  dress(look: Pick<Landscape, "light">, color: THREE.ColorRepresentation, daylight?: number): void;
+  /** The colour of the shadow, and how much of its light the glass gathers. */
+  dress(look: Pick<Landscape, "light">, color: THREE.ColorRepresentation, gathers?: number): void;
 }
 
 /**
@@ -57,7 +58,7 @@ export function createTable(vessel: Vessel): Table {
         // Two soft bands that cross, as behind a drinking glass.
         float first = 0.13 + 0.2 * side + 0.012 * sin(turn * 9.0);
         float second = 0.34 - 0.12 * side + 0.015 * sin(turn * 7.0 + 2.0);
-        float bands = exp(-pow((gap - first) / 0.05, 2.0)) + 0.6 * exp(-pow((gap - second) / 0.09, 2.0)) + 0.7 * exp(-pow((gap - 0.26) / 0.22, 2.0));
+        float bands = exp(-pow((gap - first) / 0.075, 2.0)) + 0.6 * exp(-pow((gap - second) / 0.12, 2.0)) + 0.7 * exp(-pow((gap - 0.26) / 0.22, 2.0));
         float bright = bands * side * away.z * smoothstep(0.0, 0.06, gap);
         gl_FragColor = vec4(shadeColor * dark + lightColor * bright, dark);
         #include <colorspace_fragment>
@@ -70,11 +71,11 @@ export function createTable(vessel: Vessel): Table {
   mesh.renderOrder = 1;
   return {
     mesh,
-    dress({ light }, color, daylight = 1) {
+    dress({ light }, color, gathers = 1) {
       const [x, y, z] = light.from;
       const flat = Math.hypot(x, z);
       // Light from straight above falls through the glass without being gathered on one side.
-      uniforms.away.value.set(-x / flat, -z / flat, (vessel.base ? 0 : 0.02) * light.strength * Math.min(flat / y, 1) * daylight);
+      uniforms.away.value.set(-x / flat, -z / flat, (vessel.base ? 0 : 0.014) * light.strength * Math.min(flat / y, 1) * gathers);
       uniforms.lightColor.value.set(light.color);
       uniforms.shadeColor.value.set(color).multiplyScalar(0.35);
     },

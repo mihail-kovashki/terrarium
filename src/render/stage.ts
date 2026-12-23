@@ -74,7 +74,7 @@ export function createStage(renderer: THREE.WebGLRenderer, vessel?: Vessel): Sta
     key.color.set(look.light.color);
     key.intensity = look.light.strength * KEY;
     key.position.set(...look.light.from);
-    stands?.dress(look, shade.color);
+    stands?.dress(look, shade.color, gathers(look));
   };
 
   const window = new THREE.Color();
@@ -87,7 +87,7 @@ export function createStage(renderer: THREE.WebGLRenderer, vessel?: Vessel): Sta
       dress(day.look);
       shade.color.set(day.shade.color);
       shade.opacity = SHADE * day.shade.strength;
-      stands?.dress(day.look, shade.color, day.shade.strength);
+      stands?.dress(day.look, shade.color, gathers(day.look) / day.shade.strength ** 2);
       window.set(day.room.window);
       walls.set(day.room.walls);
       shadeGlass(walls);
@@ -126,6 +126,9 @@ function brightness({ backdrop }: Landscape, end: "top" | "bottom"): number {
 
 /** Whether the backdrop is dark, as at night. */
 export const isDark = (look: Landscape): boolean => brightness(look, "top") < 0.16;
+
+/** In the dark, light on the table is seen much sooner. */
+const gathers = (look: Landscape): number => (isDark(look) ? 0.5 : 1);
 
 /** Whether light words are easier to read than dark ones on that end of the backdrop. */
 export const needsLightWords = (look: Landscape, end: "top" | "bottom"): boolean => brightness(look, end) < 0.33;
