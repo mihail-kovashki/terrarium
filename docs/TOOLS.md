@@ -36,6 +36,8 @@ Trim also opens five shapes: as it likes, ball, dome, cone and flat. A plant gro
 
 - **Several:** Shift and a click adds one, Shift and a drag draws a frame, and `⌘A` chooses everything. They then move, turn, tilt and grow together
 - **Copies:** `⌘D`, or drag with Alt. A copy looks and grows the same
+- **More of the same:** hold Shift while placing, and the next one is in hand at once. `R` swaps something for another of its kind in the same place
+- **Between jars:** `⌘C`, `⌘X` and `⌘V` also work from one jar to the next
 - **Groups:** `G` keeps things together or takes them apart. `⌘` and a click picks one out of its group
 - **Nudging:** the arrow keys move 2 mm, with Shift 1 cm and with Alt half a millimetre. Page Up and Page Down lift and bury, `,` and `.` turn, `<` and `>` tip, `-` and `=` change the size
 - **Numbers:** `E` opens them. One unit of the jar is 10 cm

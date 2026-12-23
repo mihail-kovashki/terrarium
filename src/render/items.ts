@@ -280,6 +280,12 @@ export class ItemsView {
     return true;
   }
 
+  /** Takes note of things that were changed for others, without waiting for the next frame. */
+  refresh(state: JarState): void {
+    this.sync(state);
+    this.survey(state.soil);
+  }
+
   /** How everything stiff lies, apart from what is in hand. */
   get lying(): Layout {
     return this.layout;

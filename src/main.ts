@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
+import { createClipboard } from "./app/clipboard";
 import { createExactPanel } from "./app/exactPanel";
 import { createHandles } from "./app/handles";
 import { createGroundBar } from "./app/groundBar";
@@ -86,6 +87,8 @@ const arrange = createArrangeTool({
   camera: orbit.camera,
   state,
   view: itemsView,
+  fetch: loadModels,
+  clipboard: createClipboard(() => window.localStorage),
   pick,
   record,
   change() {

@@ -1,8 +1,10 @@
+import { FAMILIES, modelsOf } from "./models";
 import type { ItemsView } from "../render/items";
 import { trimPlant } from "../sim/growth";
 import { arrangedChange, arrangementOf, type Arrangement, type Change } from "../sim/history";
 import { isPlant, placementOf, SCALE, tiltedUp, tiltOf, type Item, type Placement, type Tilt } from "../sim/items";
 import type { Cut } from "../sim/shapes/cut";
+import { deriveSeed } from "../sim/random";
 import type { JarState } from "../sim/state";
 
 interface Options {
@@ -12,13 +14,19 @@ interface Options {
   /** Called with what was done to them, such as "Turned". */
   record(change: Change, what: string): void;
   changed(): void;
+  /** Fetches models that may not be here yet. */
+  fetch(models: readonly string[]): Promise<void>;
 }
+
+/** Every shape of the family that a model belongs to. */
+const siblings = (model: string | null): readonly string[] =>
+  model === null ? [] : (FAMILIES.map(modelsOf).find((models) => models.includes(model)) ?? []);
 
 /**
  * Changes to whatever is chosen, one thing or several. Any number of changes
  * between `begin` and `finish` make up a single step to undo.
  */
-export function createEdit({ view, chosen, record, changed }: Options) {
+export function createEdit({ state, view, chosen, record, changed, fetch }: Options) {
   let before: Arrangement | undefined;
   let waiting: number | undefined;
   let what = "";
@@ -133,6 +141,25 @@ export function createEdit({ view, chosen, record, changed }: Options) {
       what ||= cut ? "Cut" : "Let grow";
       for (const item of chosen()) if (isPlant(item.kind)) item.cut = cut;
       changed();
+    },
+    /** Swaps the chosen things for others of their kind, in the same places. */
+    async another() {
+      const now = chosen();
+      const shapes = now.map(({ model }) => siblings(model));
+      await fetch(shapes.flat());
+      // Something else was chosen or done meanwhile.
+      if (chosen().some((item, i) => item !== now[i])) return;
+      this.begin("Swapped");
+      now.forEach((item, i) => {
+        item.seed = deriveSeed(item.seed, 3);
+        const models = shapes[i]!;
+        if (models.length > 0) item.model = models[(models.indexOf(item.model!) + 1) % models.length]!;
+      });
+      view.refresh(state);
+      // The new one may be larger, and has to fit where the old one was.
+      if (!place(() => ({}))) for (const item of now) Object.assign(item, before?.get(item.id), before?.get(item.id)?.place);
+      changed();
+      finish();
     },
     tiltOf: (item: Item): Tilt => view.tiltNow(item),
   };

@@ -262,6 +262,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     });
   }
   button("copy").addEventListener("click", tool.copy);
+  button("another").addEventListener("click", () => void edit.another());
   group.addEventListener("click", tool.group);
   exactly.addEventListener("click", exact);
   button("remove").addEventListener("click", tool.remove);
