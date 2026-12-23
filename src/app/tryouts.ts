@@ -9,6 +9,7 @@ export interface Tryout {
 
 export const TRYOUTS: readonly Tryout[] = [
   { name: "grow", label: "Watch it grow" },
+  { name: "water", label: "Still water" },
   { name: "visitors", label: "Visitors" },
 ];
 

@@ -1,3 +1,4 @@
+import { isWinter, landscapeOf } from "../landscape";
 import type { ItemsView } from "../render/items";
 import { VisitorsView } from "../render/visitors";
 import { DAY_MS } from "../sim/growth";
@@ -25,7 +26,7 @@ export function createVisitors(state: JarState, items: ItemsView, skipped: () =>
     shown = { dawn, skipped: skipped(), opened: now };
     // Noon keeps the count right on days when the clocks change.
     const day = Math.floor((dawn + DAY_MS / 2 - new Date(dawn).getTimezoneOffset() * 60_000) / DAY_MS) + shown.skipped;
-    view.show(visitorsOf(state, day, now - dawn));
+    view.show(visitorsOf(state, day, now - dawn, isWinter(landscapeOf(state.landscape))));
   };
 
   document.addEventListener("visibilitychange", () => {

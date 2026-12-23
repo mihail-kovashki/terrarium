@@ -10,6 +10,8 @@ export interface Species {
   group: PlantGroup;
   /** How far from its middle its foot reaches. Only this has to stay inside the glass, because leaves bend at it. */
   foot: number;
+  /** For a plant whose leaves lie on the water: how deep the water is that it is drawn for. Its stalks then reach to where the water really stands. */
+  floats?: number;
   /** It follows steep sides and climbs over rocks, as moss does. Other plants stand upright on their foot. */
   clings?: boolean;
   /** What it sounds like when it is put down: a few overlapping brushes, each a leaf or two moving. */
