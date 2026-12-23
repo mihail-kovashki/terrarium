@@ -431,7 +431,7 @@ function laid({ positions }: Shape, { x, z, turn, scale }: Item, { y, up }: Pose
 }
 
 /** Raises the grid to the top of a shape, triangle by triangle. */
-function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array): void {
+export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array): void {
   const column = (at: number) => (points[at * 3]! + HALF) / CELL;
   const row = (at: number) => (points[at * 3 + 2]! + HALF) / CELL;
   for (let i = 0; i < indices.length; i += 3) {

@@ -26,6 +26,8 @@ TypeScript, Three.js and Vite, built as a static site with no backend. The game 
 - `npm run check` runs all three, as the pull request check does
 - `npm run smoke` plays the built game for a moment in a real browser, and is part of the pull request check too
 
+`/picture.html?visitors=2&near=0` on the dev server shows who visits on day 2, close up.
+
 `src/sim` is the simulation, `src/render` draws it, and `src/app` handles input, storage and interface. `/gallery.html?kind=fern` on the dev server shows a plant at several seeds and ages. `npm run pictures` takes a picture of every landscape into `pictures/`, and `npm run pictures -- --plants=fern,moss` does the same for plants. A plant is one file in `src/sim/plants/`, and a landscape is one file in `src/landscapes/`. Nothing else has to change to add one. When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add a migration.
 
 ## How to work
