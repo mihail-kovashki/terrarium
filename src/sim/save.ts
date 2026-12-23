@@ -6,7 +6,7 @@ import type { JarState, View } from "./state";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 type Json = Record<string, unknown>;
 
@@ -31,6 +31,7 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
     items: list(save.items, "items").map((item) => ({ ...object(item, "item"), model: null })),
   }),
   7: (save) => ({ ...save, landscape: "forest" }),
+  8: (save) => ({ ...save, water: null }),
 };
 
 export type LoadResult =
@@ -38,12 +39,13 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, landscape, soil, items, nextId, lastSeen, view } = state;
+  const { seed, landscape, soil, water, items, nextId, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
     landscape,
     soil: writeSoil(soil),
+    water,
     items,
     nextId,
     lastSeen,
@@ -70,6 +72,7 @@ export function deserialize(json: string, now: number): LoadResult {
         seed: number(save.seed, "seed"),
         landscape: text(save.landscape, "landscape"),
         soil: readSoil(save.soil),
+        water: save.water === null ? null : number(save.water, "water"),
         items: list(save.items, "items").map(readItem),
         nextId: number(save.nextId, "nextId"),
         lastSeen: number(save.lastSeen, "lastSeen"),

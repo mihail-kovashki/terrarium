@@ -19,6 +19,8 @@ import { fitPlant } from "../sim/shapes/fit";
 import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
 import type { JarState } from "../sim/state";
+import { SPECIES } from "../sim/species";
+import { floatingGround } from "../sim/water";
 import { materialsFor, setShape, shapeGeometry } from "./shape";
 
 const HELD_LIFT = 0.13;
@@ -102,6 +104,9 @@ export class ItemsView {
   /** The ground as drawn, which catches up when something is put down or taken away. */
   private shown: Ground;
   private stiff: Thing[] = [];
+  /** How high water stands, or undefined when there is none. Floating plants rise and sink with it. */
+  water: number | undefined;
+  private readonly floating = new WeakMap<Ground, { water: number | undefined; ground: Ground }>();
   /** Where the next round of reshaping starts. */
   private turn = 0;
 
@@ -175,7 +180,7 @@ export class ItemsView {
         this.drop(id, node);
         continue;
       }
-      const height = node.plant ? groundHeight(this.shown, item.x, item.z) : this.rest(node, seconds);
+      const height = node.plant ? groundHeight(this.groundFor(item, this.shown), item.x, item.z) : this.rest(node, seconds);
       if (!mesh.position.equals(this.last.set(item.x, height + lift.value, item.z))) busy = true;
       mesh.position.set(item.x, height + lift.value, item.z);
       // Falling stretches it a little and landing squashes it, about its base.
@@ -214,7 +219,7 @@ export class ItemsView {
           ? age
           : plant.shownAge + behind * (1 - Math.exp(-(behind < 0 ? SNIP : UNFOLD) * seconds));
       if (plant.shownAge !== age) busy = true;
-      if (item.id === held || item.id === selected) busy = reshapePlant(item, plant, this.shown) || busy;
+      if (item.id === held || item.id === selected) busy = reshapePlant(item, plant, this.groundFor(item, this.shown)) || busy;
     }
     for (let i = 0; i < nodes.length; i++) {
       const { item, plant } = nodes[(this.turn + i) % nodes.length]!;
@@ -225,7 +230,7 @@ export class ItemsView {
         this.turn = (this.turn + i) % nodes.length;
         return true;
       }
-      busy = reshapePlant(item, plant, this.shown) || busy;
+      busy = reshapePlant(item, plant, this.groundFor(item, this.shown)) || busy;
     }
     return busy;
   }
@@ -267,7 +272,20 @@ export class ItemsView {
 
   /** The ground under something, as if it were not there itself. */
   groundUnder(id: number): Ground {
-    return this.layoutWithout(id).ground;
+    const { ground } = this.layoutWithout(id);
+    const item = this.nodes.get(id)?.item;
+    return item ? this.groundFor(item, ground) : ground;
+  }
+
+  /** What an item lies on, which is the water for something that floats. */
+  private groundFor({ kind }: Item, ground: Ground): Ground {
+    if (this.water === undefined || !SPECIES.get(kind)?.floats) return ground;
+    let made = this.floating.get(ground);
+    if (made?.water !== this.water) {
+      made = { water: this.water, ground: floatingGround(ground, this.water) };
+      this.floating.set(ground, made);
+    }
+    return made.ground;
   }
 
   private layoutWithout(id: number): Layout {
@@ -313,8 +331,8 @@ export class ItemsView {
   }
 
   /** The height of the foot of something in the jar. */
-  footOf({ id, x, z }: Item): number {
-    return this.nodes.get(id)?.pose?.y ?? groundHeight(this.layout.ground, x, z);
+  footOf(item: Item): number {
+    return this.nodes.get(item.id)?.pose?.y ?? groundHeight(this.groundFor(item, this.layout.ground), item.x, item.z);
   }
 
   /** Tips something stiff towards how it comes to rest, and returns its height. */
