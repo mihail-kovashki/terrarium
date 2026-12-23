@@ -18,9 +18,9 @@ from solids import ball, below, bent, box, carve, common, cut, finish, join, mov
 FAMILIES = [
     {"kind": "rock", "look": "basalt", "label": "Basalt columns", "shapes": ["cluster", "low", "broken"], "triangles": 3300, "cage": 0.014, "quality": 70},
     {"kind": "rock", "look": "slate", "label": "Slate", "shapes": ["wide", "stack", "standing"], "triangles": 2800, "cage": 0.010},
-    {"kind": "rock", "look": "limestone", "label": "Hollow limestone", "shapes": ["round", "tall", "arch"], "triangles": 3300, "cage": 0.016},
+    {"kind": "rock", "look": "limestone", "label": "Limestone", "shapes": ["round", "tall", "arch"], "triangles": 3300, "cage": 0.016},
     {"kind": "rock", "look": "pebbles", "label": "Pebbles", "shapes": ["a", "b", "c"], "triangles": 2400, "cage": 0.012},
-    {"kind": "rock", "look": "sandstone", "label": "Wind-carved sandstone", "shapes": ["arch", "hoodoo"], "triangles": 3000, "cage": 0.018},
+    {"kind": "rock", "look": "sandstone", "label": "Carved sandstone", "shapes": ["arch", "hoodoo"], "triangles": 3000, "cage": 0.018},
     {"kind": "rock", "look": "granite", "label": "Granite", "shapes": ["boulder", "split", "tor"], "triangles": 2600, "cage": 0.018},
     {"kind": "rock", "look": "lava", "label": "Lava rock", "shapes": ["lump", "spire", "ropes"], "triangles": 3200, "cage": 0.018},
     {"kind": "rock", "look": "quartz", "label": "Milky quartz", "shapes": ["block", "spur", "pieces"], "triangles": 2600, "cage": 0.016, "roughness": 0.6},
