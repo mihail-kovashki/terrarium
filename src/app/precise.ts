@@ -133,7 +133,11 @@ export function createPrecise(options: Options) {
     options.arrange().plant(wanted);
     setMarks([]);
   });
-  button("precise").addEventListener("click", () => set(!open));
+  button("precise").addEventListener("click", () => {
+    set(!open);
+    // The panel opens where the menu is.
+    button("precise").closest("details")!.open = false;
+  });
 
   // Drawing
 
