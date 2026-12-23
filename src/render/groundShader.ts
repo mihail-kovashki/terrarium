@@ -5,7 +5,7 @@ import { FLOOR, type Vessel } from "../sim/vessel";
 const LAYERS = 5;
 const PATCHES = 3;
 /** Raked lines flow around at most this many rocks. */
-export const RAKED_ROCKS = 8;
+const RAKED_ROCKS = 8;
 
 const colors = (count: number) => ({ value: Array.from({ length: count }, () => new THREE.Color()) });
 const vectors = (count: number) => ({ value: Array.from({ length: count }, () => new THREE.Vector4()) });
