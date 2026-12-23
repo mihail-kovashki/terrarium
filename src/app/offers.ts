@@ -52,6 +52,7 @@ const ALSO: Record<string, string> = {
   "ornament-whale": "skeleton rib",
   "rock-crag": "mountain",
   "rock-dripstone": "cave stalagmite",
+  "rock-island": "sky grass flying",
   "rock-ice": "snow frozen",
   "rock-lava": "volcano",
   "rock-pebbles": "stones gravel",
