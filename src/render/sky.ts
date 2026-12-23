@@ -1,0 +1,175 @@
+import * as THREE from "three";
+import type { Landscape } from "../landscape";
+
+const SHAPES = { none: 0, hills: 1, peaks: 2, trees: 3, dunes: 4, sea: 5 } as const;
+
+export interface Sky {
+  mesh: THREE.Mesh;
+  /** Only changes numbers, so it is quick enough for every frame. */
+  dress(look: Landscape): void;
+}
+
+/**
+ * Everything behind the jar: a fade from top to bottom, and in some landscapes a
+ * far horizon, a moon, stars or northern lights. It is soft and pale, like
+ * something seen through a misted window, so that the jar stays the only sharp
+ * thing. Turning the camera moves along the horizon.
+ */
+export function createSky(): Sky {
+  const uniforms = {
+    top: { value: new THREE.Color() },
+    bottom: { value: new THREE.Color() },
+    /** Width over height of the screen, the camera's turn, and how far down it looks. */
+    view: { value: new THREE.Vector3(1, 0, 0) },
+    horizonColor: { value: new THREE.Color() },
+    /** Shape, height, how much it shows, and where it starts from the bottom. */
+    horizon: { value: new THREE.Vector4() },
+    moonColor: { value: new THREE.Color() },
+    /** Around the jar, up the screen, size, and how far its light reaches. */
+    moon: { value: new THREE.Vector4() },
+    stars: { value: 0 },
+    lightsLow: { value: new THREE.Color() },
+    lightsHigh: { value: new THREE.Color() },
+    lights: { value: 0 },
+  };
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    depthTest: false,
+    depthWrite: false,
+    vertexShader: /* glsl */ `
+      varying vec2 place;
+      void main() {
+        place = position.xy * 0.5 + 0.5;
+        gl_Position = vec4(position.xy, 1.0, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec2 place;
+      uniform vec3 top;
+      uniform vec3 bottom;
+      uniform vec3 view;
+      uniform vec3 horizonColor;
+      uniform vec4 horizon;
+      uniform vec3 moonColor;
+      uniform vec4 moon;
+      uniform float stars;
+      uniform vec3 lightsLow;
+      uniform vec3 lightsHigh;
+      uniform float lights;
+
+      float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+      float noise(float x) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(vec2(i, 1.0)), hash(vec2(i + 1.0, 1.0)), f); }
+
+      /** The skyline of one row of far things, from 0 to 1. Everything repeats after a whole turn around the jar. */
+      float skyline(float turn, float row) {
+        float x = turn * 6.2831853;
+        float seed = row * 2.7;
+        if (horizon.x < 1.5) return 0.55 + 0.25 * sin(x * 2.0 + seed) + 0.14 * sin(x * 5.0 + seed * 3.0) + 0.05 * sin(x * 11.0 + seed);
+        if (horizon.x < 2.5) {
+          float high = 0.0;
+          for (int i = 0; i < 2; i++) {
+            float often = i == 0 ? 9.0 : 23.0;
+            float at = turn * often + seed;
+            float cell = floor(at);
+            float peak = 0.35 + 0.65 * hash(vec2(mod(cell, often), row));
+            high = max(high, peak * (1.0 - 1.25 * abs(fract(at) - 0.5)) * (i == 0 ? 1.0 : 0.72));
+          }
+          return high + 0.025 * noise(turn * 300.0);
+        }
+        if (horizon.x < 3.5) {
+          float often = 74.0 + row * 23.0;
+          float at = turn * often + seed;
+          float own = hash(vec2(mod(floor(at), often), row));
+          float across = abs(fract(at) - 0.5) * 2.0;
+          // Layered branches make the edges uneven, and some trees stand far above the rest.
+          float tree = pow(1.0 - across, 0.75) - 0.1 * abs(fract((1.0 - across) * 5.0) - 0.5);
+          return 0.34 + (0.16 + 0.4 * own * own) * tree + 0.07 * sin(x * 3.0 + seed) + 0.03 * noise(turn * 400.0);
+        }
+        if (horizon.x < 4.5) {
+          float at = fract(turn * 4.0 + row * 0.37);
+          return 0.35 + 0.5 * (at < 0.7 ? smoothstep(0.0, 1.0, at / 0.7) : 1.0 - smoothstep(0.0, 1.0, (at - 0.7) / 0.3)) + 0.05 * sin(x * 3.0);
+        }
+        return 0.5;
+      }
+
+      void main() {
+        float up = place.y;
+        vec3 color = mix(bottom, top, smoothstep(0.08, 0.92, up));
+        // What is on the screen, as a part of a whole turn around the jar.
+        float turn = view.y + (place.x - 0.5) * view.x * 0.16;
+        // Looking down on the jar lifts what is far away out of view.
+        float rise = up - view.z;
+
+        if (lights > 0.0) {
+          float x = turn * 6.2831853;
+          float fold = 0.6 + 0.09 * sin(x * 3.0 + 1.0) + 0.05 * sin(x * 8.0) + 0.02 * sin(x * 21.0);
+          float above = rise - fold;
+          float curtain = smoothstep(-0.02, 0.02, above) * exp(-max(above, 0.0) * 5.0);
+          float rays = 0.6 + 0.4 * noise(turn * 160.0 + 3.0 * sin(x * 4.0));
+          float comes = smoothstep(-0.2, 0.7, sin(x * 2.0 + 0.6)) ;
+          color += mix(lightsLow, lightsHigh, clamp(above * 4.0, 0.0, 1.0)) * curtain * rays * comes * lights;
+        }
+        if (stars > 0.0) {
+          vec2 p = vec2(turn * 260.0, rise * 42.0);
+          vec2 cell = floor(p);
+          float chance = hash(cell + 7.0);
+          vec2 at = 0.2 + 0.6 * vec2(hash(cell + 1.0), hash(cell + 2.0));
+          vec2 away = (p - cell - at) / vec2(0.16 * 260.0 / 42.0, 1.0);
+          float star = smoothstep(0.075, 0.0, length(away)) * step(1.0 - stars * 0.5, chance);
+          color += vec3(0.9, 0.94, 1.0) * star * smoothstep(0.25, 0.7, rise) * (0.35 + 0.65 * hash(cell + 3.0));
+        }
+        if (moon.z > 0.0) {
+          float across = fract(turn - moon.x + 0.5) - 0.5;
+          float away = length(vec2(across / 0.16, rise - moon.y));
+          float disc = 1.0 - smoothstep(moon.z * 0.97, moon.z * 1.03, away);
+          float halo = exp(-max(away - moon.z, 0.0) / moon.w);
+          color = mix(color, moonColor, max(disc * 0.94, halo * 0.32));
+        }
+        if (horizon.x > 0.5) {
+          for (int row = 0; row < 3; row++) {
+            float far = 1.0 - float(row) / 3.0;
+            float line = horizon.w + horizon.y * skyline(turn, float(row)) * (0.55 + 0.45 * far) - (1.0 - far) * horizon.y * 0.35;
+            // Far rows are softer and paler than near ones.
+            float solid = smoothstep(0.004 + 0.007 * far, -0.004, rise - line);
+            float haze = smoothstep(horizon.w - 0.2, horizon.w + horizon.y, rise);
+            color = mix(color, horizonColor, solid * horizon.z * (1.0 - 0.62 * far) * (0.25 + 0.75 * haze));
+          }
+        }
+        gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
+        // A wide, slow fade would otherwise show its steps.
+        gl_FragColor.rgb += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+      }`,
+  });
+  // One triangle that covers the whole screen.
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -10;
+  const size = new THREE.Vector2();
+  mesh.onBeforeRender = (renderer, _scene, camera) => {
+    renderer.getDrawingBufferSize(size);
+    const { x, y, z } = camera.position;
+    const down = Math.atan2(y - 1.15, Math.hypot(x, z));
+    uniforms.view.value.set(size.x / size.y, Math.atan2(x, z) / -(Math.PI * 2), (down - 0.35) * 0.9);
+  };
+
+  return {
+    mesh,
+    dress({ backdrop, sky }) {
+      const { top, bottom } = typeof backdrop === "string" ? { top: backdrop, bottom: backdrop } : backdrop;
+      uniforms.top.value.set(top);
+      uniforms.bottom.value.set(bottom);
+      const { horizon, moon, stars, lights } = sky ?? {};
+      uniforms.horizonColor.value.set(horizon?.color ?? top);
+      uniforms.horizon.value.set(SHAPES[horizon?.shape ?? "none"], horizon?.height ?? 0, horizon?.shows ?? 0.7, horizon?.from ?? 0.42);
+      uniforms.moonColor.value.set(moon?.color ?? top);
+      // Its place is given from the middle of the first view.
+      uniforms.moon.value.set((moon?.x ?? 0) * 0.16 - 0.45 / (Math.PI * 2), moon?.y ?? 0, moon?.size ?? 0, moon?.halo ?? 0.12);
+      uniforms.stars.value = stars ?? 0;
+      uniforms.lightsLow.value.set(lights?.low ?? "#000000");
+      uniforms.lightsHigh.value.set(lights?.high ?? "#000000");
+      uniforms.lights.value = lights?.strength ?? 0;
+    },
+  };
+}
