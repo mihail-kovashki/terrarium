@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import type { OrbitCamera } from "../render/camera";
 import { createPhoto } from "../render/photo";
-import { DAY_MS } from "../sim/growth";
+import { ageOf } from "../render/portrait";
 import type { JarState } from "../sim/state";
+import { nameOfJar, renameJar } from "./names";
 
 interface Options {
   renderer: THREE.WebGLRenderer;
@@ -23,7 +24,6 @@ type FrameName = keyof typeof FRAMES;
 const LARGE = 3840;
 /** The widest the lens opens, in units of the jar. */
 const WIDEST = 0.16;
-const NAMES_KEY = "terrarium.names";
 /** Time for each frame of the preview, in milliseconds. */
 const BUDGET = 10;
 
@@ -42,20 +42,6 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
   let chosen: FrameName = "free";
   const focus = new THREE.Vector3();
   let press: { x: number; y: number } | undefined;
-
-  const names = (): Record<string, string> => {
-    try {
-      const kept: unknown = JSON.parse(window.localStorage.getItem(NAMES_KEY) ?? "{}");
-      return typeof kept === "object" && kept !== null ? (kept as Record<string, string>) : {};
-    } catch {
-      return {};
-    }
-  };
-
-  const age = (): string => {
-    const days = Math.floor(Math.max(0, ...state.items.map((item) => item.age)) / DAY_MS);
-    return days === 0 ? "planted today" : days === 1 ? "one day old" : `${days} days old`;
-  };
 
   /** Where the picture is in the window. The bar below is left out of it, and so is a little space around. */
   const area = () => {
@@ -80,7 +66,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
     Object.assign(frame.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
     for (const button of frameButtons) button.setAttribute("aria-pressed", String(button.dataset.frame === chosen));
     name.hidden = caption.hidden = chosen !== "card";
-    caption.textContent = [name.value.trim(), age()].filter(Boolean).join(", ");
+    caption.textContent = [name.value.trim(), ageOf(state)].filter(Boolean).join(", ");
     photo?.restart();
   };
 
@@ -98,7 +84,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
     }
     photo ??= createPhoto(renderer, scene);
     focus.copy(orbit.controls.target);
-    name.value = names()[state.seed] ?? "";
+    name.value = nameOfJar(state.seed);
     layOut();
   };
 
@@ -164,11 +150,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening 
 
   blur.addEventListener("input", () => photo?.restart());
   name.addEventListener("input", () => {
-    try {
-      window.localStorage.setItem(NAMES_KEY, JSON.stringify({ ...names(), [state.seed]: name.value }));
-    } catch {
-      // The name is only on this picture then.
-    }
+    renameJar(state.seed, name.value);
     layOut();
   });
   // Letters typed here are not the game's shortcuts.

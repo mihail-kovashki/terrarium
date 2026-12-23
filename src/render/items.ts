@@ -26,6 +26,8 @@ import { groundOf, onWater } from "../sim/surface";
 import { materialsFor, setMoss, setShape, shapeGeometry } from "./shape";
 
 const HELD_LIFT = 0.13;
+/** Plants put in without a pointer stand at least this far apart, if there is room. */
+const ROOMY = 0.32;
 /** Growing less than this is not worth drawing yet. */
 const GROWTH_STEP = 0.002;
 /** Time each frame for reshaping plants, in milliseconds. The rest wait for the next frame. */
@@ -397,10 +399,21 @@ export class ItemsView {
     return !things.some(({ item }) => outside.has(item.id));
   }
 
-  /** A place near the middle for something new. */
+  /** A place for something new, as near the middle as there is room. */
   placeAnywhere(item: Item): Placement {
     const middle = placementOf(item);
-    return isPlant(item.kind) ? middle : (findRoom(this.layout.tops, this.thing(item)) ?? middle);
+    if (!isPlant(item.kind)) return findRoom(this.layout.tops, this.thing(item)) ?? middle;
+    const others = [...this.nodes.values()].filter((node) => !node.leaving && node.item.id !== item.id).map((node) => node.item);
+    let best = { place: middle, free: -Infinity };
+    // Outwards in a spiral, until a plant would not grow into its neighbour. In a full jar, the freest spot will do.
+    for (let i = 0; i < 90; i++) {
+      const [angle, away] = [i * 2.4, Math.sqrt(i) * 0.12];
+      const place = fitPlacement(this.vessel, item.kind, { ...middle, x: middle.x + Math.cos(angle) * away, z: middle.z + Math.sin(angle) * away });
+      const free = Math.min(...others.map((other) => Math.hypot(other.x - place.x, other.z - place.z)));
+      if (free > ROOMY) return place;
+      if (free > best.free) best = { place, free };
+    }
+    return best.place;
   }
 
   /** Whether the soil can take this shape without pushing a tall pile through the glass. */

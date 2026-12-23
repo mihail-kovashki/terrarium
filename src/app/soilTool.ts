@@ -5,6 +5,7 @@ import { dabBed, dug, paint, pour, type Bed } from "../sim/layers";
 import { SCATTERS, type Scatter } from "../scatters";
 import { strew, sweep } from "../sim/scatter";
 import { pullSoil, SOIL, soilHeight, type Soil } from "../sim/soil";
+import { pullIn } from "../sim/vessel";
 import type { SoilView } from "../render/soil";
 import { unitsPerPixel } from "./pointer";
 
@@ -48,6 +49,9 @@ const DONE: Record<Brush["name"], string> = {
   strew: "Scattered",
   sweep: "Swept",
 };
+
+/** Stands for the keyboard among the pointers. */
+const KEYS = -1;
 
 export const REACH = { smallest: 0.12, largest: 1 } as const;
 
@@ -151,8 +155,34 @@ export function createSoilTool(options: Options) {
     return name === "pour" ? pour(bed, material.name, dab) : dabBed(bed, name, dab);
   };
 
+  /** Where the brush is when it is moved with the keyboard. */
+  const cursor = { x: 0, z: 0 };
+
   return {
     settle,
+    /** Drops a stroke as if it had never begun. */
+    cancel() {
+      if (!stroke) return;
+      const { before } = stroke;
+      stroke = undefined;
+      options.change(before);
+      view.highlight(null);
+    },
+    /** Moves the brush over the ground without a pointer. */
+    moveCursor(dx: number, dz: number) {
+      const { vessel } = options.bed().soil;
+      [cursor.x, cursor.z] = pullIn(vessel, cursor.x + dx, cursor.z + dz, vessel.innerRadius - 0.05);
+      if (stroke?.pointer === KEYS) stroke.at = { ...cursor };
+      view.highlight(cursor, reach);
+    },
+    /** Works with the brush where the keyboard put it, until it is settled. Pulling and sloping need a pointer, so they raise. */
+    pressCursor() {
+      if (!active || stroke) return;
+      const before = options.bed();
+      const name = brush.name === "pull" || brush.name === "slope" ? "raise" : brush.name;
+      stroke = { pointer: KEYS, brush: name, ...cursor, at: { ...cursor }, startY: 0, scale: 0, before, amount: 0, level: soilHeight(before.soil, cursor.x, cursor.z) };
+      view.highlight(cursor, reach);
+    },
     get active() {
       return active;
     },
@@ -245,6 +275,8 @@ export function createSoilTool(options: Options) {
     },
     release(event: PointerEvent) {
       if (event.pointerId === stroke?.pointer) settle();
+      // A finger that is gone points at nothing.
+      if (event.pointerType === "touch") view.highlight(null);
     },
   };
 }
