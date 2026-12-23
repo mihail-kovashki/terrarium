@@ -186,7 +186,7 @@ A landscape that is dark by design, such as moonlit dunes, keeps its own light a
 
 ## The player's water level is saved, and the landscape's is not
 
-A jar stores `water`: a height, 0 for none, or null while the player leaves it to the landscape. So a pool stays where the player put it when the landscape changes, and a jar that nobody touched follows its landscape. The slider runs from the lowest to just under the highest ground, or a little above a level bed. Shaping the ground never changes the level, only where the slider stands. While the experiment `water` is off, a level the player set is kept but not used, and a landscape's own water shows as always.
+A jar stores `water`: a height, 0 for none, or null while the player leaves it to the landscape. So a pool stays where the player put it when the landscape changes, and a jar that nobody touched follows its landscape. The first two thirds of the slider run from the lowest to just under the highest ground, or a little above a level bed, where small steps matter. The rest covers the land, up to a full jar, and a dark pool turns clear on the way. Shaping the ground never changes the level, only where the slider stands. While the experiment `water` is off, a level the player set is kept but not used, and a landscape's own water shows as always.
 
 `floats` in a plant's file says how deep the water is that its leaves are drawn for. Its stalks are stretched to where the water really stands. That follows from the level and is not saved, as with everything else that rests on something. In a jar without water it stands as it is drawn.
 
@@ -194,7 +194,7 @@ A jar stores `water`: a height, 0 for none, or null while the player leaves it t
 
 With only the reflection of the room, a pool in a dark forest looked like grey glass. So the scene is drawn once more from below at half the width and height, without glass, water or new shadows, using three.js's `Reflector`. It costs nothing in a jar without water, and nothing while the jar rests. `src/render/mirror.ts` is separate, so it can be made smaller or taken out if it proves slow.
 
-On an M1 Max at 3024 × 1964 with 30 grown items, water added 1.5 to 2 ms a frame, and most of that was drawing the items again, not the number of pixels. So whatever lies wholly under the water is left out of the mirror, which in a full aquarium is nearly everything, and so are tufts and scattered pebbles. The picture is also drawn again at most every other frame while the camera turns, and about 20 times a second while it rests. An old picture stays in its place on the water, so that doesn't show.
+On an M1 Max at 3024 × 1964 with 30 grown items, water added 1.5 to 2 ms a frame, and most of that was drawing the items again, not the number of pixels. So whatever lies wholly under the water is left out of the mirror, which in a full aquarium is nearly everything, and so are tufts and scattered pebbles. The picture is also drawn again at most every other frame while the camera turns, and about 20 times a second while it rests. An old picture stays in its place on the water, so that doesn't show. Measured again on the same Mac with the camera turning, a frame takes 4.4 ms without water, about 4.8 with a jar of water and 5.0 in the aquarium. Close up it is 5.6, about 6.4 and 7.6.
 
 ## What is put down on the side of a rock slides off it
 
@@ -257,6 +257,10 @@ The chooser shows every landscape planted, but a new jar is bare, and nothing to
 ## One real jar for each save version
 
 `tests/saves/` holds a jar as the game of each version wrote it, made by running that version's own code, and `tests/savedBefore.test.ts` opens them all. When `SAVE_VERSION` goes up, first add a jar from the version before. Version 13 is missing because it was never on main.
+
+## Fish belong to deep water, not to the save
+
+An aquarium or a jar with enough water has nine small fish. Nobody places, feeds or loses them, so nothing about them is saved: they follow from the jar's seed, and the landscape says which kind it is. `src/sim/shoal.ts` moves them. The whole shoal wanders slowly, each fish has its own place in it, and they keep off the glass, the surface, the ground and the stones. They swim through plants. All nine are one mesh whose bodies bend on the graphics card, and they rest with the wind, two minutes after the last touch.
 
 ## Soft shade where things meet the ground
 
