@@ -6,6 +6,7 @@ export default {
   label: "Moss",
   group: "ground cover",
   foot: 0.2,
+  clings: true,
   rustle: { brushes: 2, spread: 0.07, frequency: 900, fade: 0.06, level: 0.16 },
   grow: moss,
 } satisfies Species;
