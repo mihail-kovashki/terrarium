@@ -121,6 +121,15 @@ it("goes around plants' feet and gets out of the hand's way", () => {
   }
 });
 
+it("lifts a moth along with its plant", () => {
+  const state = planted(5);
+  const { ground } = layOutItems(state.soil, state.items);
+  const fern = state.items.find(({ kind }) => kind === "fern")!;
+  const low = perchOn(fern, ground, 1)!;
+  const high = perchOn({ ...fern, lift: 0.1 }, ground, 1)!;
+  expect(high.at[1] - low.at[1]).toBeCloseTo(0.1, 1);
+});
+
 it("gives a moth a leaf inside the jar, on plants that are there", () => {
   const state = planted(5);
   const { ground } = layOutItems(state.soil, state.items);

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { looksAge } from "../sim/growth";
 import type { Layout } from "../sim/ground";
-import { isPlant, reachOf, type Item } from "../sim/items";
+import { isPlant, placementOf, reachOf, type Item } from "../sim/items";
 import { beetle, butterfly, damselfly, ladybird, moth, snail } from "../sim/shapes/creatures";
 import type { Shape, Vec3 } from "../sim/shapes/shape";
 import type { JarState } from "../sim/state";
@@ -168,8 +168,7 @@ function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): C
       const id = rests.on[(first + i) % rests.on.length]!;
       const item = items.find((one) => one.id === id);
       if (!item) continue;
-      const { x, z, scale, turn: turned } = item;
-      const key = [x, z, scale, turned, Math.round(looksAge(item) / 3_600_000)].join();
+      const key = [...Object.values(placementOf(item)), Math.round(looksAge(item) / 3_600_000)].join();
       let known = perches.get(id);
       if (known?.key !== key || known.layout !== layout) {
         known = { key, layout, perch: perchOn(item, layout.ground, seed) };
@@ -302,7 +301,7 @@ export class VisitorsView {
     const items = state.items.filter(({ id }) => id !== held?.id);
     const key = items
       .filter(({ kind }) => isPlant(kind))
-      .map((item) => [item.id, item.x, item.z, item.turn, item.scale, isCover(item) ? Math.round(looksAge(item) / 7_200_000) : 0].join())
+      .map((item) => [item.id, ...Object.values(placementOf(item)), isCover(item) ? Math.round(looksAge(item) / 7_200_000) : 0].join())
       .join(" ");
     const hand = held && { x: held.x, z: held.z, radius: reachOf(held) + 0.04 };
     if (this.place && key === this.key && layout === this.place.layout) {

@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { growthAt, looksAge } from "../sim/growth";
 import {
   findRoom,
-  footing,
   groundHeight,
   layOut,
   placeAmong,
@@ -19,8 +18,8 @@ import { itemShape } from "../sim/shapes";
 import { fitPlant } from "../sim/shapes/fit";
 import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
-import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
+import { groundOf } from "../sim/surface";
 import { materialsFor, setShape, shapeGeometry } from "./shape";
 
 const HELD_LIFT = 0.13;
@@ -183,7 +182,7 @@ export class ItemsView {
         this.drop(id, node);
         continue;
       }
-      const height = node.plant ? groundHeight(groundFor(item, this.shown), item.x, item.z) + item.lift : this.rest(node, seconds);
+      const height = node.plant ? groundHeight(groundOf(item, this.shown), item.x, item.z) + item.lift : this.rest(node, seconds);
       if (!mesh.position.equals(this.last.set(item.x, height + lift.value, item.z))) busy = true;
       mesh.position.set(item.x, height + lift.value, item.z);
       // Falling stretches it a little and landing squashes it, about its base.
@@ -384,7 +383,7 @@ export class ItemsView {
   /** The height of the foot of something in the jar. */
   footOf(item: Item): number {
     const { id, x, z, lift } = item;
-    return this.nodes.get(id)?.pose?.y ?? groundHeight(groundFor(item, this.layout.ground), x, z) + lift;
+    return this.nodes.get(id)?.pose?.y ?? groundHeight(groundOf(item, this.layout.ground), x, z) + lift;
   }
 
   /** How far something is tipped over now, whether the player did that or it came to rest so. */
@@ -439,10 +438,6 @@ export class ItemsView {
   }
 }
 
-/** Plants that cling follow every slope. The others stand on their foot. */
-const groundFor = (item: Item, ground: Ground): Ground =>
-  SPECIES.get(item.kind)?.clings ? ground : footing(ground, item);
-
 /** Returns whether there was anything to change. */
 function reshapePlant(item: Item, plant: Plant, ground: Ground): boolean {
   const growth = growthAt(plant.shownAge);
@@ -458,7 +453,7 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground): boolean {
     plant.growth = growth;
     plant.shape = itemShape(item.kind, item.seed, plant.shownAge);
   }
-  setShape(plant.geometry, { ...plant.shape, ...fitPlant(plant.shape, item, groundFor(item, ground)) });
+  setShape(plant.geometry, { ...plant.shape, ...fitPlant(plant.shape, item, groundOf(item, ground)) });
   plant.fitted = { place: placementOf(item), ground };
   return true;
 }

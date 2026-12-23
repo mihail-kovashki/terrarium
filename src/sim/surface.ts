@@ -37,7 +37,7 @@ function raisePlants(lift: Float32Array, ground: Ground, plants: readonly Item[]
     const shape = itemShape(item.kind, item.seed, looksAge(item));
     const own = groundOf(item, ground);
     const { positions } = fitPlant(shape, item, own);
-    const foot = groundHeight(own, item.x, item.z);
+    const foot = groundHeight(own, item.x, item.z) + item.lift;
     for (let i = 0; i < positions.length; i += 3) {
       positions[i]! += item.x;
       positions[i + 1]! += foot;

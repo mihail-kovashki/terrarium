@@ -223,7 +223,7 @@ export function perchOn(item: Item, around: Ground, seed: number): Perch | undef
   const ground = groundOf(item, around);
   const shape = itemShape(item.kind, item.seed, looksAge(item));
   const { positions, normals } = fitPlant(shape, item, ground);
-  const foot = groundHeight(ground, item.x, item.z);
+  const foot = groundHeight(ground, item.x, item.z) + item.lift;
   const angle = createRandom(deriveSeed(seed, item.id))() * Math.PI * 2;
   const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
   let height = 0.05;
