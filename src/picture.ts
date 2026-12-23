@@ -63,6 +63,7 @@ for (const { found, x, z, scale, turn } of wanted) {
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
+canvas.style.filter = landscape.filter ?? "";
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;

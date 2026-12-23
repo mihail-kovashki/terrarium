@@ -57,6 +57,10 @@ export interface Landscape {
   dusting?: { color: string; amount: number };
   /** Low mist, thickest at its foot. Heights are from the jar's floor, as for water. */
   mist?: { color: string; amount: number; from: number; to: number };
+  /** Water that runs down over the ground, from the first of these points to the last. It keeps to the lowest ground nearby. */
+  brook?: { path: readonly (readonly [x: number, z: number])[]; width: number };
+  /** A filter over the whole picture, as in CSS, for places that are drawn rather than seen. */
+  filter?: string;
   /** Rain on the outside of the glass, from 0 to 1. */
   rain?: number;
   /** Tiny things in the air or the water: snow, spores, fireflies or bubbles. */

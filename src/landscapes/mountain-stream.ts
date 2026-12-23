@@ -27,7 +27,8 @@ export default {
       { to: 0.34, color: "#4d4536", streaks: "#6b6049" },
     ],
   },
-  water: { level: 0.31, shallow: "#a7c9c4", deep: "#38646a", clear: 0.3, ripples: 0.4 },
+  water: { level: 0.3, shallow: "#a7c9c4", deep: "#38646a", clear: 0.3, ripples: 0.4 },
+  brook: { path: [[0.12, -1.05], [0.08, -0.6], [0.05, 0], [0, 0.6]], width: 0.13 },
   sounds: ["stream"],
   first: ["fern", "moss", "grass", "birch", "rock-river", "rock-craggy", "wood-root"],
   sample: [

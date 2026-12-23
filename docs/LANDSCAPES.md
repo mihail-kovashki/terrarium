@@ -126,7 +126,7 @@ Starts with the still pool experiment. Water is a level the ground can rise abov
 | 53 | [Mangrove edge](#53-mangrove-edge) | `mangrove-edge` | Built |
 | 54 | [Frozen lake](#54-frozen-lake) | `frozen-lake` | Built |
 | 55 | [Hot spring](#55-hot-spring) | `hot-spring` | Built |
-| 56 | [Waterfall gorge](#56-waterfall-gorge) | `waterfall-gorge` | Idea |
+| 56 | [Waterfall gorge](#56-waterfall-gorge) | `waterfall-gorge` | Built |
 | 57 | [Sunken reef](#57-sunken-reef) | `sunken-reef` | Built |
 | 58 | [Kelp forest](#58-kelp-forest) | `kelp-forest` | Built |
 | 59 | [Planted river](#59-planted-river) | `river-aquarium` | Built |
@@ -190,7 +190,7 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 | 90 | [Old bones](#90-old-bones) | `whale-fall` | Idea |
 | 91 | [Above the clouds](#91-above-the-clouds) | `cloud-tops` | Built |
 | 92 | [Paper garden](#92-paper-garden) | `paper-garden` | Idea |
-| 93 | [Ink landscape](#93-ink-landscape) | `ink-landscape` | Idea |
+| 93 | [Ink landscape](#93-ink-landscape) | `ink-landscape` | Built |
 | 94 | [Sugar hills](#94-sugar-hills) | `candy-hills` | Built |
 | 95 | [Moon garden](#95-moon-garden) | `moon-garden` | Built |
 | 96 | [Sunken machine](#96-sunken-machine) | `clockwork-moss` | Idea |

@@ -213,6 +213,7 @@ function showLandscape() {
   sounds.setGround(look.ground.sound);
   sounds.setPlace(look.sounds);
   setRain(look.rain ?? 0);
+  canvas.style.filter = look.filter ?? "";
   raining = !!look.rain;
   rake();
   showLight();
