@@ -23,6 +23,7 @@ export default {
       { to: 0.3, color: "#c4ab80", streaks: "#b0956a", wavy: 0.01 },
     ],
   },
+  sounds: ["birds"],
   first: ["tulip", "crocus", "grass", "meadow-daisy", "clover"],
   sample: [
     ["tulip", -0.44, -0.68, 1.1],

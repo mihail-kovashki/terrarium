@@ -29,6 +29,7 @@ export default {
       { to: 0.34, color: "#e8e1d0", streaks: "#cfc4ac", wavy: 0.03 },
     ],
   },
+  sounds: ["birds"],
   first: ["protea", "heather", "feather-grass", "succulent", "rock-layered", "wood-root"],
   sample: [
     ["rock-layered", 0.56, -0.5, 1.2],

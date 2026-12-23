@@ -31,9 +31,9 @@ export default {
     ],
   },
   sounds: ["wind"],
-  first: ["pine", "moss", "heather", "lichen", "rock-craggy", "wood-root"],
+  first: ["pine", "moss", "heather", "lichen", "rock-crag", "rock-craggy", "wood-root"],
   sample: [
-    ["rock-craggy", -0.55, -0.38, 1.5, 0.4],
+    ["rock-crag", -0.6, -0.34, 1.35, 0.4],
     ["rock-craggy", -0.22, 0.12, 1.2, 1.4],
     ["rock-craggy", 0.12, -0.24, 0.9],
     ["pine", -0.28, -0.3, 1.5],
