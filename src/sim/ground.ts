@@ -1,5 +1,5 @@
 import { footprintOf } from "./footprints";
-import { fitPlacement, restingHeight, type Item, type Placement, type StiffKind } from "./items";
+import { fitPlacement, restingHeight, tiltedUp, tiltOf, type Item, type Placement, type StiffKind } from "./items";
 import { innerRadiusAt, JAR } from "./jar";
 import type { Shape, Vec3 } from "./shapes/shape";
 import { soilHeight, type Soil } from "./soil";
@@ -109,13 +109,22 @@ export function layOut(soil: Soil, things: readonly Thing[]): Layout {
     const pose = settledPose(tops, thing);
     poses.set(thing.item.id, pose);
     const points = laid(thing.shape, thing.item, pose);
-    const over = overreach(points);
+    const over = overreach(points, thing.item);
     if (over) outside.set(thing.item.id, over);
+    if (thing.item.lift > 0 && floats(tops, points)) continue;
     raise(lift, soil, points, thing.shape.indices);
   }
   const filled = lift.slice();
   slope(filled);
   return { poses, ground: { soil, lift: filled, bare: lift }, tops, outside };
+}
+
+/** Whether something was lifted well clear of what is below it, so that nothing rests on it or grows up to it. */
+function floats(tops: Ground, points: Float32Array): boolean {
+  for (let i = 0; i < points.length; i += 3) {
+    if (points[i + 1]! - groundHeight(tops, points[i]!, points[i + 2]!) < 0.12) return false;
+  }
+  return true;
 }
 
 /** How far something reaches through the glass, and the step that would bring that part back inside. */
@@ -132,15 +141,15 @@ const NECK = innerRadiusAt(JAR.rim);
 
 /**
  * Looks only at the narrowing part of the jar. Further down, `fitPlacement`
- * keeps things inside by the ground they cover.
+ * keeps things inside by the ground they cover, unless they are tipped over.
  */
-function overreach(points: Float32Array): Overreach | undefined {
+function overreach(points: Float32Array, { tilt }: Item): Overreach | undefined {
   let worst: Overreach | undefined;
   for (let i = 0; i < points.length; i += 3) {
     const [x, y, z] = [points[i]!, points[i + 1]!, points[i + 2]!];
-    if (y <= JAR.shoulder) continue;
+    if (y <= JAR.shoulder && !tilt) continue;
     const distance = Math.hypot(x, z);
-    const by = distance - (y < JAR.rim ? innerRadiusAt(y) : NECK);
+    const by = distance - (y >= JAR.rim ? NECK : y <= JAR.shoulder ? JAR.innerRadius : innerRadiusAt(y));
     if (by > (worst?.by ?? UNSEEN)) worst = { by, x: (-x / distance) * by, z: (-z / distance) * by };
   }
   return worst;
@@ -157,7 +166,7 @@ function moveInside(
 ): Placement | undefined {
   const start = fitPlacement(kind, wanted, model);
   let place = start;
-  for (let round = 0; round < 8; round++) {
+  for (let round = 0; round < (wanted.tilt ? 16 : 8); round++) {
     const over = check(place);
     if (!over) return place;
     if (over === "no room") return undefined;
@@ -174,7 +183,7 @@ function moveInside(
 export function placeOnTop(tops: Ground, { item, shape }: Thing, wanted: Placement): Placement | undefined {
   return moveInside(item, slideOff(tops, { item, shape }, wanted), (place) => {
     const moved = { ...item, ...place };
-    return overreach(laid(shape, moved, settledPose(tops, { item: moved, shape })));
+    return overreach(laid(shape, moved, settledPose(tops, { item: moved, shape })), moved);
   });
 }
 
@@ -214,7 +223,8 @@ const FURTHEST_SLIDE = 0.9;
  * it stays where it was asked for.
  */
 function slideOff(tops: Ground, thing: Thing, wanted: Placement): Placement {
-  if (!tops.lift) return wanted;
+  // What the player tipped or lifted goes exactly where they put it.
+  if (!tops.lift || wanted.tilt || wanted.lift !== 0) return wanted;
   const { kind, model } = thing.item;
   let place = fitPlacement(kind, wanted, model);
   for (let gone = 0; gone < FURTHEST_SLIDE; gone += SLIDE) {
@@ -279,15 +289,32 @@ export function pushesOut(before: Layout, after: Layout, except?: number): boole
 /** The furthest something leans when it rests on other things, in radians. */
 const MOST_LEAN = 0.8;
 
+/** How a thing lies in the end: at rest or tipped over, and then lifted or buried by as much as the player chose. */
+export function settledPose(tops: Ground, thing: Thing): Pose {
+  const { lift } = thing.item;
+  const pose = restOn(tops, thing);
+  if (lift === 0) return pose;
+  // Nothing is buried so deep that it would come out under the jar.
+  const { scale } = thing.item;
+  const [ux, uy, uz] = pose.up;
+  let lowest = 0;
+  const points = scattered(thing.shape);
+  for (let i = 0; i < points.length; i += 3) {
+    lowest = Math.min(lowest, uy * points[i + 1]! - ux * points[i]! - uz * points[i + 2]!);
+  }
+  return { ...pose, y: Math.max(pose.y + lift, Math.min(pose.y, JAR.floor + 0.02 - lowest * scale)) };
+}
+
 /**
  * How a thing comes to rest. On bare soil it lies as the soil does. On other
  * things it tips to where its middle is lowest, without passing through them.
  */
-export function settledPose(tops: Ground, { item, shape }: Thing): Pose {
+function restOn(tops: Ground, { item, shape }: Thing): Pose {
   const onSoil = restingPose(tops.soil, item);
   const { lift } = tops;
-  if (!lift) return onSoil;
-  const points = underside(shape);
+  if (!lift && !item.tilt) return onSoil;
+  // Whatever way it is tipped, any part of it can come to be underneath.
+  const points = item.tilt ? scattered(shape) : underside(shape);
   const { x, z, turn, scale } = item;
   const cos = Math.cos(turn) * scale;
   const sin = Math.sin(turn) * scale;
@@ -313,21 +340,22 @@ export function settledPose(tops: Ground, { item, shape }: Thing): Pose {
     return y;
   };
 
+  if (item.tilt) {
+    const up = tiltedUp(item.tilt);
+    return { y: drop(up), up };
+  }
+
   const flat = onSoil.up;
   drop(flat);
   if (!touching) return onSoil;
 
   const middle = shapeMiddle(points) * scale;
   const pose = (a: number, b: number): Pose & { middle: number } => {
-    const lean = Math.hypot(a, b);
-    const across = lean < 1e-9 ? 0 : Math.sin(lean) / lean;
-    const up: Vec3 = [a * across, Math.cos(lean), b * across];
+    const up = tiltedUp([a, b]);
     const y = drop(up);
     return { y, up, middle: y + up[1] * middle };
   };
-  const start = Math.acos(flat[1]);
-  const each = start < 1e-9 ? 0 : start / Math.sin(start);
-  let [a, b] = [flat[0] * each, flat[2] * each];
+  let [a, b] = tiltOf(flat);
   let best = pose(a, b);
   for (let step = 0.16; step > 0.004; step /= 2) {
     for (let tries = 0, moved = true; moved && tries < 8; tries++) {
@@ -359,6 +387,27 @@ function underside(shape: Shape): Float32Array {
   const points = new Float32Array(lowest.size * 3);
   [...lowest.values()].forEach((i, at) => points.set(positions.subarray(i, i + 3), at * 3));
   undersides.set(shape, points);
+  return points;
+}
+
+const scatters = new WeakMap<Shape, Float32Array>();
+
+/** Points all over a shape, one for each small cube of space it passes through. */
+function scattered(shape: Shape): Float32Array {
+  const known = scatters.get(shape);
+  if (known) return known;
+  const kept = new Map<string, number>();
+  const { positions } = shape;
+  for (let i = 0; i < positions.length; i += 3) {
+    const cube = [0, 1, 2].map((axis) => Math.round(positions[i + axis]! / 0.05)).join();
+    // The point furthest from the middle stands for the rest.
+    const size = (at: number) => Math.hypot(positions[at]!, positions[at + 1]! - 0.2, positions[at + 2]!);
+    const other = kept.get(cube);
+    if (other === undefined || size(i) > size(other)) kept.set(cube, i);
+  }
+  const points = new Float32Array(kept.size * 3);
+  [...kept.values()].forEach((i, at) => points.set(positions.subarray(i, i + 3), at * 3));
+  scatters.set(shape, points);
   return points;
 }
 
@@ -431,7 +480,7 @@ function laid({ positions }: Shape, { x, z, turn, scale }: Item, { y, up }: Pose
 }
 
 /** Raises the grid to the top of a shape, triangle by triangle. */
-function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array): void {
+export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array): void {
   const column = (at: number) => (points[at * 3]! + HALF) / CELL;
   const row = (at: number) => (points[at * 3 + 2]! + HALF) / CELL;
   for (let i = 0; i < indices.length; i += 3) {

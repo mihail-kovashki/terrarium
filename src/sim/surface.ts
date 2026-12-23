@@ -1,0 +1,89 @@
+import { footing, groundHeight, layOut, LIFT_SIZE, raise, type Ground, type Layout } from "./ground";
+import { looksAge } from "./growth";
+import { isPlant, type Item } from "./items";
+import { JAR } from "./jar";
+import { itemShape } from "./shapes";
+import { fitPlant } from "./shapes/fit";
+import { soilHeight, type Soil } from "./soil";
+import { SPECIES } from "./species";
+
+/** What a small creature walks on: soil, rocks, wood and the cushions that cover them. */
+export interface Surface extends Ground {
+  /** Where cushions are, on the same grid as `lift`. */
+  cushions?: Uint8Array;
+}
+
+/** The ground a plant is shaped to. Plants that cling follow every slope, and the others stand on their foot. */
+export const groundOf = (item: Item, ground: Ground): Ground =>
+  SPECIES.get(item.kind)?.clings ? ground : footing(ground, item);
+
+export const isCover = (item: Item): boolean => SPECIES.get(item.kind)?.group === "ground cover";
+
+/** How the stiff things in a jar lie. */
+export const layOutItems = (soil: Soil, items: readonly Item[]): Layout =>
+  layOut(
+    soil,
+    items
+      .filter(({ kind }) => !isPlant(kind))
+      .map((item) => ({ item, shape: itemShape(item.kind, item.seed, 0, item.model) })),
+  );
+
+/** Blades of moss stand up this far above the cushion itself, and carry whatever walks over them. */
+const SPRINGY = 0.016;
+
+/** Raises a grid to the tops of these plants, as they stand in the jar. */
+function raisePlants(lift: Float32Array, ground: Ground, plants: readonly Item[]): void {
+  for (const item of plants) {
+    const shape = itemShape(item.kind, item.seed, looksAge(item));
+    const own = groundOf(item, ground);
+    const { positions } = fitPlant(shape, item, own);
+    const foot = groundHeight(own, item.x, item.z);
+    for (let i = 0; i < positions.length; i += 3) {
+      positions[i]! += item.x;
+      positions[i + 1]! += foot;
+      positions[i + 2]! += item.z;
+    }
+    raise(lift, ground.soil, positions, shape.indices);
+  }
+}
+
+export function surfaceOf({ ground, tops }: Layout, items: readonly Item[]): Surface {
+  const covers = items.filter(isCover);
+  if (covers.length === 0) return tops;
+  const bare = tops.lift ?? new Float32Array(LIFT_SIZE ** 2);
+  const lift = bare.slice();
+  raisePlants(lift, ground, covers);
+  const cushions = Uint8Array.from(lift, (height, i) => (height > bare[i]! + 0.004 ? 1 : 0));
+  cushions.forEach((cushion, i) => (lift[i]! += cushion * SPRINGY));
+  return { soil: tops.soil, lift, cushions };
+}
+
+/**
+ * How well a walker can be seen at each point of the same grid, from 0 to 1:
+ * nothing if leaves hang over it, and less for every side on which something
+ * taller stands close by.
+ */
+export function openness({ ground }: Layout, surface: Surface, items: readonly Item[]): (x: number, z: number) => number {
+  const walked = surface.lift ?? new Float32Array(LIFT_SIZE ** 2);
+  const crown = walked.slice();
+  raisePlants(crown, ground, items.filter((item) => isPlant(item.kind) && !isCover(item)));
+  const cell = (value: number) => Math.min(Math.max(Math.round(((value + JAR.innerRadius) / (2 * JAR.innerRadius)) * (LIFT_SIZE - 1)), 0), LIFT_SIZE - 1);
+  const at = (x: number, z: number) => cell(z) * LIFT_SIZE + cell(x);
+  return (x, z) => {
+    const here = at(x, z);
+    if (crown[here]! > walked[here]! + 0.03) return 0;
+    const height = groundHeight(surface, x, z) + 0.03;
+    let open = 0;
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2;
+      const clear = [0.08, 0.16, 0.26, 0.38].every((far) => {
+        const [px, pz] = [x + Math.cos(angle) * far, z + Math.sin(angle) * far];
+        if (Math.hypot(px, pz) > JAR.innerRadius) return true;
+        // The player looks down at about this slope.
+        return crown[at(px, pz)]! + soilHeight(surface.soil, px, pz) < height + far * 0.45;
+      });
+      if (clear) open += 1 / 8;
+    }
+    return open;
+  };
+}
