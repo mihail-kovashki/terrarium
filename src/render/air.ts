@@ -81,6 +81,7 @@ function createWater(vessel: Vessel) {
     deep: { value: new THREE.Color() },
     clear: { value: 1 },
     mirrors: { value: 0 },
+    ice: { value: 0 },
     /** Water is as bright as the day around it. */
     daylight: { value: new THREE.Color() },
   };
@@ -117,6 +118,7 @@ function createWater(vessel: Vessel) {
       own = look;
       tint();
       uniforms.mirrors.value = look.mirror ?? 0;
+      uniforms.ice.value = landscape.ice ?? 0;
     },
     update(soil: Soil, level: number) {
       group.visible = level > 0;
@@ -176,6 +178,38 @@ function sheet(rows: number, steps: readonly Step[], mesh: THREE.Mesh<THREE.Buff
   };
 }
 
+/** Ice grows from the banks. It is thin and clear, with a few pale cracks, and snow lies on it only at the edge. */
+const ICE = /* glsl */ `
+  uniform float ice;
+  float iceHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  float iceNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(iceHash(i), iceHash(i + vec2(1, 0)), f.x), mix(iceHash(i + vec2(0, 1)), iceHash(i + 1.0), f.x), f.y);
+  }
+  /** How near the edge between two plates is, which run straight. */
+  float iceEdge(vec2 p) {
+    vec2 i = floor(p);
+    float first = 9.0, second = 9.0;
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
+      vec2 cell = i + vec2(x, y);
+      float away = distance(p, cell + 0.15 + 0.7 * vec2(iceHash(cell), iceHash(cell + 57.0)));
+      if (away < first) { second = first; first = away; } else second = min(second, away);
+    }
+    return second - first;
+  }
+  /** How much there is of it, and how much of it is white. */
+  vec2 iceAt(vec2 p, float depth) {
+    float uneven = iceNoise(p * 4.0 + 7.0) * 0.6 + iceNoise(p * 11.0) * 0.4;
+    float skin = smoothstep(0.0, 0.12, ice * 1.45 - (depth * 3.0 + 0.25) * (1.0 - ice) - uneven * 0.4);
+    float crack = 1.0 - smoothstep(0.0, 0.022, iceEdge(p * 1.7 + 0.05 * uneven));
+    crack *= smoothstep(0.42, 0.6, iceNoise(p * 2.3 + 40.0));
+    float snow = 1.0 - smoothstep(0.02, 0.085, depth + (uneven - 0.5) * 0.11);
+    snow *= smoothstep(0.5, 1.0, ice);
+    return vec2(skin, max(snow, 0.4 * crack + 0.16 * smoothstep(0.5, 0.8, uneven)));
+  }
+`;
+
 /** What stands around the water shows in it, more so the flatter one looks across. */
 const MIRRORED = /* glsl */ `
         // It fades out in the last shallows, where the ground shows through.
@@ -192,15 +226,22 @@ const MIRRORED = /* glsl */ `
           float grazing = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
           // A pale backdrop would turn the pool to milk, so the brightest parts are held back.
           seen *= mix(1.0, 0.4, smoothstep(0.25, 0.75, dot(seen, vec3(0.21, 0.72, 0.07))));
-          float mirrored = mix(0.06 + 0.7 * grazing * grazing, 0.94, mirrors) * bank;
+          float mirrored = mix(0.06 + 0.7 * grazing * grazing, 0.94, mirrors) * bank * (1.0 - 0.65 * frozen.x);
           water = mix(water, seen, mirrored / max(mirrored + cover * (1.0 - mirrored), 1e-4));
           cover = mirrored + cover * (1.0 - mirrored);
         }
-        gl_FragColor = vec4(water, cover * mix(1.0, edge, 0.7));`;
+        cover *= mix(1.0, edge, 0.7);
+        if (frozen.x > 0.0) {
+          float white = frozen.x * mix(0.26, 0.96, frozen.y);
+          vec3 pale = mix(vec3(0.56, 0.7, 0.78), vec3(0.88, 0.92, 0.96), frozen.y) * min(daylight * daylight * daylight, 1.1);
+          water = mix(water, pale, white / max(white + cover * (1.0 - white), 1e-4));
+          cover = white + cover * (1.0 - white);
+        }
+        gl_FragColor = vec4(water, cover);`;
 
 /** Against the glass, the surface is seen edge-on as a thin bright line. */
 const SIDE_LINE = /* glsl */ `
-        float line = exp(-pow((vDepth - 0.006) / 0.005, 2.0)) * 0.55;
+        float line = max(exp(-pow((vDepth - 0.006) / 0.005, 2.0)) * 0.55, 0.8 * ice * (1.0 - smoothstep(0.012, 0.02, vDepth)));
         gl_FragColor = vec4(mix(water, daylight, line), max(cover, line));`;
 
 function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean): THREE.Material {
@@ -221,7 +262,7 @@ function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean):
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "varying float vDepth;\nvarying vec3 vWater;\nvarying vec4 vMirror;\nuniform sampler2D mirror;\nuniform vec3 shallow;\nuniform vec3 deep;\nuniform float clear;\nuniform float mirrors;\nuniform vec3 daylight;\nvoid main() {",
+        "varying float vDepth;\nvarying vec3 vWater;\nvarying vec4 vMirror;\nuniform sampler2D mirror;\nuniform vec3 shallow;\nuniform vec3 deep;\nuniform float clear;\nuniform float mirrors;\nuniform vec3 daylight;\n" + ICE + "\nvoid main() {",
       )
       .replace(
         "#include <normal_fragment_maps>",
@@ -230,7 +271,8 @@ function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean):
           : /* glsl */ `
         // Barely moving water, with a few slow waves across it.
         vec2 p = vWater.xz;
-        vec2 swell = vec2(cos(p.x * 9.0 + p.y * 4.0) + 0.6 * cos(p.x * 17.0 - p.y * 12.0), cos(p.y * 8.0 - p.x * 5.0) + 0.6 * cos(p.y * 19.0 + p.x * 9.0));
+        vec2 frozen = ice > 0.0 ? iceAt(p, vDepth) : vec2(0.0);
+        vec2 swell = (1.0 - 0.8 * frozen.x) * vec2(cos(p.x * 9.0 + p.y * 4.0) + 0.6 * cos(p.x * 17.0 - p.y * 12.0), cos(p.y * 8.0 - p.x * 5.0) + 0.6 * cos(p.y * 19.0 + p.x * 9.0));
         normal = normalize(normal + mat3(viewMatrix) * vec3(swell.x, 0.0, swell.y) * 0.018);`,
       )
       .replace(

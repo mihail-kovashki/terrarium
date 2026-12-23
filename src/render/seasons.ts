@@ -49,6 +49,8 @@ interface Turn {
   snow: number;
   frost: number;
   flakes: number;
+  /** A thin skin on open water. */
+  ice: number;
   leaves: Leaves;
   strewn: Omit<Strewn, "falls">;
   /** What is heard there, besides or instead of what always is. */
@@ -66,6 +68,7 @@ const SUMMER: Turn = {
   snow: 0,
   frost: 0,
   flakes: 0,
+  ice: 0,
   leaves: { fresh: 0, turned: 0, quiet: 0, deep: 0 },
   strewn: { leaves: 0, flowers: 0, mushrooms: 0 },
   sounds: { add: [], without: [] },
@@ -107,6 +110,7 @@ const YEAR: Record<SeasonName, Turn> = {
     snow: 0.76,
     frost: 0.2,
     flakes: 1,
+    ice: 1,
     leaves: { fresh: 0, turned: 0.75, quiet: 1, deep: 0.8 },
     strewn: { leaves: 0, flowers: 0, mushrooms: 0 },
     sounds: { add: ["wind"], without: ["crickets", "birds", "leaves"] },
@@ -151,6 +155,7 @@ export function atSeason(look: Landscape, year: number): Landscape | InSeason {
   const { ground, sky } = look;
   const flakes = part((turn) => turn.flakes);
   const frost = part((turn) => turn.frost);
+  const ice = part((turn) => turn.ice);
   const { sounds } = t < 0.5 ? from : to;
   const heard = [...new Set([...(look.sounds ?? []).filter((sound) => !sounds.without.includes(sound)), ...sounds.add])];
 
@@ -166,6 +171,7 @@ export function atSeason(look: Landscape, year: number): Landscape | InSeason {
     fill: look.fill * part(({ fill }) => fill),
     ground: groundAt(ground, tint(ground.color, ({ soil }) => soil), part),
     ...(frost > 0 && { dusting: { color: "#cdd8e4", amount: frost } }),
+    ...(ice > 0 && { ice }),
     sounds: heard,
     ...(flakes > 0 && { specks: { ...FLAKES, size: FLAKES.size * flakes } }),
     leaves: {

@@ -52,6 +52,7 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
+import { setMoonlight } from "./render/moonlight";
 import { blow, dressItems, dryItems, loadModels, setItemsWater, wetItems } from "./render/shape";
 import { createSeasonal } from "./render/seasonal";
 import { atSeason, hasSeasons } from "./render/seasons";
@@ -100,7 +101,7 @@ itemsView.onLand = (item) => {
   const { water } = itemsView;
   if (water === undefined || itemsView.footOf(item) > water + 0.001) return sounds.land(item.kind, item.scale);
   sounds.splash(item.scale);
-  if (!calm.matches) ripple.start(item.x, water, item.z, item.scale);
+  if (!calm.matches && (inSeason.ice ?? 0) < 0.5) ripple.start(item.x, water, item.z, item.scale);
 };
 const glass = createGlass(vessel);
 // Tufts and pebbles are too small to be missed in the water.
@@ -382,6 +383,8 @@ function showLight() {
   if (day) stage.light(day);
   else stage.dress(own);
   const look = day?.look ?? own;
+  // A landscape that is dark at any hour was made to look right as it is.
+  setMoonlight(day && look !== own ? day.night : 0);
   air.dress(look);
   dressItems(look, vessel);
   lamps.dress(look);

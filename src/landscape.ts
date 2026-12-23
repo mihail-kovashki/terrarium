@@ -60,6 +60,8 @@ export interface Landscape {
   tint?: { sky: string; ground: string; strength: number };
   ground: Ground;
   water?: Water;
+  /** How far a skin of ice has grown from the banks over still water, from 0 to 1. Winter brings it. */
+  ice?: number;
   /** Which fish live there when it is in an aquarium. Those of a river when left out. */
   fish?: FishKind;
   /** What has settled on the upper side of everything in the jar, such as snow or ash. It is only weather, and changes no item. */

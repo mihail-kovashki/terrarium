@@ -8,6 +8,7 @@ import {
   setGround,
   type GroundUniforms,
 } from "./groundShader";
+import { MOONLIGHT, UNDER_MOON } from "./moonlight";
 import { SHADE, SHADE_AT } from "./shade";
 import { createPouredUniforms, colorOfLayers, POURED_FUNCTIONS } from "./pouredShader";
 import type { Layer } from "../sim/layers";
@@ -177,7 +178,7 @@ export function createSoilView(soil: Soil): SoilView {
 function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform>) {
   const material = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.6 });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms, SHADE);
+    Object.assign(shader.uniforms, uniforms, SHADE, MOONLIGHT);
     shader.vertexShader = shader.vertexShader.replace(
       "void main() {",
       `attribute float surface;
@@ -195,11 +196,12 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
         soilTurn = turn;`,
     );
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `${GROUND_FUNCTIONS}\n${POURED_FUNCTIONS}\n${SHADE_AT}\nuniform vec4 brush;\nuniform vec4 ring;\nuniform float guide;\nuniform vec2 wider;\nvoid main() {`)
+      .replace("void main() {", `${GROUND_FUNCTIONS}\n${POURED_FUNCTIONS}\n${SHADE_AT}\n${UNDER_MOON}\nuniform vec4 brush;\nuniform vec4 ring;\nuniform float guide;\nuniform vec2 wider;\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         /* glsl */ `
         ${colorOfLayers(GROUND_COLOR)}
+        if (moonlit > 0.0) diffuseColor.rgb = underMoon(diffuseColor.rgb);
         diffuseColor.rgb *= 1.0 - 0.85 * smoothstep(0.0, 0.3, soilUp) * shadeAt(soilPoint);
         float away = distance(soilPoint.xz, brush.xy) / brush.z;
         diffuseColor.rgb *= 1.0 + brush.w * 0.55 * pow(max(1.0 - away * away, 0.0), 2.0);
