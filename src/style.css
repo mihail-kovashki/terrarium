@@ -35,10 +35,6 @@ body {
 }
 
 .bar button,
-.time div[hidden] {
-  display: none;
-}
-
 .time button,
 .jar button {
   padding: 9px 16px;
@@ -230,6 +226,10 @@ body {
   padding-top: 4px;
   border-top: 1px solid #cfcabb;
   margin-top: 4px;
+}
+
+.time div[hidden] {
+  display: none;
 }
 
 .time button,
