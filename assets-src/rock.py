@@ -15,11 +15,12 @@ import bpy
 import numpy as np
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from kit import chips, coloured, fractal, linear, run, smoothstep  # noqa: E402
+from kit import chips, coloured, fractal, hashed, linear, run, smoothstep  # noqa: E402
 
 FAMILIES = [
     {"kind": "rock", "look": "river", "label": "River stone", "shapes": ["round", "tall", "flat"], "triangles": 2400, "quality": 88},
     {"kind": "rock", "look": "craggy", "label": "Craggy rock", "shapes": ["round", "tall", "flat"], "triangles": 2400, "quality": 88},
+    {"kind": "rock", "look": "red", "label": "Red sandstone", "shapes": ["round", "tall", "flat", "peak"], "triangles": 2600},
     {"kind": "rock", "look": "layered", "label": "Layered rock", "shapes": ["round", "tall", "flat"], "triangles": 2400, "quality": 88},
 ]
 
@@ -28,6 +29,7 @@ SHAPES = {
     "round": (np.array([0.30, 0.26, 0.23]), 0),
     "tall": (np.array([0.215, 0.20, 0.33]), 300),
     "flat": (np.array([0.31, 0.26, 0.135]), 600),
+    "peak": (np.array([0.27, 0.235, 0.60]), 900),
 }
 
 # Turns the folds of the craggy rock away from upright.
@@ -40,13 +42,15 @@ LOOKS = {
     "craggy": dict(seed=5, planes=17, hardness=60, near=0.62, dark="#41464a", light="#8d9496", accent="#d6d8d4"),
     # Sandstone in tilted layers, some softer than others.
     "layered": dict(seed=23, planes=12, hardness=44, near=0.64, dark="#65564a", light="#ab9880", accent="#c9b697"),
+    # Desert rock in rust, plum and cream, rounded by wind and sand.
+    "red": dict(seed=131, planes=13, hardness=30, near=0.60, dark="#6a382c", light="#b4714f", accent="#cfa57e", other={"tall": 17}),
 }
 
 
 def sculpt(directions, look, name, shape):
     """Where the surface is in each direction, and its colour."""
     half, step = SHAPES[shape]
-    seed = look["seed"] + step
+    seed = look["seed"] + step + look.get("other", {}).get(shape, 0)
     random = np.random.default_rng(seed)
     warp = np.stack([fractal(directions * 1.4 + 5 * k, seed + 100 + k, 3) for k in range(3)], -1)
     d = directions + warp * 0.16
@@ -89,6 +93,30 @@ def sculpt(directions, look, name, shape):
             across = bent @ np.array(toward) - at + fractal(p * 7, seed + 10 + k, 4) * 0.035
             broken = smoothstep(-0.25, 0.2, fractal(p * 9, seed + 14 + k, 3))
             vein = np.maximum(vein, np.exp(-((across / width) ** 2)) * broken * 0.85)
+    elif name == "red":
+        tilt = np.array([0.09, -0.05, 0.99])
+        flow = p @ tilt + fractal(p * 3.2, seed + 1, 2) * 0.03 + fractal(p * 11, seed + 7, 3) * 0.009
+        # Thick beds of different hardness, each with fine lines in it that run at their own angle.
+        beds = flow / 0.047 + fractal(np.c_[p[:, :2] * 0 + 3, flow * 9], seed + 8, 2) * 1.4
+        layer = np.floor(beds)
+        within = beds - layer
+        strength = lambda n: hashed(np.stack([n, n * 0, n * 0], -1), seed + 9)
+        edge = smoothstep(0.7, 1.0, within)
+        hard = strength(layer) * (1 - edge) + strength(layer + 1) * edge
+        side = smoothstep(0.93, 0.6, np.abs(directions @ tilt))
+        lean = (strength(layer + 70) - 0.5) * 0.9
+        lines = np.sin((flow + (p[:, 0] + p[:, 1] * 0.6) * lean * 0.35) * 540 + fractal(p * 14, seed + 5, 3) * 5.5) * smoothstep(-0.3, 0.3, fractal(p * 8, seed + 12, 2))
+        worn = fractal(p * np.array([9, 9, 14]), seed + 3, 4)
+        grain = fractal(p * 75, seed + 4, 3)
+        hollow = smoothstep(0.30, 0.62, fractal(p * np.array([11, 11, 20]), seed + 6, 3)) * side
+        seam = np.exp(-(((within - 0.88) / 0.07) ** 2)) * side
+        big, id_big, edge_big = chips(p * np.array([4.6, 4.6, 2.8]), seed + 2)
+        small, id_small, _ = chips(p * np.array([13, 13, 11]), seed + 11)
+        crack = smoothstep(0.045, 0.0, edge_big) * smoothstep(-0.05, 0.25, fractal(p * 5, seed + 13, 2))
+        relief = (hard - 0.5) * 0.015 * side - seam * 0.0045 + lines * 0.0006 * side + worn * 0.010 - hollow * 0.012
+        relief += big * 0.034 + small * 0.007 - crack * 0.010 + grain * 0.0014
+        tone = 0.50 + (hard - 0.5) * 0.42 + lines * 0.07 + worn * 0.34 + grain * 0.28 + (id_big - 0.5) * 0.12 + (id_small - 0.5) * 0.12 - seam * 0.22 - hollow * 0.25 - crack * 0.4
+        vein = smoothstep(0.72, 0.9, strength(layer + 40)) * (0.3 + 0.5 * side) * 0.7
     else:
         bedding = np.array([0.20, -0.10, 0.975])
         depth = p @ bedding / 0.021 + fractal(p * 3, seed + 1, 2) * 0.8 + fractal(p * 16, seed + 6, 3) * 0.28
@@ -111,6 +139,9 @@ def sculpt(directions, look, name, shape):
     points = p + directions * relief[:, None]
     colour = dark + (light - dark) * np.clip(tone, 0, 1)[:, None]
     colour += (accent - colour) * np.clip(vein, 0, 1)[:, None]
+    if name == "red":
+        plum = smoothstep(0.55, 0.8, strength(layer + 90))[:, None] * 0.38
+        colour += (colour.mean(1, keepdims=True) * np.array([1.25, 0.78, 0.92]) - colour) * plum
     # Slow drift between a warmer and a cooler grey keeps it from looking printed.
     drift = fractal(p * 4, seed + 20, 2)[:, None]
     colour *= 1 + drift * np.array([0.10, 0.03, -0.07])
@@ -137,4 +168,4 @@ def detailed(name, shape, draft):
     return obj
 
 
-run(FAMILIES, detailed)
+run(FAMILIES, detailed, away=2.5)
