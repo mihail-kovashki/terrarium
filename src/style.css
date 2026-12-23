@@ -57,6 +57,7 @@ body {
 }
 
 .bar button[aria-pressed="true"],
+.bar #more.holding,
 .time button[aria-pressed="true"] {
   background: #6c7f58;
   color: #fbfaf4;
@@ -257,7 +258,40 @@ body {
   font-weight: 400;
 }
 
+#items {
+  display: flex;
+  gap: 4px;
+}
+
+.more {
+  position: relative;
+}
+
+#more-items {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  padding: 6px;
+  border-radius: 24px;
+  background: #f4f1e8e0;
+  box-shadow: 0 6px 24px #4a403024;
+}
+
+#more-items[hidden] {
+  display: none;
+}
+
+#more-items button {
+  white-space: nowrap;
+}
+
+.bar #more[aria-expanded="true"] {
+  background: #e4e0d2;
+}
+
 /* Lets a finger drag an item out of the bar. */
-[data-kind] {
+.item {
   touch-action: none;
 }
