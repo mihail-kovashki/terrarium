@@ -695,3 +695,44 @@
     padding-left: 12px;
   }
 }
+
+/* The catalogue has the jar's middle to itself. */
+body:has(#catalogue:not([hidden])) #handles {
+  display: none;
+}
+
+/* Tiles are large enough already, and their rows need their own height. */
+@media (pointer: coarse) {
+  #tiles button {
+    min-width: 0;
+    min-height: auto;
+  }
+
+  #groups button {
+    min-width: 0;
+    min-height: 40px;
+  }
+}
+
+/* In a narrow window the catalogue lies across all of it, and not above its button. */
+@media (max-width: 700px) {
+  #catalogue {
+    position: fixed;
+    right: 12px;
+    bottom: calc(max(28px, env(safe-area-inset-bottom) + 12px) + 66px);
+    left: 12px;
+    width: auto;
+    translate: none;
+  }
+
+  /* One row to swipe through, instead of three. */
+  #groups {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #groups button {
+    flex: none;
+  }
+}
