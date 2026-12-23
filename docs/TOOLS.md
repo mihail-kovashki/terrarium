@@ -8,6 +8,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 |---|---|---|
 | Ground | Pull, raise, lower, smooth, level, slope and terrace, with size and strength | Built |
 | Layers | Pour or paint soil, sand, white sand, red clay, gravel, pebbles and charcoal, paint moss and short grass, and dig down to what lies below | Built |
+| Sand art | Pour layers of gravel, charcoal, moss, soil and coloured sand at the glass, and draw in them with a stick. Behind the switch `layers` | Trying out |
 | Aquarium | A long glass tank instead of the jar, chosen when starting a new one, with a few small fish. Behind the switch `tank` | Trying out |
 | Water | A level, set with a slider beside the brushes, from a small pool to a full jar. Behind the switch `water` | Trying out |
 | Mister | Spray the glass and the leaves, and wipe the glass with a finger. Fine dew gathers by itself in the morning. Behind the switch `dew` | Trying out |

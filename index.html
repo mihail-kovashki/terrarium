@@ -30,6 +30,7 @@
       </div>
       <span class="divider"></span>
       <button id="shape" type="button" aria-pressed="false" title="Shape the ground (S)">Ground</button>
+      <button id="pour-layers" type="button" aria-pressed="false" title="Pour layers that show through the glass, and draw in them with a stick (B)" hidden>Layers</button>
       <button id="mist" type="button" aria-pressed="false" title="Hold on the glass or on a plant to spray it. With Shift, wipe the glass with a finger (W)" hidden>Mist</button>
       <span class="divider"></span>
       <button id="undo" class="icon" type="button" aria-label="Undo" title="Undo (⌘Z)">
@@ -60,6 +61,13 @@
       <label title="Size of the brush ([ and ])">Size <input id="brush-size" type="range" min="0.12" max="1" step="0.01" /></label>
       <label id="brush-strength-label" title="How quickly the brush works">Strength <input id="brush-strength" type="range" min="0" max="1" step="0.05" /></label>
       <label id="water-label" title="How high the water stands" hidden>Water <input id="water" type="range" min="0" max="1" step="0.005" /></label>
+      </div>
+    </div>
+    <div id="layers" class="bar" role="toolbar" aria-label="Pouring layers" hidden>
+      <div id="layer-materials" role="group" aria-label="What to pour"></div>
+      <div id="layer-row">
+        <div id="layer-ways" role="group" aria-label="How to pour"></div>
+        <label id="pour-size-label" title="How far it spreads">Width <input id="pour-size" type="range" min="0.15" max="0.8" step="0.01" /></label>
       </div>
     </div>
     <div id="handles" class="bar" role="toolbar" aria-label="Chosen item" hidden>

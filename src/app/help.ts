@@ -51,6 +51,13 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
     ],
   ],
   [
+    "Layers, while they are being tried",
+    [
+      ["B", "Pour layers at the glass"],
+      ["Drag", "With the stick, draw in them"],
+    ],
+  ],
+  [
     "Mist, while it is being tried",
     [
       ["W", "Spray the glass and the leaves"],
