@@ -86,7 +86,7 @@ describe.each([...LANDSCAPES])("the landscape %s", (name, landscape) => {
 
   it("has a sample planting of things that exist, inside the glass", () => {
     const { first, more } = offers(name);
-    const known = new Set([...first, ...more].map((offer) => offer.name));
+    const known = new Set([...first, ...more].flatMap((offer) => [offer.name, ...offer.models]));
     expect(landscape.sample.length).toBeGreaterThan(5);
     expect(landscape.sample.length).toBeLessThan(31);
     for (const [offer, x, z] of landscape.sample) {

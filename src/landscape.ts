@@ -51,7 +51,7 @@ export interface Landscape {
   first: readonly string[];
   /**
    * A planting that shows it at its best, for its picture. Each is a name as in
-   * `first`, then x and z as for `terrain`, and if wanted a size and a turn. Things
+   * `first`, or one model such as "rock-craggy-tall", then x and z as for `terrain`, and if wanted a size and a turn. Things
    * rest on what comes before them.
    */
   sample: readonly (readonly [name: string, x: number, z: number, scale?: number, turn?: number])[];
