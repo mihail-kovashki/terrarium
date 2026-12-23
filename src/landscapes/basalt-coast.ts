@@ -32,10 +32,8 @@ export default {
   first: ["thrift", "grass", "feather-grass", "rock-basalt", "wood-driftwood", "lichen"],
   sample: [
     ["rock-basalt-cluster", -0.42, -0.4, 1.7, 0.3],
-    ["rock-basalt-cluster", 0.12, -0.62, 1.25, 2],
-    ["rock-basalt-low", 0.1, -0.12, 1.45, 0.8],
-    ["rock-basalt-low", 0.5, -0.38, 1.1, 2.2],
-    ["rock-basalt-broken", 0.42, 0.26, 1.2],
+    ["rock-basalt-low", 0.24, -0.5, 1.7, 0.8],
+    ["rock-basalt-broken", 0.5, 0.2, 1.3],
     ["rock-basalt-broken", -0.2, 0.36, 1.05, 1.4],
     ["thrift", -0.72, 0.1, 1.05],
     ["thrift", -0.5, 0.36, 0.85],

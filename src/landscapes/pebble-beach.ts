@@ -31,9 +31,9 @@ export default {
   },
   water: { level: 0.37, shallow: "#8fc3c2", deep: "#2f6a78", clear: 0.24, ripples: 0.4 },
   sounds: ["waves"],
-  first: ["rock-pebbles", "rock-river", "wood-driftwood", "feather-grass", "dry-grass", "thrift"],
+  first: ["rock-pebbles", "rock-limestone", "wood-driftwood", "feather-grass", "dry-grass", "thrift"],
   sample: [
-    ["rock-crag-ridge", -0.5, -0.52, 1.35],
+    ["rock-limestone-arch", -0.46, -0.5, 1.5, 0.3],
     ["rock-river", 0.12, -0.66, 1.05],
     ["wood-driftwood", 0.36, -0.26, 1.35, 0.25],
     ["rock-pebbles", -0.32, 0.04, 1.4],

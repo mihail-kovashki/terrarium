@@ -30,7 +30,7 @@ export default {
   first: ["birch", "moss", "toadstool", "brown-mushroom", "fern", "vine", "wood-stump"],
   sample: [
     ["wood-stump-wide", 0, -0.12, 1.7, 0.4],
-    ["birch", 0.02, -0.12, 0.95],
+    ["birch", 0.02, -0.12, 1.3],
     ["toadstool", -0.52, 0.24, 1.15],
     ["brown-mushroom", 0.46, 0.34, 1],
     ["brown-mushroom", -0.16, 0.5, 0.8],

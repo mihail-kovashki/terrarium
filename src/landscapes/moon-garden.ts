@@ -31,11 +31,11 @@ export default {
       { to: 0.32, color: "#68686b", streaks: "#8a8a8c", wavy: 0.03 },
     ],
   },
-  first: ["glowcap", "fern", "succulent", "moss", "rock-craggy", "rock-crag"],
+  first: ["glowcap", "fern", "succulent", "moss", "rock-limestone", "rock-craggy"],
   sample: [
     ["glowcap", 0.2, 0.08, 1.7],
     ["glowcap", 0.42, 0.18, 0.75],
-    ["rock-crag", -0.42, -0.56, 1.05],
+    ["rock-limestone-arch", -0.36, -0.5, 1.4, 0.2],
     ["rock-craggy", 0.68, -0.46, 0.85],
     ["rock-craggy", -0.74, 0.12, 0.65],
     ["rock-craggy", 0.72, 0.42, 0.6],
