@@ -7,21 +7,27 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | | Tools | State |
 |---|---|---|
 | Ground | Pull, raise, lower, smooth, level, slope and terrace, with size and strength | Built |
-| Layers | Pour or paint soil, sand, white sand, red clay, gravel, pebbles and charcoal, paint moss, and dig down to what lies below | Built |
+| Layers | Pour or paint soil, sand, white sand, red clay, gravel, pebbles and charcoal, paint moss and short grass, and dig down to what lies below | Built |
 | Water | A level, set with a slider beside the brushes. Behind the switch `water` | Trying out |
 | Views | The whole jar, front, above and close-up, a double click to look closer, and taking a picture | Built |
 | Pose | Tilt freely, bury and lift | Built |
 | Exactness | Nudge with the arrow keys, and numbers for place, turn, tilt, height and size | Built |
 | Several at once | Choose several things, copy them, and keep them together as a group | Built |
-| Scatter | Pebbles, leaves and twigs with a brush | Planned |
-| Plants | Lean them, and cut them to a shape | Planned |
-| History | Redo, and a list of steps to go back to | Planned |
+| Scatter | Small stones, leaves, needles, twigs, bark, acorns, petals and shells with a brush, and sweeping them away | Built |
+| Plants | Lean them, and cut them to a ball, dome, cone or flat top, which they keep as they grow | Built |
+| History | Redo, and a list of steps to go back to | Built |
+
+## First impression
+
+A new player sees five brushes (pull, dig, pour, paint and scatter) and, above a chosen thing, only turn, size, trim and remove. The button with three dots shows everything else, and stays open for whoever opens it. Keys work either way. Redo and the list of steps appear once there is something in them.
 
 ## Ground
 
-`S` opens the brushes. `1` to `9` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and lowering.
+`S` opens the brushes. `1` to `9` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and digging.
 
-Pour adds a layer on top, and every layer shows through the glass. Paint changes only the surface and leaves the height alone. Lower, smooth, level, slope and terrace cut into the layers and uncover what lies below, while pull and raise carry them along. A new material is one line in `src/materials.ts`.
+Pour adds a layer on top, and every layer shows through the glass. Paint changes only the surface and leaves the height alone. Dig, smooth, level, slope and terrace cut into the layers and uncover what lies below, while pull and raise carry them along. A new material is one line in `src/materials.ts`.
+
+Scatter strews small things, and sweep takes them away again. They lie on rocks and wood as well as on the ground, and follow both. A jar holds up to 1,500. A new kind is one line in `src/scatters.ts` and a shape in `src/render/scatter.ts`.
 
 With the experiment on, Water sets how high the water stands. Pressing the ground down then makes a pond, and leaving a hill makes an island. Water lilies float on it, and a ring spreads when something lands in it.
 
@@ -33,8 +39,17 @@ With the experiment on, Water sets how high the water stands. Pressing the groun
 
 The bar above a chosen thing has turn, tilt, bury or lift, size and trim. Drag a button, or click it for sliders. Tilting follows the screen: to the right tips it to the right, and down tips it towards you. "Let it rest" in the numbers panel undoes tilting and lifting.
 
+Trim also opens five shapes: as it likes, ball, dome, cone and flat. A plant grows until it fills its shape, and the slider sets how large that is. A tree keeps its trunk and only its crown is cut.
+
 - **Several:** Shift and a click adds one, Shift and a drag draws a frame, and `⌘A` chooses everything. They then move, turn, tilt and grow together
 - **Copies:** `⌘D`, or drag with Alt. A copy looks and grows the same
+- **More of the same:** hold Shift while placing, and the next one is in hand at once. `R` swaps something for another of its kind in the same place
+- **Between jars:** `⌘C`, `⌘X` and `⌘V` also work from one jar to the next
 - **Groups:** `G` keeps things together or takes them apart. `⌘` and a click picks one out of its group
 - **Nudging:** the arrow keys move 2 mm, with Shift 1 cm and with Alt half a millimetre. Page Up and Page Down lift and bury, `,` and `.` turn, `<` and `>` tip, `-` and `=` change the size
-- **Numbers:** `E` opens them. One unit of the jar is 10 cm
+- **Numbers:** `E` opens them, and a grid of centimetres on the ground. One unit of the jar is 10 cm
+- **Laying out:** with several chosen, `E` opens ways to arrange them instead: in a line, in a ring, further apart, closer together, facing outwards, or each varied a little
+
+## Undo and keys
+
+Beside undo there is redo, and a list of everything done on this visit. Clicking any step goes there and back again. `?` shows every key.

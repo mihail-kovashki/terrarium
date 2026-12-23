@@ -18,6 +18,8 @@ import { createGlass, loadGlass, setRain, stepRain } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createLamps } from "./render/lamps";
 import { loadModels, dressItems, setItemsWater } from "./render/shape";
+import { createCarpetView } from "./render/carpet";
+import { createScatterView } from "./render/scatter";
 import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
 import { VisitorsView } from "./render/visitors";
@@ -37,7 +39,8 @@ const all = [...first, ...more];
 const state = newJar(name, Number(params.get("seed") ?? 7), 0);
 const planting = params.has("empty") ? [] : landscape.sample;
 const wanted = planting.map(([offer, x, z, scale = 1, turn]) => {
-  const found = all.find((one) => one.name === offer);
+  const shape = all.find((one) => one.models.includes(offer));
+  const found = shape ? { ...shape, models: [offer] } : all.find((one) => one.name === offer);
   if (!found) throw new Error(`${offer} is unknown`);
   return { found, x, z, scale, turn };
 });
@@ -91,6 +94,11 @@ const glass = createGlass();
 air.leaveOut([glass]);
 stage.scene.add(soil.mesh, items.group, air.group, glass);
 for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
+const scatter = createScatterView();
+scatter.step(state.scatter, items.lying.tops);
+const carpet = createCarpetView();
+carpet.step(state.layers, items.lying.tops);
+stage.scene.add(scatter.group, carpet.mesh);
 const lamps = createLamps();
 lamps.dress(landscape);
 items.group.updateMatrixWorld(true);
@@ -119,11 +127,11 @@ camera.position
 camera.lookAt(target);
 if (params.has("visitors")) {
   const visitors = new VisitorsView();
-  const guests = visitorsOf(state, Number(params.get("visitors")), 0, isWinter(landscape));
+  const guests = visitorsOf(state, Number(params.get("visitors")), 0, isWinter(landscape), level);
   const at = Number(params.get("at") ?? 600);
   visitors.show(guests);
   stage.scene.add(visitors.group);
-  visitors.step(state, items.lying, undefined, at, true);
+  visitors.step(state, items.lying, undefined, at, true, level);
   console.info(guests.map(({ kind }) => kind).join(", ") || "nobody", `on day ${params.get("visitors")}`);
   const near = visitors.group.children[Number(params.get("near") ?? NaN)];
   if (near) {
@@ -132,7 +140,7 @@ if (params.has("visitors")) {
     camera.updateProjectionMatrix();
     camera.lookAt(near.position);
   }
-  Object.assign(window, { visitors: (time: number) => visitors.step(state, items.lying, undefined, time, true) });
+  Object.assign(window, { visitors: (time: number) => visitors.step(state, items.lying, undefined, time, true, level) });
 }
 renderer.setAnimationLoop(() => {
   renderer.render(stage.scene, camera);

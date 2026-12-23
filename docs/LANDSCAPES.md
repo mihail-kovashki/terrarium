@@ -70,18 +70,18 @@ Four new rock families from Blender and three plant generators.
 | 15 | [Slate steps](#15-slate-steps) | `slate-steps` | Idea |
 | 16 | [Basalt coast](#16-basalt-coast) | `basalt-coast` | Idea |
 | 17 | [White karst](#17-white-karst) | `white-karst` | Idea |
-| 18 | [Jungle floor](#18-jungle-floor) | `jungle-floor` | Idea |
-| 19 | [Reed marsh](#19-reed-marsh) | `reed-marsh` | Idea |
+| 18 | [Jungle floor](#18-jungle-floor) | `jungle-floor` | Built |
+| 19 | [Reed marsh](#19-reed-marsh) | `reed-marsh` | Built |
 | 20 | [Old stump](#20-old-stump) | `old-stump` | Idea |
-| 21 | [Birch light](#21-birch-light) | `birch-light` | Idea |
-| 22 | [Ash field](#22-ash-field) | `ash-field` | Idea |
-| 23 | [Cracked basin](#23-cracked-basin) | `cracked-basin` | Idea |
-| 24 | [Alpine cushions](#24-alpine-cushions) | `alpine-cushions` | Idea |
-| 25 | [Fern gully](#25-fern-gully) | `fern-gully` | Idea |
-| 26 | [Copper heath](#26-copper-heath) | `copper-heath` | Idea |
+| 21 | [Birch light](#21-birch-light) | `birch-light` | Built |
+| 22 | [Ash field](#22-ash-field) | `ash-field` | Built |
+| 23 | [Cracked basin](#23-cracked-basin) | `cracked-basin` | Built |
+| 24 | [Alpine cushions](#24-alpine-cushions) | `alpine-cushions` | Built |
+| 25 | [Fern gully](#25-fern-gully) | `fern-gully` | Built |
+| 26 | [Copper heath](#26-copper-heath) | `copper-heath` | Built |
 | 27 | [Giant's table](#27-giants-table) | `giants-table` | Idea |
-| 28 | [Lichen tundra](#28-lichen-tundra) | `lichen-tundra` | Idea |
-| 29 | [Pebble beach](#29-pebble-beach) | `pebble-beach` | Idea |
+| 28 | [Lichen tundra](#28-lichen-tundra) | `lichen-tundra` | Built |
+| 29 | [Pebble beach](#29-pebble-beach) | `pebble-beach` | Built |
 | 30 | [Root arch](#30-root-arch) | `root-arch` | Idea |
 | 31 | [Spring thaw](#31-spring-thaw) | `spring-thaw` | Idea |
 
@@ -93,14 +93,14 @@ Traces of people, never people themselves. Each ornament sits still and lets pla
 
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
-| 32 | [Tea garden path](#32-tea-garden-path) | `tea-path` | Idea |
+| 32 | [Tea garden path](#32-tea-garden-path) | `tea-path` | Built |
 | 33 | [Ruined abbey](#33-ruined-abbey) | `ruined-abbey` | Idea |
-| 34 | [Bamboo grove](#34-bamboo-grove) | `bamboo-grove` | Idea |
+| 34 | [Bamboo grove](#34-bamboo-grove) | `bamboo-grove` | Built |
 | 35 | [Walled garden](#35-walled-garden) | `walled-garden` | Idea |
-| 36 | [Lavender terraces](#36-lavender-terraces) | `lavender-terraces` | Idea |
+| 36 | [Lavender terraces](#36-lavender-terraces) | `lavender-terraces` | Built |
 | 37 | [Moss temple](#37-moss-temple) | `moss-temple` | Idea |
 | 38 | [Potting bench](#38-potting-bench) | `potting-bench` | Idea |
-| 39 | [Stone circle](#39-stone-circle) | `stone-circle` | Idea |
+| 39 | [Stone circle](#39-stone-circle) | `stone-circle` | Built |
 | 40 | [Little bridge](#40-little-bridge) | `garden-bridge` | Idea |
 | 41 | [Orchard corner](#41-orchard-corner) | `orchard-corner` | Idea |
 | 42 | [Topiary court](#42-topiary-court) | `topiary-court` | Idea |
@@ -163,13 +163,13 @@ Plants with shapes seen nowhere else in the list. Each needs one new generator, 
 
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
-| 75 | [Palm oasis](#75-palm-oasis) | `palm-oasis` | Idea |
+| 75 | [Palm oasis](#75-palm-oasis) | `palm-oasis` | Built |
 | 76 | [Baobab plain](#76-baobab-plain) | `baobab-plain` | Idea |
-| 77 | [Agave ridge](#77-agave-ridge) | `agave-ridge` | Idea |
+| 77 | [Agave ridge](#77-agave-ridge) | `agave-ridge` | Built |
 | 78 | [Fynbos hill](#78-fynbos-hill) | `cape-fynbos` | Idea |
-| 79 | [Pitcher bog](#79-pitcher-bog) | `pitcher-bog` | Idea |
-| 80 | [Orchid branch](#80-orchid-branch) | `orchid-branch` | Idea |
-| 81 | [Tree fern valley](#81-tree-fern-valley) | `tree-fern-valley` | Idea |
+| 79 | [Pitcher bog](#79-pitcher-bog) | `pitcher-bog` | Built |
+| 80 | [Orchid branch](#80-orchid-branch) | `orchid-branch` | Built |
+| 81 | [Tree fern valley](#81-tree-fern-valley) | `tree-fern-valley` | Built |
 | 82 | [Petrified plain](#82-petrified-plain) | `petrified-plain` | Idea |
 | 83 | [Iceberg bay](#83-iceberg-bay) | `iceberg-bay` | Idea |
 | 84 | [Steppe](#84-steppe) | `steppe-wind` | Idea |
