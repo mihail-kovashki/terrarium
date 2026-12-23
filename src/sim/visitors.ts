@@ -12,16 +12,19 @@ import type { JarState } from "./state";
 import { isCover, layOutItems, openness, surfaceOf, type Surface } from "./surface";
 import { detour, evenly, insideAt, lay, onCushion, timeWalk, type Foot, type Pace, type Spot, type Walk } from "./walk";
 
+export type WalkerKind = "snail" | "beetle" | "ladybird";
+export type FlierKind = "moth" | "butterfly" | "damselfly";
+
 /**
  * Small creatures that turn up by themselves. Who is there and what it does all
  * day follows from the jar's seed, what grows in it and the day, so nothing
  * about them is saved. They only ever look at the jar and never change it.
  */
 export type Visitor =
-  | { kind: "snail" | "beetle"; seed: number; walk: Walk }
-  | { kind: "moth"; seed: number; rests: Rests };
+  | { kind: WalkerKind; seed: number; walk: Walk }
+  | { kind: FlierKind; seed: number; rests: Rests };
 
-/** The plants a moth goes to, one after the other. */
+/** The plants something with wings goes to, one after the other. */
 export interface Rests {
   /** The plants' ids. */
   on: readonly number[];
@@ -31,12 +34,16 @@ export interface Rests {
 }
 
 /** True to scale: one unit is ten centimetres. */
-export const LENGTH = { snail: 0.12, beetle: 0.08 } as const;
+export const LENGTH: Record<WalkerKind, number> = { snail: 0.12, beetle: 0.08, ladybird: 0.055 };
 
-const PACE: Record<"snail" | "beetle", Pace> = {
+/** Water plants that stand or float where a damselfly can sit on them. */
+const ABOVE_WATER = ["reed", "lotus", "water-lily"];
+
+const PACE: Record<WalkerKind, Pace> = {
   // Three minutes to cross a cushion of moss.
   snail: { speed: 0.004, stretch: [0.25, 0.8], rest: [100, 420] },
   beetle: { speed: 0.035, stretch: [0.12, 0.45], rest: [40, 200] },
+  ladybird: { speed: 0.022, stretch: [0.08, 0.3], rest: [30, 160] },
 };
 const GAP = 0.015;
 
@@ -66,8 +73,9 @@ export function visitorsOf(state: JarState, day: number, sinceDawn: number): Vis
   const comes = (visitor: number, chance: number) => createRandom(deriveSeed(today, visitor))() < chance;
   const snail = comes(1, 0.62 * ease(0, 3, damp));
   const beetle = homes.length > 0 && comes(2, (wood.length ? 0.55 : 0.35) * ease(0, 3, grown(plants)));
-  const moth = comes(3, 0.55 * ease(0, 3, grown(tall) + grown(inGroup("flowers"))));
-  if (!snail && !beetle && !moth) return [];
+  const shore = plants.filter(({ kind }) => ABOVE_WATER.includes(kind));
+  const flier = comes(3, 0.55 * ease(0, 3, grown(tall) + grown(shore) + grown(inGroup("flowers"))));
+  if (!snail && !beetle && !flier) return [];
 
   const visitors: Visitor[] = [];
   // The same snail comes back, so its looks do not depend on the day.
@@ -82,14 +90,22 @@ export function visitorsOf(state: JarState, day: number, sinceDawn: number): Vis
       visitors.push({ kind: "snail", seed, walk: snailWalk(surface, feet, open, random) });
     }
     if (beetle) {
-      const { seed, random } = own(2);
-      const walk = beetleWalk(surface, feet, homes, open, random);
-      visitors.push({ kind: "beetle", seed, walk });
+      // Ladybirds like it green and airy, and beetles do not mind.
+      const kind = comes(4, 0.6 * ease(0, 2, grown(inGroup("grasses", "flowers", "trees")))) ? "ladybird" : "beetle";
+      const { seed, random } = own(kind === "ladybird" ? 4 : 2);
+      const walk = beetleWalk(surface, feet, homes, open, PACE[kind], random);
+      visitors.push({ kind, seed, walk });
     }
   }
-  if (moth) {
-    const { seed, random } = own(3);
-    visitors.push({ kind: "moth", seed, rests: mothRests(tall, random) });
+  if (flier) {
+    const kind =
+      shore.length > 0 && comes(5, tall.length > 0 ? 0.6 : 1)
+        ? "damselfly"
+        : comes(6, 0.6 * ease(0, 2, grown(inGroup("grasses", "flowers", "trees", "dry"))))
+          ? "butterfly"
+          : "moth";
+    const { seed, random } = own({ moth: 3, damselfly: 5, butterfly: 6 }[kind]);
+    visitors.push({ kind, seed, rests: restsOn(kind === "damselfly" ? shore : tall, random) });
   }
   return visitors;
 }
@@ -129,7 +145,7 @@ function snailWalk(surface: Surface, feet: readonly Foot[], open: Open, random: 
 }
 
 /** Along the top of the piece of wood or the rock where it is best seen. It likes wood a little better. */
-function beetleWalk(surface: Surface, feet: readonly Foot[], homes: readonly Item[], open: Open, random: Random): Walk {
+function beetleWalk(surface: Surface, feet: readonly Foot[], homes: readonly Item[], open: Open, pace: Pace, random: Random): Walk {
   let best: { score: number; loop: Spot[]; way: Vec3[] } | undefined;
   for (const home of homes) {
     const loop = ridgeOf(surface, home);
@@ -138,7 +154,7 @@ function beetleWalk(surface: Surface, feet: readonly Foot[], homes: readonly Ite
     const score = seen + (home.kind === "wood" ? 0.25 : 0) + random() * 0.3;
     if (!best || score > best.score) best = { score, loop, way };
   }
-  return timeWalk(best!.loop, best!.way, PACE.beetle, open, random);
+  return timeWalk(best!.loop, best!.way, pace, open, random);
 }
 
 /** A narrow loop along the top of something. */
@@ -178,7 +194,7 @@ function ridgeOf(surface: Surface, home: Item): Spot[] {
   return evenly(curve, GAP / 2);
 }
 
-function mothRests(tall: readonly Item[], random: Random): Rests {
+function restsOn(tall: readonly Item[], random: Random): Rests {
   // Taller plants first, but not always the same ones.
   const order = tall
     .map((item) => ({ id: item.id, rank: growthAt(looksAge(item)) * item.scale + random() * 0.6 }))
@@ -189,7 +205,7 @@ function mothRests(tall: readonly Item[], random: Random): Rests {
   return { on: order.map(({ id }) => id), leaves, start: random() * time };
 }
 
-/** Which of its plants a moth is on. `seconds` count from the start of the day. */
+/** Which of its plants it is on. `seconds` count from the start of the day. */
 export function restAt({ leaves, start }: Rests, seconds: number): number {
   const time = (start + seconds) % leaves.at(-1)!;
   return leaves.findIndex((leaving) => time < leaving);
