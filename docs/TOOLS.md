@@ -23,11 +23,15 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 
 ## First impression
 
-A new player sees five brushes (pull, dig, pour, paint and scatter) and, above a chosen thing, only turn, size, trim and remove. The button with three dots shows everything else, and stays open for whoever opens it. Keys work either way. Redo and the list of steps appear once there is something in them.
+A new player sees five brushes (pull, dig, pour, paint and scatter). The button with three dots shows raise, smooth and flatten, and flatten holds level, slope and terrace. Sweeping is among the things to scatter.
+
+A thing that was just put down has only its ring. A click on it, or resting the pointer there for a moment, brings its bar with turn, size and remove, and trim once a plant has something to cut. The three dots show the other tools with their names. They stay open for whoever opens them, and keys work either way.
+
+The ways to look at a jar are behind one button, with the camera beside it. Redo and the list of steps appear once there is something in them.
 
 ## Ground
 
-`S` opens the brushes. `1` to `9` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and digging.
+`S` opens the brushes. `1` to `8` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and digging.
 
 Pour adds a layer on top, and every layer shows through the glass. Paint changes only the surface and leaves the height alone. Dig, smooth, level, slope and terrace cut into the layers and uncover what lies below, while pull and raise carry them along. A new material is one line in `src/materials.ts`.
 
@@ -66,7 +70,7 @@ Beside undo there is redo, and a list of everything done on this visit. Clicking
 
 ## Precise tools
 
-They are off until someone chooses "Precise tools" under Jar, the ruler above a chosen thing or `E`, and stay on from then.
+They are off until someone chooses "Precise tools" under Jar or presses `E`, and stay on from then.
 
 - **Flat views** from above, the front and the side, without perspective, so that what looks in line is in line
 - **Snap** keeps dragged things to half centimetres and turns them in steps of 15°

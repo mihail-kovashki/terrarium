@@ -17,6 +17,8 @@ export interface Brush {
   held: boolean;
   /** What it needs to be told to use. */
   needs?: "material" | "scatter";
+  /** The button it shares with others like it. */
+  within?: "flatten" | "scatter";
   /** Whether it waits behind the button for more brushes. */
   further?: boolean;
 }
@@ -26,13 +28,13 @@ export const BRUSHES: readonly Brush[] = [
   { name: "lower", label: "Dig", hint: "Hold to dig, down to what lies below. With Alt it raises", held: true },
   { name: "pour", label: "Pour", hint: "Hold to pour a layer on top, which shows through the glass", held: true, needs: "material" },
   { name: "paint", label: "Paint", hint: "Change what the surface is made of, without changing its height", held: true, needs: "material" },
-  { name: "strew", label: "Scatter", hint: "Hold to strew small things on the ground", held: true, needs: "scatter" },
+  { name: "strew", label: "Scatter", hint: "Hold to strew small things on the ground", held: true, needs: "scatter", within: "scatter" },
   { name: "raise", label: "Raise", hint: "Hold to heap up the ground. With Alt it digs", held: true, further: true },
   { name: "smooth", label: "Smooth", hint: "Hold to even out bumps. Shift does this with any brush", held: true, further: true },
-  { name: "level", label: "Level", hint: "Make the ground as high as where you press", held: true, further: true },
-  { name: "slope", label: "Slope", hint: "Drag from one height to another for an even slope", held: false, further: true },
-  { name: "terrace", label: "Terrace", hint: "Hold to cut the ground into steps", held: true, further: true },
-  { name: "sweep", label: "Sweep", hint: "Hold to sweep small things away", held: true, further: true },
+  { name: "level", label: "Level", hint: "Make the ground as high as where you press", held: true, within: "flatten", further: true },
+  { name: "slope", label: "Slope", hint: "Drag from one height to another for an even slope", held: false, within: "flatten", further: true },
+  { name: "terrace", label: "Terrace", hint: "Hold to cut the ground into steps", held: true, within: "flatten", further: true },
+  { name: "sweep", label: "Sweep away", hint: "Hold to sweep small things away", held: true, needs: "scatter", within: "scatter" },
 ];
 
 /** What each of them is called in the list of steps. */
