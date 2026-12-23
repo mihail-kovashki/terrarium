@@ -14,6 +14,8 @@ import { PICTURED, pictured, plantAsPictured } from "./app/planting";
 import { isWinter, landscapeOf, newJar, vesselOf, waterOf } from "./landscape";
 import { createAir } from "./render/air";
 import { atHour } from "./render/daylight";
+import { groundHeight } from "./sim/ground";
+import { createFish } from "./render/fish";
 import { createFireflies } from "./render/fireflies";
 import { createGlass, loadGlass, setRain, stepRain } from "./render/glass";
 import { ItemsView } from "./render/items";
@@ -84,6 +86,18 @@ lamps.dress(landscape);
 items.group.updateMatrixWorld(true);
 lamps.follow(items.group, state);
 stage.scene.add(lamps.group);
+
+if (vessel.water !== undefined || params.has("swim")) {
+  const fish = createFish(state.seed);
+  fish.dress(landscape);
+  const { tops } = items.lying;
+  if (level !== undefined) {
+    const pool = { vessel, level, floor: (x: number, z: number) => groundHeight(tops, x, z) };
+    // &swim=20 shows where they are 20 seconds later.
+    for (let t = 0; t <= Number(params.get("swim") ?? 0); t += 0.05) fish.step(pool, 0.05);
+  }
+  stage.scene.add(fish.mesh);
+}
 
 if (day) {
   const fireflies = createFireflies(vessel, state.seed, {

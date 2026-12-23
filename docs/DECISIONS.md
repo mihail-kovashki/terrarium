@@ -186,7 +186,7 @@ A landscape that is dark by design, such as moonlit dunes, keeps its own light a
 
 ## The player's water level is saved, and the landscape's is not
 
-A jar stores `water`: a height, 0 for none, or null while the player leaves it to the landscape. So a pool stays where the player put it when the landscape changes, and a jar that nobody touched follows its landscape. The slider runs from the lowest to just under the highest ground, or a little above a level bed. Shaping the ground never changes the level, only where the slider stands. While the experiment `water` is off, a level the player set is kept but not used, and a landscape's own water shows as always.
+A jar stores `water`: a height, 0 for none, or null while the player leaves it to the landscape. So a pool stays where the player put it when the landscape changes, and a jar that nobody touched follows its landscape. The first two thirds of the slider run from the lowest to just under the highest ground, or a little above a level bed, where small steps matter. The rest covers the land, up to a full jar, and a dark pool turns clear on the way. Shaping the ground never changes the level, only where the slider stands. While the experiment `water` is off, a level the player set is kept but not used, and a landscape's own water shows as always.
 
 `floats` in a plant's file says how deep the water is that its leaves are drawn for. Its stalks are stretched to where the water really stands. That follows from the level and is not saved, as with everything else that rests on something. In a jar without water it stands as it is drawn.
 
@@ -194,7 +194,7 @@ A jar stores `water`: a height, 0 for none, or null while the player leaves it t
 
 With only the reflection of the room, a pool in a dark forest looked like grey glass. So the scene is drawn once more from below at half the width and height, without glass, water or new shadows, using three.js's `Reflector`. It costs nothing in a jar without water, and nothing while the jar rests. `src/render/mirror.ts` is separate, so it can be made smaller or taken out if it proves slow.
 
-On an M1 Max at 3024 × 1964 with 30 grown items, water added 1.5 to 2 ms a frame, and most of that was drawing the items again, not the number of pixels. So whatever lies wholly under the water is left out of the mirror, which in a full aquarium is nearly everything, and so are tufts and scattered pebbles. The picture is also drawn again at most every other frame while the camera turns, and about 20 times a second while it rests. An old picture stays in its place on the water, so that doesn't show.
+On an M1 Max at 3024 × 1964 with 30 grown items, water added 1.5 to 2 ms a frame, and most of that was drawing the items again, not the number of pixels. So whatever lies wholly under the water is left out of the mirror, which in a full aquarium is nearly everything, and so are tufts and scattered pebbles. The picture is also drawn again at most every other frame while the camera turns, and about 20 times a second while it rests. An old picture stays in its place on the water, so that doesn't show. Measured again on the same Mac with the camera turning, a frame takes 4.4 ms without water, about 4.8 with a jar of water and 5.0 in the aquarium. Close up it is 5.6, about 6.4 and 7.6.
 
 ## What is put down on the side of a rock slides off it
 
@@ -242,6 +242,14 @@ Seen from above, every vessel is a rectangle with round corners. For the jar the
 
 An aquarium is full of water unless its landscape has a level of its own. The model of the glass made in Blender is only for the jar, and any other vessel is made from its silhouette in code.
 
+## The shelf shows pictures of jars and not jars
+
+This is the experiment `shelf`. `src/render/portrait.ts` draws one whole jar with nothing behind it, with the same parts as the game, and `src/app/shelf.ts` keeps the picture in the browser's cache under the jar's seed. A picture is taken again when its jar has changed or grown by a day, one at a time and only while the shelf is open, and the old one shows until then. All pictures have the same scale, so an aquarium is really wider than a jar.
+
+Snow, wind and water are shared by everything the renderer draws. The portraits dress them for each jar, so the game stands still while the shelf is open and is dressed again when it closes.
+
+Jars keep their places on the shelf. That order and their names are in this browser and not in the saves.
+
 ## An empty jar offers to start planted
 
 The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.
@@ -249,6 +257,14 @@ The chooser shows every landscape planted, but a new jar is bare, and nothing to
 ## One real jar for each save version
 
 `tests/saves/` holds a jar as the game of each version wrote it, made by running that version's own code, and `tests/savedBefore.test.ts` opens them all. When `SAVE_VERSION` goes up, first add a jar from the version before. Version 13 is missing because it was never on main.
+
+## Fish belong to deep water, not to the save
+
+An aquarium or a jar with enough water has nine small fish. Nobody places, feeds or loses them, so nothing about them is saved: they follow from the jar's seed, and the landscape says which kind it is. `src/sim/shoal.ts` moves them. The whole shoal wanders slowly, each fish has its own place in it, and they keep off the glass, the surface, the ground and the stones. They swim through plants. All nine are one mesh whose bodies bend on the graphics card, and they rest with the wind, two minutes after the last touch.
+
+## Soft shade where things meet the ground
+
+The light in the jar comes from one side and the sky fills in the rest, so things in shadow used to look pasted on the ground. `src/render/shade.ts` draws everything that stands in the jar once from below into a small picture as wide as the vessel, blurs it narrowly and widely, and the ground and the feet of things are darkened by it. The picture is only made again when something in the jar has changed, so a still jar costs one texture read per pixel. It is a look only and is never saved.
 
 ## Round vessels share the jar's ground
 
@@ -258,6 +274,8 @@ The globe, tall cylinder, low bowl, bottle and bell jar stand on exactly the jar
 
 In one and the same jar, low landscapes looked lost under a lot of empty glass. A landscape can therefore name the vessel it looks best in: a low bowl for what stays low, a globe for what is dense, a bell jar for a single tree, a bottle for damp places. Its picture shows it that way, and a new jar starts that way unless the player picks a vessel. Jars that exist keep theirs, and changing the landscape of a jar never changes its glass.
 
-## Soft shade where things meet the ground
+## The jar shows before what is on offer has arrived
 
-The light in the jar comes from one side and the sky fills in the rest, so things in shadow used to look pasted on the ground. `src/render/shade.ts` draws everything that stands in the jar once from below into a small picture as wide as the vessel, blurs it narrowly and widely, and the ground and the feet of things are darkened by it. The picture is only made again when something in the jar has changed, so a still jar costs one texture read per pixel. It is a look only and is never saved.
+A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was rocks and wood that were only on offer. Now the start waits for the glass and for what is in the jar, about 750 KB. The rest follows at once, and anything wanted sooner is fetched when it is pointed at. `npm run smoke` fails above 850 KB.
+
+Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.

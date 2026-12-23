@@ -228,6 +228,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
   const refresh = (chosen: readonly Item[]) => {
     const [item] = chosen as [Item];
     const several = chosen.length > 1;
+    bar.classList.toggle("several", several);
     trim.hidden = several || !isPlant(item.kind);
     mossy.hidden = chosen.every(({ kind }) => isPlant(kind));
     group.hidden = !several && !tool.grouped;

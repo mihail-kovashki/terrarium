@@ -8,8 +8,8 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 |---|---|---|
 | Ground | Pull, raise, lower, smooth, level, slope and terrace, with size and strength | Built |
 | Layers | Pour or paint soil, sand, white sand, red clay, gravel, pebbles and charcoal, paint moss and short grass, and dig down to what lies below | Built |
-| Aquarium | A long glass tank instead of the jar, chosen when starting a new one. Behind the switch `tank` | Trying out |
-| Water | A level, set with a slider beside the brushes. Behind the switch `water` | Trying out |
+| Aquarium | A long glass tank instead of the jar, chosen when starting a new one, with a few small fish. Behind the switch `tank` | Trying out |
+| Water | A level, set with a slider beside the brushes, from a small pool to a full jar. Behind the switch `water` | Trying out |
 | Views | The whole jar, front, above and close-up, a double click to look closer, and views to come back to | Built |
 | Pictures | Soft focus, frames, a postcard with name and age, large files | Built |
 | Pose | Tilt freely, bury and lift | Built |
@@ -72,3 +72,15 @@ They are off until someone chooses "Precise tools" under Jar, the ruler above a 
 - **Snap** keeps dragged things to half centimetres and turns them in steps of 15°
 - **Measure** draws a line between two points and says how long it is and how much it rises. With two things chosen, the distance between them shows by itself
 - **Plan** marks what is put down instead of placing it. Then all of it can be planted at once, as one step. The plan stays in this browser
+
+## The shelf
+
+Behind the switch `shelf`. `L`, or "Your shelf" under Jar, shows all jars side by side as they look today. A click opens one, its paper label can be written on, and the empty place at the end starts a new jar.
+
+## By touch and by keyboard
+
+- **One finger** drags things, works with a brush and turns the jar from an empty spot. A thing out of the bar hangs a little above the finger. Swiping along the bar scrolls it, and pulling upwards takes something out
+- **Two fingers** turn and zoom, and take back what the first one had just begun
+- **A long press** adds a thing to what is chosen, as Shift does. On the number of a kept view it forgets the view
+- **Keyboard:** `N` and Shift with `N` go from thing to thing, and the arrows then move it. With nothing chosen they turn the jar, and `-` and `=` zoom. Among the brushes, the arrows move the brush and Space works with it. What was done or chosen is said to a screen reader
+- A phone or tablet that can't keep up draws less sharply after about a second. A computer never does

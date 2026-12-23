@@ -30,9 +30,9 @@ export default {
     ],
   },
   sounds: ["drips"],
-  first: ["toadstool", "brown-mushroom", "glowcap", "moss", "fern", "wood-forest", "rock-river"],
+  first: ["toadstool", "brown-mushroom", "glowcap", "moss", "fern", "wood-stump", "rock-river"],
   sample: [
-    ["wood-forest", 0.1, -0.32, 1.35, 0.2],
+    ["wood-stump-broken", 0.02, -0.42, 1.7, 0.2],
     ["rock-river", -0.5, -0.42, 0.95],
     ["toadstool", 0, 0.14, 1.5],
     ["toadstool", 0.42, 0.24, 0.95],

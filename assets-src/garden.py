@@ -341,7 +341,7 @@ def broken():
 
 # Worn limestone
 
-LIME = stone("#77705f", "#c4bca8", 0.35, 0.05, 1.25, 0.5)
+LIME = stone("#837b69", "#d2c9b4", 0.35, 0.05, 1.25, 0.5)
 CORE = stone("#453f35", "#7a7161", 0.0)
 
 

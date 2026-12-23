@@ -210,5 +210,3 @@ function tipped(
     uz * cos + ax * uy * sin + az * along,
   ];
 }
-
-export type Edit = ReturnType<typeof createEdit>;

@@ -35,7 +35,7 @@ export default {
     ["anemone", 0.42, 0.3, 0.75],
     ["anemone", 0.05, -0.38, 0.7],
     ["brain-coral", 0.12, 0.16, 0.6],
-    ["rock-crag", -0.5, -0.52, 1.3],
+    ["rock-basalt-cluster", -0.44, -0.5, 1.2],
     ["rock-river", 0.72, -0.2, 0.75],
     ["rock-river", -0.72, 0.02, 0.6],
     ["thrift", -0.18, -0.72, 1],
