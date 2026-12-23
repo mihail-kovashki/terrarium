@@ -26,7 +26,7 @@ export default {
     ],
   },
   sounds: ["birds"],
-  first: ["apple", "grass", "meadow-daisy", "clover", "rose", "wood-root"],
+  first: ["apple", "grass", "meadow-daisy", "clover", "rose", "ornament-well"],
   sample: [
     ["apple", -0.2, -0.24, 1.7],
     ["grass", -0.72, -0.3, 0.85],
@@ -35,10 +35,10 @@ export default {
     ["grass", 0.06, -0.76, 0.85],
     ["grass", 0.8, 0, 0.7],
     ["grass", -0.14, 0.7, 0.55],
-    ["meadow-daisy", 0.3, 0.12, 0.85],
+    ["meadow-daisy", 0.14, 0.14, 0.8],
     ["meadow-daisy", -0.44, 0.34, 0.8],
-    ["meadow-daisy", 0.62, -0.3, 0.8],
-    ["clover", 0.12, 0.46, 0.7],
-    ["wood-root", 0.56, 0.38, 0.75, 2.6],
+    ["meadow-daisy", 0.74, -0.44, 0.8],
+    ["clover", 0.1, 0.56, 0.7],
+    ["ornament-well-roofed", 0.46, 0.2, 1.05, -0.3],
   ],
 } satisfies Landscape;

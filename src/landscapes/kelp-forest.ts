@@ -28,7 +28,7 @@ export default {
   water: { level: 1.78, shallow: "#8fb884", deep: "#1f4f49", clear: 1.7, ripples: 0.6 },
   fish: "clown",
   sounds: ["underwater"],
-  first: ["kelp", "sea-fan", "anemone", "brain-coral", "rock-river", "rock-craggy"],
+  first: ["kelp", "sea-fan", "anemone", "brain-coral", "rock-river", "ornament-boat"],
   sample: [
     ["kelp", -0.45, -0.4, 1.35],
     ["kelp", 0.35, -0.55, 1.4],
@@ -36,10 +36,10 @@ export default {
     ["kelp", 0.68, -0.05, 1.2],
     ["kelp", -0.76, 0, 1.15],
     ["kelp", -0.1, -0.78, 1.25],
-    ["rock-river", 0.3, 0.2, 1.15],
-    ["rock-river", -0.42, 0.34, 0.85],
-    ["rock-craggy", 0.62, 0.42, 0.7],
-    ["anemone", -0.05, 0.42, 0.9],
+    ["ornament-boat-wreck", 0.12, 0.2, 1.9, 0.6],
+    ["rock-river", -0.6, 0.12, 0.85],
+    ["rock-craggy", 0.76, 0.32, 0.65],
+    ["anemone", 0.2, 0.68, 0.7],
     ["sea-fan", -0.62, 0.42, 0.85],
   ],
 } satisfies Landscape;

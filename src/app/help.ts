@@ -51,6 +51,14 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
     ],
   ],
   [
+    "Mist, while it is being tried",
+    [
+      ["W", "Spray the glass and the leaves"],
+      ["⇧ drag", "Wipe the glass with a finger"],
+      ["Space", "Spray what is in the middle"],
+    ],
+  ],
+  [
     "Always",
     [
       ["⌘Z  ⇧⌘Z", "Undo, redo"],
