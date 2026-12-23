@@ -7,6 +7,8 @@ import type { Shelved } from "./storage";
 
 interface Options {
   shelf(): Shelved[];
+  /** Shows all jars on the shelf. False means that it could not be shown. */
+  seeShelf(): boolean;
   /** Starts a new jar in this landscape. */
   start(name: string, vessel: Vessel): void;
   /** Opens a jar from the shelf. */
@@ -25,7 +27,7 @@ const TEXT = {
 };
 
 /** Pictures of every landscape to choose from, and of the jars the player already has. */
-export function createChooser({ shelf, start, take, change, current, offersTank }: Options) {
+export function createChooser({ shelf, seeShelf, start, take, change, current, offersTank }: Options) {
   const dialog = document.querySelector<HTMLDialogElement>("#chooser")!;
   const title = document.querySelector<HTMLElement>("#chooser-title")!;
   const note = document.querySelector<HTMLElement>("#chooser-note")!;
@@ -94,7 +96,18 @@ export function createChooser({ shelf, start, take, change, current, offersTank 
             take(at);
           }),
         );
-        parts.unshift(section("Your other jars", cards));
+        // One button for all of them, because they are shown better there. The list is for when the shelf can't be.
+        const others = document.createElement("button");
+        others.type = "button";
+        others.className = "to-shelf";
+        others.textContent = kept.length === 1 ? "Your other jar is on the shelf" : `Your ${kept.length} other jars are on the shelf`;
+        others.addEventListener("click", () => {
+          dialog.close();
+          if (seeShelf()) return;
+          others.replaceWith(section("Your other jars", cards));
+          dialog.showModal();
+        });
+        parts.unshift(others);
       }
       list.replaceChildren(...parts);
       dialog.showModal();

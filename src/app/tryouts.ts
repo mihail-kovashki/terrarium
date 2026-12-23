@@ -13,7 +13,6 @@ export const TRYOUTS: readonly Tryout[] = [
   { name: "visitors", label: "Visitors" },
   { name: "day", label: "Day and night" },
   { name: "tank", label: "Aquarium" },
-  { name: "shelf", label: "A shelf of jars" },
 ];
 
 const KEY = "terrarium.try";

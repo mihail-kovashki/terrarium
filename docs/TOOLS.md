@@ -75,7 +75,7 @@ They are off until someone chooses "Precise tools" under Jar, the ruler above a 
 
 ## The shelf
 
-Behind the switch `shelf`. `L`, or "Your shelf" under Jar, shows all jars side by side as they look today. A click opens one, its paper label can be written on, and the empty place at the end starts a new jar.
+`L`, the button at the top of "Start a new jar", or "Your shelf" under Jar, shows all jars side by side as they look today. A click opens one, its paper label can be written on, and the empty place at the end starts a new jar.
 
 ## By touch and by keyboard
 

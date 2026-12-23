@@ -15,7 +15,7 @@ const REFUSALS: Record<Exclude<Swap, "opened">, string> = {
 };
 
 /** Saving the jar to a file, opening one, and going back to the jar before. */
-export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLandscape: (name: string) => void, offersTank: () => boolean) {
+export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLandscape: (name: string) => void, offersTank: () => boolean, seeShelf: () => boolean) {
   const panel = document.querySelector<HTMLDetailsElement>(".jar")!;
   const saveButton = document.querySelector<HTMLButtonElement>("#save-copy")!;
   const openButton = document.querySelector<HTMLButtonElement>("#open-copy")!;
@@ -69,6 +69,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
 
   const chooser = createChooser({
     shelf: () => jar.shelf(Date.now()),
+    seeShelf,
     start: (name, vessel) => finish(jar.open(serialize(newJar(name, newSeed(), Date.now(), vessel)), jar.state, Date.now())),
     take: (at) => finish(jar.takeFromShelf(at, jar.state, Date.now())),
     change: changeLandscape,
@@ -85,8 +86,12 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
   askToKeepQuietly();
 
   return {
-    /** Opens one of the other jars. */
-    take: (at: number) => finish(jar.takeFromShelf(at, jar.state, Date.now())),
+    /** Opens one of the other jars. If that is not possible, it says why. */
+    take(at: number): string | undefined {
+      const swap = jar.takeFromShelf(at, jar.state, Date.now());
+      finish(swap);
+      return swap === "opened" ? undefined : REFUSALS[swap];
+    },
     /** Shows the landscapes a new jar can start in. */
     choose: choose("new"),
     /** Tells the player when the jar is not being kept, and stops once it is again. */

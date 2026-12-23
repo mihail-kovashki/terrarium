@@ -244,11 +244,13 @@ An aquarium is full of water unless its landscape has a level of its own. The mo
 
 ## The shelf shows pictures of jars and not jars
 
-This is the experiment `shelf`. `src/render/portrait.ts` draws one whole jar with nothing behind it, with the same parts as the game, and `src/app/shelf.ts` keeps the picture in the browser's cache under the jar's seed. A picture is taken again when its jar has changed or grown by a day, one at a time and only while the shelf is open, and the old one shows until then. All pictures have the same scale, so an aquarium is really wider than a jar.
+`src/render/portrait.ts` draws one whole jar with nothing behind it, with the same parts as the game, and `src/app/shelf.ts` keeps the picture in the browser's cache under the jar's seed. A picture is taken again when its jar has changed or grown by a day, one at a time and only while the shelf is open, and the old one shows until then. All pictures have the same scale, so an aquarium is really wider than a jar.
 
 Snow, wind and water are shared by everything the renderer draws. The portraits dress them for each jar, so the game stands still while the shelf is open and is dressed again when it closes.
 
 Jars keep their places on the shelf. That order and their names are in this browser and not in the saves.
+
+It was switched on for everyone on 2026-12-23, before the owner had seen it, and took the place of the list of other jars in the chooser. A jar that cannot be drawn stands there as the picture of its landscape and opens like any other. If the shelf itself fails, the chooser shows the old list.
 
 ## An empty jar offers to start planted
 
