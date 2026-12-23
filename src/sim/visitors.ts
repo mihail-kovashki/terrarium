@@ -1,4 +1,4 @@
-import { groundHeight, type Ground } from "./ground";
+import { groundHeight, type Ground, type Layout } from "./ground";
 import { growthAt, looksAge } from "./growth";
 import { isPlant, type Item } from "./items";
 import { JAR } from "./jar";
@@ -9,7 +9,7 @@ import { between, clamp, ease, scale } from "./shapes/kit";
 import type { Vec3 } from "./shapes/shape";
 import { SPECIES } from "./species";
 import type { JarState } from "./state";
-import { groundOf, isCover, layOutItems, openness, surfaceOf, type Surface } from "./surface";
+import { findingOpenness, finish, groundOf, isCover, layingSurface, layOutItems, type Surface } from "./surface";
 import { detour, evenly, insideAt, lay, onCushion, timeWalk, type Foot, type Pace, type Spot, type Walk } from "./walk";
 
 export type WalkerKind = "snail" | "beetle" | "ladybird";
@@ -58,7 +58,17 @@ function atDawn({ items }: JarState, sinceDawn: number): Item[] {
  * Today's visitors. `day` counts the player's days, and `sinceDawn` is how many
  * milliseconds of it have passed. In `winter` only the moth is about.
  */
-export function visitorsOf(state: JarState, day: number, sinceDawn: number, winter = false): Visitor[] {
+export const visitorsOf = (state: JarState, day: number, sinceDawn: number, winter = false): Visitor[] =>
+  finish(invitingVisitors(state, day, sinceDawn, winter, layOutItems(state.soil, state.items)));
+
+/** The same, stopping often so that it can be spread over several frames. `layout` is how the stiff things in the jar lie. */
+export function* invitingVisitors(
+  state: JarState,
+  day: number,
+  sinceDawn: number,
+  winter: boolean,
+  layout: Layout,
+): Generator<void, Visitor[]> {
   const items = atDawn(state, sinceDawn);
   const plants = items.filter(({ kind }) => isPlant(kind));
   const grown = (some: readonly Item[]) => some.reduce((sum, item) => sum + growthAt(item.age), 0);
@@ -81,19 +91,18 @@ export function visitorsOf(state: JarState, day: number, sinceDawn: number, wint
   // The same snail comes back, so its looks do not depend on the day.
   const own = (visitor: number) => ({ seed: deriveSeed(state.seed, 7000 + visitor), random: createRandom(deriveSeed(today, visitor + 10)) });
   if (snail || beetle) {
-    const layout = layOutItems(state.soil, items);
-    const surface = surfaceOf(layout, items);
-    const open = openness(layout, surface, items);
+    const surface = yield* layingSurface(layout, items);
+    const open = yield* findingOpenness(layout, surface, items);
     const feet = feetOf(items);
     if (snail) {
       const { seed, random } = own(1);
-      visitors.push({ kind: "snail", seed, walk: snailWalk(surface, feet, open, random) });
+      visitors.push({ kind: "snail", seed, walk: yield* snailWalk(surface, feet, open, random) });
     }
     if (beetle) {
       // Ladybirds like it green and airy, and beetles do not mind.
       const kind = comes(4, 0.6 * ease(0, 2, grown(inGroup("grasses", "flowers", "trees")))) ? "ladybird" : "beetle";
       const { seed, random } = own(kind === "ladybird" ? 4 : 2);
-      const walk = beetleWalk(surface, feet, homes, open, PACE[kind], random);
+      const walk = yield* beetleWalk(surface, feet, homes, open, PACE[kind], random);
       visitors.push({ kind, seed, walk });
     }
   }
@@ -119,7 +128,7 @@ export const feetOf = (items: readonly Item[]): Foot[] =>
 type Open = (x: number, z: number) => number;
 
 /** Of many ways around the jar, the one with the most moss and the fewest leaves overhead. */
-function snailWalk(surface: Surface, feet: readonly Foot[], open: Open, random: Random): Walk {
+function* snailWalk(surface: Surface, feet: readonly Foot[], open: Open, random: Random): Generator<void, Walk> {
   let best: { score: number; loop: Spot[]; way: Vec3[] } | undefined;
   for (let tries = 0; tries < 24; tries++) {
     const [middle, wide] = [random() * Math.PI * 2, between(random, 0, 0.35)];
@@ -140,12 +149,20 @@ function snailWalk(surface: Surface, feet: readonly Foot[], open: Open, random: 
     });
     score /= way.length;
     if (!best || score > best.score) best = { score, loop, way };
+    yield;
   }
   return timeWalk(best!.loop, best!.way, PACE.snail, open, random);
 }
 
 /** Along the top of the piece of wood or the rock where it is best seen. It likes wood a little better. */
-function beetleWalk(surface: Surface, feet: readonly Foot[], homes: readonly Item[], open: Open, pace: Pace, random: Random): Walk {
+function* beetleWalk(
+  surface: Surface,
+  feet: readonly Foot[],
+  homes: readonly Item[],
+  open: Open,
+  pace: Pace,
+  random: Random,
+): Generator<void, Walk> {
   let best: { score: number; loop: Spot[]; way: Vec3[] } | undefined;
   for (const home of homes) {
     const loop = ridgeOf(surface, home);
@@ -153,6 +170,7 @@ function beetleWalk(surface: Surface, feet: readonly Foot[], homes: readonly Ite
     const seen = way.reduce((sum, [x, , z]) => sum + open(x, z), 0) / way.length;
     const score = seen + (home.kind === "wood" ? 0.25 : 0) + random() * 0.3;
     if (!best || score > best.score) best = { score, loop, way };
+    yield;
   }
   return timeWalk(best!.loop, best!.way, pace, open, random);
 }

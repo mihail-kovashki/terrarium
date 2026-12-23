@@ -5,17 +5,20 @@ import { isPlant, placementOf, reachOf, type Item } from "../sim/items";
 import { beetle, butterfly, damselfly, ladybird, moth, snail } from "../sim/shapes/creatures";
 import type { Shape, Vec3 } from "../sim/shapes/shape";
 import type { JarState } from "../sim/state";
-import { isCover, surfaceOf, type Surface } from "../sim/surface";
+import { isCover, layingSurface, surfaceOf, type Surface } from "../sim/surface";
 import { feetOf, LENGTH, perchOn, restAt, type Perch, type Visitor } from "../sim/visitors";
 import { detour, insideAt, lay, standOn, stepAside, walkAt, type Foot, type Stand } from "../sim/walk";
 import { shapeGeometry } from "./shape";
 
-/** How often each is drawn while it moves, in times a second. A snail is too slow to need more. */
-const RATE = { snail: 8, other: 15 };
+/**
+ * How often each is drawn while it moves, in times a second. A snail is too slow
+ * to need more. One divides the other, so that two on the move share their pictures.
+ */
+const RATE = { snail: 5, other: 15 };
 /** How quickly a walker follows when the ground under it changes. Per second. */
 const FOLLOW = 5;
 /** A moth opens and closes its wings this often, in seconds, and takes this long for it. */
-const BREATH = 14;
+const BREATH = 45;
 const OPENING = 4;
 
 const SMOOTH = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide });
@@ -253,12 +256,28 @@ function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): C
   };
 }
 
+/** Changes when a plant does in a way that matters to a walker. */
+const keyOf = (items: readonly Item[]): string =>
+  items
+    .filter(({ kind }) => isPlant(kind))
+    .map((item) => [item.id, ...Object.values(placementOf(item)), isCover(item) ? Math.round(looksAge(item) / 7_200_000) : 0].join())
+    .join(" ");
+
 /** Draws today's visitors. They are kept apart from the items, so nothing the player does can touch them. */
 export class VisitorsView {
   readonly group = new THREE.Group();
   private creatures: { creature: Creature; next: number; since: number }[] = [];
   private place: Place | undefined;
   private key = "";
+  /** A surface worked out beforehand, for when it is first needed. */
+  private ready: { key: string; layout: Layout; surface: Surface } | undefined;
+
+  /** Works out what the visitors will walk on, a little at a time. */
+  *prepare(state: JarState, layout: Layout): Generator<void> {
+    const items = [...state.items];
+    const key = keyOf(items);
+    this.ready = { key, layout, surface: yield* layingSurface(layout, items) };
+  }
 
   /** Shows these visitors, already in their places. */
   show(visitors: readonly Visitor[]): void {
@@ -291,7 +310,8 @@ export class VisitorsView {
       one.since = time;
       const state = one.creature.step(time, seconds, place);
       // Someone at rest is asked again only so often as it takes to set off without being late.
-      one.next = state === "gliding" ? 0 : time + (state === "moving" ? 1 / one.creature.rate : 0.25);
+      const rate = state === "moving" ? one.creature.rate : 5;
+      one.next = state === "gliding" ? 0 : (Math.floor(time * rate + 0.001) + 1) / rate;
       if (state !== "still") draw = true;
     }
     return draw;
@@ -299,10 +319,7 @@ export class VisitorsView {
 
   private survey(state: JarState, layout: Layout, held: Item | undefined): void {
     const items = state.items.filter(({ id }) => id !== held?.id);
-    const key = items
-      .filter(({ kind }) => isPlant(kind))
-      .map((item) => [item.id, ...Object.values(placementOf(item)), isCover(item) ? Math.round(looksAge(item) / 7_200_000) : 0].join())
-      .join(" ");
+    const key = keyOf(items);
     const hand = held && { x: held.x, z: held.z, radius: reachOf(held) + 0.04 };
     if (this.place && key === this.key && layout === this.place.layout) {
       this.place.hand = hand;
@@ -310,7 +327,10 @@ export class VisitorsView {
       return;
     }
     this.key = key;
-    this.place = { surface: surfaceOf(layout, items), layout, items, feet: feetOf(items), hand };
+    const { ready } = this;
+    this.ready = undefined;
+    const surface = ready?.key === key && ready.layout === layout ? ready.surface : surfaceOf(layout, items);
+    this.place = { surface, layout, items, feet: feetOf(items), hand };
     for (const { creature } of this.creatures) creature.arrange(this.place);
   }
 }

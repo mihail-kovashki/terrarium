@@ -32,7 +32,7 @@ export const layOutItems = (soil: Soil, items: readonly Item[]): Layout =>
 const SPRINGY = 0.016;
 
 /** Raises a grid to the tops of these plants, as they stand in the jar. */
-function raisePlants(lift: Float32Array, ground: Ground, plants: readonly Item[]): void {
+function* raisePlants(lift: Float32Array, ground: Ground, plants: readonly Item[]): Generator<void> {
   for (const item of plants) {
     const shape = itemShape(item.kind, item.seed, looksAge(item));
     const own = groundOf(item, ground);
@@ -44,15 +44,26 @@ function raisePlants(lift: Float32Array, ground: Ground, plants: readonly Item[]
       positions[i + 2]! += item.z;
     }
     raise(lift, ground.soil, positions, shape.indices);
+    yield;
   }
 }
 
-export function surfaceOf({ ground, tops }: Layout, items: readonly Item[]): Surface {
+/** Does something that stops along the way all at once. */
+export function finish<T>(work: Generator<void, T>): T {
+  let step = work.next();
+  while (!step.done) step = work.next();
+  return step.value;
+}
+
+export const surfaceOf = (layout: Layout, items: readonly Item[]): Surface => finish(layingSurface(layout, items));
+
+/** The same, stopping after every plant so that it can be spread over several frames. */
+export function* layingSurface({ ground, tops }: Layout, items: readonly Item[]): Generator<void, Surface> {
   const covers = items.filter(isCover);
   if (covers.length === 0) return tops;
   const bare = tops.lift ?? new Float32Array(LIFT_SIZE ** 2);
   const lift = bare.slice();
-  raisePlants(lift, ground, covers);
+  yield* raisePlants(lift, ground, covers);
   const cushions = Uint8Array.from(lift, (height, i) => (height > bare[i]! + 0.004 ? 1 : 0));
   cushions.forEach((cushion, i) => (lift[i]! += cushion * SPRINGY));
   return { soil: tops.soil, lift, cushions };
@@ -63,10 +74,14 @@ export function surfaceOf({ ground, tops }: Layout, items: readonly Item[]): Sur
  * nothing if leaves hang over it, and less for every side on which something
  * taller stands close by.
  */
-export function openness({ ground }: Layout, surface: Surface, items: readonly Item[]): (x: number, z: number) => number {
+export function* findingOpenness(
+  { ground }: Layout,
+  surface: Surface,
+  items: readonly Item[],
+): Generator<void, (x: number, z: number) => number> {
   const walked = surface.lift ?? new Float32Array(LIFT_SIZE ** 2);
   const crown = walked.slice();
-  raisePlants(crown, ground, items.filter((item) => isPlant(item.kind) && !isCover(item)));
+  yield* raisePlants(crown, ground, items.filter((item) => isPlant(item.kind) && !isCover(item)));
   const cell = (value: number) => Math.min(Math.max(Math.round(((value + JAR.innerRadius) / (2 * JAR.innerRadius)) * (LIFT_SIZE - 1)), 0), LIFT_SIZE - 1);
   const at = (x: number, z: number) => cell(z) * LIFT_SIZE + cell(x);
   return (x, z) => {
