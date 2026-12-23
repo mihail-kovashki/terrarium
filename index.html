@@ -30,8 +30,6 @@
       </div>
       <span class="divider"></span>
       <button id="shape" type="button" aria-pressed="false" title="Shape the ground (S)">Ground</button>
-      <button id="pour-layers" type="button" aria-pressed="false" title="Pour layers that show through the glass, and draw in them with a stick (B)" hidden>Layers</button>
-      <button id="mist" type="button" aria-pressed="false" title="Hold on the glass or on a plant to spray it. With Shift, wipe the glass with a finger (W)" hidden>Mist</button>
       <span class="divider"></span>
       <button id="undo" class="icon" type="button" aria-label="Undo" title="Undo (⌘Z)">
         <svg viewBox="0 0 20 20"><path d="M7 4L3.500 7.500L7 11M4 7.500h7.500a4.500 4.500 0 0 1 0 9H8" /></svg>
@@ -48,6 +46,14 @@
       <button id="sound" type="button" aria-label="Sound" aria-pressed="true" title="Sound on or off (M)">
         <svg viewBox="0 0 20 20"><path d="M3 8v4h3l4 3.500v-11L6 8z" /><path class="waves" d="M13 7.500a3.500 3.500 0 0 1 0 5M15.300 5.200a6.800 6.800 0 0 1 0 9.600" /><path class="off" d="M13.500 8l4 4M17.500 8l-4 4" /></svg>
       </button>
+    </div>
+    <div id="misting" class="bar" role="toolbar" aria-label="Misting" hidden>
+      <div id="ground-kinds" role="group" aria-label="Ways to work on the ground" hidden>
+        <button id="shape-ground" type="button" aria-pressed="false" title="Shape the ground with brushes (S)">Shape</button>
+        <button id="pour-layers" type="button" aria-pressed="false" title="Pour layers that show through the glass, and draw in them with a stick (B)" hidden>Layers</button>
+        <button id="mist" type="button" aria-pressed="false" title="Hold on the glass or on a plant to spray it. With Shift, wipe the glass with a finger (W)" hidden>Mist</button>
+      </div>
+      <p>Hold to spray. With ⇧, a finger wipes the glass</p>
     </div>
     <div id="ground" class="bar" role="toolbar" aria-label="Shaping the ground" hidden>
       <div id="materials" role="group" aria-label="What to pour or paint" hidden></div>

@@ -868,3 +868,52 @@ body:has(#catalogue:not([hidden])) #handles {
   accent-color: #6c7f58;
   cursor: pointer;
 }
+
+#layer-materials button {
+  padding: 6px;
+}
+
+#layer-materials button[aria-pressed="true"] {
+  padding-right: 11px;
+}
+
+#layer-materials button:not([aria-pressed="true"]) .name {
+  display: none;
+}
+
+/* Shape, layers and mist, on top of whichever of their bars is open. */
+#ground-kinds {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+#ground-kinds[hidden] {
+  display: none;
+}
+
+.bar #ground-kinds button {
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.bar #ground-kinds button[hidden] {
+  display: none;
+}
+
+#ground > #ground-kinds,
+#layers > #ground-kinds {
+  padding-bottom: 5px;
+  border-bottom: 1px solid #cfcabb;
+}
+
+#misting {
+  bottom: 86px;
+}
+
+#misting p {
+  margin: 0;
+  padding: 0 12px 0 6px;
+  color: #6b695c;
+  font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
