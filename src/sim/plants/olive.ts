@@ -7,6 +7,7 @@ import type { Species } from "../species";
 export default {
   label: "Olive tree",
   group: "trees",
+  turns: "evergreen",
   foot: 0.09,
   rustle: { brushes: 7, spread: 0.3, frequency: 4000, fade: 0.03, level: 0.09 },
   grow: (seed, growth) => growTree(seed, growth, OLIVE),

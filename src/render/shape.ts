@@ -4,6 +4,7 @@ import { waterLook, type Landscape } from "../landscape";
 import { RIPPLES_OF_LIGHT } from "./groundShader";
 import { addModel } from "../sim/shapes";
 import { shadeFoot } from "./shade";
+import type { InSeason } from "./seasons";
 import type { Shape } from "../sim/shapes/shape";
 import type { Vessel } from "../sim/vessel";
 
@@ -40,6 +41,7 @@ export function setShape(geometry: THREE.BufferGeometry, shape: Shape): void {
     geometry.setAttribute("color", new THREE.BufferAttribute(colors.slice(), 3));
     if (shape.uvs) geometry.setAttribute("uv", new THREE.BufferAttribute(shape.uvs, 2));
     if (shape.sways) geometry.setAttribute("sways", new THREE.BufferAttribute(new Float32Array(positions.length / 3).fill(shape.sways), 1));
+    if (shape.turns) geometry.setAttribute("turns", new THREE.BufferAttribute(new Uint8Array(positions.length / 3).fill(TURNS[shape.turns]), 1));
     if (glow) geometry.setAttribute("glow", new THREE.BufferAttribute(glow.slice(), 1));
     if (shape.drapes) geometry.setAttribute("moss", new THREE.BufferAttribute(new Float32Array(positions.length / 3).fill(CUSHION), 1));
     geometry.setIndex(new THREE.BufferAttribute(indices.slice(), 1));
@@ -50,6 +52,8 @@ export function setShape(geometry: THREE.BufferGeometry, shape: Shape): void {
 
 /** The value of `moss` for a cushion that is moss itself. It keeps its own colours and only gets the fine look. */
 const CUSHION = -1;
+/** How the shader knows them. Without the attribute it reads 0, which never changes. */
+const TURNS = { evergreen: 1, gold: 2, russet: 3, crimson: 4 } as const;
 
 const sameValues = (a: ArrayLike<number>, b: ArrayLike<number>) => {
   for (let i = 0; i < b.length; i++) if (a[i] !== b[i]) return false;
@@ -64,6 +68,9 @@ const dusting = {
   /** Whether everything is folded from paper. */
   folded: { value: 0 },
 };
+
+/** What the season does to leaves: how fresh, how far turned, how quiet and how deep they are. */
+const season = { value: new THREE.Vector4() };
 
 /** Beads of water on leaves, wood and stones. */
 const MOST_WET = 8;
@@ -119,8 +126,9 @@ const BEADS = /* glsl */ `
         }`;
 
 /** Gives everything in the jar the weather and the light of a landscape. */
-export function dressItems(look: Pick<Landscape, "dusting" | "fill" | "water" | "wind" | "paper">, vessel: Vessel): void {
-  const { dusting: dust, fill, wind: breeze, paper } = look;
+export function dressItems(look: Pick<Landscape, "dusting" | "fill" | "water" | "wind" | "paper"> & Partial<Pick<InSeason, "leaves">>, vessel: Vessel): void {
+  const { dusting: dust, fill, wind: breeze, paper, leaves } = look;
+  season.value.set(leaves?.fresh ?? 0, leaves?.turned ?? 0, leaves?.quiet ?? 0, leaves?.deep ?? 0);
   dusting.folded.value = paper ? 1 : 0;
   wind.value.x = breeze?.strength ?? 0.5;
   wind.value.y = breeze?.pace ?? 1;
@@ -152,6 +160,30 @@ const MOSS = /* glsl */ `
   }
 `;
 
+/** Only what is green changes, so stems, bark and petals keep their colours. */
+const LEAVES = /* glsl */ `
+  vec3 inSeason(vec3 own, float kind, vec3 place) {
+    float green = smoothstep(0.02, 0.3, (own.g - max(own.r * 0.92, own.b)) / max(own.g, 0.001));
+    float bright = dot(own, vec3(0.21, 0.72, 0.07));
+    vec3 now = mix(own, own * vec3(1.32, 1.24, 0.72) + vec3(0.012, 0.022, 0.0), season.x * green);
+    if (kind < 1.5) {
+      now = mix(now, own * vec3(0.62, 0.86, 0.72), season.w * green);
+      return mix(now, mix(now, vec3(bright), 0.35), season.z * green * 0.6);
+    }
+    // Some leaves turn before others, and each turns in patches.
+    float early = mossNoise(place * 4.0) * 0.62 + mossNoise(place * 26.0) * 0.38;
+    float turned = smoothstep(0.0, 0.3, season.y - early * 0.92) * green;
+    float warm = mossNoise(place * 9.0 + 40.0);
+    vec3 gold = mix(vec3(0.50, 0.24, 0.035), vec3(0.62, 0.40, 0.07), warm);
+    vec3 russet = mix(vec3(0.27, 0.088, 0.03), vec3(0.50, 0.265, 0.06), warm);
+    vec3 crimson = mix(vec3(0.27, 0.022, 0.026), vec3(0.46, 0.085, 0.03), warm);
+    vec3 autumn = kind < 2.5 ? gold : kind < 3.5 ? russet : crimson;
+    now = mix(now, autumn * (0.3 + bright * 3.0), turned * 0.92);
+    vec3 pale = mix(vec3(bright), vec3(0.30, 0.22, 0.13) * (0.4 + bright * 3.0), 0.6);
+    return mix(now, pale, season.z * max(green, turned) * 0.55);
+  }
+`;
+
 /** Lets moss grow over a shape, from 0 for none to 1 for all over. Without any it has no such attribute, which reads as 0. */
 export function setMoss(geometry: THREE.BufferGeometry, amount: number): void {
   if (amount === 0) {
@@ -175,12 +207,12 @@ function addDusting(made: THREE.Material): void {
   const before = made.onBeforeCompile;
   made.onBeforeCompile = (shader, renderer) => {
     before.call(made, shader, renderer);
-    Object.assign(shader.uniforms, dusting, wetness);
+    Object.assign(shader.uniforms, dusting, wetness, { season });
     shader.vertexShader = shader.vertexShader
-      .replace("void main() {", "attribute float moss;\nvarying float vMoss;\nvarying vec3 vPlace;\nvarying vec3 vOwn;\nvoid main() {\n  vMoss = moss;\n  vOwn = position;")
+      .replace("void main() {", "attribute float moss;\nattribute float turns;\nvarying float vTurns;\nvarying float vMoss;\nvarying vec3 vPlace;\nvarying vec3 vOwn;\nvoid main() {\n  vMoss = moss;\n  vTurns = turns;\n  vOwn = position;")
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvPlace = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `varying float vMoss;\nvarying vec3 vPlace;\nvarying vec3 vOwn;\nuniform vec2 wet;\nuniform vec4 wetPlaces[${MOST_WET}];\nuniform float wetLight;\n${MOSS}\nuniform vec3 dustColor;\nuniform float dust;\nuniform vec2 underWater;\nuniform float folded;\n${RIPPLES_OF_LIGHT}\nvoid main() {`)
+      .replace("void main() {", `varying float vMoss;\nvarying float vTurns;\nuniform vec4 season;\nvarying vec3 vPlace;\nvarying vec3 vOwn;\nuniform vec2 wet;\nuniform vec4 wetPlaces[${MOST_WET}];\nuniform float wetLight;\n${MOSS}\n${LEAVES}\nuniform vec3 dustColor;\nuniform float dust;\nuniform vec2 underWater;\nuniform float folded;\n${RIPPLES_OF_LIGHT}\nvoid main() {`)
       .replace(
         "#include <normal_fragment_maps>",
         /* glsl */ `#include <normal_fragment_maps>
@@ -205,6 +237,7 @@ function addDusting(made: THREE.Material): void {
           vec3 rough = vec3(tufts, mossNoise(vOwn * 150.0 + 9.0), mossNoise(vOwn * 150.0 + 23.0)) - 0.5;
           normal = normalize(normal + rough * 1.1 * green);
         }
+        if (vTurns > 0.5 && dot(season, season) > 0.0) diffuseColor.rgb = inSeason(diffuseColor.rgb, vTurns, vOwn);
         if (folded > 0.0) {
           // One flat face for each triangle, in one of a few plain colours, with a little grain.
           normal = normalize(cross(dFdx(-vViewPosition), dFdy(-vViewPosition)));

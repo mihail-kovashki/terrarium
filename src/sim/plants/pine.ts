@@ -7,6 +7,7 @@ import type { Species } from "../species";
 export default {
   label: "Dwarf pine",
   group: "trees",
+  turns: "evergreen",
   foot: 0.1,
   rustle: { brushes: 5, spread: 0.24, frequency: 4200, fade: 0.03, level: 0.1 },
   grow: (seed, growth) => growTree(seed, growth, PINE),

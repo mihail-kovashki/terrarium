@@ -18,9 +18,9 @@ from solids import ball, below, bent, box, carve, common, cut, finish, join, mov
 FAMILIES = [
     {"kind": "rock", "look": "basalt", "label": "Basalt columns", "shapes": ["cluster", "low", "broken"], "triangles": 3300, "cage": 0.014, "quality": 70},
     {"kind": "rock", "look": "slate", "label": "Slate", "shapes": ["wide", "stack", "standing"], "triangles": 2800, "cage": 0.010},
-    {"kind": "rock", "look": "limestone", "label": "Hollow limestone", "shapes": ["round", "tall", "arch"], "triangles": 3300, "cage": 0.016},
+    {"kind": "rock", "look": "limestone", "label": "Limestone", "shapes": ["round", "tall", "arch"], "triangles": 3300, "cage": 0.016},
     {"kind": "rock", "look": "pebbles", "label": "Pebbles", "shapes": ["a", "b", "c"], "triangles": 2400, "cage": 0.012},
-    {"kind": "rock", "look": "sandstone", "label": "Wind-carved sandstone", "shapes": ["arch", "hoodoo"], "triangles": 3000, "cage": 0.018},
+    {"kind": "rock", "look": "sandstone", "label": "Carved sandstone", "shapes": ["arch", "hoodoo"], "triangles": 3000, "cage": 0.018},
     {"kind": "rock", "look": "granite", "label": "Granite", "shapes": ["boulder", "split", "tor"], "triangles": 2600, "cage": 0.018},
     {"kind": "rock", "look": "lava", "label": "Lava rock", "shapes": ["lump", "spire", "ropes"], "triangles": 3200, "cage": 0.018},
     {"kind": "rock", "look": "quartz", "label": "Milky quartz", "shapes": ["block", "spur", "pieces"], "triangles": 2600, "cage": 0.016, "roughness": 0.6},
@@ -618,41 +618,43 @@ def lava(shape, draft):
         # Runny lava that wrinkled into ropes as its skin cooled.
         def ropes(p):
             r = np.hypot(p[:, 0] * 1.1 + 0.04, p[:, 1] - 0.20) + fractal(p * np.array([5, 5, 0.5]), seed + 1, 2) * 0.075
-            wave = np.abs(np.sin(r * np.pi / 0.036))
-            return wave ** 0.7 * smoothstep(-0.25, 0.1, p[:, 2] - 0.02)
+            wave = np.abs(np.sin(r * np.pi / 0.052))
+            return wave ** 0.8 * smoothstep(-0.25, 0.1, p[:, 2] - 0.02)
 
         lobes = join(ball((0.27, 0.22, 0.125), (-0.03, 0.03, 0.01)), ball((0.15, 0.13, 0.10), (0.16, -0.10, 0.0)), ball((0.15, 0.11, 0.085), (-0.14, -0.14, -0.005)), soft=0.025)
         body = lambda p: (lobes(p) - ropes(p) * 0.015) * 0.8
         rough, top = 0.012, 0.22
-    lumpy = lambda p: (body(p + warp(p, 5, seed + 2) * rough * 0.6) + fractal(p * 11, seed + 3, 3, ridged=True) * rough * 0.30) * 0.85
+    lumpy = lambda p: (body(p + warp(p, 5, seed + 2) * rough * 0.6) + fractal(p * 11, seed + 3, 3, ridged=True) * rough * 0.2) * 0.85
     few = 0.45 if shape == "ropes" else 0.8
 
     def holed(p, d):
-        big = bubbles(p, 13, seed + 10, 0.5, few * 0.7)
-        middle = bubbles(p, 27, seed + 20, 0.58, few)
-        return np.maximum(d, -_soft(big, middle, 0.004))
+        # Only the largest are cut out. The rest are dents, because few triangles are left to show them.
+        return -_soft(-d, bubbles(p, 9, seed + 10, 0.40, few * 0.7), 0.012)
 
     solid = near(lumpy, holed)
     obj, _, _ = carve(solid, (-0.33, -0.29, -0.07), (0.33, 0.29, top), 0.0046 if top > 0.6 else 0.0038, 1, draft)
     p, out = without_crumbs(obj)
     worn_edge, crease = edges(solid, p, out, 0.012)
-    inside = smoothstep(-0.002, -0.014, lumpy(p))
+    inside = smoothstep(-0.004, -0.022, lumpy(p))
+    middle = bubbles(p, 25, seed + 20, 0.52, few)
+    dent, rim = smoothstep(0.0008, -0.0045, middle), np.exp(-(((middle - 0.0015) / 0.0022) ** 2))
     tiny = smoothstep(0.0025, -0.004, bubbles(p, 62, seed + 30, 0.6, few))
     grain = fractal(p * 80, seed + 4, 3)
     worn = fractal(p * 15, seed + 5, 4)
     broad = fractal(p * 4.2, seed + 6, 3)
-    tone = 0.34 + worn * 0.35 + grain * 0.3 + worn_edge * 0.45 - crease * 0.25 - inside * 0.12 - tiny * 0.3
-    colour = linear("#242122") + (linear("#6d6663") - linear("#242122")) * np.clip(tone, 0, 1)[:, None]
+    tone = 0.34 + worn * 0.35 + grain * 0.3 + worn_edge * 0.45 - crease * 0.25 - inside * 0.2 - tiny * 0.32 - dent * 0.35 + rim * 0.16
+    colour = linear("#1f1c1d") + (linear("#655c5a") - linear("#1f1c1d")) * np.clip(tone, 0, 1)[:, None]
     red = linear("#432420") + (linear("#8f5743") - linear("#432420")) * np.clip(tone + 0.12, 0, 1)[:, None]
-    warm = smoothstep(-0.12, 0.4, broad + worn * 0.35 + inside * 0.22 - (0.42 if shape == "ropes" else 0.0))
+    warm = smoothstep(-0.12, 0.4, broad + worn * 0.35 + inside * 0.3 + dent * 0.10 - (0.42 if shape == "ropes" else 0.0))
     colour = mix(colour, red, warm * 0.88)
-    colour = mix(colour, "#a9763f", smoothstep(0.35, 0.65, fractal(p * 9, seed + 7, 3) + warm * 0.12) * 0.35)
+    colour = mix(colour, "#a9763f", smoothstep(0.35, 0.65, fractal(p * 9, seed + 7, 3) + warm * 0.12) * 0.25)
     if shape == "ropes":
-        colour *= (0.72 + ropes(p) * 0.5)[:, None]
+        colour *= (0.55 + ropes(p) * 0.65)[:, None]
     lichen = smoothstep(0.34, 0.5, fractal(p * 34, seed + 8, 3) + fractal(p * 7, seed + 9, 2) * 0.4 + out[:, 2] * 0.06) * (1 - inside)
-    colour = mix(colour, "#9ea08c", lichen * 0.4)
+    colour = mix(colour, "#97938a", lichen * 0.25)
+    colour *= (1 - dent * 0.5 - tiny * 0.25 - inside * 0.2)[:, None]
     colour = soil(colour, p, worn)
-    relief = worn * 0.002 + grain * 0.0016 - tiny * 0.0045
+    relief = worn * 0.002 + grain * 0.0016 - tiny * 0.0045 - dent * 0.008
     return finish(obj, p + out * relief[:, None], colour)
 
 

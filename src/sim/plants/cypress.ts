@@ -8,6 +8,7 @@ import type { Species } from "../species";
 export default {
   label: "Cypress",
   group: "trees",
+  turns: "evergreen",
   foot: 0.05,
   sways: 0.25,
   rustle: { brushes: 5, spread: 0.2, frequency: 2700, fade: 0.045, level: 0.1 },
