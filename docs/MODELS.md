@@ -18,7 +18,7 @@ Statuses: **Wanted**, **Making**, **Made** (the file is in `public/models`), **I
 | 10 | Stepping stones, three flat ones, single | `ornament-step-a`, `-b`, `-c` | 0.26 × 0.2 × 0.05 | Tea garden path, all gardens | In the game |
 | 11 | Broken arch and wall in worn limestone blocks | `ornament-arch`, `ornament-wall`, `ornament-block` | Arch 0.8 × 0.25 × 0.95 | Ruined abbey, Moss temple, Sunken temple | In the game |
 | 12 | Clay pots: upright, tipped over, broken | `ornament-pot-up`, `-tipped`, `-broken` | 0.24 × 0.24 × 0.24 | Potting bench, Walled garden | In the game |
-| 13 | Shells: spiral, scallop, a small group | `ornament-shell-a`, `-b`, `-c` | 0.16 × 0.14 × 0.08 | All shores | Wanted |
+| 13 | Shells: spiral, scallop, a small group | `ornament-shell-a`, `-b`, `-c` | 0.16 × 0.14 × 0.08 | All shores | In the game |
 
 ## Notes for making them
 

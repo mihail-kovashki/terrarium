@@ -95,13 +95,13 @@ class Limb:
         return found
 
 
-def grown(limbs, soft=0.02):
-    """All the limbs as one solid, with the joints between them rounded."""
+def grown(limbs, soft=0.02, share=9.0):
+    """All the limbs as one solid, with the joints between them rounded, though by no more than a share of the thinner limb."""
 
     def field(p):
         d = np.full(len(p), FAR)
         for limb in limbs:
-            d = _soft_min(d, limb.solid(p), soft)
+            d = _soft_min(d, limb.solid(p), min(soft, limb.radius.max() * share))
         return d
 
     return field

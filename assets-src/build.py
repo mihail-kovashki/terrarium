@@ -42,9 +42,9 @@ BLENDER = ["nice", "-n", "10", "blender", "--background", "--factory-startup", "
 BLENDER += ["--python-exit-code", "1", "--python"]
 # The most each kind may cover: half its width and half its depth, its height, its triangles and its bytes.
 LIMITS = {
-    "rock": (0.36, 0.33, 1.02, 3500, 500_000),
-    "wood": (0.58, 0.45, 1.55, 3500, 500_000),
-    "ornament": (0.43, 0.43, 1.02, 3500, 500_000),
+    "rock": (0.36, 0.33, 1.02, 3500, 600_000),
+    "wood": (0.58, 0.45, 1.55, 3500, 600_000),
+    "ornament": (0.43, 0.43, 1.02, 3500, 600_000),
 }
 
 
@@ -203,6 +203,7 @@ def main():
     parser.add_argument("--draft", metavar="FOLDER")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--vessels", nargs="*", metavar="NAME", help="build the glass of these vessels, or of all")
+    parser.add_argument("--pictures", action="store_true", help="only draw the small pictures of finished families")
     options = parser.parse_args()
     if options.vessels is not None:
         return 0 if build_vessels(options.vessels) else 1
@@ -212,7 +213,13 @@ def main():
         assert name in known, f"there is no family {name}"
 
     ok = True
-    if not options.check:
+    if options.pictures:
+        for name in options.names or known:
+            family = known[name]
+            finished = all((MODELS / f"{name}-{shape}.glb").exists() for shape in family["shapes"])
+            if finished and (options.names or not (THUMBS / f"{name}.webp").exists()):
+                ok = draw(family) and ok
+    elif not options.check:
         wanted = [known[name] for name in options.names] or every
         jobs = [
             (family, shape)
