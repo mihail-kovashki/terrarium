@@ -15,6 +15,7 @@ export const TRYOUTS: readonly Tryout[] = [
   { name: "visitors", label: "Visitors", where: "They like a planted jar, and change by the day" },
   { name: "day", label: "Day and night", where: "Follows the clock, or the slider above" },
   { name: "tank", label: "Aquarium", where: "Choose it with a new jar" },
+  { name: "dew", label: "Dew and mist", where: "In the morning, or with Mist beside Ground" },
 ];
 
 const KEY = "terrarium.try";

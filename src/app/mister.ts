@@ -1,0 +1,109 @@
+import * as THREE from "three";
+import type { ItemsView } from "../render/items";
+import { createSpray } from "../render/spray";
+import { alongWall, isWall, type Dew } from "../sim/dew";
+import type { Vessel } from "../sim/vessel";
+import type { Picker } from "./pointer";
+
+interface Options {
+  canvas: HTMLCanvasElement;
+  camera: THREE.PerspectiveCamera;
+  vessel: Vessel;
+  glass: THREE.Object3D;
+  items: ItemsView;
+  dew: Dew;
+  pick: Picker;
+  /** Wets what stands around a place. */
+  wet(place: THREE.Vector3, seconds: number): void;
+  /** Called while it sprays, for the sound. */
+  sprays(): void;
+}
+
+/** A finger on the glass clears about this much. */
+const FINGER = 0.055;
+
+/**
+ * Sprays the leaves where the pointer is on something that stands in the jar,
+ * and the glass anywhere else. With Shift, a finger wipes the glass clear.
+ */
+export function createMister({ canvas, camera, vessel, glass, items, dew, pick, wet, sprays }: Options) {
+  const button = document.querySelector<HTMLButtonElement>("#mist")!;
+  const spray = createSpray();
+  const nozzle = new THREE.Vector3();
+  let active = false;
+  let held: { pointer: number; event: PointerEvent; wipes: boolean; last?: { along: number; y: number } } | undefined;
+
+  const find = (event: PointerEvent) => {
+    const ray = pick(event);
+    const wall = ray.intersectObject(glass, true).find(({ point: { x, y, z } }) => isWall(vessel, x, y, z))?.point;
+    return { wall, item: items.pick(ray)?.point };
+  };
+
+  const wipe = (event: PointerEvent) => {
+    const { wall } = find(event);
+    if (!held || !wall) return;
+    const to = { along: alongWall(vessel, wall.x, wall.z), y: wall.y };
+    const from = held.last ?? to;
+    // The short way around, in steps that leave no gaps.
+    const way = ((to.along - from.along + 1.5) % 1) - 0.5;
+    const steps = Math.ceil(Math.max(Math.abs(way) * 250, Math.abs(to.y - from.y) * 40, 1));
+    for (let i = 1; i <= steps; i++) dew.wipe((from.along + (way * i) / steps + 1) % 1, from.y + ((to.y - from.y) * i) / steps, FINGER);
+    held.last = to;
+  };
+
+  return {
+    points: spray.points,
+    get active() {
+      return active;
+    },
+    set active(next: boolean) {
+      active = next;
+      held = undefined;
+      button.setAttribute("aria-pressed", String(next));
+      canvas.classList.toggle("misting", next);
+    },
+    /** Returns whether the press landed on the jar and is now ours. */
+    press(event: PointerEvent): boolean {
+      if (!active) return false;
+      const { wall, item } = find(event);
+      if (!wall && !item) return false;
+      held = { pointer: event.pointerId, event, wipes: event.shiftKey };
+      if (held.wipes) wipe(event);
+      return true;
+    },
+    move(event: PointerEvent) {
+      if (!held || event.pointerId !== held.pointer) return;
+      if (event.buttons === 0) return void (held = undefined);
+      held.event = event;
+      if (held.wipes) wipe(event);
+    },
+    release(event: PointerEvent) {
+      if (event.pointerId === held?.pointer) held = undefined;
+    },
+    /** One puff in the middle of what is showing, for the keyboard. */
+    puff() {
+      const { left, top, width, height } = canvas.getBoundingClientRect();
+      const event = new PointerEvent("pointermove", { clientX: left + width / 2, clientY: top + height / 2 });
+      held = { pointer: -1, event, wipes: false };
+      this.step(0.25);
+      held = undefined;
+    },
+    /** Sprays on while it is held, and returns whether anything moves. */
+    step(seconds: number): boolean {
+      if (held && !held.wipes) {
+        const { wall, item } = find(held.event);
+        const place = item ?? wall;
+        if (place) {
+          sprays();
+          // From beside the eye of whoever holds it.
+          nozzle.copy(camera.position).sub(place).setLength(0.75).add(place);
+          nozzle.y += 0.12;
+          spray.puff(nozzle, place, seconds);
+          if (item) wet(item, seconds);
+          else dew.spray(alongWall(vessel, place.x, place.z), place.y, seconds * 2.4);
+        }
+      }
+      return spray.step(seconds) || held !== undefined;
+    },
+  };
+}
