@@ -78,6 +78,17 @@ describe.each([...LANDSCAPES])("the landscape %s", (name, landscape) => {
     expect(more).not.toHaveLength(0);
   });
 
+  it("has a sample planting of things that exist, inside the glass", () => {
+    const { first, more } = offers(name);
+    const known = new Set([...first, ...more].map((offer) => offer.name));
+    expect(landscape.sample.length).toBeGreaterThan(5);
+    expect(landscape.sample.length).toBeLessThan(31);
+    for (const [offer, x, z] of landscape.sample) {
+      expect(known, offer).toContain(offer);
+      expect(Math.hypot(x, z)).toBeLessThan(JAR.innerRadius);
+    }
+  });
+
   it("starts with ground that soil can hold, alike for a seed and different between seeds", () => {
     const heights = Array.from({ length: 12 }, (_, seed) => newJar(name, seed, 0).soil);
     for (const [seed, soil] of heights.entries()) {

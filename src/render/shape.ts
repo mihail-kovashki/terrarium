@@ -11,13 +11,18 @@ export function shapeGeometry(shape: Shape): THREE.BufferGeometry {
 
 /** Gives a geometry a new shape, reusing its memory on the graphics card when the size allows. */
 export function setShape(geometry: THREE.BufferGeometry, shape: Shape): void {
-  const { positions, normals, colors, indices } = shape;
+  const { positions, normals, colors, indices, glow } = shape;
   const old = geometry.getAttribute("position");
   if (old?.array.length === positions.length && geometry.index?.count === indices.length) {
     for (const [name, values] of Object.entries({ position: positions, normal: normals, color: colors })) {
       const attribute = geometry.getAttribute(name) as THREE.BufferAttribute;
       attribute.array.set(values);
       attribute.needsUpdate = true;
+    }
+    const glows = geometry.getAttribute("glow") as THREE.BufferAttribute | undefined;
+    if (glow && glows) {
+      glows.array.set(glow);
+      glows.needsUpdate = true;
     }
     if (!sameValues(geometry.index.array, indices)) {
       geometry.index.array.set(indices);
@@ -30,6 +35,7 @@ export function setShape(geometry: THREE.BufferGeometry, shape: Shape): void {
     geometry.setAttribute("normal", new THREE.BufferAttribute(normals.slice(), 3));
     geometry.setAttribute("color", new THREE.BufferAttribute(colors.slice(), 3));
     if (shape.uvs) geometry.setAttribute("uv", new THREE.BufferAttribute(shape.uvs, 2));
+    if (glow) geometry.setAttribute("glow", new THREE.BufferAttribute(glow.slice(), 1));
     geometry.setIndex(new THREE.BufferAttribute(indices.slice(), 1));
   }
   geometry.computeBoundingBox();
@@ -41,13 +47,25 @@ const sameValues = (a: ArrayLike<number>, b: ArrayLike<number>) => {
   return true;
 };
 
-const material = (brightness: number) =>
-  new THREE.MeshStandardMaterial({
+function material(brightness: number): THREE.Material {
+  const made = new THREE.MeshStandardMaterial({
     vertexColors: true,
     color: new THREE.Color().setScalar(brightness),
     roughness: 0.92,
     side: THREE.DoubleSide,
   });
+  made.onBeforeCompile = (shader) => {
+    // A shape without glow has no such attribute, which reads as 0.
+    shader.vertexShader = shader.vertexShader.replace(
+      "void main() {",
+      "attribute float glow;\nvarying float vGlow;\nvoid main() {\n  vGlow = glow;",
+    );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "varying float vGlow;\nvoid main() {")
+      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * vGlow;");
+  };
+  return made;
+}
 
 export type Materials = Record<"plain" | "hovered" | "selected", THREE.Material>;
 
