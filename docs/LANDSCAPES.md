@@ -141,9 +141,9 @@ Starts with the still pool experiment. Water is a level the ground can rise abov
 | 57 | [Sunken reef](#57-sunken-reef) | `sunken-reef` | Built |
 | 58 | [Kelp forest](#58-kelp-forest) | `kelp-forest` | Built |
 | 59 | [Planted river](#59-planted-river) | `river-aquarium` | Built |
-| 60 | [Sunken temple](#60-sunken-temple) | `sunken-temple` | Idea |
+| 60 | [Sunken temple](#60-sunken-temple) | `sunken-temple` | Built |
 | 61 | [Salt mirror](#61-salt-mirror) | `salt-mirror` | Built |
-| 62 | [Beaver dam](#62-beaver-dam) | `beaver-dam` | Idea |
+| 62 | [Beaver dam](#62-beaver-dam) | `beaver-dam` | Built |
 
 ### Wave 5: Night, weather and light
 
@@ -164,7 +164,7 @@ The same jar at another hour. Needs the day and night experiment, then particles
 | 71 | [Star desert](#71-star-desert) | `star-desert` | Built |
 | 72 | [After the monsoon](#72-after-the-monsoon) | `monsoon-green` | Built |
 | 73 | [Harvest moon](#73-harvest-moon) | `harvest-moon` | Built |
-| 74 | [Candle grotto](#74-candle-grotto) | `candle-grotto` | Idea |
+| 74 | [Candle grotto](#74-candle-grotto) | `candle-grotto` | Built |
 
 ### Wave 6: Far places
 

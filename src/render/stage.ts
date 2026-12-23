@@ -6,6 +6,8 @@ import { createSky } from "./sky";
 
 export interface Stage {
   scene: THREE.Scene;
+  /** What is behind the jar and the shadow it stands in, which can be left out. */
+  around: readonly THREE.Object3D[];
   /** Gives the backdrop and the light the look of a landscape. */
   dress(look: Landscape): void;
   /** The same at one hour of the day. Cheap enough to call for every picture. */
@@ -17,8 +19,8 @@ const ROOM_STEP = 0.012;
 /** How dark the shadow on the table is by day. */
 const SHADE = 0.22;
 
-/** What is behind the jar, the table's soft shadow and the lighting. */
-export function createStage(renderer: THREE.WebGLRenderer): Stage {
+/** What is behind the jar, the table's soft shadow and the lighting. The table is lower for a vessel on a base. */
+export function createStage(renderer: THREE.WebGLRenderer, base = 0): Stage {
   const scene = new THREE.Scene();
   const behind = createSky();
   scene.add(behind.mesh);
@@ -48,7 +50,7 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
   // The table is only ever seen by the shadow on it, so it has no edge anywhere.
   const shade = new THREE.ShadowMaterial({ opacity: SHADE });
   const table = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), shade);
-  table.position.y = -0.005;
+  table.position.y = -base - 0.005;
   table.receiveShadow = true;
   scene.add(table);
 
@@ -68,6 +70,7 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
   const walls = new THREE.Color();
   return {
     scene,
+    around: [behind.mesh, table],
     dress,
     light(day) {
       dress(day.look);

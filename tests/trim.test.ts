@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ageAt, catchUp, DAY_MS, growthAt, looksAge, MATURE_MS, trimPlant } from "../src/sim/growth";
-import { History, trimmedChange } from "../src/sim/history";
+import { arrangedChange, arrangementOf, History } from "../src/sim/history";
 import { nextItem, placeItem } from "../src/sim/items";
 import { deserialize, serialize } from "../src/sim/save";
 import { createJar } from "../src/sim/state";
@@ -49,9 +49,10 @@ describe("trimming", () => {
   it("can be undone, keeping the growth in between", () => {
     const { state, fern } = jarWithFern(DAY_MS);
     const history = new History();
+    const before = arrangementOf([fern]);
     trimPlant(fern, 0.1);
     const { trim } = fern;
-    history.record(trimmedChange(fern.id, null, trim));
+    history.record(arrangedChange(before, arrangementOf([fern]))!);
     catchUp(state, DAY_MS);
     history.undo(state);
     expect(looksAge(fern)).toBe(2 * DAY_MS);

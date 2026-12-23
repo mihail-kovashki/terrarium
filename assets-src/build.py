@@ -33,15 +33,17 @@ MODELS, THUMBS, LIST = ROOT / "public/models", ROOT / "public/thumbs", ROOT / "s
 # The first models keep the outline of their kind, so that nothing placed before there were footprints moves.
 FIRST = {"rock-river", "rock-craggy", "rock-layered", "wood-forest", "wood-driftwood", "wood-root"}
 # Other work shares this computer, so only this many builds run at once, whoever starts them.
-AT_ONCE, THREADS = 1, 4
+AT_ONCE, THREADS = 2, 4
 # Nothing new starts while the computer is busier than this.
 BUSY = 12
+# Set for something that others are waiting for.
+FIRST_IN_LINE = bool(os.environ.get("FIRST"))
 BLENDER = ["nice", "-n", "10", "blender", "--background", "--factory-startup", "--threads", str(THREADS)]
 BLENDER += ["--python-exit-code", "1", "--python"]
 # The most each kind may cover: half its width and half its depth, its height, its triangles and its bytes.
 LIMITS = {
     "rock": (0.36, 0.33, 1.02, 3500, 500_000),
-    "wood": (0.58, 0.35, 1.08, 3500, 500_000),
+    "wood": (0.58, 0.45, 1.55, 3500, 500_000),
     "ornament": (0.43, 0.43, 1.02, 3500, 500_000),
 }
 
@@ -59,7 +61,7 @@ def turn():
     """Waits for one of the places to build in, first come, first served."""
     queue = Path(tempfile.gettempdir()) / "terrarium-queue"
     queue.mkdir(exist_ok=True)
-    ticket = queue / f"{time.time_ns()}-{os.getpid()}-{threading.get_ident()}"
+    ticket = queue / f"{0 if FIRST_IN_LINE else 2}{time.time_ns()}-{os.getpid()}-{threading.get_ident()}"
     ticket.touch()
     try:
         while True:
@@ -140,7 +142,7 @@ def build_vessels(names):
     with tempfile.TemporaryDirectory() as folder:
         shapes = Path(folder) / "shapes.json"
         shapes.write_text(subprocess.run(["node", str(HERE / "profiles.mjs")], capture_output=True, text=True, check=True).stdout)
-        names = names or [name for name in json.loads(shapes.read_text()) if name != "jar"]
+        names = names or list(json.loads(shapes.read_text()))
 
         def make(name):
             target = MODELS / f"vessel-{name}.glb"

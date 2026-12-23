@@ -21,6 +21,7 @@ import { dressItems, setItemsWater } from "./render/shape";
 import { createCarpetView } from "./render/carpet";
 import { createScatterView } from "./render/scatter";
 import { createSoilView } from "./render/soil";
+import { createShade } from "./render/shade";
 import { createStage } from "./render/stage";
 import { VisitorsView } from "./render/visitors";
 import { plantsIn, rocksIn } from "./sim/items";
@@ -36,7 +37,7 @@ const state = newJar(name, Number(params.get("seed") ?? 7), 0, VESSELS.get(param
 const { vessel } = state.soil;
 const items = new ItemsView(state);
 const planting = pictured(name);
-await Promise.all([loadGlass(), params.has("empty") || planting.load()]);
+await Promise.all([loadGlass(vessel), params.has("empty") || planting.load()]);
 if (!params.has("empty")) plantAsPictured(state, items, planting, Number(params.get("age") ?? PICTURED));
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
@@ -47,7 +48,7 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 
-const stage = createStage(renderer);
+const stage = createStage(renderer, vessel.base);
 const hour = params.get("hour");
 const day = hour === null ? undefined : atHour(landscape, Number(hour));
 if (day) stage.light(day);
@@ -90,6 +91,8 @@ if (day) {
   stage.scene.add(fireflies.points);
   for (let i = 0; i < 200; i++) fireflies.step(plantsIn(state), day.fireflies, 0.05);
 }
+
+createShade(renderer, stage.scene, vessel).update();
 
 const close = params.has("close");
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);

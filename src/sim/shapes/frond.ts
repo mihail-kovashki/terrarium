@@ -1,5 +1,6 @@
 import { createRandom, deriveSeed, type Random } from "../random";
-import { ShapeBuilder, type Shape, type Vec3 } from "./shape";
+import { clamp, ease, lerp } from "./kit";
+import { mix, ShapeBuilder, type Shape, type Vec3 } from "./shape";
 
 /** Fronds already up when the fern is planted. They stay the smallest. */
 const FIRST_FRONDS = 5;
@@ -21,17 +22,6 @@ export interface FernPalette {
   frond(newness: number, random: Random): FrondColors;
 }
 
-const clamp = (x: number) => Math.min(Math.max(x, 0), 1);
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const smooth = (from: number, to: number, x: number) => {
-  const t = clamp((x - from) / (to - from));
-  return t * t * (3 - 2 * t);
-};
-const mixColor = (a: Vec3, b: Vec3, t: number): Vec3 => [
-  mix(a[0], b[0], t),
-  mix(a[1], b[1], t),
-  mix(a[2], b[2], t),
-];
 /** a + b * s + c * t + d * u */
 const along = (a: Vec3, b: Vec3, s: number, c: Vec3, t: number, d: Vec3, u: number): Vec3 => [
   a[0] + b[0] * s + c[0] * t + d[0] * u,
@@ -58,12 +48,12 @@ export function growFern(seed: number, growth: number, palette: FernPalette): Sh
   const habit: Habit = {
     fronds: 13 + Math.floor(random() * 3),
     turn: random() * Math.PI * 2,
-    size: mix(0.92, 1.08, random()) * mix(0.72, 1, growth),
-    upright: mix(-0.03, 0.14, random()),
-    droop: mix(0.75, 1.1, random()),
-    tint: mix(-0.12, 0.12, random()),
+    size: lerp(0.92, 1.08, random()) * lerp(0.72, 1, growth),
+    upright: lerp(-0.03, 0.14, random()),
+    droop: lerp(0.75, 1.1, random()),
+    tint: lerp(-0.12, 0.12, random()),
   };
-  addCrown(shape, habit.size * mix(0.35, 1, growth), palette.earthy);
+  addCrown(shape, habit.size * lerp(0.35, 1, growth), palette.earthy);
   for (let i = 0; i < habit.fronds; i++) {
     // Its colours have a stream of their own, so that ferns of every palette have the same shape.
     const colors = palette.frond(newness(i, habit), createRandom(deriveSeed(seed, 1000 + i)));
@@ -110,16 +100,16 @@ function addFrond(
   earthy: Vec3,
   colors: FrondColors,
 ): void {
-  const vary = (from: number, to: number) => mix(from, to, random());
+  const vary = (from: number, to: number) => lerp(from, to, random());
   const first = index < FIRST_FRONDS;
   const rank = newness(index, habit);
 
-  const born = first ? -0.42 + index * 0.05 + vary(0, 0.05) : mix(0.02, 0.76, rank) + vary(0, 0.05);
+  const born = first ? -0.42 + index * 0.05 + vary(0, 0.05) : lerp(0.02, 0.76, rank) + vary(0, 0.05);
   const age = clamp((growth - born) / vary(0.5, 0.62));
   // Golden angle, so that each new frond comes up in a gap.
   const azimuth = habit.turn + index * 2.4 + vary(-0.35, 0.35);
   const fullLength = first ? vary(0.34, 0.46) : vary(0.58, 0.75);
-  const lean = habit.upright + (first ? vary(0.55, 0.85) : mix(1.14, 1.48, rank) + vary(-0.12, 0.12));
+  const lean = habit.upright + (first ? vary(0.55, 0.85) : lerp(1.14, 1.48, rank) + vary(-0.12, 0.12));
   const droop = habit.droop * (first ? vary(0.7, 1.1) : vary(1.2, 1.9));
   const sway = vary(-0.5, 0.5);
   const roll = vary(-0.35, 0.35);
@@ -128,14 +118,14 @@ function addFrond(
   const tint = habit.tint + vary(-0.15, 0.15);
   if (age <= 0) return;
 
-  const length = fullLength * habit.size * (1 - 0.9 * (1 - age) ** 2) * smooth(0, 0.3, age);
-  const settled = smooth(0.2, 1, age);
+  const length = fullLength * habit.size * (1 - 0.9 * (1 - age) ** 2) * ease(0, 0.3, age);
+  const settled = ease(0.2, 1, age);
   /** The frond is open below this point and still rolled up above it. */
-  const open = mix(0.3, 1.3, smooth(0.15, 0.9, age));
+  const open = lerp(0.3, 1.3, ease(0.15, 0.9, age));
 
   const joint = (s: number, at: Vec3): Joint => {
     const rolled = s > open ? 4.8 * Math.log((1.12 - open) / (1.12 - s)) : 0;
-    const pitch = mix(1.45, lean, settled) - droop * settled * s ** 2 + rolled;
+    const pitch = lerp(1.45, lean, settled) - droop * settled * s ** 2 + rolled;
     const heading = azimuth + sway * s * s;
     const [cp, sp, ch, sh] = [Math.cos(pitch), Math.sin(pitch), Math.cos(heading), Math.sin(heading)];
     const twist = roll * s;
@@ -161,8 +151,8 @@ function addFrond(
   }
 
   const leafColor = (s: number) =>
-    mixColor(
-      mixColor(colors.deep, colors.leaf, clamp(0.15 + s * 0.8 + tint)),
+    mix(
+      mix(colors.deep, colors.leaf, clamp(0.15 + s * 0.8 + tint)),
       colors.fresh,
       clamp(0.85 * (1 - settled) + 0.4 * s ** 3 + tint),
     );
@@ -171,9 +161,9 @@ function addFrond(
   joints.forEach(({ at, side, up }, step) => {
     const s = place(step);
     // Rolled-up tips are plump, and slim down as they open.
-    const plump = 0.045 * smooth(open - 0.25, open + 0.15, s) * (1.05 - s) * (1 - smooth(0.4, 1, open));
-    const thick = length * (mix(0.013, 0.003, s) + plump);
-    const color = mixColor(earthy, leafColor(s), smooth(0, 0.35, s));
+    const plump = 0.045 * ease(open - 0.25, open + 0.15, s) * (1.05 - s) * (1 - ease(0.4, 1, open));
+    const thick = length * (lerp(0.013, 0.003, s) + plump);
+    const color = mix(earthy, leafColor(s), ease(0, 0.35, s));
     const next = [0, 1, 2].map((corner) => {
       const angle = Math.PI / 2 + (corner * Math.PI * 2) / 3;
       const out = along([0, 0, 0], side, Math.cos(angle), up, Math.sin(angle), up, 0);
@@ -188,27 +178,27 @@ function addFrond(
   });
 
   for (let pair = 0; pair < pairs; pair++) {
-    const s = mix(STALK, 0.985, (pair + 0.5) / pairs);
+    const s = lerp(STALK, 0.985, (pair + 0.5) / pairs);
     const step = (1 - (1 - s) ** (1 / 1.5)) * RACHIS_STEPS;
     const below = joints[Math.floor(step)]!;
     const above = joints[Math.floor(step) + 1]!;
     const between = step % 1;
     const at: Vec3 = [
-      mix(below.at[0], above.at[0], between),
-      mix(below.at[1], above.at[1], between),
-      mix(below.at[2], above.at[2], between),
+      lerp(below.at[0], above.at[0], between),
+      lerp(below.at[1], above.at[1], between),
+      lerp(below.at[2], above.at[2], between),
     ];
     const { forward, side, up } = joint(s, at);
     const t = (s - STALK) / (1 - STALK);
     // Widest a third of the way up, then a long taper to the tip.
     const outline = Math.min(1, 0.45 + t * 2.2) * (1 - t) ** 0.75 + 0.06;
-    const unrolled = 1 - smooth(open - 0.3, open, s);
-    const reach = length * width * 1.25 * outline * mix(0.1, 1, unrolled);
-    const breadth = ((length * (1 - STALK)) / pairs) * 0.62 * mix(0.6, 1, unrolled) * mix(1, 0.6, t);
+    const unrolled = 1 - ease(open - 0.3, open, s);
+    const reach = length * width * 1.25 * outline * lerp(0.1, 1, unrolled);
+    const breadth = ((length * (1 - STALK)) / pairs) * 0.62 * lerp(0.6, 1, unrolled) * lerp(1, 0.6, t);
     for (const hand of [-1, 1]) {
       const long = reach * vary(0.9, 1.1);
-      const sweep = mix(0.25, 0.85, t) + vary(-0.1, 0.1);
-      const lift = mix(0.9, 0.18, unrolled) + vary(-0.1, 0.1);
+      const sweep = lerp(0.25, 0.85, t) + vary(-0.1, 0.1);
+      const lift = lerp(0.9, 0.18, unrolled) + vary(-0.1, 0.1);
       shape.leaf(at, () =>
         addLeaflet(shape, at, { at, forward, side, up }, hand, long, breadth, sweep, lift, leafColor(s), colors),
       );
@@ -233,12 +223,12 @@ function addLeaflet(
   const across = along([0, 0, 0], forward, c, side, -hand * s, up, 0);
   // Leaning the normals towards the sky and apart shades each leaflet as one soft, rounded pad.
   // Upright ones get level normals instead: their backs show too, and would else face the ground.
-  const soft: Vec3 = [up[0] * 0.6, 1.1 * smooth(0.35, 0.95, up[1]), up[2] * 0.6];
+  const soft: Vec3 = [up[0] * 0.6, 1.1 * ease(0.35, 0.95, up[1]), up[2] * 0.6];
   const point = (t: number, wide: number, light: number) =>
     shape.vertex(
       along(at, out, long * t, across, breadth * wide, up, -long * 0.45 * t * t),
       along(soft, across, wide * 0.5, out, t * 0.4, up, 0),
-      mixColor(color, light > 0 ? fresh : deep, Math.abs(light)),
+      mix(color, light > 0 ? fresh : deep, Math.abs(light)),
     );
   const base = point(0, 0, -0.45);
   let [left, right] = [point(0.1, hand * 0.8, -0.25), point(0.1, hand * -0.8, -0.25)];
