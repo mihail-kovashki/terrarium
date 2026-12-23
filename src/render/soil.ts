@@ -42,7 +42,7 @@ export function createSoilView(soil: Soil): SoilView {
   geometry.setIndex(indices);
 
   const brush = { value: new THREE.Vector4(0, 0, SOIL.reach, 0) };
-  const ring = { value: new THREE.Vector4() };
+  const ring = { value: new THREE.Vector4(0, 0, 0, 0) };
   const mesh = new THREE.Mesh(geometry, createMaterial({ brush, ring }));
   mesh.receiveShadow = true;
   mesh.castShadow = true;

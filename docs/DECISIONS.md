@@ -49,3 +49,15 @@ The save holds each plant's age and the time up to which it has grown. On return
 ## Only one tab writes the jar
 
 When another tab saves, this one stops saving and opens the newer jar. Otherwise an old tab could write over a newer arrangement.
+
+## Milestone 1 holds 60 fps with 30 grown items
+
+Measured on 2026-12-23 on the owner's M1 Max in Chrome at 3024 × 1964, with 30 items placed and every plant mature (about 300,000 triangles, 65 draw calls).
+
+| Camera | Whole frame |
+|---|---|
+| Default view | 2.3 ms |
+| From above | 2.6 ms |
+| Close up | 3.0 ms |
+
+Median of five runs of 100 frames, waiting for the GPU after each. 60 fps allows 16.7 ms. In normal play at 60 fps, turning the camera, shaping the soil, dragging a plant and growing a day per second dropped one frame in about 1,500.

@@ -43,6 +43,7 @@ orbit.controls.addEventListener("change", () => {
 
 const shapeButton = document.querySelector<HTMLButtonElement>("#shape")!;
 const undoButton = document.querySelector<HTMLButtonElement>("#undo")!;
+const hint = document.querySelector<HTMLElement>("#hint")!;
 const kindButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-kind]")];
 const pick = createPicker(canvas, orbit.camera);
 
@@ -86,6 +87,7 @@ function refreshBar() {
     button.setAttribute("aria-pressed", String(button.dataset.kind === arrange.carrying));
   }
   undoButton.disabled = !history.canUndo;
+  hint.hidden = state.items.length > 0 || arrange.carrying !== undefined;
 }
 
 /** Ends whatever is being dragged, so that a key pressed meanwhile starts from a finished step. */
