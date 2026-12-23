@@ -313,7 +313,9 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       float cover = mix(1.0, smoothstep(0.72, 0.9, soilUp + edge * 0.6), shape.z);
       cover *= smoothstep(range.x - range.z, range.x + range.z, up) * (1.0 - smoothstep(range.y - range.z, range.y + range.z, up));
       if (cover <= 0.0) continue;
-      float n = flatNoise(flat2 / shape.y, float(i) * 7.0 + 2.0) * 0.7 + flatNoise(flat2 / shape.y * 3.7, float(i) * 5.0) * 0.3;
+      // Snow lies in the same places all winter, whatever else comes up beside it.
+      float own = range.w > 0.0 ? 0.0 : float(i);
+      float n = flatNoise(flat2 / shape.y, own * 7.0 + 2.0) * 0.7 + flatNoise(flat2 / shape.y * 3.7, own * 5.0) * 0.3;
       if (range.w > 0.0) {
         // It gets thinner first, and then only lies between the crumbs.
         float depth = smoothstep(-0.16, 0.2, n - 1.06 + shape.x * 1.02);
