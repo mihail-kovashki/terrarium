@@ -1,6 +1,6 @@
 import { growthAt } from "../growth";
 import type { ItemKind, StiffKind } from "../items";
-import { SPECIES } from "../species";
+import { SPECIES, swayOf } from "../species";
 import { rock } from "./rock";
 import type { Shape } from "./shape";
 import { wood } from "./wood";
@@ -29,6 +29,7 @@ export function itemShape(
   ageMs: number,
   model: string | null = null,
 ): Shape {
-  const make = SPECIES.get(kind)?.grow ?? makers[kind as StiffKind];
-  return (model !== null && models.get(model)) || make(seed, growthAt(ageMs));
+  const species = SPECIES.get(kind);
+  if (species) return { ...species.grow(seed, growthAt(ageMs)), sways: swayOf(species) };
+  return (model !== null && models.get(model)) || makers[kind as StiffKind](seed, growthAt(ageMs));
 }

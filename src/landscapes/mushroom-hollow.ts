@@ -15,6 +15,7 @@ export default {
   tint: { sky: "#93a88c", ground: "#4a3d2b", strength: 0.5 },
   mist: { color: "#d8dcc0", amount: 0.28, from: 0.3, to: 0.8 },
   specks: { color: "#f5eec4", count: 26, size: 0.011, from: 0.4, to: 1.7 },
+  wind: { strength: 0.12 },
   ground: {
     sound: "leaves",
     color: "#2a211b",

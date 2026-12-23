@@ -8,6 +8,7 @@ export default {
   label: "Edelweiss",
   group: "flowers",
   foot: 0.08,
+  sways: 0.3,
   rustle: { brushes: 4, spread: 0.2, frequency: 2600, fade: 0.034, level: 0.08 },
   grow: edelweiss,
 } satisfies Species;

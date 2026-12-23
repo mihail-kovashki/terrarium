@@ -3,6 +3,20 @@ import type { Shape } from "./shapes/shape";
 /** The groups that plants are shown in when there are many to choose from. */
 export type PlantGroup = "ground cover" | "ferns and leaves" | "grasses" | "dry" | "flowers" | "trees" | "fungi" | "water";
 
+/** How easily each group moves in the wind. */
+const SWAYS: Record<PlantGroup, number> = {
+  "ground cover": 0.1,
+  "ferns and leaves": 0.5,
+  grasses: 1,
+  dry: 0,
+  flowers: 0.8,
+  trees: 0.4,
+  fungi: 0.06,
+  water: 0.9,
+};
+
+export const swayOf = ({ sways, group }: Species): number => sways ?? SWAYS[group];
+
 /** A kind of plant. Every file in `plants/` is one, and its file name is the kind's name in a save. */
 export interface Species {
   /** Its name for the player. */
@@ -14,6 +28,8 @@ export interface Species {
   floats?: number;
   /** It follows steep sides and climbs over rocks, as moss does. Other plants stand upright on their foot. */
   clings?: boolean;
+  /** How easily it moves in the wind, from 0 to 1. Left out, it moves as its group usually does. */
+  sways?: number;
   /** What it sounds like when it is put down: a few overlapping brushes, each a leaf or two moving. */
   rustle: { brushes: number; spread: number; frequency: number; fade: number; level: number };
   /** The plant for a seed, from 0 when planted to 1 when mature. The same numbers always give the same plant. */

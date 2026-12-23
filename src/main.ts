@@ -35,7 +35,7 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
-import { loadModels, dressItems, setItemsWater } from "./render/shape";
+import { blow, loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
 import { groundChange, History, setLandscape, type Change } from "./sim/history";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
@@ -210,6 +210,7 @@ let night = 0;
 let speckLight = 1;
 
 let raining = false;
+let windy = false;
 
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
@@ -218,7 +219,9 @@ function showLandscape() {
   sounds.setGround(look.ground.sound);
   sounds.setPlace(look.sounds);
   setRain(look.rain ?? 0);
+  canvas.style.filter = look.filter ?? "";
   raining = !!look.rain;
+  windy = look.wind?.strength !== 0;
   rake();
   showLight();
   showWater();
@@ -380,8 +383,9 @@ if (visitors) scene.add(visitors.group);
 const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
-/** Snow and fireflies move for this long after the player last did something, and then rest. */
+/** Snow, fireflies and plants in the wind move for this long after the player last did something, and then rest. */
 const LIVELY_MS = 120_000;
+const SETTLE_MS = 6000;
 /** They are slow, so half the usual frames are enough. */
 const LIVELY_FRAME_MS = 32;
 /** Fireflies drift slowly enough for about 20 pictures a second. A little less than 50, because frames never come exactly on time. */
@@ -410,10 +414,14 @@ renderer.setAnimationLoop((now) => {
   // The jar of long ago had none of today's visitors.
   if (visitors) visitors.group.visible = !watching;
   const visiting = !watching && (visitors?.step(Date.now(), shaping || moving) ?? false);
-  const floating = (air.lively || raining) && !calm.matches && now - touched < LIVELY_MS && now - drawn >= LIVELY_FRAME_MS;
-  drift += seconds;
+  // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
+  const awake = calm.matches ? 0 : Math.min(Math.max((LIVELY_MS - (now - touched)) / SETTLE_MS, 0), 1);
+  const lively = air.lively || raining || (windy && plantsIn(state).length > 0);
+  const floating = lively && awake > 0 && now - drawn >= LIVELY_FRAME_MS;
+  drift += seconds * awake;
   air.step(drift, speckLight);
   stepRain(drift);
+  blow(drift);
   const spreading = ripple.step(seconds);
   const rest = fireflies?.out ? FIREFLIES_MS : STILL_MS;
   if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;
