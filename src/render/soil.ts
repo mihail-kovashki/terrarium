@@ -144,8 +144,10 @@ function createMaterial(uniforms: Record<"brush" | "ring", { value: THREE.Vector
       .replace(
         "#include <color_fragment>",
         /* glsl */ `
-        float crumbs = soilNoise(soilPoint * 34.0) * 0.6 + soilNoise(soilPoint * 80.0) * 0.4;
-        float patches = soilNoise(soilPoint * 5.0);
+        // Moved off the origin, where the noise shows a bright dot.
+        vec3 grain = soilPoint + 7.31;
+        float crumbs = soilNoise(grain * 34.0) * 0.6 + soilNoise(grain * 80.0) * 0.4;
+        float patches = soilNoise(grain * 5.0);
         diffuseColor.rgb *= 0.62 + 0.62 * crumbs + 0.18 * patches;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.2, 0.13), 0.4 * smoothstep(0.7, 0.82, crumbs));
         float away = distance(soilPoint.xz, brush.xy) / brush.z;
