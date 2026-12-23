@@ -2,6 +2,7 @@ import type { ItemsView } from "../render/items";
 import { trimPlant } from "../sim/growth";
 import { arrangedChange, arrangementOf, type Arrangement, type Change } from "../sim/history";
 import { isPlant, placementOf, SCALE, tiltedUp, tiltOf, type Item, type Placement, type Tilt } from "../sim/items";
+import type { Cut } from "../sim/shapes/cut";
 import type { JarState } from "../sim/state";
 
 interface Options {
@@ -125,6 +126,12 @@ export function createEdit({ view, chosen, record, changed }: Options) {
     trim(amount: number) {
       what ||= "Trimmed";
       for (const item of chosen()) if (isPlant(item.kind)) trimPlant(item, amount);
+      changed();
+    },
+    /** Keeps the chosen plants to a shape, or lets them grow as they like. */
+    cut(cut: Cut | null) {
+      what ||= cut ? "Cut" : "Let grow";
+      for (const item of chosen()) if (isPlant(item.kind)) item.cut = cut;
       changed();
     },
     tiltOf: (item: Item): Tilt => view.tiltNow(item),

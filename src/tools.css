@@ -154,3 +154,15 @@
 #help {
   outline: none;
 }
+
+#amounts input[hidden],
+#forms[hidden] {
+  display: none;
+}
+
+#forms {
+  flex: 0 0 100%;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}

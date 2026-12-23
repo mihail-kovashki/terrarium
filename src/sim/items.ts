@@ -3,6 +3,7 @@ import { JAR } from "./jar";
 import { createRandom, deriveSeed } from "./random";
 import { soilHeight, type Soil } from "./soil";
 import { SPECIES } from "./species";
+import type { Cut } from "./shapes/cut";
 import type { JarState } from "./state";
 
 /** Where the player put something. Nothing but the player ever changes this. */
@@ -32,6 +33,8 @@ export interface Item extends Placement {
   age: number;
   /** A trimmed plant looks no older than this, in milliseconds. Its age still goes on. */
   trim: number | null;
+  /** The shape a plant is kept to, or null when it grows as it likes. */
+  cut: Cut | null;
   /** The ready-made model it is drawn with, such as "rock-river-tall". Null when it is made in code. */
   model: string | null;
   /** Things with the same number are chosen and moved together. */
@@ -165,6 +168,7 @@ export function nextItem(
     seed,
     age: 0,
     trim: null,
+    cut: null,
     model,
     group: null,
     ...fitPlacement(kind, { x: 0, z: 0, turn, scale, tilt: null, lift: 0, ...wanted }, model),

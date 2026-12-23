@@ -2,13 +2,14 @@ import { isItemKind, type Item } from "./items";
 import type { Layer } from "./layers";
 import { PLACE_PRECISION, type Piece } from "./scatter";
 import { createSoil, SOIL, SOIL_PRECISION, type Soil } from "./soil";
+import { CUT_FORMS } from "./shapes/cut";
 import type { JarState, View } from "./state";
 
 /**
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 type Json = Record<string, unknown>;
 
@@ -40,6 +41,10 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
   }),
   10: (save) => ({ ...save, layers: [] }),
   11: (save) => ({ ...save, scatter: { kinds: [], pieces: [] } }),
+  12: (save) => ({
+    ...save,
+    items: list(save.items, "items").map((item) => ({ ...object(item, "item"), cut: null })),
+  }),
 };
 
 export type LoadResult =
@@ -163,6 +168,7 @@ function readItem(value: unknown): Item {
     seed: number(item.seed, "item.seed"),
     age: number(item.age, "item.age"),
     trim: item.trim === null ? null : number(item.trim, "item.trim"),
+    cut: readCut(item.cut),
     model: item.model === null ? null : text(item.model, "item.model"),
     group: item.group === null ? null : number(item.group, "item.group"),
     x: number(item.x, "item.x"),
@@ -172,6 +178,14 @@ function readItem(value: unknown): Item {
     tilt: readTilt(item.tilt),
     lift: number(item.lift, "item.lift"),
   };
+}
+
+function readCut(value: unknown): Item["cut"] {
+  if (value === null) return null;
+  const cut = object(value, "item.cut");
+  const form = CUT_FORMS.find((known) => known === cut.form);
+  // A form from a newer version is left out, and the plant grows as it likes.
+  return form ? { form, size: number(cut.size, "item.cut.size") } : null;
 }
 
 function readTilt(value: unknown): Item["tilt"] {

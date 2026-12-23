@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { ItemsView } from "../render/items";
 import { growthAt, looksAge } from "../sim/growth";
 import { isPlant, LIFT, mostTilt, SCALE, type Item } from "../sim/items";
+import { CUT_FORMS, CUT_SIZE, type CutForm } from "../sim/shapes/cut";
 import type { ArrangeTool } from "./arrangeTool";
 
 const TURN_PER_PIXEL = 0.013;
@@ -14,8 +15,25 @@ const CLICK_SLOP = 4;
 /** A plant this young has nothing to cut yet. */
 const TRIMMABLE = 0.03;
 
+const FORM_NAMES: Record<CutForm | "free", string> = {
+  free: "Let it grow as it likes",
+  ball: "Cut to a ball",
+  dome: "Cut to a dome",
+  cone: "Cut to a cone",
+  flat: "Cut flat",
+};
+const FORM_ICONS: Record<CutForm | "free", string> = {
+  free: "M10 17V9M10 12c-4 0-5.500-2-5.500-5C8 7 10 8.500 10 12M10 9.500c0-3.500 2-5.500 5.500-5.500 0 3.500-2 5.500-5.500 5.500",
+  ball: "M10 17v-4M14.500 8.500a4.500 4.500 0 1 1-9 0 4.500 4.500 0 0 1 9 0",
+  dome: "M3.500 15.500a6.500 8.500 0 0 1 13 0z",
+  cone: "M10 3.500l5.500 12h-11z",
+  flat: "M4 7.500h12v8H4z",
+};
+
 interface Slider {
   name: string;
+  /** Whether it means anything for this thing now. */
+  for?(item: Item): boolean;
   range(item: Item): readonly [least: number, most: number];
   read(item: Item): number;
   /** Changes the chosen things as the slider goes from one value to another. */
@@ -28,6 +46,8 @@ interface Handle {
   /** How far the pointer went to the right and down, in pixels. */
   drag(right: number, down: number): void;
   sliders: readonly Slider[];
+  /** Shapes to pick from, shown under the sliders. */
+  forms?: boolean;
 }
 
 const button = (id: string) => document.querySelector<HTMLButtonElement>(`#${id}`)!;
@@ -113,7 +133,15 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
             edit.trim(back ? -1 : growthAt(looksAge(item)) - value);
           },
         },
+        {
+          name: "Size of the shape",
+          for: ({ cut }) => cut !== null,
+          range: () => [CUT_SIZE.smallest, CUT_SIZE.largest],
+          read: ({ cut }) => cut?.size ?? CUT_SIZE.largest,
+          write: (size, _, { cut }) => cut && edit.cut({ ...cut, size }),
+        },
       ],
+      forms: true,
     },
   ];
 
@@ -123,6 +151,23 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
   let shownFor = "";
   let dragged = false;
   const trimTitle = trim.title;
+
+  const forms = document.querySelector<HTMLElement>("#forms")!;
+  const formButtons = ([null, ...CUT_FORMS] as const).map((form) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.title = FORM_NAMES[form ?? "free"];
+    button.setAttribute("aria-label", button.title);
+    button.innerHTML = `<svg viewBox="0 0 20 20"><path d="${FORM_ICONS[form ?? "free"]}" /></svg>`;
+    button.addEventListener("click", () => {
+      const [item] = tool.chosen;
+      edit.begin();
+      edit.cut(form && { form, size: item?.cut?.size ?? 0.75 });
+      edit.finish();
+    });
+    forms.append(button);
+    return { form, button };
+  });
 
   const show = (handle: Handle | undefined) => {
     edit.finish();
@@ -148,6 +193,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
       }),
     };
     amounts.hidden = !handle;
+    forms.hidden = !handle?.forms;
     amounts.replaceChildren(...(open?.inputs.map(({ input }) => input) ?? []));
     for (const { button } of handles) button.setAttribute("aria-pressed", String(button === handle?.button));
   };
@@ -165,9 +211,13 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
       trim.disabled = young;
       trim.title = young ? "Too young to trim" : trimTitle;
     }
+    for (const { form, button } of formButtons) {
+      button.setAttribute("aria-pressed", String(form === (item.cut?.form ?? null)));
+    }
     // While one is held it already shows what the player asked for.
     if (!open || edit.busy) return;
     for (const entry of open.inputs) {
+      entry.input.hidden = !(entry.slider.for?.(item) ?? true);
       const [least, most] = entry.slider.range(item);
       const value = entry.slider.read(item);
       entry.input.min = String(least);
