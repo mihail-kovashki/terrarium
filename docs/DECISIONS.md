@@ -130,6 +130,10 @@ Changing the landscape is one undo step that touches only the name. A jar whose 
 
 `src/sim/brushes.ts` turns the soil into new soil and knows nothing of the pointer. Brushes that are held work once a frame by the time that has passed, so the frame rate does not change how fast they are. One press is one undo step. Soil slides from slopes steeper than 1.15, but the side of a terrace may stand at 2.6, and an edge that is already there is left alone by the other brushes unless they work on it.
 
+## Watching a jar grow needs nothing saved
+
+Every plant's age says when it was planted, so `src/sim/life.ts` can work out what the jar held at any time. Stretches in which nothing was growing are left out, or a year-old jar would stand still for most of it. The drawing gets a copy of the items at that time, and the jar itself is never touched. What was taken out of the jar in the meantime is not shown, and neither is ground that has been reshaped or a thing that has been moved.
+
 ## One program draws every ground
 
 `src/render/groundShader.ts` turns a landscape's data into numbers for a single shader: patches such as moss or snow, ripples, raked lines, cracks, fallen leaves, stones on top, and up to five layers seen through the glass. Changing the landscape only changes numbers, so it is instant and nothing has to compile. Raked lines get the places of the eight largest rocks and flow around them.
