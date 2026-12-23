@@ -32,4 +32,15 @@ describe("the catalogue", () => {
     expect(matching(everything, "submarine")).toEqual([]);
     expect(names(matching(inGroup(everything, undefined), "fern")).slice(0, 3)).toEqual(["bronze-fern", "fern", "tree-fern"]);
   });
+
+  it("finds things by other words for them", () => {
+    expect(names(matching(everything, "train"))).toEqual(["ornament-rail"]);
+    expect(names(matching(everything, "house"))).toContain("ornament-cottage");
+    expect(names(matching(everything, "bone"))).toEqual(["ornament-whale", "ornament-skull"]);
+  });
+
+  it("has no group that takes long to look through, and no ornament without one", () => {
+    for (const group of groupsOf(everything)) expect(inGroup(everything, group).length, group).toBeLessThanOrEqual(16);
+    expect(groupsOf(everything)).not.toContain("ornaments");
+  });
 });
