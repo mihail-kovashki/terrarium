@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import type { Attention, ItemsView } from "../render/items";
+import { groundHeight, type Ground } from "../sim/ground";
 import { movedChange, placedChange, removeItem, type Change } from "../sim/history";
 import {
   findItem,
   fitPlacement,
+  isPlant,
   nextItem,
   placeItem,
   placementOf,
@@ -82,8 +84,11 @@ export function createArrangeTool(options: Options) {
   /** Where the pointer meets the ground, or a level a little above it. */
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
   const point = new THREE.Vector3();
-  const ground = (event: PointerEvent, near: Placement, above: number) => {
+  const ground = (event: PointerEvent, near: Item, above: number) => {
     const { ray } = pick(event);
+    // A plant goes on whatever is pointed at, which can be the top of a rock.
+    const on = isPlant(near.kind) && strike(ray, view.ground, above);
+    if (on) return on;
     let spot = { x: near.x, z: near.z };
     // The ground's height depends on the spot and the other way round, so close in on it.
     for (let i = 0; i < 4; i++) {
@@ -169,7 +174,10 @@ export function createArrangeTool(options: Options) {
       const hit = find(event);
       const item = hit && findItem(state, hit.id);
       if (!hit || !item) return false;
-      const grip = Math.max(hit.point.y - restingHeight(state.soil, item), 0);
+      const foot = isPlant(item.kind)
+        ? groundHeight(view.ground, item.x, item.z)
+        : restingHeight(state.soil, item);
+      const grip = Math.max(hit.point.y - foot, 0);
       const spot = ground(event, item, grip) ?? item;
       drag = {
         pointer: event.pointerId,
@@ -256,6 +264,21 @@ export function createArrangeTool(options: Options) {
       show();
     },
   };
+}
+
+/** The first spot inside the jar where a ray meets the ground, or a level a little above it. */
+function strike({ origin, direction }: THREE.Ray, ground: Ground, above: number) {
+  if (!ground.lift || direction.y >= 0) return undefined;
+  const STEP = 0.015;
+  const lowest = JAR.floor + above;
+  let t = Math.max((JAR.rim + above - origin.y) / direction.y, 0);
+  for (; origin.y + direction.y * t > lowest; t += STEP) {
+    const x = origin.x + direction.x * t;
+    const z = origin.z + direction.z * t;
+    if (Math.hypot(x, z) > JAR.innerRadius) continue;
+    if (origin.y + direction.y * t <= groundHeight(ground, x, z) + above) return { x, z };
+  }
+  return undefined;
 }
 
 export type ArrangeTool = ReturnType<typeof createArrangeTool>;

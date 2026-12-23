@@ -79,7 +79,7 @@ describe.each(["moss", "fern", "vine"] as const)("%s", (kind) => {
         scale: 1.7,
       });
       const shape = itemShape(kind, item.seed, MATURE_MS);
-      const { positions } = fitPlant(shape, item, state.soil);
+      const { positions } = fitPlant(shape, item, { soil: state.soil });
       const foot = soilHeight(state.soil, item.x, item.z);
       let deepest = 0;
       let closest = Infinity;

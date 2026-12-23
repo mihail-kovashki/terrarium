@@ -106,7 +106,10 @@ function addStem(shape: ShapeBuilder, growth: number, maxShoots: number, stem: S
     const own = createRandom(deriveSeed(seed, 200 + i));
     const along = Math.min(node, length);
     const heading = headingOn(path, along);
-    addLeaf(shape, own, at(along), heading, side, clamp((length - node) / OPENING));
+    const joint = at(along);
+    shape.leaf(joint, () =>
+      addLeaf(shape, own, joint, heading, side, clamp((length - node) / OPENING)),
+    );
 
     const setsOff = start + ((node + LIFT_LENGTH + 0.1 - planted) / (reach - planted)) * (1 - start);
     if (shoots < maxShoots && node > 0.13 && setsOff < 0.75 && own() < 0.45) {
