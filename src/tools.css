@@ -816,3 +816,55 @@ body:has(#catalogue:not([hidden])) #handles {
 #flattening[hidden] {
   display: none;
 }
+
+/* Pouring layers at the glass has a bar like that of the ground. */
+#layers {
+  bottom: 86px;
+  max-width: min(760px, calc(100vw - 32px));
+}
+
+#layers:not([hidden]) {
+  flex-direction: column;
+  border-radius: 24px;
+}
+
+#layer-materials,
+#layer-row,
+#layer-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+#layers button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px 6px 7px;
+  font-size: 13px;
+}
+
+#layer-ways button {
+  padding: 7px 11px;
+}
+
+#layers label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 6px;
+  color: #6b695c;
+  font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+#layers label[hidden] {
+  display: none;
+}
+
+#layers input {
+  width: 84px;
+  accent-color: #6c7f58;
+  cursor: pointer;
+}

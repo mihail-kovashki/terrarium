@@ -69,7 +69,7 @@ export class History {
 
 /** A change to the height of the ground, to what it is made of or to what is strewn on it. */
 export function groundChange(before: Bed, after: Bed): Change {
-  const set = (state: JarState, { soil, layers, scatter }: Bed) => void Object.assign(state, { soil, layers, scatter });
+  const set = (state: JarState, { soil, layers, scatter, lines }: Bed) => void Object.assign(state, { soil, layers, scatter, lines });
   return { undo: (state) => set(state, before), redo: (state) => set(state, after) };
 }
 

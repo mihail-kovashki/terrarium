@@ -322,3 +322,11 @@ Measured on the Mac in a forest jar with 30 grown items at seven in the morning 
 | Close up | 10.8 ms | 12.9 ms |
 
 Running drops, misting and the heaviest landscapes are not measured. The hot spring takes 12.4 ms close up without dew, so measure it before dew is switched on for everyone.
+
+## The stick saves its lines, not what they did to the sand
+
+With the switch `layers`, a bar of its own pours layers at the glass: gravel, charcoal, a sheet of moss, soil and sand in eight colours. They are the same layers as those of the brushes, so digging, undo and a change of landscape treat them alike. **Pour all around** lets more run into the hollows, and **Dig all out** clears the ground down to what cannot be dug. Coloured sands stay out of the row of brushes. A material says how far its grains stray over its edge, and those from before kept theirs.
+
+A line drawn with the stick is a list of points (save version 17): how far around the glass, how high, and how high the ground was there at that moment. `src/sim/lines.ts` turns them into a field that says where everything at the glass was before the stick came by, and the shader looks up the layer from there. So nothing about the layers themselves changes, and a line takes a few hundred bytes. The height of the ground is kept because a layer poured later must not appear in an old line.
+
+Only the layers are dragged, never the landscape's own ground. Lines keep their height, so pulling the whole ground up or down afterwards moves the layers past them. Jars show their layers and lines with the switch off too.
