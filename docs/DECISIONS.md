@@ -149,3 +149,7 @@ The ground that plants grow over has the steep sides of rocks filled in, so that
 ## What is put down on the side of a rock slides off it
 
 A thing whose middle has nothing under it would seem to hover beside the rock it touches. While it is in the player's hand, `placeOnTop` therefore moves it away from what it leans on until it stands firm on the rock, the soil or both. If the glass is in the way, it stays where it was asked for. This only happens in the hand. Things that already lie in a saved jar are never moved by it.
+
+## Soft shade where things meet the ground
+
+The light in the jar comes from one side and the sky fills in the rest, so things in shadow used to look pasted on the ground. `src/render/shade.ts` draws everything that stands in the jar once from below into a small picture, blurs it narrowly and widely, and the ground and the feet of things are darkened by it. The picture is only made again when something in the jar has changed, so a still jar costs one texture read per pixel. It is a look only and is never saved.

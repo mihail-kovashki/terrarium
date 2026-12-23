@@ -26,7 +26,9 @@ const out = value("out") ?? "pictures";
 const server = await createServer({ server: { port: 0, open: false }, logLevel: "error", appType: "mpa" });
 await server.listen();
 const address = `http://localhost:${server.httpServer.address().port}`;
-const browser = await findPlaywright().chromium.launch({ args: ["--use-angle=metal", "--enable-gpu"] });
+// A cloud machine has no GPU, and draws the same pictures slowly in software.
+const graphics = process.platform === "darwin" ? ["--use-angle=metal", "--enable-gpu"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
+const browser = await findPlaywright().chromium.launch({ args: graphics });
 let failed = false;
 
 async function shoot(path, size, file, scale = 1.5) {

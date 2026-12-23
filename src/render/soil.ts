@@ -8,6 +8,7 @@ import {
   setGround,
   type GroundUniforms,
 } from "./groundShader";
+import { SHADE, SHADE_AT } from "./shade";
 import { innerRadiusAt, JAR } from "../sim/jar";
 import { SOIL, soilHeight, type Soil } from "../sim/soil";
 
@@ -138,7 +139,7 @@ export function createSoilView(soil: Soil): SoilView {
 function createMaterial(uniforms: GroundUniforms & Record<"brush" | "ring", { value: THREE.Vector4 }>) {
   const material = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.6 });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, SHADE);
     shader.vertexShader = shader.vertexShader.replace(
       "void main() {",
       `attribute float surface;
@@ -151,12 +152,13 @@ function createMaterial(uniforms: GroundUniforms & Record<"brush" | "ring", { va
         soilTop = surface;`,
     );
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `${GROUND_FUNCTIONS}\nuniform vec4 brush;\nuniform vec4 ring;\nvoid main() {`)
+      .replace("void main() {", `${GROUND_FUNCTIONS}\n${SHADE_AT}\nuniform vec4 brush;\nuniform vec4 ring;\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         /* glsl */ `
         ${GROUND_COLOR}
         // Layers put on top of the ground go here.
+        diffuseColor.rgb *= 1.0 - 0.85 * smoothstep(0.0, 0.3, soilUp) * shadeAt(soilPoint);
         float away = distance(soilPoint.xz, brush.xy) / brush.z;
         diffuseColor.rgb *= 1.0 + brush.w * 0.55 * pow(max(1.0 - away * away, 0.0), 2.0);
         float fromRing = (distance(soilPoint.xz, ring.xy) - ring.z) / 0.014;

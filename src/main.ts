@@ -22,6 +22,7 @@ import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createSoilView } from "./render/soil";
 import { loadModels, dressItems } from "./render/shape";
+import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
 import { History, setLandscape, soilChange, type Change } from "./sim/history";
 import { findItem, reachOf, rocksIn } from "./sim/items";
@@ -53,6 +54,7 @@ const itemsView = new ItemsView(state);
 itemsView.onLand = (item) => sounds.land(item.kind, item.scale);
 const air = createAir(state.soil);
 scene.add(soilView.mesh, itemsView.group, air.group, createGlass());
+const shade = createShade(renderer, scene);
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -294,6 +296,8 @@ renderer.setAnimationLoop((now) => {
   drift += seconds;
   air.step(drift);
   if (!turning && !shaping && !moving && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
+  // Turning the camera alone changes nothing about it.
+  if (moving || !turning) shade.update();
   drawn = now;
   handles.follow(orbit.camera);
   renderer.render(scene, orbit.camera);

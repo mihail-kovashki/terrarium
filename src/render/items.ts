@@ -21,6 +21,7 @@ import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
 import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
+import { castShade } from "./shade";
 import { materialsFor, setShape, shapeGeometry } from "./shape";
 
 const HELD_LIFT = 0.13;
@@ -346,6 +347,7 @@ export class ItemsView {
     const geometry = shapeGeometry(shape);
     const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(geometry, materialsFor(shape).plain);
     mesh.castShadow = mesh.receiveShadow = true;
+    castShade(mesh);
     mesh.userData.id = item.id;
     this.group.add(mesh);
     this.nodes.set(item.id, {
