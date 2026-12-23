@@ -237,8 +237,8 @@ const fireflies =
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
 if (fireflies) scene.add(fireflies.points);
-/** An aquarium comes with a few fish, as soon as there is water enough. */
-const fish = vessel.water === undefined ? undefined : createFish(state.seed);
+/** A few fish come by themselves, as soon as there is water enough. */
+const fish = hasWater ? createFish(state.seed) : undefined;
 if (fish) scene.add(fish.mesh);
 const waterForFish = () => {
   const { water: level } = itemsView;

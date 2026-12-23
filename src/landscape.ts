@@ -185,7 +185,7 @@ export const newJar = (name: string, seed: number, now: number, vessel?: Vessel)
 /** Water where the landscape says nothing about it: a dark, still pool. */
 const POOL = { shallow: "#3f4537", deep: "#0d1a18", clear: 0.11 };
 /** The same for an aquarium, which is there to be looked into. */
-const AQUARIUM = { shallow: "#cfe6df", deep: "#4f9a9b", clear: 5, ripples: 0.5 };
+export const AQUARIUM = { shallow: "#cfe6df", deep: "#4f9a9b", clear: 5, ripples: 0.5 };
 
 /** How water looks in a vessel, wherever it stands. */
 export const waterLook = ({ water }: Pick<Landscape, "water">, vessel: Vessel): Omit<Water, "level"> =>

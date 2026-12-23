@@ -84,7 +84,7 @@ items.group.updateMatrixWorld(true);
 lamps.follow(items.group, state);
 stage.scene.add(lamps.group);
 
-if (vessel.water !== undefined) {
+if (vessel.water !== undefined || params.has("swim")) {
   const fish = createFish(state.seed);
   fish.dress(landscape);
   const { tops } = items.lying;
