@@ -22,6 +22,7 @@ export default {
       { to: 0.3, color: "#442f23", wavy: 0.02 },
     ],
   },
+  sounds: ["birds"],
   first: ["cabbage", "pumpkin", "clover", "wheat", "lavender", "meadow-daisy"],
   sample: [
     ["pumpkin", 0.42, 0.3, 1.5],

@@ -17,6 +17,7 @@ export default {
   light: { color: "#ffb26b", strength: 3.6, from: [-5.4, 2.1, 0.8] },
   fill: 0.5,
   tint: { sky: "#b592ad", ground: "#a5562c", strength: 0.6 },
+  wind: { strength: 0.8 },
   ground: {
     sound: "sand",
     color: "#5d4030",
@@ -32,6 +33,7 @@ export default {
       { to: 0.3, color: "#1e1714", streaks: "#33261f", wavy: 0.03 },
     ],
   },
+  sounds: ["crickets"],
   first: ["heather", "dry-grass", "birch", "lavender", "moss", "wood-root"],
   sample: [
     ["birch", 0.46, -0.56, 1.05],
