@@ -17,6 +17,8 @@ interface PetalOptions {
   lean(t: number): number;
   /** How far its sides curl in towards the axis, as a share of its width. */
   cup?: number;
+  /** How far the corners of its rim are drawn back, as a share of its width, for a petal that ends broad and round. */
+  round?: number;
   /** How far from the axis it is attached. */
   from?: number;
   steps?: number;
@@ -30,7 +32,7 @@ interface PetalOptions {
 
 /** One broad petal of a goblet or a bowl, attached at `at` and leaning away from the axis `up` towards `out`. */
 export function petal(shape: ShapeBuilder, at: Vec3, up: Vec3, out: Vec3, options: PetalOptions): void {
-  const { length, width, lean, cup = 0, from = 0, steps = 4, columns = 5, color, soften, glow } = options;
+  const { length, width, lean, cup = 0, round = 0, from = 0, steps = 4, columns = 5, color, soften, glow } = options;
   const side = cross(out, up);
   const rows: Vec3[][] = [];
   let middle = along(at, out, from);
@@ -40,12 +42,13 @@ export function petal(shape: ShapeBuilder, at: Vec3, up: Vec3, out: Vec3, option
       const angle = lean(t - 0.5 / steps);
       middle = along(along(middle, out, (Math.sin(angle) * length) / steps), up, (Math.cos(angle) * length) / steps);
     }
+    const forward = add(scale(out, Math.sin(lean(t))), scale(up, Math.cos(lean(t))));
     const inward = add(scale(out, -Math.cos(lean(t))), scale(up, Math.sin(lean(t))));
     const w = width(t);
     rows.push(
       Array.from({ length: columns }, (_, c) => {
         const u = (c / (columns - 1)) * 2 - 1;
-        return along(along(middle, side, u * w), inward, u * u * w * cup);
+        return along(along(along(middle, side, u * w), inward, u * u * w * cup), forward, -u * u * w * round * t);
       }),
     );
   }

@@ -62,9 +62,11 @@ function cornflower(seed: number, growth: number): Shape {
         addLeaf(shape, random, path[l]!, heading + l * GOLDEN, 0.95, size, tint, false);
       }
       const bloom = ease(0.52, 0.9, growth - (i / stems) * 0.1);
-      addHead(shape, random, path, age, bloom, blue);
+      // Every head has chances of its own, so that nothing else changes when it opens.
+      addHead(shape, createRandom(deriveSeed(seed, i * 10 + 201)), path, age, bloom, blue);
       const branches = 1 + Math.floor(random() * 2.2);
       for (let b = 0; b < branches; b++) {
+        const random = createRandom(deriveSeed(seed, i * 10 + 202 + b));
         const node = [5, 6, 4][b]!;
         const sprouts = 0.28 + b * 0.1;
         const own = ease(sprouts, sprouts + 0.55, growth);

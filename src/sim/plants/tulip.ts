@@ -9,7 +9,7 @@ import type { Species } from "../species";
 export default {
   label: "Tulips",
   group: "flowers",
-  foot: 0.12,
+  foot: 0.13,
   rustle: { brushes: 5, spread: 0.22, frequency: 2100, fade: 0.042, level: 0.1 },
   grow: tulip,
 } satisfies Species;
@@ -24,7 +24,7 @@ const PISTIL = linear("#c9cf8e");
 
 /** From the foot of a petal, along its body, to its rim. */
 const COLORS: readonly (readonly [foot: Vec3, body: Vec3, rim: Vec3])[] = [
-  ["#c98a35", "#b8312c", "#d05a42"],
+  ["#c98a35", "#a8302e", "#c0503f"],
   ["#c0a03a", "#e3b53a", "#efd06a"],
   ["#e6d2b8", "#d07f98", "#ebb6c0"],
   ["#c9cf9c", "#ebe6d8", "#f4f1e8"],
@@ -147,7 +147,7 @@ function addFlower(shape: ShapeBuilder, random: () => number, at: Vec3, up: Vec3
   for (let s = 0; s < 6; s++) {
     const out = way(spin + 0.5 + (s / 6) * Math.PI * 2);
     const start = along(along(at, up, size * 0.12), out, size * 0.05);
-    const tip = along(along(start, up, size * 0.3 * heart), out, size * 0.12 * heart);
+    const tip = along(along(start, up, size * 0.22 * heart), out, size * 0.06 * heart);
     tube(shape, [start, tip, along(tip, up, size * 0.09 * heart)], { sides: 3, radius: (_, i) => size * [0.008, 0.026, 0.008][i]! * heart, color: () => STAMEN });
   }
 }

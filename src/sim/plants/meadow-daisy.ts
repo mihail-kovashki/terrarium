@@ -79,7 +79,7 @@ function daisies(seed: number, growth: number): Shape {
         addLeaf(shape, undefined, leaf, { width: size * 0.14, spoon: 0, shade: clamp(0.6 + tint) });
       }
       const up = unit(subtract(path[7]!, path[6]!));
-      addFlower(shape, random, path[7]!, up, between(random, 0.074, 0.094) * lerp(0.35, 1, age), open);
+      addFlower(shape, random, path[7]!, up, between(random, 0.074, 0.094) * swell(age, 0.35), open);
     });
   }
   return shape.build();
