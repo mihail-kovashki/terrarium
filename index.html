@@ -169,9 +169,23 @@
       <input id="photo-name" type="text" maxlength="40" placeholder="Name this jar" aria-label="Name of the jar" hidden />
       <span class="divider"></span>
       <button id="photo-save" type="button" title="Save a large picture (Enter)">Save</button>
+      <button id="photo-film" type="button" title="A few seconds of this jar, to keep or send" hidden>Film</button>
       <button id="photo-copy" type="button" title="Copy the picture, to paste it somewhere">Copy</button>
       <button id="photo-done" type="button" title="Back to the jar (Esc)">Done</button>
       <p id="photo-message" role="status"></p>
+    </div>
+    <div id="film-screen" hidden></div>
+    <div id="film" class="bar" role="toolbar" aria-label="Making a film" hidden>
+      <button type="button" data-film="turn" title="The jar turns round once, slowly">A slow turn</button>
+      <button type="button" data-film="day" title="From dawn, through the day and the night">A day</button>
+      <button type="button" data-film="year" title="Spring, summer, autumn and winter">A year</button>
+      <button id="film-stop" type="button" title="Stop filming (Esc)" hidden>Stop</button>
+      <button id="film-save" type="button" title="Save the film as an MP4" hidden>Save</button>
+      <button id="film-send" type="button" title="Send the film to someone" hidden>Send</button>
+      <button id="film-another" type="button" hidden>Another film</button>
+      <span class="divider"></span>
+      <button id="film-done" type="button" title="Back to taking pictures (Esc)">Back</button>
+      <p id="film-message" role="status"></p>
     </div>
     <div id="views" role="toolbar" aria-label="Views">
       <button id="views-fold" type="button" aria-label="Views" title="Ways to look at the jar" aria-expanded="false">

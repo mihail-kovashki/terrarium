@@ -208,7 +208,7 @@
 }
 
 /* While a picture is taken, only the jar and its own bar are there. */
-.photographing > :not(#scene, #photo, #photo-frame, script) {
+.photographing > :not(#scene, #photo, #photo-frame, #film, #film-screen, script) {
   display: none !important;
 }
 
@@ -247,7 +247,8 @@
   outline: 2px solid #6c7f58;
 }
 
-#photo-message {
+#photo-message,
+#film-message {
   position: absolute;
   right: 0;
   bottom: calc(100% + 8px);
@@ -256,6 +257,28 @@
   color: #6b695c;
   font: 400 13px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
   text-align: center;
+}
+
+#film [hidden],
+#film-screen[hidden] {
+  display: none;
+}
+
+/* The film as it is being made, and then the film itself. It also keeps the jar behind it from being turned. */
+#film-screen {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px 24px 116px;
+  background: #ebe8dd;
+}
+
+#film-screen > * {
+  max-width: 100%;
+  max-height: calc(100vh - 140px);
+  border-radius: 10px;
+  box-shadow: 0 10px 40px #2b2a2433;
 }
 
 /* Everything outside the frame is veiled. */
@@ -565,12 +588,14 @@
 #brushes,
 #materials,
 #scatters,
-#photo {
+#photo,
+#film {
   flex-wrap: wrap;
   justify-content: center;
 }
 
-#photo {
+#photo,
+#film {
   border-radius: 24px;
 }
 
