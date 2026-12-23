@@ -169,6 +169,14 @@ export class ItemsView {
     return target.copy(mesh.position).setY(this.box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrix).max.y);
   }
 
+  /** How wide, high and deep something is as it stands. */
+  extentOf(id: number): THREE.Vector3 | undefined {
+    const mesh = this.nodes.get(id)?.mesh;
+    if (!mesh) return undefined;
+    mesh.updateMatrix();
+    return this.box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrix).getSize(new THREE.Vector3());
+  }
+
   /** Moves everything on, and returns whether anything still has to move. */
   step(soil: Soil, seconds: number): boolean {
     const { hovered, selected, held, carried } = this.attention;
