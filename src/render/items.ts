@@ -14,7 +14,7 @@ import {
   type Layout,
   type Thing,
 } from "../sim/ground";
-import { fitPlacement, isPlant, placementOf, type Item, type Placement } from "../sim/items";
+import { fitPlacement, isPlant, placementOf, samePlacement, tiltOf, type Item, type Placement, type Tilt } from "../sim/items";
 import { itemShape } from "../sim/shapes";
 import { fitPlant } from "../sim/shapes/fit";
 import type { Shape } from "../sim/shapes/shape";
@@ -82,13 +82,16 @@ interface Plant {
   growth: number;
   /** The age it looks, which catches up with its real age. */
   shownAge: number;
-  fitted?: { x: number; z: number; turn: number; scale: number; ground: Ground };
+  fitted?: { place: Placement; ground: Ground };
 }
 
 export interface Attention {
   hovered?: number | undefined;
-  selected?: number | undefined;
+  /** Everything that is chosen. */
+  selected?: ReadonlySet<number>;
   held?: number | undefined;
+  /** Several things being moved together. Unlike what is held alone, they stay part of the ground. */
+  carried?: ReadonlySet<number> | undefined;
 }
 
 /** Draws the items. Movement here is only for show: the state is always already where things end up. */
@@ -99,6 +102,7 @@ export class ItemsView {
   onLand: (item: Item) => void = () => {};
   private readonly nodes = new Map<number, Node>();
   private readonly lean = new THREE.Quaternion();
+  private readonly box = new THREE.Box3();
   private readonly last = new THREE.Vector3();
   /** How everything lies, once it has settled. */
   private layout: Layout;
@@ -149,13 +153,14 @@ export class ItemsView {
   topOf(id: number, target: THREE.Vector3): THREE.Vector3 | undefined {
     const mesh = this.nodes.get(id)?.mesh;
     if (!mesh) return undefined;
-    const height = mesh.geometry.boundingBox!.max.y * mesh.scale.y;
-    return target.copy(mesh.position).setY(mesh.position.y + height);
+    // Tipped over, its top is another part of it.
+    mesh.updateMatrix();
+    return target.copy(mesh.position).setY(this.box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrix).max.y);
   }
 
   /** Moves everything on, and returns whether anything still has to move. */
   step(soil: Soil, seconds: number): boolean {
-    const { hovered, selected, held } = this.attention;
+    const { hovered, selected, held, carried } = this.attention;
     this.survey(soil);
     const draping = this.drape(seconds);
     let busy = this.reshape(seconds) || draping;
@@ -163,13 +168,14 @@ export class ItemsView {
     const steps = Math.max(1, Math.ceil(seconds / 0.008));
     for (const [id, node] of this.nodes) {
       const { mesh, item, lift, size } = node;
+      const up = id === held || carried?.has(id) ? HELD_LIFT : 0;
       for (let i = 0; i < steps; i++) {
-        lift.step(id === held ? HELD_LIFT : 0, seconds / steps);
+        lift.step(up, seconds / steps);
         size.step(node.leaving ? 0 : 1, seconds / steps);
       }
-      const raised = lift.busy(id === held ? HELD_LIFT : 0);
+      const raised = lift.busy(up);
       if (size.busy(node.leaving ? 0 : 1) || raised) busy = true;
-      if (id === held) node.aloft = true;
+      if (up) node.aloft = true;
       else if (node.aloft && !node.leaving && lift.value <= 0) {
         node.aloft = false;
         this.onLand(item);
@@ -178,7 +184,7 @@ export class ItemsView {
         this.drop(id, node);
         continue;
       }
-      const height = node.plant ? groundHeight(groundFor(item, this.shown), item.x, item.z) : this.rest(node, seconds);
+      const height = node.plant ? groundHeight(groundFor(item, this.shown), item.x, item.z) + item.lift : this.rest(node, seconds);
       if (!mesh.position.equals(this.last.set(item.x, height + lift.value, item.z))) busy = true;
       mesh.position.set(item.x, height + lift.value, item.z);
       // Falling stretches it a little and landing squashes it, about its base.
@@ -187,7 +193,7 @@ export class ItemsView {
       mesh.scale.set(scale * (1 - stretch / 2), scale * (1 + stretch), scale * (1 - stretch / 2));
       const materials = materialsFor(node.shape);
       mesh.material =
-        id === selected || id === held
+        selected?.has(id) || id === held
           ? materials.selected
           : id === hovered
             ? materials.hovered
@@ -217,7 +223,7 @@ export class ItemsView {
           ? age
           : plant.shownAge + behind * (1 - Math.exp(-(behind < 0 ? SNIP : UNFOLD) * seconds));
       if (plant.shownAge !== age) busy = true;
-      if (item.id === held || item.id === selected) busy = reshapePlant(item, plant, this.shown) || busy;
+      if (item.id === held || selected?.has(item.id)) busy = reshapePlant(item, plant, this.shown) || busy;
     }
     for (let i = 0; i < nodes.length; i++) {
       const { item, plant } = nodes[(this.turn + i) % nodes.length]!;
@@ -271,6 +277,16 @@ export class ItemsView {
     return true;
   }
 
+  /** How everything stiff lies, apart from what is in hand. */
+  get lying(): Layout {
+    return this.layout;
+  }
+
+  /** What the player is holding over the jar. */
+  get inHand(): Item | undefined {
+    return this.attention.held === undefined ? undefined : this.nodes.get(this.attention.held)?.item;
+  }
+
   /** The ground under something, as if it were not there itself. */
   groundUnder(id: number): Ground {
     return this.layoutWithout(id).ground;
@@ -303,6 +319,54 @@ export class ItemsView {
     return found.place;
   }
 
+  /**
+   * Puts several things in new places at once, if every one of them fits there.
+   * At the glass they all move inwards alike, so that they keep their places
+   * among each other. Gives back where they went.
+   */
+  placeTogether(items: readonly Item[], wanted: ReadonlyMap<number, Placement>): Map<number, Placement> | undefined {
+    const [shift, places] = [{ x: 0, z: 0 }, new Map<number, Placement>()];
+    for (let round = 0; ; round++) {
+      let furthest = 1e-4;
+      const push = { x: 0, z: 0 };
+      for (const { id, kind, model } of items) {
+        const place = wanted.get(id)!;
+        const moved = { ...place, x: place.x + shift.x, z: place.z + shift.z };
+        const fitted = fitPlacement(kind, moved, model);
+        const [dx, dz] = [fitted.x - moved.x, fitted.z - moved.z];
+        if (Math.hypot(dx, dz) > furthest) {
+          furthest = Math.hypot(dx, dz);
+          Object.assign(push, { x: dx * 1.02, z: dz * 1.02 });
+        }
+        places.set(id, { ...fitted, x: moved.x, z: moved.z });
+      }
+      if (furthest === 1e-4) break;
+      if (round === 12) return undefined;
+      shift.x += push.x;
+      shift.z += push.z;
+    }
+    const moved = this.stiff.map(({ item, shape }) => {
+      const place = places.get(item.id);
+      return { item: place ? { ...item, ...place } : item, shape };
+    });
+    const layout = layOut(this.layout.ground.soil, moved);
+    if (pushesOut(this.layout, layout)) return undefined;
+    [this.stiff, this.layout] = [moved, layout];
+    return places;
+  }
+
+  /** Whether new things fit where they are: inside the glass, on top of what is there. */
+  hasRoom(items: readonly Item[]): boolean {
+    for (const item of items) {
+      const fitted = fitPlacement(item.kind, item, item.model);
+      if (Math.hypot(fitted.x - item.x, fitted.z - item.z) > 1e-3) return false;
+    }
+    const things = items.filter(({ kind }) => !isPlant(kind)).map((item) => this.thing(item));
+    if (things.length === 0) return true;
+    const { outside } = layOut(this.layout.ground.soil, [...this.stiff, ...things]);
+    return !things.some(({ item }) => outside.has(item.id));
+  }
+
   /** A place near the middle for something new. */
   placeAnywhere(item: Item): Placement {
     const middle = placementOf(item);
@@ -319,8 +383,16 @@ export class ItemsView {
   }
 
   /** The height of the foot of something in the jar. */
-  footOf({ id, x, z }: Item): number {
-    return this.nodes.get(id)?.pose?.y ?? groundHeight(this.layout.ground, x, z);
+  footOf(item: Item): number {
+    const { id, x, z, lift } = item;
+    return this.nodes.get(id)?.pose?.y ?? groundHeight(groundFor(item, this.layout.ground), x, z) + lift;
+  }
+
+  /** How far something is tipped over now, whether the player did that or it came to rest so. */
+  tiltNow(item: Item): Tilt {
+    if (item.tilt) return item.tilt;
+    const pose = this.layout.poses.get(item.id);
+    return pose ? tiltOf([pose.up[0], pose.up[1], pose.up[2]]) : [0, 0];
   }
 
   /** Tips something stiff towards how it comes to rest, and returns its height. */
@@ -379,28 +451,24 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground): boolean {
   const grown =
     Math.abs(growth - plant.growth) > GROWTH_STEP || (growth === 1 && plant.growth !== 1);
   const { fitted } = plant;
-  const { x, z, turn, scale } = item;
   const moved =
     !fitted ||
-    fitted.x !== x ||
-    fitted.z !== z ||
-    fitted.turn !== turn ||
-    fitted.scale !== scale ||
-    !sameGround(fitted.ground, ground, x, z, reachOf(plant));
+    !samePlacement(fitted.place, item) ||
+    !sameGround(fitted.ground, ground, item.x, item.z, reachOf(plant));
   if (!grown && !moved) return false;
   if (grown) {
     plant.growth = growth;
     plant.shape = itemShape(item.kind, item.seed, plant.shownAge);
   }
   setShape(plant.geometry, { ...plant.shape, ...fitPlant(plant.shape, item, groundFor(item, ground)) });
-  plant.fitted = { x, z, turn, scale, ground };
+  plant.fitted = { place: placementOf(item), ground };
   return true;
 }
 
 const sameLook = (a: Item, b: Item) => a.kind === b.kind && a.seed === b.seed && a.model === b.model;
 
 const sameItem = (a: Item, b: Item) =>
-  a.id === b.id && a.x === b.x && a.z === b.z && a.turn === b.turn && a.scale === b.scale;
+  a.id === b.id && samePlacement(a, b);
 
 /** How far from its foot a fitted plant reaches across the ground, with room for the slope beside it. */
 function reachOf({ geometry }: Plant): number {

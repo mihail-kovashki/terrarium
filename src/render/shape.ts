@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Landscape } from "../landscape";
+import { RIPPLES_OF_LIGHT } from "./groundShader";
+import { JAR } from "../sim/jar";
 import { addModel } from "../sim/shapes";
 import { shadeFoot } from "./shade";
 import type { Shape } from "../sim/shapes/shape";
@@ -50,10 +52,15 @@ const sameValues = (a: ArrayLike<number>, b: ArrayLike<number>) => {
 };
 
 /** What has settled on everything in the jar, shared by every material. */
-const dusting = { dustColor: { value: new THREE.Color() }, dust: { value: 0 }, daylight: { value: 1 } };
+const dusting = {
+  dustColor: { value: new THREE.Color() }, dust: { value: 0 }, daylight: { value: 1 },
+  /** The height of the water, and how much light ripples below it. */
+  underWater: { value: new THREE.Vector2() },
+};
 
 /** Gives everything in the jar the weather and the light of a landscape. */
-export function dressItems({ dusting: dust, fill }: Pick<Landscape, "dusting" | "fill">): void {
+export function dressItems({ dusting: dust, fill, water }: Pick<Landscape, "dusting" | "fill" | "water">): void {
+  dusting.underWater.value.set(water ? JAR.floor + water.level : 0, water?.ripples ?? 0);
   dusting.dustColor.value.set(dust?.color ?? "#ffffff");
   dusting.dust.value = dust?.amount ?? 0;
   dusting.daylight.value = Math.min(Math.max((fill - 0.2) / 0.3, 0), 1);
@@ -69,7 +76,7 @@ function addDusting(made: THREE.Material): void {
       .replace("void main() {", "varying vec3 vPlace;\nvoid main() {")
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvPlace = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", "varying vec3 vPlace;\nuniform vec3 dustColor;\nuniform float dust;\nvoid main() {")
+      .replace("void main() {", `varying vec3 vPlace;\nuniform vec3 dustColor;\nuniform float dust;\nuniform vec2 underWater;\n${RIPPLES_OF_LIGHT}\nvoid main() {`)
       .replace(
         "#include <normal_fragment_maps>",
         /* glsl */ `#include <normal_fragment_maps>
@@ -79,6 +86,10 @@ function addDusting(made: THREE.Material): void {
           float uneven = fract(sin(dot(cell, vec3(12.99, 78.23, 37.72))) * 43758.5);
           float lies = smoothstep(1.0 - dust, 1.12 - dust, up + (uneven - 0.5) * 0.14);
           diffuseColor.rgb = mix(diffuseColor.rgb, dustColor, lies * 0.94);
+        }
+        if (vPlace.y < underWater.x && underWater.y > 0.0) {
+          float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+          diffuseColor.rgb *= 1.0 + underWater.y * smoothstep(-0.2, 0.7, up) * (ripplesOfLight(vPlace.xz + vPlace.y * 0.3) - 0.25);
         }`,
       );
   };

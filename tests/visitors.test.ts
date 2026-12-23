@@ -1,0 +1,141 @@
+import { expect, it } from "vitest";
+import { newJar } from "../src/landscape";
+import { DAY_MS, grow, MATURE_MS } from "../src/sim/growth";
+import { nextItem, placeItem } from "../src/sim/items";
+import { JAR } from "../src/sim/jar";
+import type { Vec3 } from "../src/sim/shapes/shape";
+import type { JarState } from "../src/sim/state";
+import { layOutItems, surfaceOf } from "../src/sim/surface";
+import { feetOf, perchOn, restAt, visitorsOf, type Visitor } from "../src/sim/visitors";
+import { detour, lay, standOn, stepAside, walkAt } from "../src/sim/walk";
+
+const PLANTING = [
+  ["wood", 0.2, 0.05],
+  ["rock", -0.45, -0.3],
+  ["moss", -0.4, 0.35],
+  ["moss", 0.45, 0.45],
+  ["moss", 0, 0.7],
+  ["fern", 0.2, -0.6],
+  ["fern", -0.75, 0],
+  ["fern", 0.8, 0.1],
+  ["grass", 0.6, -0.4],
+] as const;
+
+function planted(seed: number, age = MATURE_MS): JarState {
+  const state = newJar("forest", seed, 0);
+  for (const [kind, x, z] of PLANTING) placeItem(state, nextItem(state, kind, { x, z }));
+  grow(state, age);
+  return state;
+}
+
+const NOON = DAY_MS / 2;
+const kinds = (visitors: Visitor[]) => visitors.map(({ kind }) => kind).join();
+
+it("has the same visitors in the same places all day, and changes nothing in the jar", () => {
+  const state = planted(5);
+  const before = JSON.stringify(state);
+  const noon = visitorsOf(state, 6, NOON);
+  expect(JSON.stringify(state)).toBe(before);
+  expect(visitorsOf(planted(5), 6, NOON)).toEqual(noon);
+
+  grow(state, 6 * 3_600_000);
+  state.view.azimuth = 2;
+  // What is planted today is noticed tomorrow.
+  placeItem(state, nextItem(state, "fern", { x: 0, z: 0.1 }));
+  expect(visitorsOf(state, 6, NOON + 6 * 3_600_000)).toEqual(noon);
+});
+
+it("differs from day to day and from jar to jar, with quiet days in between", () => {
+  const state = planted(5);
+  const days = Array.from({ length: 24 }, (_, day) => kinds(visitorsOf(state, day, 0)));
+  expect(new Set(days).size).toBeGreaterThan(4);
+  expect(days).toContain("");
+  for (const kind of ["snail", "beetle", "moth"]) expect(days.join()).toContain(kind);
+  const other = planted(6);
+  expect(Array.from({ length: 12 }, (_, day) => kinds(visitorsOf(other, day, 0)))).not.toEqual(days.slice(0, 12));
+}, 30_000);
+
+it("leaves an empty jar and one planted just now alone", () => {
+  for (let day = 0; day < 30; day++) {
+    expect(visitorsOf(newJar("forest", 3, 0), day, 0)).toEqual([]);
+    expect(visitorsOf(planted(3, 0), day, 0)).toEqual([]);
+  }
+});
+
+it("follows what is planted", () => {
+  const jar = (kinds: string[]) => {
+    const state = newJar("forest", 5, 0);
+    placeItem(state, nextItem(state, "rock", { x: 0, z: -0.5 }));
+    kinds.forEach((kind, i) => placeItem(state, nextItem(state, kind, { x: Math.cos(i) * 0.7, z: Math.sin(i) * 0.7 })));
+    grow(state, MATURE_MS);
+    return new Set(Array.from({ length: 30 }, (_, day) => visitorsOf(state, day, 0).map(({ kind }) => kind)).flat());
+  };
+  expect([...jar(["cactus", "cactus", "cactus", "agave"])]).not.toContain("snail");
+  expect([...jar(["reed", "reed", "water-lily", "lotus"])]).toContain("damselfly");
+  expect([...jar(["moss", "moss", "fern", "fern"])].sort()).toEqual(["beetle", "moth", "snail"]);
+  expect([...jar(["grass", "grass", "birch", "grass"])]).toEqual(expect.arrayContaining(["ladybird", "butterfly"]));
+}, 30_000);
+
+it("keeps walkers on the ground, inside the glass and slow", () => {
+  const state = planted(5);
+  const surface = surfaceOf(layOutItems(state.soil, state.items), state.items);
+  const found = new Set<string>();
+  for (let day = 0; day < 12; day++) {
+    for (const visitor of visitorsOf(state, day, 0)) {
+      if ("rests" in visitor) continue;
+      found.add(visitor.kind);
+      const way = lay(surface, detour(visitor.walk.loop, feetOf(state.items)));
+      expect(way).toHaveLength(visitor.walk.loop.length);
+      const stands: { at: Vec3; walking: boolean }[] = [];
+      for (let time = 0; time < 3000; time += 1) {
+        const { at, walking } = walkAt(visitor.walk, time);
+        const stand = standOn(surface, way, at, 0.1);
+        expect(Math.hypot(stand.at[0], stand.at[2])).toBeLessThan(JAR.innerRadius - 0.05);
+        expect(Math.hypot(...stand.up)).toBeCloseTo(1);
+        const last = stands.at(-1);
+        if (last) {
+          const moved = Math.hypot(...stand.at.map((value, i) => value - last.at[i]!));
+          expect(moved).toBeLessThan(visitor.kind === "snail" ? 0.03 : 0.08);
+          if (!walking && !last.walking) expect(moved).toBe(0);
+        }
+        stands.push({ at: stand.at, walking });
+      }
+    }
+  }
+  expect([...found]).toContain("snail");
+  expect(found.size).toBeGreaterThan(1);
+}, 30_000);
+
+it("goes around plants' feet and gets out of the hand's way", () => {
+  const loop = Array.from({ length: 200 }, (_, i) => [Math.cos(i / 31.83) * 0.7, Math.sin(i / 31.83) * 0.7] as const);
+  const foot = { x: 0.68, z: 0.02, radius: 0.12 };
+  const bent = detour(loop, [foot]);
+  for (const [x, z] of bent) expect(Math.hypot(x - foot.x, z - foot.z)).toBeGreaterThan(foot.radius * 0.8);
+  const gaps = bent.map(([x, z], i) => Math.hypot(x - bent[(i + 1) % 200]![0], z - bent[(i + 1) % 200]![1]));
+  expect(Math.max(...gaps)).toBeLessThan(0.08);
+
+  for (const hand of [{ x: 0, z: 0, radius: 0.4 }, { x: 0.9, z: 0, radius: 0.35 }]) {
+    const [x, z] = stepAside([0.95 * Math.sign(hand.x), 0.01], hand);
+    expect(Math.hypot(x - hand.x, z - hand.z)).toBeGreaterThan(hand.radius * 0.95);
+    expect(Math.hypot(x, z)).toBeLessThan(JAR.innerRadius);
+  }
+});
+
+it("gives a moth a leaf inside the jar, on plants that are there", () => {
+  const state = planted(5);
+  const { ground } = layOutItems(state.soil, state.items);
+  const moths = Array.from({ length: 12 }, (_, day) => visitorsOf(state, day, 0))
+    .flat()
+    .filter((visitor) => "rests" in visitor);
+  expect(moths.length).toBeGreaterThan(0);
+  for (const { rests, seed } of moths) {
+    expect(restAt(rests, 0)).toBeGreaterThanOrEqual(0);
+    expect(restAt(rests, 80_000)).toBeLessThan(rests.on.length);
+    for (const id of rests.on) {
+      const perch = perchOn(state.items.find((item) => item.id === id)!, ground, seed)!;
+      expect(Math.hypot(perch.at[0], perch.at[2])).toBeLessThan(JAR.innerRadius - 0.08);
+      expect(perch.at[1]).toBeGreaterThan(0.5);
+      expect(perch.up[1]).toBeGreaterThan(0);
+    }
+  }
+});

@@ -1,6 +1,8 @@
 import * as THREE from "three";
+import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
+import { createExactPanel } from "./app/exactPanel";
 import { createHandles } from "./app/handles";
 import { createGroundBar } from "./app/groundBar";
 import { createItemBar } from "./app/itemBar";
@@ -14,6 +16,7 @@ import { openJar } from "./app/storage";
 import { createTimeControl } from "./app/timeControl";
 import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
+import { createVisitors } from "./app/visitors";
 import { landscapeOf } from "./landscape";
 import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
@@ -78,6 +81,7 @@ function record(change: Change) {
 
 const arrange = createArrangeTool({
   canvas,
+  camera: orbit.camera,
   state,
   view: itemsView,
   pick,
@@ -90,7 +94,9 @@ const arrange = createArrangeTool({
     autosave.changed();
   },
 });
-const handles = createHandles(arrange, itemsView, state, record);
+const exactPanel = createExactPanel(arrange);
+const handles = createHandles(arrange, itemsView, orbit.camera, exactPanel.toggle);
+const arrangeKey = createArrangeKeys(arrange, orbit.camera, exactPanel.toggle);
 
 const soilTool = createSoilTool({
   canvas,
@@ -166,7 +172,6 @@ function refreshBar() {
 function settle() {
   soilTool.settle();
   arrange.settle();
-  handles.settle();
 }
 
 function shapeSoil(on: boolean) {
@@ -222,7 +227,15 @@ function toggleSound() {
 soundButton.addEventListener("click", toggleSound);
 
 window.addEventListener("keydown", (event) => {
-  if (event.metaKey || event.ctrlKey) {
+  // Typing a number should do nothing else.
+  if (event.target instanceof HTMLInputElement && event.target.type === "number") {
+    if (event.key === "Escape") event.target.blur();
+    return;
+  }
+  if (event.defaultPrevented) return;
+  if (!soilTool.active && arrangeKey(event)) {
+    event.preventDefault();
+  } else if (event.metaKey || event.ctrlKey) {
     if (event.key.toLowerCase() !== "z") return;
     event.preventDefault();
     stepHistory(event.shiftKey ? "redo" : "undo");
@@ -272,6 +285,9 @@ const watchLife = createWatchLife({
 });
 if (tryouts.on("grow")) watchLife.show();
 
+const visitors = tryouts.on("visitors") ? createVisitors(state, itemsView, time.skipped) : undefined;
+if (visitors) scene.add(visitors.group);
+
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
@@ -289,17 +305,22 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  const turning = watchLife.step(seconds) || orbit.step(seconds);
+  const watching = watchLife.step(seconds);
+  const turning = watching || orbit.step(seconds);
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
+  // The jar of long ago had none of today's visitors.
+  if (visitors) visitors.group.visible = !watching;
+  const visiting = !watching && (visitors?.step(Date.now(), shaping || moving) ?? false);
   // Specks drift while the picture is drawn for some other reason, and never keep it awake.
   drift += seconds;
   air.step(drift);
-  if (!turning && !shaping && !moving && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
+  if (!turning && !shaping && !moving && !visiting && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
   // Turning the camera alone changes nothing about it.
   if (moving || !turning) shade.update();
   drawn = now;
-  handles.follow(orbit.camera);
+  handles.follow();
+  exactPanel.refresh();
   renderer.render(scene, orbit.camera);
 });
 

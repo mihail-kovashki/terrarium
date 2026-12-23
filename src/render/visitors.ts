@@ -1,0 +1,317 @@
+import * as THREE from "three";
+import { looksAge } from "../sim/growth";
+import type { Layout } from "../sim/ground";
+import { isPlant, reachOf, type Item } from "../sim/items";
+import { beetle, butterfly, damselfly, ladybird, moth, snail } from "../sim/shapes/creatures";
+import type { Shape, Vec3 } from "../sim/shapes/shape";
+import type { JarState } from "../sim/state";
+import { isCover, surfaceOf, type Surface } from "../sim/surface";
+import { feetOf, LENGTH, perchOn, restAt, type Perch, type Visitor } from "../sim/visitors";
+import { detour, insideAt, lay, standOn, stepAside, walkAt, type Foot, type Stand } from "../sim/walk";
+import { shapeGeometry } from "./shape";
+
+/** How often each is drawn while it moves, in times a second. A snail is too slow to need more. */
+const RATE = { snail: 8, other: 15 };
+/** How quickly a walker follows when the ground under it changes. Per second. */
+const FOLLOW = 5;
+/** A moth opens and closes its wings this often, in seconds, and takes this long for it. */
+const BREATH = 14;
+const OPENING = 4;
+
+const SMOOTH = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide });
+const DULL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+
+/** The wings of a damselfly. */
+const CLEAR = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, side: THREE.DoubleSide, transparent: true, opacity: 0.4, depthWrite: false });
+
+/** How each of those with wings holds and opens them, as angles up from level. */
+const FLIERS = {
+  moth: { make: moth, wings: DULL, closed: 0.12, open: 0.62 },
+  butterfly: { make: butterfly, wings: DULL, closed: 1.35, open: 0.3 },
+  damselfly: { make: damselfly, wings: CLEAR, closed: 1.2, open: 0.75 },
+};
+
+function part(shape: Shape, material: THREE.Material, at: Vec3 = [0, 0, 0]): THREE.Mesh {
+  const mesh = new THREE.Mesh(shapeGeometry(shape), material);
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.position.set(...at);
+  return mesh;
+}
+
+/** The jar as the visitors find it. */
+interface Place {
+  surface: Surface;
+  layout: Layout;
+  items: readonly Item[];
+  feet: Foot[];
+  /** What the player is holding over the jar. */
+  hand?: Foot | undefined;
+}
+
+interface Creature {
+  group: THREE.Group;
+  rate: number;
+  /** The jar has changed around it. */
+  arrange(place: Place): void;
+  /** Moves it to where it is at this second of the day. "gliding" has to be drawn every frame. */
+  step(time: number, seconds: number, place: Place): "still" | "moving" | "gliding";
+}
+
+const basis = new THREE.Matrix4();
+const X = new THREE.Vector3();
+const Y = new THREE.Vector3();
+const Z = new THREE.Vector3();
+
+function facing({ forward, up }: Pick<Stand, "forward" | "up">, target: THREE.Quaternion): THREE.Quaternion {
+  X.set(...forward);
+  Y.set(...up);
+  Z.crossVectors(X, Y).normalize();
+  Y.crossVectors(Z, X);
+  return target.setFromRotationMatrix(basis.makeBasis(X, Y, Z));
+}
+
+function walker(visitor: Extract<Visitor, { walk: unknown }>): Creature {
+  const { kind, seed, walk } = visitor;
+  const group = new THREE.Group();
+  let way: readonly Vec3[] = [];
+  let settled = false;
+  let shy = 0;
+  let animate: (time: number, walking: boolean) => void;
+
+  if (kind === "snail") {
+    const { body, feelers, head } = snail(seed);
+    const horns = part(feelers, SMOOTH, head);
+    group.add(part(body, SMOOTH), horns);
+    animate = (time, walking) => {
+      const out = Math.max(1 - shy, 0.15);
+      horns.scale.set(out, out, out);
+      horns.rotation.z = (walking ? -0.12 : 0.1) + 0.07 * Math.sin(time * 0.9);
+      horns.rotation.y = 0.1 * Math.sin(time * 0.53);
+    };
+  } else {
+    const { body, legs } = (kind === "beetle" ? beetle : ladybird)(seed);
+    const pairs = legs.map((shape) => part(shape, SMOOTH));
+    group.add(part(body, SMOOTH), ...pairs);
+    animate = (time, walking) => {
+      const swing = walking ? Math.sin(time * 11) * 0.22 : 0;
+      pairs[0]!.rotation.y = swing;
+      pairs[1]!.rotation.y = -swing;
+    };
+  }
+
+  const goal = new THREE.Vector3();
+  const turn = new THREE.Quaternion();
+  return {
+    group,
+    rate: kind === "snail" ? RATE.snail : RATE.other,
+    arrange({ surface, feet }) {
+      way = lay(surface, detour(walk.loop, feet));
+    },
+    step(time, seconds, { surface, hand }) {
+      const { at, walking } = walkAt(walk, time);
+      const stand = standOn(surface, way, at, LENGTH[kind]);
+      goal.set(...stand.at);
+      let near = 0;
+      if (hand) {
+        const [x, z] = stepAside([goal.x, goal.z], { ...hand, radius: hand.radius + LENGTH[kind] / 2 });
+        if (x !== goal.x || z !== goal.z) {
+          near = 1;
+          goal.set(x, lay(surface, [[x, z]])[0]![1], z);
+        }
+      }
+      facing(stand, turn);
+      if (!settled) {
+        group.position.copy(goal);
+        group.quaternion.copy(turn);
+        settled = true;
+      }
+      const part = 1 - Math.exp(-FOLLOW * seconds);
+      shy += (near - shy) * part;
+      if (Math.abs(near - shy) < 0.01) shy = near;
+      // Along its way it is only a hair behind. Anything more comes from the player's hand.
+      const away = group.position.distanceTo(goal);
+      if (away < 0.004) group.position.copy(goal);
+      else group.position.lerp(goal, part);
+      if (group.quaternion.angleTo(turn) < 0.05) group.quaternion.copy(turn);
+      else group.quaternion.slerp(turn, part);
+      animate(time, walking);
+      if (away >= 0.004 || shy !== near) return "gliding";
+      return walking || group.quaternion.angleTo(turn) > 0.001 ? "moving" : "still";
+    },
+  };
+}
+
+function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): Creature {
+  const group = new THREE.Group();
+  const look = FLIERS[kind];
+  const { body, wings } = look.make(seed);
+  const [left, right] = [part(wings, look.wings), part(wings, look.wings)];
+  right.scale.z = -1;
+  for (const wing of [left, right]) {
+    wing.position.y = kind === "damselfly" ? 0.016 : 0.004;
+    if (look.wings === CLEAR) wing.castShadow = false;
+  }
+  group.add(part(body, DULL), left, right);
+
+  const perches = new Map<number, { key: string; layout: Layout; perch: Perch | undefined }>();
+  const here = new THREE.Vector3(Infinity, 0, 0);
+  const goal = new THREE.Vector3();
+  const from = new THREE.Vector3();
+  const turn = new THREE.Quaternion();
+  let landed: Perch | undefined;
+  let flight: { gone: number; takes: number } | undefined;
+
+  /** The plant whose turn it is, or the next one that is still there. */
+  const choose = (time: number, { items, layout }: Place): Perch | undefined => {
+    const first = restAt(rests, time);
+    for (let i = 0; i < rests.on.length; i++) {
+      const id = rests.on[(first + i) % rests.on.length]!;
+      const item = items.find((one) => one.id === id);
+      if (!item) continue;
+      const { x, z, scale, turn: turned } = item;
+      const key = [x, z, scale, turned, Math.round(looksAge(item) / 3_600_000)].join();
+      let known = perches.get(id);
+      if (known?.key !== key || known.layout !== layout) {
+        known = { key, layout, perch: perchOn(item, layout.ground, seed) };
+        perches.set(id, known);
+      }
+      if (known.perch) return known.perch;
+    }
+    return undefined;
+  };
+
+  const fold = (angle: number) => {
+    left.rotation.x = -angle;
+    right.rotation.x = angle;
+  };
+
+  return {
+    group,
+    rate: RATE.other,
+    arrange() {},
+    step(time, seconds, place) {
+      const perch = choose(time, place);
+      // With every plant gone it stays in the air no longer than it takes to look for the ground.
+      if (!perch) {
+        group.visible = false;
+        here.set(Infinity, 0, 0);
+        landed = undefined;
+        return "still";
+      }
+      group.visible = true;
+      goal.set(...perch.at).addScaledVector(Y.set(...perch.up), 0.002);
+      if (perch !== landed) {
+        const distance = here.distanceTo(goal);
+        landed = perch;
+        // A leaf that grew a little takes its guest along.
+        if (distance > 0.03 && Number.isFinite(distance) && seconds > 0) {
+          flight = { gone: 0, takes: 1.6 + distance * 1.8 };
+          from.copy(here);
+        } else {
+          flight = undefined;
+          here.copy(goal);
+        }
+      }
+      if (flight) {
+        flight.gone += seconds;
+        const t = Math.min(flight.gone / flight.takes, 1);
+        const eased = t * t * (3 - 2 * t);
+        const before = here.clone();
+        here.lerpVectors(from, goal, eased);
+        const lively = Math.sin(t * Math.PI);
+        here.y += lively * (0.28 + 0.05 * Math.sin(flight.gone * 7));
+        here.x += lively * 0.06 * Math.sin(flight.gone * 4.1);
+        here.z += lively * 0.06 * Math.cos(flight.gone * 3.3);
+        const inside = insideAt(here.y) - 0.09;
+        const out = Math.hypot(here.x, here.z);
+        if (out > inside) [here.x, here.z] = [(here.x * inside) / out, (here.z * inside) / out];
+        X.subVectors(here, before).setY(0);
+        if (X.lengthSq() > 1e-10) {
+          X.normalize();
+          turn.setFromAxisAngle(Y.set(0, 1, 0), Math.atan2(-X.z, X.x));
+          group.quaternion.slerp(turn, 1 - Math.exp(-8 * seconds));
+        }
+        group.position.copy(here);
+        fold(0.35 + 0.85 * Math.sin(flight.gone * 38));
+        if (t < 1) return "gliding";
+        flight = undefined;
+        return "gliding";
+      }
+      group.position.copy(here);
+      const flat = Math.hypot(perch.up[0], perch.up[1] + 0.8, perch.up[2]);
+      const up: Vec3 = [perch.up[0] / flat, (perch.up[1] + 0.8) / flat, perch.up[2] / flat];
+      const [cos, sin] = [Math.cos(perch.outward), Math.sin(perch.outward)];
+      const across = cos * up[0] + sin * up[2];
+      const forward = X.set(cos - up[0] * across, -up[1] * across, sin - up[2] * across).normalize().toArray() as unknown as Vec3;
+      facing({ forward, up }, turn);
+      const turning = group.quaternion.angleTo(turn) > 0.02 && seconds > 0;
+      if (turning) group.quaternion.slerp(turn, 1 - Math.exp(-6 * seconds));
+      else group.quaternion.copy(turn);
+      const beat = ((time + (seed % 97)) % BREATH) / OPENING;
+      fold(look.closed + (beat < 1 ? (look.open - look.closed) * Math.sin(beat * Math.PI) ** 2 : 0));
+      return turning ? "gliding" : beat < 1 ? "moving" : "still";
+    },
+  };
+}
+
+/** Draws today's visitors. They are kept apart from the items, so nothing the player does can touch them. */
+export class VisitorsView {
+  readonly group = new THREE.Group();
+  private creatures: { creature: Creature; next: number; since: number }[] = [];
+  private place: Place | undefined;
+  private key = "";
+
+  /** Shows these visitors, already in their places. */
+  show(visitors: readonly Visitor[]): void {
+    for (const { creature } of this.creatures) {
+      creature.group.traverse((one) => one instanceof THREE.Mesh && (one.geometry as THREE.BufferGeometry).dispose());
+      this.group.remove(creature.group);
+    }
+    this.creatures = visitors.map((visitor) => ({
+      creature: "rests" in visitor ? resting(visitor) : walker(visitor),
+      next: 0,
+      since: -1,
+    }));
+    for (const { creature } of this.creatures) this.group.add(creature.group);
+    this.key = "";
+  }
+
+  /**
+   * Moves everyone on, and returns whether the picture has to be drawn. `time`
+   * is in seconds since the day began. `stirred` says that something in the jar
+   * has changed.
+   */
+  step(state: JarState, layout: Layout, held: Item | undefined, time: number, stirred: boolean): boolean {
+    if (this.creatures.length === 0) return false;
+    if (stirred || !this.place) this.survey(state, layout, held);
+    const place = this.place!;
+    let draw = false;
+    for (const one of this.creatures) {
+      if (time < one.next && !stirred) continue;
+      const seconds = one.since < 0 ? 0 : Math.min(Math.max(time - one.since, 0), 0.25);
+      one.since = time;
+      const state = one.creature.step(time, seconds, place);
+      // Someone at rest is asked again only so often as it takes to set off without being late.
+      one.next = state === "gliding" ? 0 : time + (state === "moving" ? 1 / one.creature.rate : 0.25);
+      if (state !== "still") draw = true;
+    }
+    return draw;
+  }
+
+  private survey(state: JarState, layout: Layout, held: Item | undefined): void {
+    const items = state.items.filter(({ id }) => id !== held?.id);
+    const key = items
+      .filter(({ kind }) => isPlant(kind))
+      .map((item) => [item.id, item.x, item.z, item.turn, item.scale, isCover(item) ? Math.round(looksAge(item) / 7_200_000) : 0].join())
+      .join(" ");
+    const hand = held && { x: held.x, z: held.z, radius: reachOf(held) + 0.04 };
+    if (this.place && key === this.key && layout === this.place.layout) {
+      this.place.hand = hand;
+      this.place.items = items;
+      return;
+    }
+    this.key = key;
+    this.place = { surface: surfaceOf(layout, items), layout, items, feet: feetOf(items), hand };
+    for (const { creature } of this.creatures) creature.arrange(this.place);
+  }
+}

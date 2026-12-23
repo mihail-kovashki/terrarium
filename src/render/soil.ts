@@ -165,7 +165,7 @@ function createMaterial(uniforms: GroundUniforms & Record<"brush" | "ring", { va
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.68, 0.5), ring.w * 0.6 * step(0.2, soilUp) * exp(-fromRing * fromRing));
         `,
       )
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.35, groundShine);")
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.22, groundShine);")
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${GROUND_NORMAL}`)
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += groundGlow;");
   };
