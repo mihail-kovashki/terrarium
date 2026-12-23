@@ -64,7 +64,8 @@ try {
   await page.evaluate(() => window.frames(1));
   await page.mouse.click(450, 440);
   await page.evaluate(() => window.frames(2));
-  await page.waitForTimeout(700);
+  // Saving waits for a quiet moment, which takes a while to come on a slow machine.
+  for (let i = 0; i < 40 && (await placed()) !== 1; i++) await page.waitForTimeout(250);
   check("something can be put in the jar", (await placed()) === 1);
 
   await open();

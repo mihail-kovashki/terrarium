@@ -1,0 +1,42 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Succulent mosaic",
+  group: "Meadows and gardens",
+  feel: "Tidy, plump and satisfying",
+  terrain: [{ kind: "mound", x: 0, z: 0, height: 0.26, width: 0.75 }],
+  backdrop: { top: "#dde3df", bottom: "#eeeae0" },
+  light: { color: "#fff6e6", strength: 2.5, from: [-3, 5.6, 3.2] },
+  fill: 0.75,
+  ground: {
+    sound: "pebbles",
+    color: "#8f8779",
+    crumbs: "#bdb5a4",
+    crumbsShow: 0.4,
+    pebbles: { size: 0.05, amount: 1, dark: "#c9c2b4", light: "#f4f0e6" },
+    layers: [
+      { to: 0.12, color: "#8b857b", stones: { size: 0.075, dark: "#8d8a83", light: "#d2cdc2" } },
+      { to: 0.17, color: "#26262a", stones: { size: 0.035, dark: "#1e1e22", light: "#47474e" } },
+      { to: 0.34, color: "#6a5642", streaks: "#8d755a" },
+    ],
+  },
+  first: ["succulent", "living-stones", "agave", "cactus", "prickly-pear", "rock-river"],
+  sample: [
+    ["agave", -0.05, -0.12, 0.95],
+    ["succulent", 0.32, 0.12, 1.15],
+    ["succulent", -0.36, 0.14, 1.2],
+    ["succulent", 0.02, 0.42, 1.05],
+    ["succulent", 0.4, -0.34, 1.1],
+    ["succulent", -0.44, -0.34, 1.1],
+    ["succulent", 0, -0.55, 1],
+    ["succulent", 0.68, -0.08, 0.95],
+    ["succulent", -0.74, -0.06, 0.9],
+    ["succulent", 0.5, 0.5, 0.9],
+    ["succulent", -0.34, 0.62, 0.85],
+    ["living-stones", 0.16, 0.74, 0.9],
+    ["living-stones", 0.74, 0.28, 0.8],
+    ["living-stones", -0.68, 0.36, 0.8],
+    ["cactus", 0.66, -0.46, 0.8],
+    ["cactus", -0.7, -0.5, 0.75],
+  ],
+} satisfies Landscape;
