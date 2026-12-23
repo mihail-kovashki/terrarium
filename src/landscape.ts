@@ -61,6 +61,8 @@ export interface Landscape {
   brook?: { path: readonly (readonly [x: number, z: number])[]; width: number };
   /** A filter over the whole picture, as in CSS, for places that are drawn rather than seen. */
   filter?: string;
+  /** How plants move, from 0 for still. A light breeze when left out. Under water it is slower and wider. */
+  wind?: { strength: number; pace?: number };
   /** Rain on the outside of the glass, from 0 to 1. */
   rain?: number;
   /** Tiny things in the air or the water: snow, spores, fireflies or bubbles. */

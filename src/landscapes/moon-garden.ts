@@ -17,6 +17,7 @@ export default {
   sky: { stars: 1, moon: { x: -0.6, y: 0.78, size: 0.07, color: "#6fa3d8", halo: 0.06 } },
   light: { color: "#ffffff", strength: 4, from: [4.6, 3, 0.6] },
   fill: 0.1,
+  wind: { strength: 0 },
   ground: {
     sound: "sand",
     color: "#8b8b8c",

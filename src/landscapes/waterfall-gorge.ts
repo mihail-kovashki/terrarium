@@ -20,6 +20,7 @@ export default {
   fill: 0.6,
   tint: { sky: "#c3dcd6", ground: "#55613f", strength: 0.5 },
   mist: { color: "#f4f8f6", amount: 0.6, from: 0.24, to: 0.75 },
+  wind: { strength: 0.6, pace: 1.3 },
   ground: {
     sound: "pebbles",
     color: "#3a3d3c",

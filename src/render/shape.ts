@@ -37,6 +37,7 @@ export function setShape(geometry: THREE.BufferGeometry, shape: Shape): void {
     geometry.setAttribute("normal", new THREE.BufferAttribute(normals.slice(), 3));
     geometry.setAttribute("color", new THREE.BufferAttribute(colors.slice(), 3));
     if (shape.uvs) geometry.setAttribute("uv", new THREE.BufferAttribute(shape.uvs, 2));
+    if (shape.sways) geometry.setAttribute("sways", new THREE.BufferAttribute(new Float32Array(positions.length / 3).fill(shape.sways), 1));
     if (glow) geometry.setAttribute("glow", new THREE.BufferAttribute(glow.slice(), 1));
     geometry.setIndex(new THREE.BufferAttribute(indices.slice(), 1));
   }
@@ -57,7 +58,9 @@ const dusting = {
 };
 
 /** Gives everything in the jar the weather and the light of a landscape. */
-export function dressItems({ dusting: dust, fill, water }: Pick<Landscape, "dusting" | "fill" | "water">): void {
+export function dressItems({ dusting: dust, fill, water, wind: breeze }: Pick<Landscape, "dusting" | "fill" | "water" | "wind">): void {
+  wind.value.x = breeze?.strength ?? 0.5;
+  wind.value.y = breeze?.pace ?? 1;
   dusting.underWater.value.y = water?.ripples ?? 0;
   dusting.dustColor.value.set(dust?.color ?? "#ffffff");
   dusting.dust.value = dust?.amount ?? 0;
@@ -67,6 +70,14 @@ export function dressItems({ dusting: dust, fill, water }: Pick<Landscape, "dust
 /** Light ripples over what stands below this height. */
 export function setItemsWater(level: number | undefined): void {
   dusting.underWater.value.x = level ?? 0;
+}
+
+/** Strength, pace and time of the wind. */
+const wind = { value: new THREE.Vector3(0, 1, 0) };
+
+/** Moves the plants on to this time, in seconds. Keep the time still for a still jar. */
+export function blow(time: number): void {
+  wind.value.z = time;
 }
 
 /** Adds the dusting to a material, on whatever faces the sky. */
@@ -107,11 +118,28 @@ function material(brightness: number): THREE.Material {
     side: THREE.DoubleSide,
   });
   made.onBeforeCompile = (shader) => {
-    // A shape without glow has no such attribute, which reads as 0.
-    shader.vertexShader = shader.vertexShader.replace(
-      "void main() {",
-      "attribute float glow;\nvarying float vGlow;\nvoid main() {\n  vGlow = glow;",
-    );
+    shader.uniforms.wind = wind;
+    // A shape without glow, or one that stands stiff, has no such attribute, which reads as 0.
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "void main() {",
+        "attribute float glow;\nattribute float sways;\nuniform vec3 wind;\nvarying float vGlow;\nvoid main() {\n  vGlow = glow;",
+      )
+      .replace(
+        "#include <begin_vertex>",
+        /* glsl */ `#include <begin_vertex>
+        if (sways * wind.x > 0.0) {
+          vec2 stands = modelMatrix[3].xz;
+          vec2 leaf = stands + position.xz;
+          float t = wind.z * wind.y;
+          // A slow breath passes through the whole jar, each plant answers in its own time, and leaves tremble a little.
+          float breath = sin(t * 0.9 + leaf.x * 2.1 - leaf.y * 1.6) + 0.45 * sin(t * 1.7 + stands.x * 9.0 + stands.y * 7.0);
+          float across = sin(t * 1.25 + stands.x * 5.0 - leaf.y * 3.0);
+          float tremble = 0.16 * sin(t * 4.3 + position.x * 31.0 + position.y * 17.0 + position.z * 23.0);
+          float bends = sways * wind.x * pow(max(position.y, 0.0), 1.35) * 0.055;
+          transformed.xz += bends * vec2(breath + tremble, 0.6 * across + tremble);
+        }`,
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace("void main() {", "varying float vGlow;\nuniform float daylight;\nvoid main() {")
       .replace("#include <emissivemap_fragment>", "// A little glow is only daylight coming through a thin leaf, so it goes when the day does.\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * mix(smoothstep(0.5, 0.65, vGlow) * 2.4, 1.0, daylight);");

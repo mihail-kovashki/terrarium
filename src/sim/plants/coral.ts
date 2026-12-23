@@ -8,6 +8,7 @@ export default {
   label: "Branching coral",
   group: "water",
   foot: 0.1,
+  sways: 0,
   rustle: { brushes: 3, spread: 0.12, frequency: 2100, fade: 0.03, level: 0.1 },
   grow: coral,
 } satisfies Species;

@@ -16,6 +16,7 @@ export default {
   fill: 0.95,
   filter: "saturate(0.22) contrast(1.16) brightness(1.02) sepia(0.1)",
   mist: { color: "#f6f4ed", amount: 1.35, from: 0.1, to: 0.52 },
+  wind: { strength: 0.25, pace: 0.7 },
   ground: {
     color: "#8a8881",
     crumbs: "#4c4b48",

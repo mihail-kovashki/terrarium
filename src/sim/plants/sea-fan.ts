@@ -7,6 +7,7 @@ export default {
   label: "Sea fan",
   group: "water",
   foot: 0.07,
+  sways: 0.35,
   rustle: { brushes: 4, spread: 0.16, frequency: 2500, fade: 0.04, level: 0.08 },
   grow: seaFan,
 } satisfies Species;

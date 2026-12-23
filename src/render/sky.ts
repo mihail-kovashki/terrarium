@@ -59,6 +59,9 @@ export function createSky(): Sky {
       float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float noise(float x) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(vec2(i, 1.0)), hash(vec2(i + 1.0, 1.0)), f); }
 
+      /** Counting around the jar. Half a step in, because dividing can come out a hair too low where the ends meet. */
+      float wrap(float cell, float often) { return floor(mod(cell + 0.5, often)); }
+
       /** The skyline of one row of far things, from 0 to 1. Everything repeats after a whole turn around the jar. */
       float skyline(float turn, float row) {
         float x = turn * 6.2831853;
@@ -70,19 +73,19 @@ export function createSky(): Sky {
             float often = i == 0 ? 9.0 : 23.0;
             float at = turn * often + seed;
             float cell = floor(at);
-            float peak = 0.35 + 0.65 * hash(vec2(mod(cell, often), row));
+            float peak = 0.35 + 0.65 * hash(vec2(wrap(cell, often), row));
             high = max(high, peak * (1.0 - 1.25 * abs(fract(at) - 0.5)) * (i == 0 ? 1.0 : 0.72));
           }
-          return high + 0.025 * noise(turn * 300.0);
+          return high + 0.025 * noise(fract(turn) * 300.0);
         }
         if (horizon.x < 3.5) {
           float often = 74.0 + row * 23.0;
           float at = turn * often + seed;
-          float own = hash(vec2(mod(floor(at), often), row));
+          float own = hash(vec2(wrap(floor(at), often), row));
           float across = abs(fract(at) - 0.5) * 2.0;
           // Layered branches make the edges uneven, and some trees stand far above the rest.
           float tree = pow(1.0 - across, 0.75) - 0.1 * abs(fract((1.0 - across) * 5.0) - 0.5);
-          return 0.34 + (0.16 + 0.4 * own * own) * tree + 0.07 * sin(x * 3.0 + seed) + 0.03 * noise(turn * 400.0);
+          return 0.34 + (0.16 + 0.4 * own * own) * tree + 0.07 * sin(x * 3.0 + seed) + 0.03 * noise(fract(turn) * 400.0);
         }
         if (horizon.x < 4.5) {
           float at = fract(turn * 4.0 + row * 0.37);
