@@ -1,5 +1,5 @@
-import { groundHeight, LIFT_SIZE } from "./ground";
-import { innerRadiusAt, JAR } from "./jar";
+import { fineAt, groundHeight } from "./ground";
+import { FLOOR, fromCore, innerRadiusAt, pullIn, type Vessel } from "./vessel";
 import type { Random } from "./random";
 import { along, between, clamp, cross, dot, lerp, scale, subtract, unit } from "./shapes/kit";
 import type { Vec3 } from "./shapes/shape";
@@ -52,7 +52,7 @@ export function evenly(curve: readonly Spot[], gap: number): Spot[] {
 }
 
 /** The same loop, bent around the feet of plants and kept off the glass. It has as many points as before. */
-export function detour(loop: readonly Spot[], feet: readonly Foot[]): Spot[] {
+export function detour(vessel: Vessel, loop: readonly Spot[], feet: readonly Foot[]): Spot[] {
   const path = loop.map(([x, z]) => [x, z] as [number, number]);
   const n = path.length;
   for (const { x, z, radius } of feet) {
@@ -76,11 +76,7 @@ export function detour(loop: readonly Spot[], feet: readonly Foot[]): Spot[] {
       point[1] += tx * (needed * side - aside);
     }
   }
-  const inside = JAR.innerRadius - FROM_GLASS;
-  for (const point of path) {
-    const distance = Math.hypot(...point);
-    if (distance > inside) [point[0], point[1]] = [(point[0] * inside) / distance, (point[1] * inside) / distance];
-  }
+  for (const point of path) [point[0], point[1]] = pullIn(vessel, ...point, vessel.innerRadius - FROM_GLASS);
   return path;
 }
 
@@ -100,11 +96,8 @@ export function lay(surface: Surface, loop: readonly Spot[]): Vec3[] {
   });
 }
 
-export const onCushion = ({ cushions }: Surface, [x, z]: Spot): boolean => {
-  const cell = (value: number) =>
-    clamp(Math.round(((value + JAR.innerRadius) / (2 * JAR.innerRadius)) * (LIFT_SIZE - 1)), 0, LIFT_SIZE - 1);
-  return cushions?.[cell(z) * LIFT_SIZE + cell(x)] === 1;
-};
+export const onCushion = ({ cushions, soil }: Surface, [x, z]: Spot): boolean =>
+  cushions?.[fineAt(soil.vessel, x, z)] === 1;
 
 export interface Pace {
   /** Units a second. */
@@ -204,15 +197,16 @@ export function standOn(surface: Surface, way: readonly Vec3[], at: number, leng
 }
 
 /** Moves something out of the way of what is in the player's hand, without leaving the glass. */
-export function stepAside([x, z]: Spot, hand: Foot): Spot {
+export function stepAside(vessel: Vessel, [x, z]: Spot, hand: Foot): Spot {
   const [dx, dz] = [x - hand.x, z - hand.z];
   const distance = Math.hypot(dx, dz);
   if (distance >= hand.radius) return [x, z];
   const [ux, uz] = distance > 1e-4 ? [dx / distance, dz / distance] : [1, 0];
-  const inside = JAR.innerRadius - FROM_GLASS;
+  const inside = vessel.innerRadius - FROM_GLASS;
   const moved = [hand.x + ux * hand.radius, hand.z + uz * hand.radius] as const;
-  const out = Math.hypot(...moved);
-  if (out <= inside) return moved;
+  if (fromCore(vessel, ...moved) <= inside) return moved;
+  // Along a straight wall it only has to stop short of the glass.
+  if (vessel.core.x > 0 || vessel.core.z > 0) return pullIn(vessel, ...moved, inside);
   // Next to the glass there is only room to one side of the hand.
   const middle = Math.atan2(hand.z, hand.x);
   const reach = 2 * Math.asin(clamp(hand.radius / (2 * inside)));
@@ -220,5 +214,5 @@ export function stepAside([x, z]: Spot, hand: Foot): Spot {
   return [Math.cos(middle + turn) * inside, Math.sin(middle + turn) * inside];
 }
 
-export const insideAt = (height: number): number =>
-  height >= JAR.rim ? innerRadiusAt(JAR.rim) : innerRadiusAt(Math.max(height, JAR.floor));
+export const insideAt = (vessel: Vessel, height: number): number =>
+  innerRadiusAt(vessel, Math.min(Math.max(height, FLOOR), vessel.rim));

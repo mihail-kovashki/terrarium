@@ -15,6 +15,7 @@ export default {
   fill: 0.19,
   tint: { sky: "#3f86a8", ground: "#1d2c3a", strength: 1.1 },
   specks: { color: "#7fe6df", count: 40, size: 0.05, from: 0.4, to: 1.9, glow: 1 },
+  wind: { strength: 0 },
   ground: {
     sound: "grit",
     color: "#3a4148",
@@ -32,8 +33,8 @@ export default {
   sounds: ["drips"],
   first: ["glowcap", "moss", "fern", "lichen", "rock-craggy", "rock-river"],
   sample: [
-    ["rock-craggy", -0.5, -0.5, 1.4],
-    ["rock-craggy", 0.55, -0.45, 1.25],
+    ["rock-crag", -0.46, -0.48, 1.5],
+    ["rock-crag", 0.5, -0.46, 1.3, 2],
     ["glowcap", -0.12, -0.42, 1.6],
     ["glowcap", 0.32, -0.12, 1.25],
     ["glowcap", -0.42, 0.02, 1.35],

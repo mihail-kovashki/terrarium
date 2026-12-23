@@ -178,7 +178,7 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
 
 /** Whether a jar is still exactly as it started, apart from where it is looked at from. */
 function isUntouched(state: JarState): boolean {
-  const fresh = newJar(state.landscape, state.seed, state.lastSeen);
+  const fresh = newJar(state.landscape, state.seed, state.lastSeen, state.soil.vessel);
   return serialize({ ...state, view: fresh.view }) === serialize(fresh);
 }
 

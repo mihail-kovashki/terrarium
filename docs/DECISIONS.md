@@ -218,6 +218,18 @@ The jar is otherwise drawn only when something moves. Falling snow, rising bubbl
 
 The drops are part of the glass's own shader, on its outside, so they cost nothing where it doesn't rain. They move for as long as snow does.
 
+## Plants move in the wind on the graphics card
+
+Each plant bends a little by its height, in the vertex shader, so nothing about its shape is worked out again. How easily it moves comes from its group, or from `sways` in its file, and how windy it is from the landscape. Rocks, wood and cacti stand still. Shadows don't follow, which doesn't show at these small distances. It comes to rest with the snow, two minutes after the last touch, and stays still for players who ask for less movement.
+
+## The soil knows which vessel it is in
+
+A terrarium is kept in a `Vessel` (`src/sim/vessel.ts`), and `src/sim/vessels.ts` lists them all. The soil's grid only makes sense together with the glass around it, so `Soil` holds both, and everything that is given the soil can ask how far the glass is. There is no current vessel kept anywhere else.
+
+Seen from above, every vessel is a rectangle with round corners. For the jar the rectangle has no size, which leaves a circle. The distance to the glass is then the same small sum for all of them, and a bowl or a bottle needs only another silhouette. Every vessel has its floor at the same height and its soil on squares of the same size, so landscapes, brushes and plants work in all of them. A landscape is drawn out to fill a longer vessel.
+
+An aquarium is full of water unless its landscape has a level of its own. The model of the glass made in Blender is only for the jar, and any other vessel is made from its silhouette in code.
+
 ## An empty jar offers to start planted
 
 The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.

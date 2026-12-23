@@ -13,6 +13,7 @@ export default {
   light: { color: "#fff1ee", strength: 2.2, from: [2, 6, 3] },
   fill: 0.95,
   tint: { sky: "#d8f3ec", ground: "#f7c9d6", strength: 0.6 },
+  wind: { strength: 0.3 },
   ground: {
     sound: "snow",
     color: "#f1c3cf",

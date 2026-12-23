@@ -10,6 +10,8 @@ export interface Shape {
   indices: Uint32Array;
   /** Where each vertex is on its model's pictures, for shapes made in Blender. */
   uvs?: Float32Array;
+  /** How easily it moves in the wind, from 0 to 1. Left out for stiff things. */
+  sways?: number;
   /** How much of its own colour each vertex gives off as light, from 0. Left out when nothing glows. */
   glow?: Float32Array;
   /**

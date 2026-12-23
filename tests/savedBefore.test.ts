@@ -31,8 +31,8 @@ describe("jars saved by earlier versions", () => {
 
   it("fills in what the oldest jars could not say", () => {
     const first = open(1);
-    expect(first).toMatchObject({ landscape: "forest", items: [], nextId: 1, layers: [], water: null });
-    expect(first.soil.every((height, i) => Math.abs(height - createSoil(1234)[i]!) < 1e-4)).toBe(true);
+    expect(first).toMatchObject({ landscape: "forest", soil: { vessel: { name: "jar" } }, items: [], nextId: 1, layers: [], water: null });
+    expect(first.soil.heights.every((height, i) => Math.abs(height - createSoil(1234).heights[i]!) < 1e-4)).toBe(true);
     // Nothing may seem to have grown for years while the jar did not yet know the time.
     expect(open(4).lastSeen).toBe(OPENED);
     expect(open(5).items.map((item) => item.trim)).toEqual([null, null, null, null, null]);

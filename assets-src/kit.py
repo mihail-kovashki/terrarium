@@ -200,7 +200,7 @@ def render(model, path, samples=96, away=2.0):
     bpy.context.collection.objects.link(camera)
     scene.camera = camera
     focus = bpy.data.objects.new("focus", None)
-    focus.location = (0, 0, max(corner[2] for corner in model.bound_box) * 0.36)
+    focus.location = (0, 0, max(corner[2] for corner in model.bound_box) * 0.42)
     bpy.context.collection.objects.link(focus)
     track = camera.constraints.new("TRACK_TO")
     track.target = focus

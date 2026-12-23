@@ -17,6 +17,7 @@ export default {
   light: { color: "#ffdca6", strength: 3.1, from: [3.4, 3.4, -3.2] },
   fill: 0.6,
   tint: { sky: "#e6dcc4", ground: "#7d7a66", strength: 0.6 },
+  wind: { strength: 0.9 },
   ground: {
     sound: "grit",
     color: "#77736a",
@@ -30,9 +31,9 @@ export default {
     ],
   },
   sounds: ["wind"],
-  first: ["pine", "moss", "heather", "lichen", "rock-craggy", "wood-root"],
+  first: ["pine", "moss", "heather", "lichen", "rock-crag", "rock-craggy", "wood-root"],
   sample: [
-    ["rock-craggy", -0.55, -0.38, 1.5, 0.4],
+    ["rock-crag", -0.6, -0.34, 1.35, 0.4],
     ["rock-craggy", -0.22, 0.12, 1.2, 1.4],
     ["rock-craggy", 0.12, -0.24, 0.9],
     ["pine", -0.28, -0.3, 1.5],

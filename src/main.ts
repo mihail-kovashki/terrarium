@@ -36,7 +36,7 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
-import { loadModels, dressItems, setItemsWater } from "./render/shape";
+import { blow, loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createStage, needsLightWords } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
@@ -47,13 +47,14 @@ const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
 const jar = openJar(() => window.localStorage, Date.now(), newSeed());
 const { state } = jar;
+const { vessel } = state.soil;
 const autosave = createAutosave(() => jarMenu.saved(jar.save(state)));
 const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   settle();
   if (name === state.landscape) return;
   record(setLandscape(state, name), "Changed the landscape");
   showLandscape();
-});
+}, () => tryouts.on("tank"));
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const tryouts = readTryouts(() => window.localStorage, window.location.search);
@@ -73,20 +74,20 @@ soilView.lay(state.layers);
 const itemsView = new ItemsView(state);
 const air = createAir(state.soil);
 const scatterView = createScatterView();
-const carpet = createCarpetView();
+const carpet = createCarpetView(vessel);
 const lamps = createLamps();
-const ripple = createRipple();
+const ripple = createRipple(vessel);
 itemsView.onLand = (item) => {
   const { water } = itemsView;
   if (water === undefined || itemsView.footOf(item) > water + 0.001) return sounds.land(item.kind, item.scale);
   sounds.splash(item.scale);
   if (!calm.matches) ripple.start(item.x, water, item.z, item.scale);
 };
-const glass = createGlass();
+const glass = createGlass(vessel);
 air.leaveOut([glass, ripple.mesh]);
 scene.add(soilView.mesh, carpet.mesh, scatterView.group, itemsView.group, lamps.group, air.group, ripple.mesh, glass);
 
-const orbit = createOrbitCamera(canvas, state.view);
+const orbit = createOrbitCamera(canvas, state.view, vessel);
 orbit.controls.addEventListener("change", () => {
   state.view = orbit.view();
   autosave.changed();
@@ -148,9 +149,12 @@ const soilTool = createSoilTool({
 const groundBar = createGroundBar(soilTool, orbit.raise);
 
 const help = createHelp();
-/** Shows the water where it stands now. With the experiment off, a level the player set is kept and not used. */
+/** An aquarium is nothing without water, so there the level can always be set. */
+const hasWater = tryouts.on("water") || vessel.water !== undefined;
+
+/** Shows the water where it stands now. With the experiment off, a level the player set in a jar is kept and not used. */
 function showWater() {
-  const level = standingWater(tryouts.on("water") ? state.water : null, waterOf(landscapeOf(state.landscape)));
+  const level = standingWater(state.soil, hasWater ? state.water : null, waterOf(landscapeOf(state.landscape)));
   if (level !== itemsView.water) ripple.stop();
   itemsView.water = level;
   air.setLevel(level);
@@ -158,7 +162,7 @@ function showWater() {
   setItemsWater(level);
   waterControl?.refresh();
 }
-const waterControl = tryouts.on("water")
+const waterControl = hasWater
   ? createWaterControl({ state, level: () => itemsView.water, change: showWater, record })
   : undefined;
 
@@ -196,6 +200,7 @@ const hours = tryouts.on("day") ? createHourControl(showLight) : undefined;
 const fireflies =
   hours &&
   createFireflies(
+    vessel,
     state.seed,
     { topOf: (id, target) => itemsView.topOf(id, target), heightAt: (x, z) => Math.max(soilHeight(state.soil, x, z), itemsView.water ?? 0) },
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -206,6 +211,7 @@ let night = 0;
 let speckLight = 1;
 
 let raining = false;
+let windy = false;
 
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
@@ -214,7 +220,9 @@ function showLandscape() {
   sounds.setGround(look.ground.sound);
   sounds.setPlace(look.sounds);
   setRain(look.rain ?? 0);
+  canvas.style.filter = look.filter ?? "";
   raining = !!look.rain;
+  windy = look.wind?.strength !== 0;
   rake();
   showLight();
   showWater();
@@ -229,7 +237,7 @@ function showLight() {
   else stage.dress(own);
   const look = day?.look ?? own;
   air.dress(look);
-  dressItems(look);
+  dressItems(look, vessel);
   lamps.dress(look);
   // A landscape can have fireflies of its own.
   night = own.specks?.glow ? 0 : (day?.night ?? 0);
@@ -384,15 +392,17 @@ const watchLife = createWatchLife({
 });
 if (tryouts.on("grow")) watchLife.show();
 
-const visitors = tryouts.on("visitors") ? createVisitors(state, itemsView, time.skipped) : undefined;
+// None of them can swim.
+const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, time.skipped) : undefined;
 if (visitors) scene.add(visitors.group);
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
-/** Snow and fireflies move for this long after the player last did something, and then rest. */
+/** Snow, fireflies and plants in the wind move for this long after the player last did something, and then rest. */
 const LIVELY_MS = 120_000;
+const SETTLE_MS = 6000;
 /** They are slow, so half the usual frames are enough. */
 const LIVELY_FRAME_MS = 32;
 /** Fireflies drift slowly enough for about 20 pictures a second. A little less than 50, because frames never come exactly on time. */
@@ -421,10 +431,14 @@ renderer.setAnimationLoop((now) => {
   // The jar of long ago had none of today's visitors.
   if (visitors) visitors.group.visible = !watching;
   const visiting = !watching && (visitors?.step(Date.now(), shaping || moving) ?? false);
-  const floating = (air.lively || raining) && !calm.matches && now - touched < LIVELY_MS && now - drawn >= LIVELY_FRAME_MS;
-  drift += seconds;
+  // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
+  const awake = calm.matches ? 0 : Math.min(Math.max((LIVELY_MS - (now - touched)) / SETTLE_MS, 0), 1);
+  const lively = air.lively || raining || (windy && plantsIn(state).length > 0);
+  const floating = lively && awake > 0 && now - drawn >= LIVELY_FRAME_MS;
+  drift += seconds * awake;
   air.step(drift, speckLight);
   stepRain(drift);
+  blow(drift);
   const spreading = ripple.step(seconds);
   const rest = fireflies?.out ? FIREFLIES_MS : STILL_MS;
   if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;

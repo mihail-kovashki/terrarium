@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { JAR } from "../sim/jar";
 import type { View } from "../sim/state";
+import { pullIn, type Vessel } from "../sim/vessel";
 
 /** How long it takes to move to another view, in seconds. */
 const TRAVEL = 0.9;
-/** The point it circles stays this far from the glass, and between these heights. */
+/** The point it circles stays this far from the glass, above the first of these heights and below the rim. */
 const MARGIN = 0.1;
 const LOWEST = 0.3;
-const HIGHEST = 2.2;
+const BELOW_RIM = 0.4;
 
 export interface OrbitCamera {
   camera: THREE.PerspectiveCamera;
@@ -22,10 +22,11 @@ export interface OrbitCamera {
   step(seconds: number): boolean;
 }
 
-/** A camera that circles a point in the jar and never goes under the table. */
+/** A camera that circles a point in the vessel and never goes under the table. */
 export function createOrbitCamera(
   canvas: HTMLCanvasElement,
   view: View,
+  vessel: Vessel,
 ): OrbitCamera {
   const camera = new THREE.PerspectiveCamera(32, 1, 0.04, 60);
   const controls = new OrbitControls(camera, canvas);
@@ -62,12 +63,11 @@ export function createOrbitCamera(
   const shift = new THREE.Vector3();
   const stayInside = () => {
     const { target } = controls;
-    const across = Math.hypot(target.x, target.z);
-    const inwards = Math.min(1, (JAR.innerRadius - MARGIN) / (across || 1));
+    const [x, z] = pullIn(vessel, target.x, target.z, vessel.innerRadius - MARGIN);
     shift.set(
-      target.x * (inwards - 1),
-      THREE.MathUtils.clamp(target.y, LOWEST, HIGHEST) - target.y,
-      target.z * (inwards - 1),
+      x - target.x,
+      THREE.MathUtils.clamp(target.y, LOWEST, vessel.rim - BELOW_RIM) - target.y,
+      z - target.z,
     );
     if (shift.lengthSq() < 1e-12) return;
     target.add(shift);

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { layOut, placeAmong, type Thing } from "../src/sim/ground";
 import { arrangedChange, arrangementOf, History } from "../src/sim/history";
 import { fitPlacement, nextItem, placeItem, tiltedUp, tiltOf, type Placement } from "../src/sim/items";
-import { innerRadiusAt, JAR } from "../src/sim/jar";
+import { JAR } from "../src/sim/jar";
+import { FLOOR, innerRadiusAt } from "../src/sim/vessel";
 import { deserialize, serialize } from "../src/sim/save";
 import { itemShape } from "../src/sim/shapes";
 import { fitPlant } from "../src/sim/shapes/fit";
@@ -50,8 +51,8 @@ describe("tilting", () => {
     const upright = fitPlant(shape, { ...item, tilt: null }, { soil });
     let [middle, before] = [0, 0];
     for (let i = 0; i < positions.length; i += 3) {
-      const y = Math.min(Math.max(positions[i + 1]! + 0.5, JAR.floor), JAR.rim);
-      expect(Math.hypot(item.x + positions[i]!, item.z + positions[i + 2]!)).toBeLessThan(innerRadiusAt(Math.max(y, 0.5)) + 1e-6);
+      const y = Math.min(Math.max(positions[i + 1]! + 0.5, FLOOR), JAR.rim);
+      expect(Math.hypot(item.x + positions[i]!, item.z + positions[i + 2]!)).toBeLessThan(innerRadiusAt(JAR, Math.max(y, 0.5)) + 1e-6);
       middle += positions[i]!;
       before += upright.positions[i]!;
     }
@@ -64,7 +65,7 @@ describe("burying and lifting", () => {
     const rest = poseOf(thing("rock", 1, {})).y;
     expect(poseOf(thing("rock", 1, { lift: 0.5 })).y).toBeCloseTo(rest + 0.5);
     expect(poseOf(thing("rock", 1, { lift: -0.1 })).y).toBeCloseTo(rest - 0.1);
-    expect(poseOf(thing("rock", 1, { lift: -0.45 })).y).toBeGreaterThan(JAR.floor);
+    expect(poseOf(thing("rock", 1, { lift: -0.45 })).y).toBeGreaterThan(FLOOR);
   });
 
   it("lets nothing rest on what floats well above the ground", () => {
@@ -90,7 +91,7 @@ it("takes back a change to several things as one step, and keeps their growth", 
   for (const kind of ["fern", "rock"]) placeItem(jar, nextItem(jar, kind));
   const before = arrangementOf(jar.items);
   expect(arrangedChange(before, arrangementOf(jar.items))).toBeUndefined();
-  for (const item of jar.items) Object.assign(item, fitPlacement(item.kind, { ...item, x: 0.4, lift: 0.2 }), { group: 1 });
+  for (const item of jar.items) Object.assign(item, fitPlacement(JAR, item.kind, { ...item, x: 0.4, lift: 0.2 }), { group: 1 });
   const history = new History();
   history.record(arrangedChange(before, arrangementOf(jar.items))!);
   jar.items[0]!.age = 500;

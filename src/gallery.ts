@@ -12,6 +12,7 @@ import { MATERIALS, shapeGeometry } from "./render/shape";
 import { createStage } from "./render/stage";
 import { itemShape } from "./sim/shapes";
 import { DAY_MS } from "./sim/growth";
+import { JAR } from "./sim/jar";
 
 const params = new URLSearchParams(location.search);
 const kinds = (params.get("kind") ?? "fern").split(",");
@@ -52,7 +53,7 @@ const view = {
   distance: Number(params.get("distance") ?? 9),
   at: { x: 0, y: 0.2, z: 0 },
 };
-const orbit = createOrbitCamera(canvas, view);
+const orbit = createOrbitCamera(canvas, view, JAR);
 // Closer than the game allows.
 orbit.controls.minDistance = 0.8;
 orbit.camera.aspect = window.innerWidth / window.innerHeight;

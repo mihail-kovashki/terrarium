@@ -1,8 +1,8 @@
 import { footprintOf } from "./footprints";
 import { fitPlacement, restingHeight, tiltedUp, tiltOf, type Item, type Placement, type StiffKind } from "./items";
-import { innerRadiusAt, JAR } from "./jar";
 import type { Shape, Vec3 } from "./shapes/shape";
 import { soilHeight, type Soil } from "./soil";
+import { FINE_CELL as CELL, fineGrid, FLOOR, fromCore, innerRadiusAt, pullIn, type Vessel } from "./vessel";
 
 /**
  * What plants grow over: the soil, and the tops of the rocks and wood lying on
@@ -10,7 +10,7 @@ import { soilHeight, type Soil } from "./soil";
  */
 export interface Ground {
   soil: Soil;
-  /** How far things rise above the soil, on a square grid over the jar. Absent when there are none. */
+  /** How far things rise above the soil, on the finer grid of the vessel. Absent when there are none. */
   lift?: Float32Array | undefined;
   /** The same without the steep sides filled in, for plants that stand and don't climb. */
   bare?: Float32Array | undefined;
@@ -29,9 +29,19 @@ export function footing(ground: Ground, { x, z }: Placement): Ground {
   return raised - soilHeight(ground.soil, x, z) < 0.012 ? { soil: ground.soil } : { soil: ground.soil, level: raised };
 }
 
-export const LIFT_SIZE = 121;
-const HALF = JAR.innerRadius;
-const CELL = (2 * HALF) / (LIFT_SIZE - 1);
+/** A finer grid over the soil, with nothing on it yet. */
+export function emptyLift(vessel: Vessel): Float32Array {
+  const { columns, rows } = fineGrid(vessel);
+  return new Float32Array(columns * rows);
+}
+
+/** The point of that grid nearest to a spot. */
+export function fineAt(vessel: Vessel, x: number, z: number): number {
+  const { columns, rows } = fineGrid(vessel);
+  const near = (value: number, count: number) => Math.min(Math.max(Math.round(value / CELL), 0), count - 1);
+  return near(z + vessel.half.z, rows) * columns + near(x + vessel.half.x, columns);
+}
+
 /** Plants reach a steep side by climbing at most this steeply, because no plant clings to a wall. */
 const CLIMB = 1.8;
 
@@ -103,19 +113,19 @@ export function layOut(soil: Soil, things: readonly Thing[]): Layout {
   const poses = new Map<number, Pose>();
   const outside = new Map<number, Overreach>();
   if (things.length === 0) return { poses, ground: { soil }, tops: { soil }, outside };
-  const lift = new Float32Array(LIFT_SIZE ** 2);
+  const lift = emptyLift(soil.vessel);
   const tops = { soil, lift };
   for (const thing of things) {
     const pose = settledPose(tops, thing);
     poses.set(thing.item.id, pose);
     const points = laid(thing.shape, thing.item, pose);
-    const over = overreach(points, thing.item);
+    const over = overreach(soil.vessel, points, thing.item);
     if (over) outside.set(thing.item.id, over);
     if (thing.item.lift > 0 && floats(tops, points)) continue;
     raise(lift, soil, points, thing.shape.indices);
   }
   const filled = lift.slice();
-  slope(filled);
+  slope(filled, soil.vessel);
   return { poses, ground: { soil, lift: filled, bare: lift }, tops, outside };
 }
 
@@ -136,21 +146,23 @@ interface Overreach {
 
 /** Reaching this far into the glass does not show. */
 const UNSEEN = 0.004;
-/** The jar is open at the top, so what stands out of it only has to clear the neck. */
-const NECK = innerRadiusAt(JAR.rim);
 
 /**
  * Looks only at the narrowing part of the jar. Further down, `fitPlacement`
  * keeps things inside by the ground they cover, unless they are tipped over.
  */
-function overreach(points: Float32Array, { tilt }: Item): Overreach | undefined {
+function overreach(vessel: Vessel, points: Float32Array, { tilt }: Item): Overreach | undefined {
+  const { innerRadius, rim, shoulder } = vessel;
   let worst: Overreach | undefined;
   for (let i = 0; i < points.length; i += 3) {
     const [x, y, z] = [points[i]!, points[i + 1]!, points[i + 2]!];
-    if (y <= JAR.shoulder && !tilt) continue;
-    const distance = Math.hypot(x, z);
-    const by = distance - (y >= JAR.rim ? NECK : y <= JAR.shoulder ? JAR.innerRadius : innerRadiusAt(y));
-    if (by > (worst?.by ?? UNSEEN)) worst = { by, x: (-x / distance) * by, z: (-z / distance) * by };
+    if (y <= shoulder && !tilt) continue;
+    // It is open at the top, so what stands out of it only has to clear the neck.
+    const wall = y <= shoulder ? innerRadius : innerRadiusAt(vessel, Math.min(y, rim));
+    const by = fromCore(vessel, x, z) - wall;
+    if (by <= (worst?.by ?? UNSEEN)) continue;
+    const [inX, inZ] = pullIn(vessel, x, z, wall);
+    worst = { by, x: inX - x, z: inZ - z };
   }
   return worst;
 }
@@ -160,20 +172,21 @@ const ACROSS = [0.75, 0.5, 0.25, 0, -0.35, -0.7];
 
 /** Moves a placement inwards until `check` finds nothing outside. Undefined when there is no room, or `check` says so. */
 function moveInside(
+  vessel: Vessel,
   { kind, model }: Item,
   wanted: Placement,
   check: (place: Placement) => Overreach | "no room" | undefined,
 ): Placement | undefined {
-  const start = fitPlacement(kind, wanted, model);
+  const start = fitPlacement(vessel, kind, wanted, model);
   let place = start;
   for (let round = 0; round < (wanted.tilt ? 16 : 8); round++) {
     const over = check(place);
     if (!over) return place;
     if (over === "no room") return undefined;
-    place = fitPlacement(kind, { ...place, x: place.x + over.x * 1.05, z: place.z + over.z * 1.05 }, model);
+    place = fitPlacement(vessel, kind, { ...place, x: place.x + over.x * 1.05, z: place.z + over.z * 1.05 }, model);
   }
   for (const part of ACROSS) {
-    place = fitPlacement(kind, { ...start, x: start.x * part, z: start.z * part }, model);
+    place = fitPlacement(vessel, kind, { ...start, x: start.x * part, z: start.z * part }, model);
     if (!check(place)) return place;
   }
   return undefined;
@@ -181,9 +194,10 @@ function moveInside(
 
 /** The nearest placement to the one asked for at which something lies on top of the rest and inside the glass. */
 export function placeOnTop(tops: Ground, { item, shape }: Thing, wanted: Placement): Placement | undefined {
-  return moveInside(item, slideOff(tops, { item, shape }, wanted), (place) => {
+  const { vessel } = tops.soil;
+  return moveInside(vessel, item, slideOff(tops, { item, shape }, wanted), (place) => {
     const moved = { ...item, ...place };
-    return overreach(laid(shape, moved, settledPose(tops, { item: moved, shape })), moved);
+    return overreach(vessel, laid(shape, moved, settledPose(tops, { item: moved, shape })), moved);
   });
 }
 
@@ -202,7 +216,7 @@ export function placeAmong(
   if (!thing) return undefined;
   let moved: Thing[] = [];
   let layout = before;
-  const place = moveInside(thing.item, wanted, (next) => {
+  const place = moveInside(before.ground.soil.vessel, thing.item, wanted, (next) => {
     moved = things.map((other) => (other === thing ? { ...thing, item: { ...thing.item, ...next } } : other));
     layout = layOut(before.ground.soil, moved);
     return pushesOut(before, layout, id) ? "no room" : layout.outside.get(id);
@@ -225,12 +239,13 @@ const FURTHEST_SLIDE = 0.9;
 function slideOff(tops: Ground, thing: Thing, wanted: Placement): Placement {
   // What the player tipped or lifted goes exactly where they put it.
   if (!tops.lift || wanted.tilt || wanted.lift !== 0) return wanted;
+  const { vessel } = tops.soil;
   const { kind, model } = thing.item;
-  let place = fitPlacement(kind, wanted, model);
+  let place = fitPlacement(vessel, kind, wanted, model);
   for (let gone = 0; gone < FURTHEST_SLIDE; gone += SLIDE) {
     const away = topples(tops, { ...thing, item: { ...thing.item, ...place } });
     if (!away) return place;
-    const next = fitPlacement(kind, { ...place, x: place.x + away.x * SLIDE, z: place.z + away.z * SLIDE }, model);
+    const next = fitPlacement(vessel, kind, { ...place, x: place.x + away.x * SLIDE, z: place.z + away.z * SLIDE }, model);
     if (Math.hypot(next.x - place.x, next.z - place.z) < SLIDE / 4) break;
     place = next;
   }
@@ -302,7 +317,7 @@ export function settledPose(tops: Ground, thing: Thing): Pose {
   for (let i = 0; i < points.length; i += 3) {
     lowest = Math.min(lowest, uy * points[i + 1]! - ux * points[i]! - uz * points[i + 2]!);
   }
-  return { ...pose, y: Math.max(pose.y + lift, Math.min(pose.y, JAR.floor + 0.02 - lowest * scale)) };
+  return { ...pose, y: Math.max(pose.y + lift, Math.min(pose.y, FLOOR + 0.02 - lowest * scale)) };
 }
 
 /**
@@ -428,17 +443,18 @@ export function groundHeight({ soil, lift, level }: Ground, x: number, z: number
   if (level !== undefined) return level;
   const height = soilHeight(soil, x, z);
   if (!lift) return height;
-  const last = LIFT_SIZE - 1.001;
-  const column = Math.min(Math.max((x + HALF) / CELL, 0), last);
-  const row = Math.min(Math.max((z + HALF) / CELL, 0), last);
+  const { half } = soil.vessel;
+  const { columns, rows } = fineGrid(soil.vessel);
+  const column = Math.min(Math.max((x + half.x) / CELL, 0), columns - 1.001);
+  const row = Math.min(Math.max((z + half.z) / CELL, 0), rows - 1.001);
   const c = Math.floor(column);
   const r = Math.floor(row);
   const [u, v] = [column - c, row - r];
-  const at = r * LIFT_SIZE + c;
+  const at = r * columns + c;
   return (
     height +
     (lift[at]! * (1 - u) + lift[at + 1]! * u) * (1 - v) +
-    (lift[at + LIFT_SIZE]! * (1 - u) + lift[at + LIFT_SIZE + 1]! * u) * v
+    (lift[at + columns]! * (1 - u) + lift[at + columns + 1]! * u) * v
   );
 }
 
@@ -447,11 +463,14 @@ export function sameGround(a: Ground, b: Ground, x: number, z: number, reach: nu
   if (a === b) return true;
   if (a.soil !== b.soil) return false;
   if (a.lift === b.lift) return true;
-  const index = (value: number) => Math.min(Math.max(value, 0), LIFT_SIZE - 1);
-  const [left, right] = [index(Math.floor((x - reach + HALF) / CELL)), index(Math.ceil((x + reach + HALF) / CELL))];
-  const [back, front] = [index(Math.floor((z - reach + HALF) / CELL)), index(Math.ceil((z + reach + HALF) / CELL))];
+  const { half } = a.soil.vessel;
+  const { columns, rows } = fineGrid(a.soil.vessel);
+  const left = Math.max(Math.floor((x - reach + half.x) / CELL), 0);
+  const right = Math.min(Math.ceil((x + reach + half.x) / CELL), columns - 1);
+  const back = Math.max(Math.floor((z - reach + half.z) / CELL), 0);
+  const front = Math.min(Math.ceil((z + reach + half.z) / CELL), rows - 1);
   for (let row = back; row <= front; row++) {
-    for (let at = row * LIFT_SIZE + left; at <= row * LIFT_SIZE + right; at++) {
+    for (let at = row * columns + left; at <= row * columns + right; at++) {
       if ((a.lift?.[at] ?? 0) !== (b.lift?.[at] ?? 0)) return false;
     }
   }
@@ -481,16 +500,18 @@ function laid({ positions }: Shape, { x, z, turn, scale }: Item, { y, up }: Pose
 
 /** Raises the grid to the top of a shape, triangle by triangle. */
 export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array): void {
-  const column = (at: number) => (points[at * 3]! + HALF) / CELL;
-  const row = (at: number) => (points[at * 3 + 2]! + HALF) / CELL;
+  const { half } = soil.vessel;
+  const { columns, rows } = fineGrid(soil.vessel);
+  const column = (at: number) => (points[at * 3]! + half.x) / CELL;
+  const row = (at: number) => (points[at * 3 + 2]! + half.z) / CELL;
   for (let i = 0; i < indices.length; i += 3) {
     const [a, b, c] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
     const [ax, bx, cx] = [column(a), column(b), column(c)];
     const [az, bz, cz] = [row(a), row(b), row(c)];
     const area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
     if (Math.abs(area) < 1e-9) continue;
-    const right = Math.min(Math.floor(Math.max(ax, bx, cx)), LIFT_SIZE - 1);
-    const front = Math.min(Math.floor(Math.max(az, bz, cz)), LIFT_SIZE - 1);
+    const right = Math.min(Math.floor(Math.max(ax, bx, cx)), columns - 1);
+    const front = Math.min(Math.floor(Math.max(az, bz, cz)), rows - 1);
     for (let r = Math.max(Math.ceil(Math.min(az, bz, cz)), 0); r <= front; r++) {
       for (let q = Math.max(Math.ceil(Math.min(ax, bx, cx)), 0); q <= right; q++) {
         const v = ((q - ax) * (cz - az) - (cx - ax) * (r - az)) / area;
@@ -498,25 +519,25 @@ export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indi
         if (v < -1e-6 || w < -1e-6 || v + w > 1 + 1e-6) continue;
         const top =
           points[a * 3 + 1]! * (1 - v - w) + points[b * 3 + 1]! * v + points[c * 3 + 1]! * w;
-        const at = r * LIFT_SIZE + q;
-        lift[at] = Math.max(lift[at]!, top - soilHeight(soil, q * CELL - HALF, r * CELL - HALF));
+        const at = r * columns + q;
+        lift[at] = Math.max(lift[at]!, top - soilHeight(soil, q * CELL - half.x, r * CELL - half.z));
       }
     }
   }
 }
 
 /** Fills in the foot of every steep side, sweeping once each way. */
-function slope(lift: Float32Array): void {
+function slope(lift: Float32Array, vessel: Vessel): void {
+  const { columns, rows } = fineGrid(vessel);
   const near = CLIMB * CELL;
   const far = near * Math.SQRT2;
   const sweep = (step: 1 | -1) => {
-    const start = step === 1 ? 0 : LIFT_SIZE - 1;
-    const inside = (i: number) => i >= 0 && i < LIFT_SIZE;
-    for (let r = start; inside(r); r += step) {
-      for (let c = start; inside(c); c += step) {
+    const inside = (r: number, c: number) => r >= 0 && r < rows && c >= 0 && c < columns;
+    for (let r = step === 1 ? 0 : rows - 1; inside(r, 0); r += step) {
+      for (let c = step === 1 ? 0 : columns - 1; inside(r, c); c += step) {
         const from = (dr: number, dc: number, drop: number) =>
-          inside(r + dr) && inside(c + dc) ? lift[(r + dr) * LIFT_SIZE + c + dc]! - drop : 0;
-        const at = r * LIFT_SIZE + c;
+          inside(r + dr, c + dc) ? lift[(r + dr) * columns + c + dc]! - drop : 0;
+        const at = r * columns + c;
         lift[at] = Math.max(
           lift[at]!,
           from(0, -step, near),

@@ -14,6 +14,7 @@ export default {
   fill: 0.22,
   tint: { sky: "#46588f", ground: "#5a3d2c", strength: 0.8 },
   specks: { color: "#ffc46b", count: 7, size: 0.1, from: 0.45, to: 0.8, glow: 1 },
+  wind: { strength: 0.3 },
   ground: {
     sound: "sand",
     color: "#8c7a70",

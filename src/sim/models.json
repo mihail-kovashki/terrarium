@@ -1,8 +1,14 @@
 [
   {"kind": "ornament", "look": "lantern", "label": "Stone lantern", "shapes": ["tall", "snow"]},
+  {"kind": "ornament", "look": "pot", "label": "Clay pot", "shapes": ["up", "tipped", "broken"]},
+  {"kind": "ornament", "look": "step", "label": "Stepping stone", "shapes": ["a", "b", "c"]},
+  {"kind": "rock", "look": "crag", "label": "Craggy peak", "shapes": ["peak", "ridge", "twin"]},
   {"kind": "rock", "look": "craggy", "label": "Craggy rock", "shapes": ["round", "tall", "flat"]},
   {"kind": "rock", "look": "layered", "label": "Layered rock", "shapes": ["round", "tall", "flat"]},
+  {"kind": "rock", "look": "pebbles", "label": "Pebbles", "shapes": ["a", "b", "c"]},
+  {"kind": "rock", "look": "red", "label": "Red sandstone", "shapes": ["round", "tall", "flat", "peak"]},
   {"kind": "rock", "look": "river", "label": "River stone", "shapes": ["round", "tall", "flat"]},
+  {"kind": "rock", "look": "slate", "label": "Slate", "shapes": ["wide", "stack", "standing"]},
   {"kind": "wood", "look": "driftwood", "label": "Driftwood", "shapes": ["long", "short"]},
   {"kind": "wood", "look": "forest", "label": "Mossy log", "shapes": ["long", "short"]},
   {"kind": "wood", "look": "root", "label": "Weathered root", "shapes": ["long", "short"]}

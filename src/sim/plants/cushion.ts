@@ -9,6 +9,7 @@ export default {
   label: "Cushion flowers",
   group: "flowers",
   foot: 0.19,
+  sways: 0.03,
   rustle: { brushes: 4, spread: 0.14, frequency: 3600, fade: 0.026, level: 0.07 },
   grow: cushion,
 } satisfies Species;

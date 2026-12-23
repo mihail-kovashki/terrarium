@@ -9,6 +9,7 @@ export default {
   label: "Clipped box",
   group: "trees",
   foot: 0.21,
+  sways: 0.05,
   rustle: { brushes: 6, spread: 0.16, frequency: 3200, fade: 0.028, level: 0.1 },
   grow: box,
 } satisfies Species;

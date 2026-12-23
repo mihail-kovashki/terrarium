@@ -14,6 +14,7 @@ export default {
   light: { color: "#fffaf0", strength: 3, from: [3.4, 5.6, 2.4] },
   fill: 0.7,
   tint: { sky: "#8fb8ea", ground: "#8b8a88", strength: 0.6 },
+  wind: { strength: 0.9 },
   ground: {
     sound: "pebbles",
     color: "#73757a",
@@ -25,6 +26,7 @@ export default {
       { to: 0.42, color: "#5e6166", stones: { size: 0.07, dark: "#666a70", light: "#adb1b4" } },
     ],
   },
+  sounds: ["wind"],
   first: ["thrift", "edelweiss", "moss", "lichen", "grass", "rock-craggy"],
   sample: [
     ["rock-craggy", -0.36, -0.54, 1.5, 0.5],

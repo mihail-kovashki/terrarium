@@ -678,6 +678,30 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact) {
   color: #75725f;
 }
 
+#chooser-vessels:not([hidden]) {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+#chooser-vessels button {
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #e9e4d6;
+  color: inherit;
+  font: inherit;
+}
+
+#chooser-vessels button:hover {
+  background: #e4e0d2;
+}
+
+#chooser-vessels button[aria-pressed="true"] {
+  background: #6c7f58;
+  color: #fbfaf4;
+}
+
 #chooser-close {
   position: absolute;
   top: 20px;

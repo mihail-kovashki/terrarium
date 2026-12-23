@@ -8,6 +8,7 @@ export default {
   label: "Cabbage",
   group: "ground cover",
   foot: 0.1,
+  sways: 0.03,
   rustle: { brushes: 5, spread: 0.24, frequency: 1200, fade: 0.05, level: 0.13 },
   grow: cabbage,
 } satisfies Species;

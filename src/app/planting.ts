@@ -4,7 +4,7 @@ import { loadModels } from "../render/shape";
 import { MATURE_MS } from "../sim/growth";
 import { isPlant, nextItem, placeItem, placementOf } from "../sim/items";
 import type { JarState } from "../sim/state";
-import { FRONT } from "../sim/terrain";
+import { placeIn } from "../sim/terrain";
 import { offers } from "./offers";
 
 /** How far the plants in a landscape's picture have grown, as part of the way to full size. */
@@ -30,10 +30,10 @@ export function plantAsPictured(
   { things }: ReturnType<typeof pictured>,
   grown = PICTURED,
 ): number[] {
-  const [cos, sin] = [Math.cos(FRONT), Math.sin(FRONT)];
+  const { vessel } = state.soil;
   return things.map(({ offer, x, z, scale, turn }) => {
-    const place = { x: x * cos + z * sin, z: z * cos - x * sin, scale };
-    const item = nextItem(state, offer.kind, { ...place, ...(turn !== undefined && { turn: turn + FRONT }) }, offer.models);
+    const place = { ...placeIn(vessel, x, z), scale };
+    const item = nextItem(state, offer.kind, { ...place, ...(turn !== undefined && { turn: turn + vessel.front }) }, offer.models);
     if (isPlant(item.kind)) item.age = MATURE_MS * grown;
     // As if put down by hand, so that nothing perches where the game would let it slide off.
     Object.assign(item, view.placeInHand(item, placementOf(item)));

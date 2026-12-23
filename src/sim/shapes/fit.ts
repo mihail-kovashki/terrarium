@@ -1,6 +1,6 @@
 import { groundHeight, type Ground } from "../ground";
 import { tiltedUp, type Placement } from "../items";
-import { innerRadiusAt, JAR } from "../jar";
+import { FLOOR, fromCore, innerRadiusAt, pullIn } from "../vessel";
 import type { Shape } from "./shape";
 
 /** Leaves start to bend this far from the glass, and never come closer than the gap. */
@@ -26,6 +26,7 @@ export function fitPlant(
   { x, z, turn, scale, tilt, lift }: Placement,
   ground: Ground,
 ): Fitted {
+  const { vessel } = ground.soil;
   const { positions, normals, anchors } = tilt ? leaned(plant, tiltedUp(tilt)) : plant;
   const fitted = {
     positions: new Float32Array(positions.length),
@@ -36,9 +37,8 @@ export function fitPlant(
 
   // The soil ends at the glass, so beyond it the ground carries on level.
   const under = (px: number, pz: number) => {
-    const distance = Math.hypot(px, pz);
-    const onSoil = distance > JAR.innerRadius ? JAR.innerRadius / distance : 1;
-    return groundHeight(ground, px * onSoil, pz * onSoil);
+    if (fromCore(vessel, px, pz) > vessel.innerRadius) [px, pz] = pullIn(vessel, px, pz, vessel.innerRadius);
+    return groundHeight(ground, px, pz);
   };
   const foot = under(x, z);
   const lean = leanOf(plant.positions);
@@ -99,14 +99,13 @@ export function fitPlant(
     // Whatever hangs over something rests on it, and does not sink in.
     py = Math.max(py, under(px, pz) + Math.min(height, CLEAR));
 
-    const distance = Math.hypot(px, pz);
+    const distance = fromCore(vessel, px, pz);
     const high = py + lift;
-    const wall = (high < JAR.rim ? innerRadiusAt(Math.max(high, JAR.floor)) : Infinity) - GAP;
+    const wall = (high < vessel.rim ? innerRadiusAt(vessel, Math.max(high, FLOOR)) : Infinity) - GAP;
     const bendsAt = wall - BEND;
     if (distance > bendsAt) {
       const bent = bendsAt + BEND * (1 - Math.exp(-(distance - bendsAt) / BEND));
-      px *= bent / distance;
-      pz *= bent / distance;
+      [px, pz] = pullIn(vessel, px, pz, bent);
     }
 
     fitted.positions[i] = px - x;

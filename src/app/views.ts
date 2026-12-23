@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { OrbitCamera } from "../render/camera";
 import type { ItemsView } from "../render/items";
 import { findItem } from "../sim/items";
-import { DEFAULT_VIEW, type JarState } from "../sim/state";
+import type { JarState } from "../sim/state";
 
 interface Options {
   canvas: HTMLCanvasElement;
@@ -20,9 +20,22 @@ interface Options {
 
 const CLOSE = 2.3;
 
+/** The picture as it looks on the page. A filter over it, as an ink landscape has, is otherwise left out. */
+function withFilter(canvas: HTMLCanvasElement): HTMLCanvasElement {
+  const { filter } = canvas.style;
+  if (!filter) return canvas;
+  const copy = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height });
+  const context = copy.getContext("2d")!;
+  // Safari has no filter here, and keeps the picture in colour.
+  context.filter = filter;
+  context.drawImage(canvas, 0, 0);
+  return copy;
+}
+
 /** The small column of ways to look at the jar. */
 export function createViews(options: Options) {
   const { canvas, orbit, state, items } = options;
+  const { view } = state.soil.vessel;
   const top = new THREE.Vector3();
 
   /** Closer to the chosen thing, or otherwise to the middle of the ground. */
@@ -41,13 +54,13 @@ export function createViews(options: Options) {
     });
   };
   const actions = {
-    whole: () => orbit.travel(DEFAULT_VIEW),
-    front: () => orbit.travel({ ...DEFAULT_VIEW, azimuth: 0, polar: 1.5 }),
-    above: () => orbit.travel({ ...DEFAULT_VIEW, azimuth: 0, polar: 0.02 }),
+    whole: () => orbit.travel(view),
+    front: () => orbit.travel({ ...view, azimuth: 0, polar: 1.5 }),
+    above: () => orbit.travel({ ...view, azimuth: 0, polar: 0.02 }),
     closer,
     picture: () => {
       options.draw();
-      canvas.toBlob((blob) => {
+      withFilter(canvas).toBlob((blob) => {
         if (!blob) return;
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
