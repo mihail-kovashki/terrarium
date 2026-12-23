@@ -152,7 +152,7 @@ The same jar at another hour. Needs the day and night experiment, then particles
 | 70 | [Dawn in the valley](#70-dawn-in-the-valley) | `dawn-valley` | Built |
 | 71 | [Star desert](#71-star-desert) | `star-desert` | Built |
 | 72 | [After the monsoon](#72-after-the-monsoon) | `monsoon-green` | Built |
-| 73 | [Harvest moon](#73-harvest-moon) | `harvest-moon` | Idea |
+| 73 | [Harvest moon](#73-harvest-moon) | `harvest-moon` | Built |
 | 74 | [Candle grotto](#74-candle-grotto) | `candle-grotto` | Idea |
 
 ### Wave 6: Far places

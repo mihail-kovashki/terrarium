@@ -52,8 +52,8 @@ function cabbage(seed: number, growth: number): Shape {
     const half = lerp(length * between(random, 0.46, 0.55), ball * 1.4 * lerp(0.4, 1, age), i >= open ? closed : 0);
 
     // An open leaf rises and rolls back at its tip. One in the head goes round the ball and over its top.
-    const rise = lerp(0.5, 1.05, inner) + between(random, -0.1, 0.1) + (1 - age) * 0.3;
-    const rolls = lerp(0.95, 0.5, inner) * between(random, 0.7, 1.2) * age;
+    const rise = lerp(0.4, 1.05, inner) + between(random, -0.1, 0.1) + (1 - age) * 0.3;
+    const rolls = lerp(1.05, 0.5, inner) * between(random, 0.7, 1.2) * age;
     const start: Vec3 = [Math.cos(heading) * 0.016, -0.012 + inner * 0.012, Math.sin(heading) * 0.016];
     const path = bend(start, 14, length, () => heading, (t) => lerp(rise - rolls * t * t, 0.05 + 3.7 * t, closed));
     const across: Vec3 = [-Math.sin(heading), 0, Math.cos(heading)];

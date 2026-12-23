@@ -27,15 +27,16 @@ function papyrus(seed: number, growth: number): Shape {
   const whole = createRandom(deriveSeed(seed, 0));
   const stems = 8 + Math.floor(whole() * 4);
   const turn = whole() * Math.PI * 2;
-  const size = between(whole, 0.88, 1.06);
+  // All of it stretches a little to the end, also after its last stem has come up.
+  const size = between(whole, 0.88, 1.06) * lerp(0.93, 1, growth);
   const tint = between(whole, -0.15, 0.15);
 
   for (let i = 0; i < stems; i++) {
     const random = createRandom(deriveSeed(seed, i + 1));
     // The first stems are the shortest and end up on the outside.
     const late = i / (stems - 1);
-    const born = lerp(-0.62, 0.38, late) + between(random, -0.04, 0.04);
-    const age = ease(born, born + 0.68, growth);
+    const born = lerp(-0.46, 0.38, late) + between(random, -0.04, 0.04);
+    const age = ease(born, born + 0.62, growth);
     if (age <= 0) continue;
     const out = Math.sqrt(1 - late * 0.9);
     const around = turn + i * GOLDEN + between(random, -0.3, 0.3);

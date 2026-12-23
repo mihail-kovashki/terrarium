@@ -32,7 +32,8 @@ function wheat(seed: number, growth: number): Shape {
   const whole = createRandom(deriveSeed(seed, 0));
   const stalks = 14 + Math.floor(whole() * 4);
   const turn = whole() * Math.PI * 2;
-  const size = between(whole, 0.86, 1.06);
+  // All of it stretches a little to the end, also after its last stem has come up.
+  const size = between(whole, 0.86, 1.06) * lerp(0.93, 1, growth);
   const lean = { towards: whole() * Math.PI * 2, by: between(whole, 0.02, 0.09) };
   const deep = between(whole, -0.12, 0.18);
 
@@ -61,11 +62,11 @@ function wheat(seed: number, growth: number): Shape {
       tube(shape, path, { sides: 3, radius: (t) => lerp(0.0054, lerp(0.0008, 0.0034, swell), t) * lerp(0.6, 1, age), color: stalkColor });
       for (let l = 0; l < 3; l++) {
         const node = path[l]!;
-        const opens = ease(-0.45 + l * 0.16, 0.1 + l * 0.2, growth);
+        const opens = ease(-0.36 + l * 0.14, 0.2 + l * 0.18, growth);
         if (opens <= 0) continue;
         const side = heading + l * 2.7 + between(random, -0.6, 0.6) + i;
         const length = size * between(random, 0.17, 0.25) * opens * lerp(0.85, 1, age);
-        const arch = between(random, 0.9, 1.9) + ripe * 0.5;
+        const arch = between(random, 0.9, 1.9) + ripe * 0.25;
         const leaf = bend(node, 5, length, (t) => side + t * 0.3, (t) => 1.38 - arch * t ** 1.4);
         const roll = side + Math.PI / 2 + between(random, -0.5, 0.5);
         const wide = 0.0082 * between(random, 0.8, 1.15) * lerp(0.5, 1, opens);
@@ -89,7 +90,7 @@ function wheat(seed: number, growth: number): Shape {
 function addEar(shape: ShapeBuilder, random: Random, from: Vec3, up: Vec3, heading: number, size: number, swell: number, ripe: number, shade: number): void {
   const long = size * between(random, 0.115, 0.15) * swell;
   // Ripe ears are heavy, and nod.
-  const nod = between(random, 0.05, 0.75) * ripe;
+  const nod = between(random, 0.05, 0.5) * ripe;
   const upright = Math.asin(up[1]);
   const spine = bend(from, ROWS, long, () => heading, (t) => upright - nod * t);
   const flat = random() * Math.PI;

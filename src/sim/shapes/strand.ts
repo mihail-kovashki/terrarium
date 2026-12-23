@@ -23,20 +23,24 @@ const THIN = 0.00012;
  */
 export function strand(shape: ShapeBuilder, path: readonly Vec3[], { width, color, side, soften = [0, 0, 0], glow = 0 }: StrandOptions): void {
   const last = path.length - 1;
-  for (const front of [1, -1]) {
-    let below: number[] = [];
-    path.forEach((at, i) => {
-      const t = i / last;
-      const forward = unit(subtract(path[Math.min(i + 1, last)]!, path[Math.max(i - 1, 0)]!));
-      const across = side ? unit(along(side, forward, -dot(side, forward))) : sideOf(forward);
-      const face = cross(across, forward);
-      const edges = i === last ? [0] : [-front, front];
-      const row = edges.map((edge) =>
-        shape.vertex(along(along(at, across, edge * width(t)), face, front * THIN), along(soften, face, front), color(t), glow),
-      );
-      if (below.length) shape.triangle(below[0]!, below[1]!, row[0]!);
-      if (below.length && row.length > 1) shape.triangle(below[1]!, row[1]!, row[0]!);
-      below = row;
+  let below: number[][] = [];
+  path.forEach((at, i) => {
+    const t = i / last;
+    const forward = unit(subtract(path[Math.min(i + 1, last)]!, path[Math.max(i - 1, 0)]!));
+    const across = side ? unit(along(side, forward, -dot(side, forward))) : sideOf(forward);
+    const face = cross(across, forward);
+    const [half, tone] = [width(t), color(t)];
+    const rows = [1, -1].map((front) => {
+      const normal = along(soften, face, front);
+      const middle = along(at, face, front * THIN);
+      if (i === last) return [shape.vertex(middle, normal, tone, glow)];
+      return [-front, front].map((edge) => shape.vertex(along(middle, across, edge * half), normal, tone, glow));
     });
-  }
+    below.forEach(([left, right], sheet) => {
+      const [nextLeft, nextRight] = rows[sheet]!;
+      shape.triangle(left!, right!, nextLeft!);
+      if (nextRight !== undefined) shape.triangle(right!, nextRight, nextLeft!);
+    });
+    below = rows;
+  });
 }

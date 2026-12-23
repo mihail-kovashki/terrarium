@@ -34,7 +34,8 @@ function featherGrass(seed: number, growth: number): Shape {
   const whole = createRandom(deriveSeed(seed, 0));
   const turn = whole() * Math.PI * 2;
   const wind = whole() * Math.PI * 2;
-  const size = between(whole, 0.88, 1.08);
+  // All of it stretches a little to the end, also after its last stem has come up.
+  const size = between(whole, 0.88, 1.08) * lerp(0.93, 1, growth);
   const tint = between(whole, -0.15, 0.15);
   const stems = 13 + Math.floor(whole() * 5);
 

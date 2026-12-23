@@ -46,14 +46,14 @@ function waterGrass(seed: number, growth: number): Shape {
       // The outer ribbons of a rosette are the oldest and the longest.
       const inner = b / (ribbons - 1);
       const born = -0.5 + inner * 0.6 + i * 0.04;
-      const age = ease(born, born + 1 - inner * 0.12, growth);
+      const age = ease(born, 1.05, growth);
       if (age <= 0) continue;
       const around = spin + b * GOLDEN + between(random, -0.3, 0.3);
       const foot: Vec3 = [middle[0] + Math.cos(around) * 0.02, middle[1], middle[2] + Math.sin(around) * 0.02];
       const full = size * lerp(1.05, 0.6, inner) * between(random, 0.8, 1.05);
       const length = full * age;
-      const stands = between(random, 0.22, 0.6);
-      const bows = between(random, 1.05, 1.5);
+      const stands = between(random, 0.27, 0.62);
+      const bows = between(random, 1, 1.45);
       const beat = phase + between(random, -0.5, 0.5);
       // How far up a point is decides how strongly the water takes it, so a short ribbon still stands.
       const path = bend(
@@ -67,7 +67,7 @@ function waterGrass(seed: number, growth: number): Shape {
         },
       );
       const twist = { from: random() * Math.PI, by: between(random, -1.6, 1.6) };
-      const wide = 0.0088 * between(random, 0.75, 1.2) * lerp(0.4, 1, ease(0, 0.6, age));
+      const wide = 0.0088 * between(random, 0.75, 1.2) * lerp(0.2, 1, ease(0, 0.6, age));
       const shade = tint + between(random, -0.25, 0.25);
       const old = random() < 0.12 ? 0.6 : 0;
       const rows = path.map((point, step) => {

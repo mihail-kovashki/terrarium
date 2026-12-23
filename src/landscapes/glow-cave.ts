@@ -6,7 +6,7 @@ export default {
   feel: "Hidden and alive",
   terrain: [
     { kind: "level", height: -0.12 },
-    { kind: "bowl", height: 0.42, width: 0.52 },
+    { kind: "bowl", height: 0.38, width: 0.52 },
     { kind: "mound", x: 0.2, z: 0.95, height: -0.32, width: 0.45 },
     { kind: "rough", height: 0.03, size: 0.36 },
   ],
