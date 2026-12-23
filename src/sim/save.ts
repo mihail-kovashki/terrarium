@@ -1,4 +1,5 @@
 import { isItemKind, type Item } from "./items";
+import { isLandscape, type Landscape } from "./landscapes";
 import { createSoil, SOIL, SOIL_PRECISION, type Soil } from "./soil";
 import type { JarState, View } from "./state";
 
@@ -6,7 +7,7 @@ import type { JarState, View } from "./state";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 type Json = Record<string, unknown>;
 
@@ -30,6 +31,7 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
     ...save,
     items: list(save.items, "items").map((item) => ({ ...object(item, "item"), model: null })),
   }),
+  7: (save) => ({ ...save, landscape: "forest" }),
 };
 
 export type LoadResult =
@@ -37,10 +39,11 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, soil, items, nextId, lastSeen, view } = state;
+  const { seed, landscape, soil, items, nextId, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
+    landscape,
     soil: writeSoil(soil),
     items,
     nextId,
@@ -66,6 +69,7 @@ export function deserialize(text: string, now: number): LoadResult {
       ok: true,
       state: {
         seed: number(save.seed, "seed"),
+        landscape: readLandscape(save.landscape),
         soil: readSoil(save.soil),
         items: list(save.items, "items").map(readItem),
         nextId: number(save.nextId, "nextId"),
@@ -79,6 +83,11 @@ export function deserialize(text: string, now: number): LoadResult {
       reason: error instanceof Error ? error.message : String(error),
     };
   }
+}
+
+function readLandscape(value: unknown): Landscape {
+  if (!isLandscape(value)) throw new Error(`landscape ${String(value)} is unknown`);
+  return value;
 }
 
 /** Whole numbers, because they are shorter to store than decimals. */

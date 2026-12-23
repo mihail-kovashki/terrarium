@@ -6,9 +6,11 @@
  */
 import * as THREE from "three";
 import { createOrbitCamera } from "./render/camera";
+import { LOOKS } from "./render/landscapes";
 import { MATERIALS, shapeGeometry } from "./render/shape";
 import { createStage } from "./render/stage";
 import type { ItemKind } from "./sim/items";
+import { FIRST_LANDSCAPE } from "./sim/landscapes";
 import { itemShape } from "./sim/shapes";
 import { DAY_MS } from "./sim/growth";
 
@@ -27,7 +29,8 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 
-const scene = createStage(renderer);
+const { scene, dress } = createStage(renderer);
+dress(LOOKS[FIRST_LANDSCAPE]);
 for (const [row, seed] of seeds.entries()) {
   for (const [column, day] of days.entries()) {
     const shape = itemShape(kind, seed, day * DAY_MS);

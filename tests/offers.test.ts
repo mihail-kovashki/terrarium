@@ -4,7 +4,7 @@ import { modelsFor, offers } from "../src/app/offers";
 import { nextItem, placeItem } from "../src/sim/items";
 import { createJar } from "../src/sim/state";
 
-const { first, more } = offers();
+const { first, more } = offers("forest");
 const files = Object.keys(import.meta.glob("../public/models/*.glb"));
 
 describe("what can be put in the jar", () => {

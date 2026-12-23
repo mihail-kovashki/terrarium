@@ -1,19 +1,23 @@
 import * as THREE from "three";
+import type { Look } from "./landscapes";
 
-const BACKGROUND = "#d9d6cb";
+export interface Stage {
+  scene: THREE.Scene;
+  /** Gives the backdrop and the light the look of a landscape. */
+  dress(look: Look): void;
+}
 
 /** The plain backdrop, the table's soft shadow and the lighting. */
-export function createStage(renderer: THREE.WebGLRenderer): THREE.Scene {
+export function createStage(renderer: THREE.WebGLRenderer): Stage {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(BACKGROUND);
+  const backdrop = new THREE.Color();
+  scene.background = backdrop;
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(createStudio(), 0.03).texture;
-  scene.environmentIntensity = 0.55;
   pmrem.dispose();
 
-  const key = new THREE.DirectionalLight("#fff1dc", 2.6);
-  key.position.set(3.2, 6, 3.4);
+  const key = new THREE.DirectionalLight();
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.camera.left = key.shadow.camera.bottom = -4;
@@ -33,7 +37,16 @@ export function createStage(renderer: THREE.WebGLRenderer): THREE.Scene {
   table.receiveShadow = true;
   scene.add(table);
 
-  return scene;
+  return {
+    scene,
+    dress(look) {
+      backdrop.set(look.backdrop);
+      scene.environmentIntensity = look.fill;
+      key.color.set(look.light.color);
+      key.intensity = look.light.strength;
+      key.position.set(...look.light.from);
+    },
+  };
 }
 
 /**

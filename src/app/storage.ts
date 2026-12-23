@@ -29,6 +29,17 @@ export interface OpenedJar {
   goBack(current: JarState, now: number): Swap;
 }
 
+/** The saved jar if there is a readable one, only to look at. */
+export function peekJar(getStore: () => Store, now: number): JarState | undefined {
+  try {
+    const result = deserialize(getStore().getItem(SAVE_KEY) ?? "", now);
+    return result.ok ? result.state : undefined;
+  } catch {
+    // Without storage there is no jar to look at.
+    return undefined;
+  }
+}
+
 /**
  * Opens the saved jar, or a fresh one if there is none. A save that cannot be
  * read is copied to its own key first. If even that fails, the original is left

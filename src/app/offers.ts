@@ -1,4 +1,5 @@
 import type { ItemKind } from "../sim/items";
+import type { Landscape } from "../sim/landscapes";
 import { modelsOf } from "./models";
 
 /** Something the player can put in the jar. */
@@ -24,14 +25,24 @@ const OFFERS = {
 
 type OfferName = keyof typeof OFFERS;
 
-const FIRST: readonly OfferName[] = ["moss", "fern", "vine", "river", "wood"];
+const FIRST: Record<Landscape, readonly OfferName[]> = {
+  forest: ["moss", "fern", "vine", "river", "wood"],
+};
 
-/** What is in the bar itself, and what is one click further away. Together they are always everything. */
-export function offers(): { first: readonly Offer[]; more: readonly Offer[] } {
+export interface Offers {
+  /** What is in the bar itself. */
+  first: readonly Offer[];
+  /** What is one click further away. */
+  more: readonly Offer[];
+}
+
+/** A landscape only decides what comes first. Everything is always on offer. */
+export function offers(landscape: Landscape): Offers {
+  const first = FIRST[landscape];
   const names = Object.keys(OFFERS) as OfferName[];
   return {
-    first: FIRST.map((name) => OFFERS[name]),
-    more: names.filter((name) => !FIRST.includes(name)).map((name) => OFFERS[name]),
+    first: first.map((name) => OFFERS[name]),
+    more: names.filter((name) => !first.includes(name)).map((name) => OFFERS[name]),
   };
 }
 
