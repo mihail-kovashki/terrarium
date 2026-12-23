@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { LANDSCAPES, type Landscape } from "../src/landscape";
 import { atHour } from "../src/render/daylight";
 import { createFireflies, flight, MOST_FIREFLIES } from "../src/render/fireflies";
+import { isDark } from "../src/render/stage";
 import { innerRadiusAt, JAR } from "../src/sim/jar";
 
 const all = [...LANDSCAPES.values()];
@@ -22,7 +23,7 @@ it("shows every landscape as it was made in the middle of the day, and never cha
 });
 
 it("is a warm evening and a dark, blue night with enough light to see by", () => {
-  for (const look of all) {
+  for (const look of all.filter((look) => !isDark(look))) {
     const evening = new Color(atHour(look, 18.5).look.light.color);
     expect(evening.r).toBeGreaterThan(evening.b);
     const night = atHour(look, 23);
@@ -31,6 +32,13 @@ it("is a warm evening and a dark, blue night with enough light to see by", () =>
     expect(bright(top(night.look))).toBeLessThan(0.06);
     expect(night.look.light.strength + night.look.fill).toBeGreaterThan(2);
     expect(night.night).toBe(1);
+  }
+});
+
+it("leaves a landscape alone that is dark by design, and still brings out what comes at night", () => {
+  for (const look of all.filter(isDark)) {
+    expect(atHour(look, 18.5).look).toBe(look);
+    expect(atHour(look, 23)).toMatchObject({ look, night: 1 });
   }
 });
 

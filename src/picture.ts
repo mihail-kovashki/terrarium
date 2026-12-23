@@ -13,11 +13,11 @@ import { atHour } from "./render/daylight";
 import { createFireflies } from "./render/fireflies";
 import { createGlass, loadGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
-import { loadModels, setDusting } from "./render/shape";
+import { loadModels, dressItems } from "./render/shape";
 import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
 import { MATURE_MS } from "./sim/growth";
-import { nextItem, placeItem, plantsIn, rocksIn } from "./sim/items";
+import { nextItem, placeItem, placementOf, plantsIn, rocksIn } from "./sim/items";
 import { soilHeight } from "./sim/soil";
 import { FRONT } from "./sim/terrain";
 
@@ -35,6 +35,7 @@ const wanted = planting.map(([offer, x, z, scale = 1, turn]) => {
   return { found, x, z, scale, turn };
 });
 await Promise.all([loadGlass(), loadModels(wanted.flatMap(({ found }) => found.models))]);
+const items = new ItemsView(state);
 const [cos, sin] = [Math.cos(FRONT), Math.sin(FRONT)];
 for (const { found, x, z, scale, turn } of wanted) {
   const item = nextItem(
@@ -44,7 +45,11 @@ for (const { found, x, z, scale, turn } of wanted) {
     found.models,
   );
   item.age = item.age === 0 && found.models.length === 0 ? MATURE_MS * Number(params.get("age") ?? 0.75) : 0;
+  // As if put down by hand, so that nothing perches where the game would let it slide off.
+  Object.assign(item, items.placeInHand(item, placementOf(item)));
   placeItem(state, item);
+  items.sync(state);
+  items.step(state.soil, 0);
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
@@ -63,9 +68,8 @@ const soil = createSoilView(state.soil);
 soil.dress(landscape);
 const air = createAir(state.soil);
 air.dress(day?.look ?? landscape);
-setDusting(landscape.dusting);
+dressItems(landscape);
 soil.rakeAround(rocksIn(state));
-const items = new ItemsView(state);
 stage.scene.add(soil.mesh, items.group, air.group, createGlass());
 for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
 

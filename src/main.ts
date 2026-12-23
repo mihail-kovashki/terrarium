@@ -24,7 +24,7 @@ import { createFireflies } from "./render/fireflies";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createSoilView } from "./render/soil";
-import { loadModels, setDusting } from "./render/shape";
+import { loadModels, dressItems } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
 import { History, setLandscape, soilChange, type Change } from "./sim/history";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
@@ -160,7 +160,7 @@ let speckLight = 1;
 function showLandscape() {
   const look = landscapeOf(state.landscape);
   soilView.dress(look);
-  setDusting(look.dusting);
+  dressItems(look);
   sounds.setGround(look.ground.sound);
   rake();
   showLight();

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Landscape } from "../landscape";
+import { isDark, shadeFor } from "./stage";
 import { FRONT } from "../sim/terrain";
 
 /** A landscape as it looks at one hour, and what the rest of the scene needs to match it. */
@@ -153,10 +154,17 @@ export function atHour(look: Landscape, hour: number): Daylight {
   const strength = ({ light }: Mood) => light.strength * mix(look.light.strength, USUAL, light.share);
   const { mist, specks } = look;
 
+  const night = mix(from.night, to.night, t);
+  const asMade = {
+    room: { window: DAY.window, walls: DAY.walls },
+    shade: { ...DAY.shade, color: shadeFor(look) },
+  };
   // The middle of the day is the landscape as it was made.
   if (from.fill === 1 && to.fill === 1) {
-    return { look, night: 0, room: { window: DAY.window, walls: DAY.walls }, shade: DAY.shade };
+    return { look, night: 0, ...asMade };
   }
+  // Night, a cave or a deep wood is that at any hour, and only what comes out at night follows the clock.
+  if (isDark(look)) return { look, night, ...asMade };
   return {
     look: {
       ...look,
@@ -175,7 +183,7 @@ export function atHour(look: Landscape, hour: number): Daylight {
       ...(mist && { mist: { ...mist, color: dim(mist.color) } }),
       ...(specks && !specks.glow && { specks: { ...specks, color: dim(specks.color) } }),
     },
-    night: mix(from.night, to.night, t),
+    night,
     room: { window: blend(from.window, to.window, t), walls },
     shade: {
       color: blend(from.shade.color, to.shade.color, t),

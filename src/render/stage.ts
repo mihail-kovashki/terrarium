@@ -54,7 +54,7 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
   const dress = (look: Landscape) => {
     const { backdrop } = look;
     scene.background = typeof backdrop === "string" ? plain.set(backdrop) : fade.draw(backdrop.top, backdrop.bottom);
-    shade.color.set(isDark(look) ? "#000000" : "#4a4030");
+    shade.color.set(shadeFor(look));
     sky.color.set(look.tint?.sky ?? "#ffffff");
     sky.groundColor.set(look.tint?.ground ?? "#ffffff");
     sky.intensity = look.tint?.strength ?? 0;
@@ -91,6 +91,9 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
 
 const apart = (a: THREE.Color, b: THREE.Color) =>
   Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b));
+
+/** The colour of the shadow on the table. */
+export const shadeFor = (look: Landscape): string => (isDark(look) ? "#000000" : "#4a4030");
 
 /** Whether the backdrop is dark, so that what is written on it has to be light. */
 export function isDark({ backdrop }: Landscape): boolean {

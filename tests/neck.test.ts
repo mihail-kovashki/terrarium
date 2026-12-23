@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findRoom, layOut, placeAmong, placeOnTop, pushesOut, type Thing } from "../src/sim/ground";
+import { findRoom, layOut, placeAmong, placeOnTop, topples, pushesOut, type Thing } from "../src/sim/ground";
 import { fitPlacement, nextItem, SCALE, type ItemKind } from "../src/sim/items";
 import { itemShape } from "../src/sim/shapes";
 import { createSoil, pullSoil } from "../src/sim/soil";
@@ -42,6 +42,9 @@ describe("a pile that reaches the neck", () => {
     for (let i = 0; i < 20; i++) {
       const next = thing("wood", 9, Math.cos(i) * 2, Math.sin(i) * 2, 1, i);
       const { tops } = layOut(soil, [thing("rock", 1, 0, 0, 1)]);
+      const start = { ...next, item: { ...next.item, ...fitPlacement("wood", next.item) } };
+      // What would fall off the rock slides, which has tests of its own.
+      if (topples(tops, start)) continue;
       expect(placeOnTop(tops, next, next.item)).toEqual(fitPlacement("wood", next.item));
     }
   });
