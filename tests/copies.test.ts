@@ -22,7 +22,7 @@ function memoryStore(initial: Record<string, string> = {}) {
 
 function jarWithFern(seed: number): JarState {
   const state = createJar(seed, 0);
-  state.items.push({ id: 1, kind: "fern", seed: 9, age: 5, x: 0.123456789, z: -0.3, turn: 1, scale: 1.1 });
+  state.items.push({ id: 1, kind: "fern", seed: 9, age: 5, trim: null, x: 0.123456789, z: -0.3, turn: 1, scale: 1.1 });
   state.nextId = 2;
   return state;
 }

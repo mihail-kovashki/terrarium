@@ -88,4 +88,20 @@ Each frame still asks the camera and the items whether anything is moving, which
 
 ## Sounds are made in code
 
-There are no sound files to license or load. A sound plays when a thing touches down, which is about 0.2 seconds after it is let go, and the soil's crumble follows how fast the ground really moves. Audio starts only after the player has touched the page, and rests after 15 quiet seconds, because running audio can keep a Mac awake.
+There are no sound files to license or load. A sound plays when a thing touches down, which is about 0.2 seconds after it is let go, and the soil's crumble follows how fast the ground really moves. Audio is made ready just after loading, because that takes about 0.2 seconds and would show on the first click. It sleeps until the player touches the page, and again after 15 quiet seconds, because running audio can keep a Mac awake.
+
+## Trimming limits how old a plant looks
+
+A trimmed plant keeps its age and seed, and stores the age it may look at most. It therefore looks like its younger self, and stays that size however long the player is away. Letting it grow back to its real age removes the limit.
+
+## Milestone 2 still holds 60 fps with 30 grown items
+
+Measured on 2026-12-23 on the owner's M1 Max in headless Chromium at 3024 × 1964, the same way as in Milestone 1, with the same 30 items in both versions. The Mac was busy with other work, so these are higher than on a quiet one.
+
+| Camera | Milestone 1 | Milestone 2 |
+|---|---|---|
+| Default view | 3.6 ms | 3.3 ms |
+| From above | 3.5 ms | 3.0 ms |
+| Close up | 3.1 ms | 3.3 ms |
+
+The differences are within the noise. Dragging a rock, a piece of wood or a plant through that jar at 1200 × 900 kept 95 of 100 frames at 16.8 ms or less.

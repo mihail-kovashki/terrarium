@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { growthAt } from "../sim/growth";
+import { growthAt, looksAge } from "../sim/growth";
 import {
   groundHeight,
   layOut,
@@ -24,6 +24,8 @@ const GROWTH_STEP = 0.002;
 const RESHAPE_BUDGET = 7;
 /** How quickly growth that happened all at once, such as while away, plays out. Per second. */
 const UNFOLD = 1.3;
+/** Trimming shows almost at once, so that the plant follows the hand. */
+const SNIP = 16;
 /** How quickly plants drape over something put down among them. Per second. */
 const DRAPE = 7;
 /** How quickly something stiff tips over to where it rests. Per second. */
@@ -198,14 +200,15 @@ export class ItemsView {
     let busy = false;
     for (const { item, plant } of nodes) {
       if (!plant) continue;
-      const behind = item.age - plant.shownAge;
+      const age = looksAge(item);
+      const behind = age - plant.shownAge;
       // Ordinary growth is far slower than this, so it is simply followed.
       plant.shownAge =
         Math.abs(behind) < 60_000 ||
-        Math.abs(growthAt(item.age) - growthAt(plant.shownAge)) < GROWTH_STEP / 2
-          ? item.age
-          : plant.shownAge + behind * (1 - Math.exp(-UNFOLD * seconds));
-      if (plant.shownAge !== item.age) busy = true;
+        Math.abs(growthAt(age) - growthAt(plant.shownAge)) < GROWTH_STEP / 2
+          ? age
+          : plant.shownAge + behind * (1 - Math.exp(-(behind < 0 ? SNIP : UNFOLD) * seconds));
+      if (plant.shownAge !== age) busy = true;
       if (item.id === held || item.id === selected) busy = reshapePlant(item, plant, this.shown) || busy;
     }
     for (let i = 0; i < nodes.length; i++) {
@@ -290,7 +293,7 @@ export class ItemsView {
   }
 
   private add(item: Item): void {
-    const shape = itemShape(item.kind, item.seed, item.age);
+    const shape = itemShape(item.kind, item.seed, looksAge(item));
     const geometry = shapeGeometry(shape);
     const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(geometry, MATERIALS.plain);
     mesh.castShadow = mesh.receiveShadow = true;
@@ -304,7 +307,7 @@ export class ItemsView {
       leaving: false,
       aloft: false,
       shape,
-      ...(isPlant(item.kind) && { plant: { geometry, shape, growth: growthAt(item.age), shownAge: item.age } }),
+      ...(isPlant(item.kind) && { plant: { geometry, shape, growth: growthAt(looksAge(item)), shownAge: looksAge(item) } }),
     });
   }
 

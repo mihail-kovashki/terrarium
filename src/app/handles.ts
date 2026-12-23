@@ -1,14 +1,15 @@
 import * as THREE from "three";
 import type { ItemsView } from "../render/items";
-import { movedChange, type Change } from "../sim/history";
-import { findItem, placementOf, type Placement } from "../sim/items";
+import { movedChange, trimmedChange, type Change } from "../sim/history";
+import { findItem, isPlant, placementOf, type Item, type Placement } from "../sim/items";
 import type { JarState } from "../sim/state";
 import type { ArrangeTool } from "./arrangeTool";
 
 const TURN_PER_PIXEL = 0.013;
 const GROW_PER_PIXEL = 0.006;
+const TRIM_PER_PIXEL = 0.006;
 
-/** The small bar above a chosen item: drag to turn, drag to resize, press to remove. */
+/** The small bar above a chosen item: drag to turn, drag to resize, drag to trim a plant, press to remove. */
 export function createHandles(
   tool: ArrangeTool,
   view: ItemsView,
@@ -18,12 +19,13 @@ export function createHandles(
   const bar = document.querySelector<HTMLElement>("#handles")!;
   const turn = document.querySelector<HTMLButtonElement>("#turn")!;
   const size = document.querySelector<HTMLButtonElement>("#size")!;
+  const trim = document.querySelector<HTMLButtonElement>("#trim")!;
   const remove = document.querySelector<HTMLButtonElement>("#remove")!;
 
-  let start: { id: number; placement: Placement } | undefined;
+  let start: { id: number; placement: Placement; trim: Item["trim"] } | undefined;
   const begin = () => {
     const item = tool.selected === undefined ? undefined : findItem(state, tool.selected);
-    start = item && { id: item.id, placement: placementOf(item) };
+    start = item && { id: item.id, placement: placementOf(item), trim: item.trim };
   };
   const finish = () => {
     const item = start && findItem(state, start.id);
@@ -32,6 +34,7 @@ export function createHandles(
       if (after.turn !== start.placement.turn || after.scale !== start.placement.scale) {
         record(movedChange(start.id, start.placement, after));
       }
+      if (item.trim !== start.trim) record(trimmedChange(start.id, start.trim, item.trim));
     }
     start = undefined;
   };
@@ -57,6 +60,8 @@ export function createHandles(
   };
   slider(turn, (pixels) => tool.adjust({ turn: pixels * TURN_PER_PIXEL }));
   slider(size, (pixels) => tool.adjust({ grow: Math.exp(pixels * GROW_PER_PIXEL) }));
+  // To the left cuts it back, and to the right lets it grow again.
+  slider(trim, (pixels) => tool.trim(-pixels * TRIM_PER_PIXEL));
   remove.addEventListener("click", () => tool.remove());
 
   const point = new THREE.Vector3();
@@ -69,6 +74,8 @@ export function createHandles(
           ? undefined
           : view.topOf(tool.selected, point);
       bar.hidden = !top;
+      const chosen = top && findItem(state, tool.selected!);
+      trim.hidden = !chosen || !isPlant(chosen.kind);
       // It stays where it is while a handle is held, so that it does not slip from under the pointer.
       if (!top || start) return;
       top.project(camera);

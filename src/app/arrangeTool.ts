@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Attention, ItemsView } from "../render/items";
 import { groundHeight, type Ground } from "../sim/ground";
+import { trimPlant } from "../sim/growth";
 import { movedChange, placedChange, putOnTop, removeItem, type Change } from "../sim/history";
 import {
   findItem,
@@ -257,6 +258,13 @@ export function createArrangeTool(options: Options) {
           scale: item.scale * (change.grow ?? 1),
         }),
       );
+      show();
+    },
+    /** Trims the chosen plant, or lets it grow back when the amount is negative. */
+    trim(amount: number) {
+      const item = selected === undefined ? undefined : findItem(state, selected);
+      if (!item || !isPlant(item.kind)) return;
+      trimPlant(item, amount);
       show();
     },
     remove() {

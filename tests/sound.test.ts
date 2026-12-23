@@ -17,13 +17,22 @@ const blocked = (): Store => {
 
 /** Counts attempts to start audio. Failing them also shows that the game carries on without it. */
 const started = vi.fn();
+/** What was put off until later, which only happens when a test says so. */
+let later: (() => void)[];
 let activation: { hasBeenActive: boolean };
 
 beforeEach(() => {
   started.mockClear();
   activation = { hasBeenActive: true };
   vi.spyOn(console, "warn").mockImplementation(() => {});
-  vi.stubGlobal("window", new EventTarget());
+  later = [];
+  vi.stubGlobal(
+    "window",
+    Object.assign(new EventTarget(), {
+      setTimeout: (run: () => void) => later.push(run),
+      clearTimeout() {},
+    }),
+  );
   vi.stubGlobal("navigator", { userActivation: activation });
   vi.stubGlobal(
     "AudioContext",
@@ -94,6 +103,40 @@ describe("starting audio", () => {
     expect(started).not.toHaveBeenCalled();
     sounds.setMuted(false);
     expect(started).toHaveBeenCalledOnce();
+  });
+
+  it("gets it ready, asleep, before the first touch", () => {
+    const suspend = vi.fn(async () => {});
+    const resume = vi.fn(async () => {});
+    const node = (): any => new Proxy(() => {}, { get: (_, key) => (key === "value" ? 0 : key === Symbol.toPrimitive ? () => 0 : node()), set: () => true, apply: () => node() });
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        state = "suspended";
+        suspend = suspend;
+        resume = resume;
+        createGain = node();
+        createDynamicsCompressor = node();
+        createWaveShaper = node();
+        constructor() {
+          started();
+        }
+      },
+    );
+    createSounds(() => memoryStore().store);
+    for (const run of later.splice(0)) run();
+    expect(started).toHaveBeenCalledOnce();
+    expect(suspend).toHaveBeenCalledOnce();
+    expect(resume).not.toHaveBeenCalled();
+    touch();
+    expect(started).toHaveBeenCalledOnce();
+    expect(resume).toHaveBeenCalled();
+  });
+
+  it("is not made ready while muted", () => {
+    createSounds(() => memoryStore({ [MUTE_KEY]: "true" }).store);
+    for (const run of later.splice(0)) run();
+    expect(started).not.toHaveBeenCalled();
   });
 
   it("carries on silently when there is no audio", () => {
