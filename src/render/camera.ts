@@ -18,9 +18,15 @@ export interface OrbitCamera {
   travel(to: Partial<View>): void;
   /** Moves the picture up by some pixels, to make room for a bar below. */
   raise(pixels: number): void;
+  /** Looks through a very long lens from far away, so that nothing gets smaller with distance and drawings can be measured. */
+  flatten(flat: boolean): void;
   /** Moves the camera on, and returns whether it moved. */
   step(seconds: number): boolean;
 }
+
+/** The angle a lens sees from top to bottom, in degrees. */
+const LENS = { usual: 32, long: 4 } as const;
+const FURTHER = Math.tan(THREE.MathUtils.degToRad(LENS.usual / 2)) / Math.tan(THREE.MathUtils.degToRad(LENS.long / 2));
 
 /** A camera that circles a point in the vessel and never goes under the table. */
 export function createOrbitCamera(
@@ -28,7 +34,7 @@ export function createOrbitCamera(
   view: View,
   vessel: Vessel,
 ): OrbitCamera {
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.04, 60);
+  const camera = new THREE.PerspectiveCamera(LENS.usual, 1, 0.04, 60);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
@@ -40,9 +46,11 @@ export function createOrbitCamera(
   controls.minPolarAngle = 0.02;
   controls.maxPolarAngle = 1.52;
 
+  /** How much further away the camera stands than it seems to. */
+  let further = 1;
   const show = ({ at, distance, polar, azimuth }: View) => {
     controls.target.set(at.x, at.y, at.z);
-    camera.position.setFromSphericalCoords(distance, polar, azimuth).add(controls.target);
+    camera.position.setFromSphericalCoords(distance * further, polar, azimuth).add(controls.target);
   };
   show(view);
   controls.update();
@@ -50,7 +58,7 @@ export function createOrbitCamera(
   const current = (): View => ({
     azimuth: controls.getAzimuthalAngle(),
     polar: controls.getPolarAngle(),
-    distance: controls.getDistance(),
+    distance: controls.getDistance() / further,
     at: { x: controls.target.x, y: controls.target.y, z: controls.target.z },
   });
 
@@ -95,6 +103,20 @@ export function createOrbitCamera(
       const turn = (to.azimuth ?? from.azimuth) - from.azimuth;
       const azimuth = from.azimuth + Math.atan2(Math.sin(turn), Math.cos(turn));
       trip = { from, to: { ...from, ...to, azimuth }, part: calm.matches ? 1 : 0 };
+    },
+    flatten(flat) {
+      const now = trip?.to ?? current();
+      if ((further !== 1) === flat) return;
+      further = flat ? FURTHER : 1;
+      trip = undefined;
+      camera.fov = flat ? LENS.long : LENS.usual;
+      [camera.near, camera.far] = flat ? [2, 140] : [0.04, 60];
+      camera.updateProjectionMatrix();
+      controls.minDistance = 0.9 * further;
+      controls.maxDistance = 11 * further;
+      controls.maxPolarAngle = flat ? Math.PI / 2 : 1.52;
+      show(now);
+      controls.update();
     },
     raise: (pixels) => void (room.wanted = pixels),
     step(seconds) {

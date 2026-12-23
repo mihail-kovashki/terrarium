@@ -95,7 +95,25 @@
         <svg viewBox="0 0 20 20"><path d="M5 10h.01M10 10h.01M15 10h.01" stroke-width="2.600" /></svg>
       </button>
     </div>
-    <div id="exact" role="group" aria-label="Exact numbers" hidden>
+    <svg id="drawing" aria-hidden="true"></svg>
+    <div id="exact" role="group" aria-label="Precise tools" hidden>
+      <div id="precise-views" role="group" aria-label="Flat views">
+        <button type="button" data-flat="above" title="Straight from above, without perspective">Above</button>
+        <button type="button" data-flat="front" title="Straight from the front, without perspective">Front</button>
+        <button type="button" data-flat="side" title="Straight from the side, without perspective">Side</button>
+        <button type="button" data-flat="usual" title="Back to the usual view">Usual</button>
+      </div>
+      <div id="precise-tools" role="group" aria-label="Tools">
+        <button id="snap" type="button" aria-pressed="false" title="Things keep to half centimetres while they are dragged, and turn in steps of 15°">Snap</button>
+        <button id="measure" type="button" aria-pressed="false" title="Drag from one point to another to measure between them">Measure</button>
+        <button id="plan" type="button" aria-pressed="false" title="What you put down is only marked, until you plant all of it">Plan</button>
+      </div>
+      <div id="plan-tools" role="group" aria-label="Plan" hidden>
+        <button id="plan-plant" type="button">Plant it all</button>
+        <button id="plan-clear" type="button">Clear the plan</button>
+      </div>
+      <p id="exact-hint">Choose something to see its numbers.</p>
+      <p id="exact-size" hidden></p>
       <div id="exact-fields"></div>
       <div id="exact-several" role="group" aria-label="Lay them out" hidden></div>
       <button id="rest" type="button" title="Undo any tilting, lifting or burying">Let it rest</button>
@@ -146,6 +164,7 @@
         <summary title="Keep a copy of this jar, or open one">Jar</summary>
         <div role="group" aria-label="Jars">
           <button id="new-jar" type="button" title="Choose a landscape and start with fresh ground. This jar is kept.">New jar or another of yours</button>
+          <button id="precise" type="button" aria-pressed="false" title="Numbers, a centimetre grid, flat views, measuring and planning (E)">Precise tools</button>
           <button id="change-landscape" type="button" title="Give this jar other light and ground. Nothing in it moves.">Change the landscape</button>
         </div>
         <div role="group" aria-label="Copies">

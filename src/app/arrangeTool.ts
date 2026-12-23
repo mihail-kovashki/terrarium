@@ -36,6 +36,10 @@ interface Options {
   /** Called whenever something moved or was chosen. */
   change(): void;
   record(change: Change, label: string): void;
+  /** The distance between places that things keep to while they are dragged, or 0. */
+  snap(): number;
+  /** Takes what is put down if it is only to be planned. */
+  plan(offer: Offer, item: Item): boolean;
   /** Fetches models that may not be here yet. */
   fetch(models: readonly string[]): Promise<void>;
   /** What was copied, which outlives this jar. */
@@ -202,12 +206,17 @@ export function createArrangeTool(options: Options) {
     return spot;
   };
 
+  const snapped = (value: number) => {
+    const step = options.snap();
+    return step > 0 ? Math.round(value / step) * step : value;
+  };
+
   const carry = (event: PointerEvent) => {
     if (!carried) return;
     const { item } = carried;
     const spot = event.target === canvas ? ground(event, item, 0) : undefined;
     const near = !!spot && fromCore(vessel, spot.x, spot.z) < vessel.innerRadius + 0.8;
-    const place = near ? view.placeInHand(item, { ...placementOf(item), ...spot }) : undefined;
+    const place = near ? view.placeInHand(item, { ...placementOf(item), x: snapped(spot.x), z: snapped(spot.z) }) : undefined;
     if (place) Object.assign(item, place);
     // Where there is no room, it stays at the last place that had some.
     carried.over = near && (!!place || carried.over);
@@ -218,6 +227,11 @@ export function createArrangeTool(options: Options) {
   const putDown = (again = false) => {
     if (!carried) return;
     const { item, offer } = carried;
+    if (options.plan(offer, item)) {
+      // A plan is made in a row, so the next one is in hand at once.
+      carried = { offer, item: nextItem(state, offer.kind, {}, offer.models), over: false };
+      return show();
+    }
     carried = undefined;
     placeItem(state, item);
     options.record(placedChange(item.id), `Placed ${nameOf([item])}`);
@@ -270,6 +284,24 @@ export function createArrangeTool(options: Options) {
       carried = { offer, item: nextItem(state, offer.kind, {}, offer.models), over: false };
       chosen = new Set();
       show();
+    },
+    /** Puts new things into the jar where a plan says, as one step. Gives back how many found room. */
+    plant(wanted: readonly { offer: Offer; x: number; z: number }[]): number {
+      settle();
+      const added: Item[] = [];
+      for (const { offer, x, z } of wanted) {
+        const item = nextItem(state, offer.kind, { x, z }, offer.models);
+        const place = view.placeInHand(item, item);
+        if (!place) continue;
+        Object.assign(item, place);
+        placeItem(state, item);
+        view.refresh(state);
+        added.push(item);
+      }
+      if (added.length > 0) options.record(together(added.map(({ id }) => placedChange(id))), `Planted ${nameOf(added)}`);
+      chosen = new Set(added.map(({ id }) => id));
+      show();
+      return added.length;
     },
     /** Puts a new item straight into the middle, for when there is no pointer to carry it with. */
     drop(offer: Offer) {
@@ -373,8 +405,8 @@ export function createArrangeTool(options: Options) {
         item,
         view.placeInHand(item, {
           ...placementOf(item),
-          x: spot.x + drag.offsetX,
-          z: spot.z + drag.offsetZ,
+          x: snapped(spot.x + drag.offsetX),
+          z: snapped(spot.z + drag.offsetZ),
         }),
       );
       show();

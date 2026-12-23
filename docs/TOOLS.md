@@ -14,6 +14,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Pictures | Soft focus, frames, a postcard with name and age, large files | Built |
 | Pose | Tilt freely, bury and lift | Built |
 | Exactness | Nudge with the arrow keys, and numbers for place, turn, tilt, height and size | Built |
+| Precise tools | Flat views, a grid, snapping, measuring and planning. Off at first | Built |
 | Several at once | Choose several things, copy them, and keep them together as a group | Built |
 | Scatter | Small stones, leaves, needles, twigs, bark, acorns, petals and shells with a brush, and sweeping them away | Built |
 | Moss | Let it grow over rocks and wood | Built |
@@ -56,9 +57,18 @@ Trim also opens five shapes: as it likes, ball, dome, cone and flat. A plant gro
 - **Between jars:** `⌘C`, `⌘X` and `⌘V` also work from one jar to the next
 - **Groups:** `G` keeps things together or takes them apart. `⌘` and a click picks one out of its group
 - **Nudging:** the arrow keys move 2 mm, with Shift 1 cm and with Alt half a millimetre. Page Up and Page Down lift and bury, `,` and `.` turn, `<` and `>` tip, `-` and `=` change the size
-- **Numbers:** `E` opens them, and a grid of centimetres on the ground. One unit of the jar is 10 cm
+- **Numbers:** `E` opens the precise tools described below, with a grid of centimetres on the ground. One unit of the jar is 10 cm
 - **Laying out:** with several chosen, `E` opens ways to arrange them instead: in a line, in a ring, further apart, closer together, facing outwards, or each varied a little
 
 ## Undo and keys
 
 Beside undo there is redo, and a list of everything done on this visit. Clicking any step goes there and back again. `?` shows every key.
+
+## Precise tools
+
+They are off until someone chooses "Precise tools" under Jar, the ruler above a chosen thing or `E`, and stay on from then.
+
+- **Flat views** from above, the front and the side, without perspective, so that what looks in line is in line
+- **Snap** keeps dragged things to half centimetres and turns them in steps of 15°
+- **Measure** draws a line between two points and says how long it is and how much it rises. With two things chosen, the distance between them shows by itself
+- **Plan** marks what is put down instead of placing it. Then all of it can be planted at once, as one step. The plan stays in this browser

@@ -46,7 +46,7 @@ interface Slider {
 interface Handle {
   button: HTMLButtonElement;
   /** How far the pointer went to the right and down, in pixels. */
-  drag(right: number, down: number): void;
+  drag(right: number, down: number): unknown;
   sliders: readonly Slider[];
   /** Shapes to pick from, shown under the sliders. */
   forms?: boolean;
@@ -55,7 +55,7 @@ interface Handle {
 const button = (id: string) => document.querySelector<HTMLButtonElement>(`#${id}`)!;
 
 /** The small bar above what is chosen. */
-export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.Camera, exact: () => void) {
+export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.Camera, exact: () => void, snapTurn: () => number) {
   const bar = document.querySelector<HTMLElement>("#handles")!;
   const { edit } = tool;
   const trim = button("trim");
@@ -80,10 +80,21 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     },
   });
 
+  let turned = 0;
   const handles: Handle[] = [
     {
       button: button("turn"),
-      drag: (right) => edit.turn(right * TURN_PER_PIXEL),
+      drag(right) {
+        const step = snapTurn();
+        if (step === 0) return edit.turn(right * TURN_PER_PIXEL);
+        // Turns in even steps, from wherever the first thing stood.
+        turned += right * TURN_PER_PIXEL;
+        const [item] = tool.chosen;
+        if (!item || Math.abs(turned) < step / 2) return;
+        const to = Math.round((item.turn + turned) / step) * step;
+        edit.turn(to - item.turn);
+        turned = 0;
+      },
       sliders: [
         {
           name: "Turn",
@@ -248,6 +259,7 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     button.addEventListener("pointerdown", (event) => {
       edit.begin();
       [right, down, dragged] = [0, 0, false];
+      turned = 0;
       button.setPointerCapture(event.pointerId);
     });
     button.addEventListener("pointermove", (event) => {

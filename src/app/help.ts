@@ -34,7 +34,7 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
       ["<  >", "Tilt"],
       ["-  =", "Smaller, larger"],
       ["Page ↑ ↓", "Lift, bury"],
-      ["E", "Exact numbers"],
+      ["E", "Precise tools"],
     ],
   ],
   [
