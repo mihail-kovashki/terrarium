@@ -1,3 +1,4 @@
+import type { GroundSound } from "../landscape";
 import type { ItemKind } from "../sim/items";
 import { SPECIES } from "../sim/species";
 import type { Store } from "./storage";
@@ -25,6 +26,7 @@ export function createSounds(getStore: () => Store) {
   let touched = false;
   let audio: { context: AudioContext; master: ReturnType<typeof createMaster> } | undefined;
   let soilBed: SoilBed | undefined;
+  let ground: GroundSound = "soil";
   let voices = 0;
   let resting = false;
   let timer: number | undefined;
@@ -105,10 +107,16 @@ export function createSounds(getStore: () => Store) {
     soil(amount: number) {
       whenAwake((context, output) => {
         if (!soilBed?.move(amount)) {
-          soilBed = createSoilBed(context, output);
+          soilBed = createSoilBed(context, output, ground);
           soilBed.move(amount);
         }
       });
+    },
+    /** The next time the ground moves, it sounds like this. */
+    setGround(sound: GroundSound = "soil") {
+      if (sound === ground) return;
+      ground = sound;
+      soilBed = undefined;
     },
     get muted() {
       return muted;
@@ -273,18 +281,34 @@ const SOIL_FADE = 0.12;
 
 export type SoilBed = ReturnType<typeof createSoilBed>;
 
-/** A crumble that lasts for as long as the soil keeps moving. */
-export function createSoilBed(context: BaseAudioContext, output: AudioNode) {
+/** Every kind of ground is the same grains, heard faster or slower and through a different window. */
+const GROUND_SOUNDS: Record<GroundSound, { rate: number; low: number; high: number; level: number }> = {
+  soil: { rate: 1, low: 0, high: 1100, level: 1 },
+  // A fine hiss.
+  sand: { rate: 2.6, low: 1700, high: 6500, level: 0.8 },
+  grit: { rate: 1.25, low: 250, high: 2800, level: 0.7 },
+  leaves: { rate: 0.8, low: 1100, high: 5200, level: 0.75 },
+  // Soft, with a creak in it.
+  snow: { rate: 0.55, low: 350, high: 1500, level: 1.1 },
+  pebbles: { rate: 0.5, low: 700, high: 3600, level: 0.8 },
+};
+
+/** A crumble that lasts for as long as the ground keeps moving. */
+export function createSoilBed(context: BaseAudioContext, output: AudioNode, ground: GroundSound = "soil") {
+  const sound = GROUND_SOUNDS[ground];
   const source = context.createBufferSource();
   source.buffer = crumbsFor(context);
   source.loop = true;
-  source.playbackRate.value = about(1, 0.12);
+  source.playbackRate.value = about(sound.rate, 0.12);
   const filter = context.createBiquadFilter();
   filter.type = "lowpass";
-  filter.frequency.value = 1100;
+  filter.frequency.value = sound.high;
+  const body = context.createBiquadFilter();
+  body.type = "highpass";
+  body.frequency.value = sound.low;
   const gain = context.createGain();
   gain.gain.value = 0;
-  source.connect(filter).connect(gain).connect(output);
+  source.connect(filter).connect(body).connect(gain).connect(output);
   source.start(0, Math.random() * source.buffer.duration);
   source.onended = () => gain.disconnect();
 
@@ -301,7 +325,7 @@ export function createSoilBed(context: BaseAudioContext, output: AudioNode) {
       last = now;
       speed += (Math.abs(amount) / seconds - speed) * (1 - Math.exp(-seconds / 0.04));
       gain.gain.cancelScheduledValues(now);
-      gain.gain.setTargetAtTime(SOIL_LEVEL * (1 - Math.exp(-speed / LIVELY)), now, 0.04);
+      gain.gain.setTargetAtTime(SOIL_LEVEL * sound.level * (1 - Math.exp(-speed / LIVELY)), now, 0.04);
       gain.gain.setTargetAtTime(0, now + SOIL_HOLD, SOIL_FADE);
       end = now + SOIL_HOLD + SOIL_FADE * 7;
       source.stop(end);
