@@ -2,6 +2,7 @@ import { landscapeOf, LANDSCAPE_GROUPS, LANDSCAPES, vesselOf } from "../landscap
 import { TANK } from "../sim/tank";
 import type { Vessel } from "../sim/vessel";
 import { VESSELS } from "../sim/vessels";
+import { aFew, inMood, MOODS, surprise } from "./moods";
 import type { Shelved } from "./storage";
 
 interface Options {
@@ -20,6 +21,9 @@ interface Options {
 
 const SVG = "http://www.w3.org/2000/svg";
 
+/** How many landscapes to begin with. Two rows of them fit without scrolling. */
+const FEW = 8;
+
 const TEXT = {
   new: { title: "Start a new jar", note: "Pick a glass, then a landscape. The jar you have now is kept, and keeps growing." },
   change: { title: "Change the landscape", note: "Only the ground's look and the light change. Nothing moves." },
@@ -30,6 +34,7 @@ export function createChooser({ shelf, start, take, change, current, offersTank 
   const dialog = document.querySelector<HTMLDialogElement>("#chooser")!;
   const title = document.querySelector<HTMLElement>("#chooser-title")!;
   const note = document.querySelector<HTMLElement>("#chooser-note")!;
+  const moods = document.querySelector<HTMLElement>("#chooser-moods")!;
   const list = document.querySelector<HTMLElement>("#chooser-list")!;
 
   const vessels = document.querySelector<HTMLElement>("#chooser-vessels")!;
@@ -56,15 +61,22 @@ export function createChooser({ shelf, start, take, change, current, offersTank 
   // Shortcuts of the game shouldn't reach the jar behind it.
   dialog.addEventListener("keydown", (event) => event.stopPropagation());
 
-  const section = (heading: string, cards: HTMLElement[]): HTMLElement => {
+  const section = (heading: string, cards: HTMLElement[], large = false): HTMLElement => {
     const part = document.createElement("section");
     const name = document.createElement("h3");
     name.textContent = heading;
     const grid = document.createElement("div");
     grid.className = "cards";
     grid.append(...cards);
-    part.append(name, grid);
+    grid.classList.toggle("large", large);
+    part.append(...(heading ? [name] : []), grid);
     return part;
+  };
+
+  const choose = (mode: "new" | "change", name: string) => {
+    dialog.close();
+    if (mode === "new") start(name, vessel ?? vesselOf(name));
+    else change(name);
   };
 
   return {
@@ -74,31 +86,50 @@ export function createChooser({ shelf, start, take, change, current, offersTank 
       vessels.hidden = mode !== "new";
       for (const { one, button } of buttons) button.hidden = one === TANK && !offersTank();
       pickVessel(undefined);
-      const parts = LANDSCAPE_GROUPS.flatMap((group) => {
-        const cards = [...LANDSCAPES]
-          .filter(([, landscape]) => landscape.group === group)
-          .map(([name, { label, feel }]) => {
-            const card = createCard(name, label, feel, () => {
-              dialog.close();
-              if (mode === "new") start(name, vessel ?? vesselOf(name));
-              else change(name);
-            });
-            if (mode === "change" && name === current()) card.setAttribute("aria-current", "true");
-            return card;
-          });
-        return cards.length ? [section(group, cards)] : [];
-      });
+      const card = (name: string): HTMLElement => {
+        const { label, feel } = landscapeOf(name);
+        const made = createCard(name, label, feel, () => choose(mode, name));
+        if (mode === "change" && name === current()) made.setAttribute("aria-current", "true");
+        return made;
+      };
       const kept = mode === "new" ? shelf() : [];
-      if (kept.length) {
-        const cards = kept.map(({ at, state }) =>
-          createCard(state.landscape, landscapeOf(state.landscape).label, describe(state.items.length, state.lastSeen), () => {
-            dialog.close();
-            take(at);
-          }),
-        );
-        parts.unshift(section("Your other jars", cards));
-      }
-      list.replaceChildren(...parts);
+      const jars = kept.map(({ at, state }) =>
+        createCard(state.landscape, landscapeOf(state.landscape).label, describe(state.items.length, state.lastSeen), () => {
+          dialog.close();
+          take(at);
+        }),
+      );
+      const all = () =>
+        LANDSCAPE_GROUPS.flatMap((group) => {
+          const names = [...LANDSCAPES].filter(([, landscape]) => landscape.group === group).map(([name]) => name);
+          return names.length ? [section(group, names.map(card))] : [];
+        });
+
+      const chips: HTMLButtonElement[] = [];
+      const chip = (label: string, parts: () => HTMLElement[], title = "") => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.title = title;
+        button.addEventListener("click", () => {
+          for (const one of chips) one.setAttribute("aria-pressed", String(one === button));
+          list.replaceChildren(...parts());
+          list.scrollTop = 0;
+        });
+        chips.push(button);
+      };
+      chip("A few", () => [section("", aFew(FEW, Math.random).map(card), true)], "Click again for others");
+      if (jars.length) chip("Your other jars", () => [section("", jars, true)]);
+      for (const mood of MOODS) chip(mood.label, () => [section("", inMood(mood).map(card), true)]);
+      chip(`All ${LANDSCAPES.size}`, all);
+
+      const surpriseMe = document.createElement("button");
+      surpriseMe.type = "button";
+      surpriseMe.id = "surprise";
+      surpriseMe.textContent = "Surprise me";
+      surpriseMe.addEventListener("click", () => choose(mode, surprise(current(), Math.random)));
+      moods.replaceChildren(...chips, surpriseMe);
+      chips[0]!.click();
       dialog.showModal();
       list.scrollTop = 0;
     },

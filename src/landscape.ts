@@ -1,3 +1,4 @@
+import type { FishKind } from "./sim/shapes/fish";
 import type { Feature } from "./sim/terrain";
 import { layTerrain } from "./sim/terrain";
 import { createJar, type JarState } from "./sim/state";
@@ -58,6 +59,8 @@ export interface Landscape {
   tint?: { sky: string; ground: string; strength: number };
   ground: Ground;
   water?: Water;
+  /** Which fish live there when it is in an aquarium. Those of a river when left out. */
+  fish?: FishKind;
   /** What has settled on the upper side of everything in the jar, such as snow or ash. It is only weather, and changes no item. */
   dusting?: { color: string; amount: number };
   /** Low mist, thickest at its foot. Heights are from the jar's floor, as for water. */
@@ -189,7 +192,7 @@ export const newJar = (name: string, seed: number, now: number, vessel?: Vessel)
 /** Water where the landscape says nothing about it: a dark, still pool. */
 const POOL = { shallow: "#3f4537", deep: "#0d1a18", clear: 0.11 };
 /** The same for an aquarium, which is there to be looked into. */
-const AQUARIUM = { shallow: "#cfe6df", deep: "#4f9a9b", clear: 5, ripples: 0.5 };
+export const AQUARIUM = { shallow: "#cfe6df", deep: "#4f9a9b", clear: 5, ripples: 0.5 };
 
 /** How water looks in a vessel, wherever it stands. */
 export const waterLook = ({ water }: Pick<Landscape, "water">, vessel: Vessel): Omit<Water, "level"> =>

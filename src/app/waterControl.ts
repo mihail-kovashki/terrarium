@@ -11,7 +11,7 @@ interface Options {
   record(change: Change, label: string): void;
 }
 
-/** The slider for the water, beside the brushes, from none to just under the highest ground. */
+/** The slider for the water, beside the brushes, from none to a full vessel. */
 export function createWaterControl({ state, level, change, record }: Options) {
   const slider = document.querySelector<HTMLInputElement>("#water")!;
   document.querySelector<HTMLElement>("#water-label")!.hidden = false;

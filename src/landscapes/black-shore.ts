@@ -30,9 +30,9 @@ export default {
   },
   water: { level: 0.3, shallow: "#7d8f94", deep: "#273338", clear: 0.16, mirror: 0.3 },
   sounds: ["waves"],
-  first: ["dry-grass", "thrift", "lichen", "wood-driftwood", "rock-crag", "rock-pebbles"],
+  first: ["dry-grass", "thrift", "lichen", "wood-driftwood", "rock-basalt", "rock-pebbles"],
   sample: [
-    ["rock-crag", 0.42, -0.42, 1.65, 0.6],
+    ["rock-basalt-cluster", 0.42, -0.42, 1.65, 0.6],
     ["wood-driftwood", -0.28, 0.12, 1.6, 0.35],
     ["dry-grass", -0.8, -0.16, 1.15],
     ["dry-grass", -0.62, -0.42, 1.2],
