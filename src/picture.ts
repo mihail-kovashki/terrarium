@@ -10,13 +10,13 @@
  */
 import * as THREE from "three";
 import { offers } from "./app/offers";
-import { isWinter, landscapeOf, newJar } from "./landscape";
+import { isWinter, landscapeOf, newJar, waterOf } from "./landscape";
 import { createAir } from "./render/air";
 import { atHour } from "./render/daylight";
 import { createFireflies } from "./render/fireflies";
 import { createGlass, loadGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
-import { loadModels, dressItems } from "./render/shape";
+import { loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
 import { VisitorsView } from "./render/visitors";
@@ -24,6 +24,7 @@ import { MATURE_MS } from "./sim/growth";
 import { nextItem, placeItem, placementOf, plantsIn, rocksIn } from "./sim/items";
 import { soilHeight } from "./sim/soil";
 import { FRONT } from "./sim/terrain";
+import { standingWater } from "./sim/water";
 import { visitorsOf } from "./sim/visitors";
 
 const params = new URLSearchParams(location.search);
@@ -75,13 +76,21 @@ const air = createAir(state.soil);
 air.dress(day?.look ?? landscape);
 dressItems(landscape);
 soil.rakeAround(rocksIn(state));
-stage.scene.add(soil.mesh, items.group, air.group, createGlass());
+// &water=0.55 sets a level as the player would.
+const level = standingWater(params.has("water") ? Number(params.get("water")) : null, waterOf(landscape));
+items.water = level;
+air.setLevel(level);
+soil.setWater(level);
+setItemsWater(level);
+const glass = createGlass();
+air.leaveOut([glass]);
+stage.scene.add(soil.mesh, items.group, air.group, glass);
 for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
 
 if (day) {
   const fireflies = createFireflies(state.seed, {
     topOf: (id, target) => items.topOf(id, target),
-    heightAt: (x, z) => soilHeight(state.soil, x, z),
+    heightAt: (x, z) => Math.max(soilHeight(state.soil, x, z), level ?? 0),
   });
   stage.scene.add(fireflies.points);
   for (let i = 0; i < 200; i++) fireflies.step(plantsIn(state), landscape.specks?.glow ? 0 : day.night, 0.05);

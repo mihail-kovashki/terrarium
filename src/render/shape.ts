@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Landscape } from "../landscape";
 import { RIPPLES_OF_LIGHT } from "./groundShader";
-import { JAR } from "../sim/jar";
 import { addModel } from "../sim/shapes";
 import type { Shape } from "../sim/shapes/shape";
 
@@ -59,10 +58,15 @@ const dusting = {
 
 /** Gives everything in the jar the weather and the light of a landscape. */
 export function dressItems({ dusting: dust, fill, water }: Pick<Landscape, "dusting" | "fill" | "water">): void {
-  dusting.underWater.value.set(water ? JAR.floor + water.level : 0, water?.ripples ?? 0);
+  dusting.underWater.value.y = water?.ripples ?? 0;
   dusting.dustColor.value.set(dust?.color ?? "#ffffff");
   dusting.dust.value = dust?.amount ?? 0;
   dusting.daylight.value = Math.min(Math.max((fill - 0.2) / 0.3, 0), 1);
+}
+
+/** Light ripples over what stands below this height. */
+export function setItemsWater(level: number | undefined): void {
+  dusting.underWater.value.x = level ?? 0;
 }
 
 /** Adds the dusting to a material, on whatever faces the sky. */

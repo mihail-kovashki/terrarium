@@ -23,6 +23,7 @@ export interface Fireflies {
 export interface Garden {
   /** The top of a plant, or undefined once it is gone. */
   topOf(id: number, target: THREE.Vector3): THREE.Vector3 | undefined;
+  /** The ground, or the water where that is higher. */
   heightAt(x: number, z: number): number;
 }
 
@@ -74,7 +75,8 @@ export function createFireflies(seed: number, garden: Garden, still = false): Fi
   // Behind the glass, and in front of water and mist.
   points.renderOrder = 9;
   points.onBeforeRender = (renderer) => {
-    points.material.uniforms.height!.value = renderer.domElement.height;
+    // The mirror in the water is a smaller picture.
+    points.material.uniforms.height!.value = renderer.getRenderTarget()?.height ?? renderer.domElement.height;
   };
 
   const between = (random: Random, { shortest, longest }: typeof FLIGHT) => shortest + random() * (longest - shortest);

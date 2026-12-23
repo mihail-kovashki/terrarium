@@ -103,6 +103,14 @@ export function createSounds(getStore: () => Store) {
         playLanding(context, output, kind, scale, after, () => voices--);
       });
     },
+    /** Something went into still water. */
+    splash(scale: number) {
+      whenAwake((context, output) => {
+        if (voices >= MOST_VOICES) return;
+        voices++;
+        playSplash(context, output, scale, () => voices--);
+      });
+    },
     /** The soil moved by this much, in jar units. Call it as it moves: the sound fades when calls stop. */
     soil(amount: number) {
       whenAwake((context, output) => {
@@ -213,6 +221,18 @@ export function playLanding(
     voice.tone({ start, from: base * about(2.7, 0.04), attack: 0.002, fade: 0.03, level: 0.04 });
     voice.noise({ start, type: "lowpass", frequency: 700 * pitch, q: 0.5, attack: 0.004, fade: 0.03, level: 0.14 });
   }
+}
+
+/** A small round plop, with a drop falling back after it. */
+export function playSplash(context: BaseAudioContext, output: AudioNode, scale: number, done = () => {}): void {
+  const voice = createVoice(context, output, about(0.9, 0.12), done);
+  const start = context.currentTime;
+  const pitch = about(scale ** -0.5, 0.08);
+  // The hollow it leaves closes, so the pitch rises.
+  voice.tone({ start, from: 240 * pitch, to: 520 * pitch, attack: 0.008, fade: 0.05, level: 0.17 });
+  voice.noise({ start, type: "lowpass", frequency: 900 * pitch, q: 0.5, attack: 0.006, fade: 0.05, level: 0.1 });
+  const drop = start + about(0.16, 0.25);
+  voice.tone({ start: drop, from: 640 * pitch, to: 1050 * pitch, attack: 0.004, fade: 0.028, level: 0.045 });
 }
 
 interface Envelope {
