@@ -11,6 +11,7 @@ import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { openJar } from "./app/storage";
 import { createTimeControl } from "./app/timeControl";
+import { readTryouts, showTryouts } from "./app/tryouts";
 import { landscapeOf } from "./landscape";
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
@@ -212,6 +213,13 @@ window.addEventListener("resize", resize);
 resize();
 
 const time = createTimeControl(state, () => autosave.changed());
+
+const tryouts = readTryouts(() => window.localStorage, window.location.search);
+showTryouts(tryouts, () => {
+  // The address would otherwise win over the switch.
+  window.history.replaceState(null, "", window.location.pathname);
+  window.location.reload();
+});
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
