@@ -8,15 +8,24 @@ export interface Mood {
   suits(landscape: Landscape): boolean;
 }
 
+/** Whether at least half of what grows in its picture likes it dry. */
+const dryPlanted = ({ sample }: Landscape): boolean => {
+  const plants = sample.flatMap(([name]) => SPECIES.get(name) ?? []);
+  return plants.length >= 3 && plants.filter(({ group }) => group === "dry").length * 2 >= plants.length;
+};
+
 const flowers = ({ sample }: Landscape): number =>
   sample.filter(([name]) => name === "cherry" || SPECIES.get(name)?.group === "flowers").length;
 
 /** Each reads what a landscape already says about itself, so that a new one finds its own place. */
 export const MOODS: readonly Mood[] = [
-  { label: "Green and close", suits: ({ group }) => group === "Woods" },
+  {
+    label: "Green and close",
+    suits: (landscape) => landscape.group === "Woods" || (landscape.group === "Meadows and gardens" && landscape.sample.length > 7 && flowers(landscape) < 2 && !dryPlanted(landscape)),
+  },
   { label: "In flower", suits: (landscape) => flowers(landscape) >= 2 },
   { label: "By the water", suits: (landscape) => waterOf(landscape) !== undefined || landscape.group === "Coasts" },
-  { label: "Warm and dry", suits: ({ group }) => group === "Dry places" },
+  { label: "Warm and dry", suits: (landscape) => landscape.group === "Dry places" || dryPlanted(landscape) },
   { label: "Cold and clear", suits: ({ group }) => group === "Winter" || group === "Mountains and moors" },
   { label: "After dark", suits: isDark },
   { label: "Room to breathe", suits: ({ sample }) => sample.length <= 7 },
