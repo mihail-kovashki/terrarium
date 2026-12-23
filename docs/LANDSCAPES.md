@@ -80,11 +80,11 @@ Four new rock families from Blender and three plant generators.
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
 | 15 | [Slate steps](#15-slate-steps) | `slate-steps` | Built |
-| 16 | [Basalt coast](#16-basalt-coast) | `basalt-coast` | Idea |
-| 17 | [White karst](#17-white-karst) | `white-karst` | Idea |
+| 16 | [Basalt coast](#16-basalt-coast) | `basalt-coast` | Built |
+| 17 | [White karst](#17-white-karst) | `white-karst` | Built |
 | 18 | [Jungle floor](#18-jungle-floor) | `jungle-floor` | Built |
 | 19 | [Reed marsh](#19-reed-marsh) | `reed-marsh` | Built |
-| 20 | [Old stump](#20-old-stump) | `old-stump` | Idea |
+| 20 | [Old stump](#20-old-stump) | `old-stump` | Built |
 | 21 | [Birch light](#21-birch-light) | `birch-light` | Built |
 | 22 | [Ash field](#22-ash-field) | `ash-field` | Built |
 | 23 | [Cracked basin](#23-cracked-basin) | `cracked-basin` | Built |
@@ -106,14 +106,14 @@ Traces of people, never people themselves. Each ornament sits still and lets pla
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
 | 32 | [Tea garden path](#32-tea-garden-path) | `tea-path` | Built |
-| 33 | [Ruined abbey](#33-ruined-abbey) | `ruined-abbey` | Idea |
+| 33 | [Ruined abbey](#33-ruined-abbey) | `ruined-abbey` | Built |
 | 34 | [Bamboo grove](#34-bamboo-grove) | `bamboo-grove` | Built |
-| 35 | [Walled garden](#35-walled-garden) | `walled-garden` | Idea |
+| 35 | [Walled garden](#35-walled-garden) | `walled-garden` | Built |
 | 36 | [Lavender terraces](#36-lavender-terraces) | `lavender-terraces` | Built |
-| 37 | [Moss temple](#37-moss-temple) | `moss-temple` | Idea |
+| 37 | [Moss temple](#37-moss-temple) | `moss-temple` | Built |
 | 38 | [Potting bench](#38-potting-bench) | `potting-bench` | Built |
 | 39 | [Stone circle](#39-stone-circle) | `stone-circle` | Built |
-| 40 | [Little bridge](#40-little-bridge) | `garden-bridge` | Idea |
+| 40 | [Little bridge](#40-little-bridge) | `garden-bridge` | Built |
 | 41 | [Orchard corner](#41-orchard-corner) | `orchard-corner` | Built |
 | 42 | [Topiary court](#42-topiary-court) | `topiary-court` | Built |
 | 43 | [Forgotten greenhouse](#43-forgotten-greenhouse) | `forgotten-greenhouse` | Idea |
@@ -183,10 +183,10 @@ Plants with shapes seen nowhere else in the list. Each needs one new generator, 
 | 80 | [Orchid branch](#80-orchid-branch) | `orchid-branch` | Built |
 | 81 | [Tree fern valley](#81-tree-fern-valley) | `tree-fern-valley` | Built |
 | 82 | [Petrified plain](#82-petrified-plain) | `petrified-plain` | Idea |
-| 83 | [Iceberg bay](#83-iceberg-bay) | `iceberg-bay` | Idea |
+| 83 | [Iceberg bay](#83-iceberg-bay) | `iceberg-bay` | Built |
 | 84 | [Steppe](#84-steppe) | `steppe-wind` | Built |
 | 85 | [Cinder vineyard](#85-cinder-vineyard) | `cinder-vineyard` | Idea |
-| 86 | [Cenote](#86-cenote) | `cenote` | Idea |
+| 86 | [Cenote](#86-cenote) | `cenote` | Built |
 
 ### Wave 7: Imagined places
 
