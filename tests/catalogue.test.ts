@@ -30,5 +30,6 @@ describe("the catalogue", () => {
     expect(names(matching(everything, "wood root"))).toEqual(["wood-root"]);
     expect(names(matching(everything, " "))).toEqual(names(everything));
     expect(matching(everything, "submarine")).toEqual([]);
+    expect(names(matching(inGroup(everything, undefined), "fern")).slice(0, 3)).toEqual(["bronze-fern", "fern", "tree-fern"]);
   });
 });

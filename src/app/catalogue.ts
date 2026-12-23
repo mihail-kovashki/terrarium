@@ -34,11 +34,10 @@ export function inGroup(offers: readonly Offer[], group: string | undefined, nea
     .sort((a, b) => compare(a.group, b.group) || a.label.localeCompare(b.label));
 }
 
-/** The things whose name or group has every word that was typed. */
+/** The things whose name or group has every word that was typed, and first those whose name alone has them. */
 export function matching(offers: readonly Offer[], typed: string): Offer[] {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
-  return offers.filter(({ label, group }) => {
-    const text = `${label} ${group}`.toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
+  const has = (text: string) => words.every((word) => text.toLowerCase().includes(word));
+  const named = offers.filter(({ label }) => has(label));
+  return [...named, ...offers.filter((offer) => !named.includes(offer) && has(`${offer.label} ${offer.group}`))];
 }

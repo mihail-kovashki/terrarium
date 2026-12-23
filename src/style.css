@@ -274,6 +274,15 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   opacity: 1;
 }
 
+#try small {
+  max-width: 170px;
+  padding: 2px 16px 7px;
+  justify-self: end;
+  color: #75725f;
+  font-size: 12px;
+  text-align: right;
+}
+
 .time div,
 .jar div {
   display: grid;
