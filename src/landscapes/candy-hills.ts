@@ -4,6 +4,7 @@ export default {
   label: "Sugar hills",
   group: "Imagined",
   feel: "A childhood afternoon",
+  vessel: "globe",
   terrain: [
     { kind: "level", height: -0.04 },
     { kind: "pits", height: 0.17, width: 0.46, apart: 0.82 },

@@ -4,6 +4,7 @@ export default {
   label: "Alpine cushions",
   group: "Mountains and moors",
   feel: "Tiny, tough and jewel-like",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.06 },
     { kind: "mound", x: -0.2, z: -0.35, height: 0.2, width: 0.5 },

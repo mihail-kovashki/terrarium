@@ -4,6 +4,7 @@ export default {
   label: "First snow",
   group: "Winter",
   feel: "The hour when everything changes",
+  vessel: "bell",
   terrain: [
     { kind: "slope", towards: 80, height: 0.3 },
     { kind: "mound", x: 0.35, z: -0.25, height: 0.12, width: 0.42 },

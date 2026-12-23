@@ -4,6 +4,7 @@ export default {
   label: "Fog forest",
   group: "Woods",
   feel: "Near and far at once",
+  vessel: "bottle",
   terrain: [
     { kind: "furrows", towards: 80, height: 0.12, apart: 0.78 },
     { kind: "slope", towards: 90, height: 0.18 },

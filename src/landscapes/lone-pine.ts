@@ -4,6 +4,7 @@ export default {
   label: "Lone pine",
   group: "Mountains and moors",
   feel: "Brave and quiet",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.16 },
     { kind: "mound", x: -0.36, z: -0.3, height: 0.72, width: 0.46 },

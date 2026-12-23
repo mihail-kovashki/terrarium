@@ -4,6 +4,7 @@ export default {
   label: "Mangrove edge",
   group: "Coasts",
   feel: "Tangled and brackish",
+  vessel: "globe",
   terrain: [
     { kind: "level", height: -0.12 },
     { kind: "mound", x: -0.35, z: -0.4, height: 0.12, width: 0.5 },

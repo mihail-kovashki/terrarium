@@ -4,6 +4,7 @@ export default {
   label: "Raked garden",
   group: "Meadows and gardens",
   feel: "Ordered, silent and pale",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.06 },
     { kind: "mound", x: -0.42, z: -0.36, height: 0.13, width: 0.36 },

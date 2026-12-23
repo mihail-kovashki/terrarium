@@ -4,6 +4,7 @@ export default {
   label: "White atoll",
   group: "Coasts",
   feel: "Bright and carefree",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.24 },
     { kind: "bowl", height: 0.36, width: 0.36 },

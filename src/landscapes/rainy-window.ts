@@ -4,6 +4,7 @@ export default {
   label: "Rain on the glass",
   group: "Woods",
   feel: "Snug",
+  vessel: "bottle",
   terrain: [
     { kind: "level", height: -0.02 },
     { kind: "mound", x: -0.45, z: -0.35, height: 0.2, width: 0.45 },

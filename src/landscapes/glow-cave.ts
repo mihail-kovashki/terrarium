@@ -4,6 +4,7 @@ export default {
   label: "Glow cave",
   group: "Night",
   feel: "Hidden and alive",
+  vessel: "globe",
   terrain: [
     { kind: "level", height: -0.12 },
     { kind: "bowl", height: 0.38, width: 0.52 },
