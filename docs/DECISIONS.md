@@ -168,7 +168,7 @@ The ground that plants grow over has the steep sides of rocks filled in, so that
 
 This is the experiment `day`. `atHour` in `src/render/daylight.ts` takes a landscape and an hour and gives back the same landscape with its light, backdrop and fill changed. From 10:30 to 15:30 it gives back the landscape itself. The hours are the same all year, so that an evening in December is as golden as one in June. The sun hands over to the moon at dawn and dusk, when there is almost no direct light, so that the shadows are never seen to turn. At night a moon stands where the light comes from, with stars, and a landscape's own low sun is gone by then. The room that the glass reflects is drawn again only when its colour has changed a little.
 
-Fireflies are drawn apart from the specks of a landscape, because each keeps to a plant and comes and goes on its own. They light nothing around them. A landscape with glowing specks of its own gets no others. A landscape that is dark by design, such as moonlit dunes, keeps its own light all day.
+Fireflies are drawn apart from the specks of a landscape, because each keeps to a plant and comes and goes on its own. They light nothing around them. A landscape with glowing specks of its own gets no others, and none come to snow. A landscape that is dark by design, such as moonlit dunes, keeps its own light all day.
 
 ## The player's water level is saved, and the landscape's is not
 

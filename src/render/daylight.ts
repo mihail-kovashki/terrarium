@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Landscape } from "../landscape";
+import { isWinter, type Landscape } from "../landscape";
 import { isDark, shadeFor } from "./stage";
 import { FRONT } from "../sim/terrain";
 
@@ -8,6 +8,8 @@ export interface Daylight {
   look: Landscape;
   /** From 0 by day to 1 in the middle of the night. */
   night: number;
+  /** How much of a night it is for fireflies. None come to snow, or where a landscape has glowing specks of its own. */
+  fireflies: number;
   /** What colours the window and the rest of the room that the glass reflects. White is by day. */
   room: { window: string; walls: string };
   /** The shadow on the table. */
@@ -158,16 +160,17 @@ export function atHour(look: Landscape, hour: number): Daylight {
   const { mist, specks } = look;
 
   const night = mix(from.night, to.night, t);
+  const fireflies = isWinter(look) || look.specks?.glow ? 0 : night;
   const asMade = {
     room: { window: DAY.window, walls: DAY.walls },
     shade: { ...DAY.shade, color: shadeFor(look) },
   };
   // The middle of the day is the landscape as it was made.
   if (from.fill === 1 && to.fill === 1) {
-    return { look, night: 0, ...asMade };
+    return { look, night: 0, fireflies: 0, ...asMade };
   }
   // Night, a cave or a deep wood is that at any hour, and only what comes out at night follows the clock.
-  if (isDark(look)) return { look, night, ...asMade };
+  if (isDark(look)) return { look, night, fireflies, ...asMade };
   return {
     look: {
       ...look,
@@ -182,12 +185,13 @@ export function atHour(look: Landscape, hour: number): Daylight {
         ],
       },
       fill: look.fill * fill,
-      sky: skyAt(look, own.side, night, blend(behind("bottom"), behind("top"), 0.7), dim),
+      sky: skyAt(look, own.side, night, { top: behind("top"), low: blend(behind("bottom"), behind("top"), 0.7) }, dim),
       ...(look.tint && { tint: { sky: dim(look.tint.sky), ground: dim(look.tint.ground), strength: look.tint.strength } }),
       ...(mist && { mist: { ...mist, color: dim(mist.color) } }),
       ...(specks && !specks.glow && { specks: { ...specks, color: dim(specks.color) } }),
     },
     night,
+    fireflies,
     room: { window: blend(from.window, to.window, t), walls },
     shade: {
       color: blend(from.shade.color, to.shade.color, t),
@@ -201,18 +205,18 @@ const MOON = { across: (Math.PI - NIGHT.place!.around) / (Math.PI * 2) / 0.16, u
 const STARS = 0.4;
 
 /** What is far away: the horizon sinks into the dark, and a sun gives way to stars and a moon. */
-function skyAt({ sky }: Landscape, side: number, night: number, behind: string, dim: (value: string) => string): Landscape["sky"] {
+function skyAt({ sky }: Landscape, side: number, night: number, behind: { top: string; low: string }, dim: (value: string) => string): Landscape["sky"] {
   // Until dusk any sun of the landscape's own fades, and after it the moon comes.
   const dusk = Math.min(night / HANDOVER, 1);
   const risen = Math.max((night - HANDOVER) / (1 - HANDOVER), 0);
   const { horizon, moon: own, stars = 0 } = sky ?? {};
   const moon =
     risen > 0
-      ? { x: MOON.across * side, y: MOON.up, size: MOON.size, halo: MOON.halo, color: blend(behind, MOON.color, risen) }
-      : own && { ...own, size: own.size * (1 - dusk), color: blend(own.color, behind, dusk) };
+      ? { x: MOON.across * side, y: MOON.up, size: MOON.size, halo: MOON.halo, color: blend(behind.top, MOON.color, risen) }
+      : own && { ...own, size: own.size * (1 - dusk), color: blend(own.color, behind.low, dusk) };
   return {
     ...sky,
-    ...(horizon && { horizon: { ...horizon, color: blend(dim(horizon.color), behind, 0.5 * dusk) } }),
+    ...(horizon && { horizon: { ...horizon, color: blend(dim(horizon.color), behind.low, 0.5 * dusk) } }),
     ...(moon && { moon }),
     stars: Math.max(stars, STARS * risen),
   };

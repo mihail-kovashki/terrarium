@@ -185,7 +185,7 @@ const fireflies =
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
 if (fireflies) scene.add(fireflies.points);
-let night = 0;
+let dark = 0;
 /** Glowing specks of the landscape's own fade by day. */
 let speckLight = 1;
 
@@ -209,8 +209,7 @@ function showLight() {
   else stage.dress(own);
   const look = day?.look ?? own;
   air.dress(look);
-  // A landscape can have fireflies of its own.
-  night = own.specks?.glow ? 0 : (day?.night ?? 0);
+  dark = day?.fireflies ?? 0;
   speckLight = day && own.specks?.glow ? Math.max(day.night, 0.2) : 1;
   document.body.dataset.tone = isDark(look) ? "dark" : "light";
 }
@@ -384,7 +383,7 @@ renderer.setAnimationLoop((now) => {
     lit = now;
     showLight();
   }
-  fireflies?.step(plantsIn(state), night, Math.min((now - drawn) / 1000, 0.2));
+  fireflies?.step(plantsIn(state), dark, Math.min((now - drawn) / 1000, 0.2));
   drawn = now;
   handles.follow();
   exactPanel.refresh();
