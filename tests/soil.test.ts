@@ -1,20 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { History, soilChange } from "../src/sim/history";
-import { JAR } from "../src/sim/jar";
 import { deserialize, serialize } from "../src/sim/save";
 import { createSoil, pullSoil, SOIL, soilHeight, type Soil } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
+import { CELL } from "../src/sim/vessel";
 
-const cell = (2 * JAR.innerRadius) / (SOIL.size - 1);
-
-function steepest(soil: Soil) {
+function steepest({ vessel, heights }: Soil) {
+  const { columns } = vessel.grid;
   let most = 0;
-  soil.forEach((height, i) => {
-    if ((i + 1) % SOIL.size) most = Math.max(most, Math.abs(soil[i + 1]! - height));
-    if (i + SOIL.size < soil.length)
-      most = Math.max(most, Math.abs(soil[i + SOIL.size]! - height));
+  heights.forEach((height, i) => {
+    if ((i + 1) % columns) most = Math.max(most, Math.abs(heights[i + 1]! - height));
+    if (i + columns < heights.length)
+      most = Math.max(most, Math.abs(heights[i + columns]! - height));
   });
-  return most / cell;
+  return most / CELL;
 }
 
 describe("soil", () => {
@@ -30,8 +29,8 @@ describe("soil", () => {
     for (let i = 0; i < 60; i++) {
       const angle = i * 2.4;
       soil = pullSoil(soil, Math.cos(angle) * 0.7, Math.sin(angle) * 0.7, i % 2 ? 1.5 : -1.5);
-      expect(Math.min(...soil)).toBeGreaterThanOrEqual(SOIL.lowest);
-      expect(Math.max(...soil)).toBeLessThanOrEqual(SOIL.highest);
+      expect(Math.min(...soil.heights)).toBeGreaterThanOrEqual(SOIL.lowest);
+      expect(Math.max(...soil.heights)).toBeLessThanOrEqual(SOIL.highest);
       expect(steepest(soil)).toBeLessThan(1.3);
     }
   });

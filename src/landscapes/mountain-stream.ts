@@ -30,9 +30,9 @@ export default {
   water: { level: 0.3, shallow: "#a7c9c4", deep: "#38646a", clear: 0.3, ripples: 0.4 },
   brook: { path: [[0.12, -1.05], [0.08, -0.6], [0.05, 0], [0, 0.6]], width: 0.13 },
   sounds: ["stream"],
-  first: ["fern", "moss", "grass", "birch", "rock-river", "rock-craggy", "wood-root"],
+  first: ["fern", "moss", "grass", "birch", "rock-river", "rock-crag", "wood-root"],
   sample: [
-    ["rock-craggy", -0.5, -0.5, 1.5, 0.8],
+    ["rock-crag", -0.5, -0.5, 1.45, 0.8],
     ["rock-craggy", 0.5, -0.56, 1.25],
     ["rock-river", 0.12, -0.16, 0.75],
     ["rock-river", -0.12, 0.2, 0.65],

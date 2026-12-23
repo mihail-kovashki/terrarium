@@ -1,10 +1,10 @@
-import { JAR } from "./jar";
 import type { Shape } from "./shapes/shape";
-import { SOIL, type Soil } from "./soil";
+import { soilPoint, type Soil } from "./soil";
+import { FLOOR, fromCore } from "./vessel";
 
 /**
  * How high still water stands in a jar, in jar units like the height of the
- * soil. Null leaves it to the landscape, and `DRY` is a jar the player keeps
+ * soil. Null leaves it to the landscape and the vessel, and `DRY` is a jar the player keeps
  * without water wherever it is.
  */
 export type WaterLevel = number | null;
@@ -17,24 +17,25 @@ const SHOWS = 0.02;
 const LEAST_DEPTH = 0.15;
 
 /** Where water really stands, or undefined when the jar is dry. */
-export function standingWater(chosen: WaterLevel, landscape: number | undefined): number | undefined {
-  const level = chosen ?? landscape ?? DRY;
-  return level > JAR.floor ? level : undefined;
+export function standingWater({ vessel }: Soil, chosen: WaterLevel, landscape: number | undefined): number | undefined {
+  const level = chosen ?? landscape ?? vessel.water ?? DRY;
+  return level > FLOOR ? level : undefined;
 }
-
-const HALF = JAR.innerRadius;
-const CELL = (2 * HALF) / (SOIL.size - 1);
 
 /** The lowest and highest level worth offering: from the deepest hollow to just under the highest ground. */
 export function waterRange(soil: Soil): { low: number; high: number } {
   let low = Infinity;
   let high = -Infinity;
-  soil.forEach((height, i) => {
-    // The corners of the grid are outside the jar.
-    if (Math.hypot((i % SOIL.size) * CELL - HALF, Math.floor(i / SOIL.size) * CELL - HALF) > HALF) return;
+  const { vessel, heights } = soil;
+  heights.forEach((height, i) => {
+    // The corners of the grid are outside the glass.
+    const { x, z } = soilPoint(vessel, i);
+    if (fromCore(vessel, x, z) > vessel.innerRadius) return;
     low = Math.min(low, height);
     high = Math.max(high, height);
   });
+  // What is made to hold water can be filled almost to the rim.
+  if (vessel.water !== undefined) return { low, high: vessel.rim - 0.15 };
   return { low, high: Math.max(high - SHOWS, low + LEAST_DEPTH) };
 }
 

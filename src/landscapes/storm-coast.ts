@@ -13,6 +13,7 @@ export default {
   light: { color: "#ffe7a8", strength: 3, from: [4.6, 2.8, 1.8] },
   fill: 0.5,
   tint: { sky: "#76848f", ground: "#8d8663", strength: 0.6 },
+  wind: { strength: 2.2, pace: 1.7 },
   ground: {
     sound: "grit",
     color: "#77746a",
@@ -36,7 +37,7 @@ export default {
     ["dry-grass", -0.42, -0.08, 0.95],
     ["dry-grass", -0.62, 0.2, 0.8],
     ["rock-craggy", 0.12, 0.22, 1],
-    ["rock-craggy", 0.32, -0.42, 1.2],
+    ["rock-crag", 0.34, -0.4, 1.3],
     ["rock-craggy", 0.66, 0.1, 0.65],
     ["wood-driftwood", 0.2, 0.62, 0.95, 0.3],
     ["thrift", -0.2, -0.3, 0.75],

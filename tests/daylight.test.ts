@@ -4,7 +4,8 @@ import { isWinter, LANDSCAPES, type Landscape } from "../src/landscape";
 import { atHour } from "../src/render/daylight";
 import { createFireflies, flight, MOST_FIREFLIES } from "../src/render/fireflies";
 import { isDark } from "../src/render/stage";
-import { innerRadiusAt, JAR } from "../src/sim/jar";
+import { JAR } from "../src/sim/jar";
+import { innerRadiusAt } from "../src/sim/vessel";
 
 const all = [...LANDSCAPES.values()];
 const bright = (value: string) => {
@@ -89,7 +90,7 @@ function brightest(flies: ReturnType<typeof createFireflies>) {
 }
 
 it("brings fireflies out at night, keeps them inside the glass, and lets them fade", () => {
-  const flies = createFireflies(3, garden);
+  const flies = createFireflies(JAR, 3, garden);
   flies.step([1, 2], 0, 0.05);
   expect(flies.out).toBe(false);
   let seen = 0;
@@ -102,7 +103,7 @@ it("brings fireflies out at night, keeps them inside the glass, and lets them fa
       if (y === 0) continue;
       expect(y).toBeGreaterThan(0.5);
       expect(y).toBeLessThanOrEqual(JAR.shoulder);
-      expect(Math.hypot(at.getX(fly), at.getZ(fly))).toBeLessThan(innerRadiusAt(y));
+      expect(Math.hypot(at.getX(fly), at.getZ(fly))).toBeLessThan(innerRadiusAt(JAR, y));
     }
   }
   expect(seen).toBeGreaterThan(0.6);
@@ -115,7 +116,7 @@ it("brings fireflies out at night, keeps them inside the glass, and lets them fa
 });
 
 it("keeps fireflies still for those who prefer it", () => {
-  const flies = createFireflies(3, garden, true);
+  const flies = createFireflies(JAR, 3, garden, true);
   flies.step([1, 2, 3], 1, 1);
   expect(flies.out).toBe(false);
   expect(brightest(flies)).toBeGreaterThan(0.3);

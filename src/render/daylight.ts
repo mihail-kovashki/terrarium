@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import { isWinter, type Landscape } from "../landscape";
 import { isDark, shadeFor } from "./stage";
-import { FRONT } from "../sim/terrain";
+import { JAR } from "../sim/jar";
+
+/** Every landscape is lit for a jar as it is first seen. */
+const FRONT = JAR.front;
 
 /** A landscape as it looks at one hour, and what the rest of the scene needs to match it. */
 export interface Daylight {

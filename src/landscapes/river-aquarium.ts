@@ -12,6 +12,7 @@ export default {
   light: { color: "#ffffff", strength: 3.1, from: [0.3, 7, 0.6] },
   fill: 0.8,
   specks: { color: "#ffffff", count: 30, size: 0.012, from: 0.5, to: 1.7, moves: 0.1, sways: 0.02 },
+  wind: { strength: 2, pace: 0.6 },
   ground: {
     sound: "sand",
     color: "#46382c",
@@ -26,11 +27,11 @@ export default {
   },
   water: { level: 1.78, shallow: "#cfe9e4", deep: "#5fa39f", clear: 4, ripples: 0.45 },
   sounds: ["underwater"],
-  first: ["water-grass", "moss", "baby-tears", "fern", "wood-root", "rock-river", "rock-craggy"],
+  first: ["water-grass", "moss", "baby-tears", "fern", "wood-root", "rock-river", "rock-slate"],
   sample: [
     ["wood-root", -0.18, -0.1, 1.6, 0.4],
-    ["rock-craggy", -0.52, -0.32, 1.15],
-    ["rock-craggy", 0.32, -0.32, 0.85],
+    ["rock-slate", -0.5, -0.34, 1.35],
+    ["rock-slate", 0.34, -0.36, 1.1],
     ["water-grass", -0.3, -0.72, 1.5],
     ["water-grass", 0.18, -0.74, 1.4],
     ["water-grass", 0.62, -0.5, 1.2],

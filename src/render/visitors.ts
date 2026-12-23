@@ -8,6 +8,7 @@ import type { JarState } from "../sim/state";
 import { isCover, layingSurface, surfaceOf, type Surface } from "../sim/surface";
 import { feetOf, LENGTH, perchOn, restAt, type Perch, type Visitor } from "../sim/visitors";
 import { detour, insideAt, lay, standOn, stepAside, walkAt, type Foot, type Stand } from "../sim/walk";
+import { pullIn } from "../sim/vessel";
 import { shapeGeometry } from "./shape";
 
 /**
@@ -116,7 +117,7 @@ function walker(visitor: Extract<Visitor, { walk: unknown }>): Creature {
     group,
     rate: kind === "snail" ? RATE.snail : RATE.other,
     arrange({ surface, feet }) {
-      way = lay(surface, detour(walk.loop, feet));
+      way = lay(surface, detour(surface.soil.vessel, walk.loop, feet));
     },
     step(time, seconds, { surface, hand, water, shift }) {
       const { at, walking } = walkAt(walk, time);
@@ -124,7 +125,7 @@ function walker(visitor: Extract<Visitor, { walk: unknown }>): Creature {
       goal.set(...stand.at);
       let near = 0;
       if (hand) {
-        const [x, z] = stepAside([goal.x, goal.z], { ...hand, radius: hand.radius + LENGTH[kind] / 2 });
+        const [x, z] = stepAside(surface.soil.vessel, [goal.x, goal.z], { ...hand, radius: hand.radius + LENGTH[kind] / 2 });
         if (x !== goal.x || z !== goal.z) {
           near = 1;
           goal.set(x, lay(surface, [[x, z]])[0]![1], z);
@@ -238,9 +239,9 @@ function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): C
         here.y += lively * (0.28 + 0.05 * Math.sin(flight.gone * 7));
         here.x += lively * 0.06 * Math.sin(flight.gone * 4.1);
         here.z += lively * 0.06 * Math.cos(flight.gone * 3.3);
-        const inside = insideAt(here.y) - 0.09;
-        const out = Math.hypot(here.x, here.z);
-        if (out > inside) [here.x, here.z] = [(here.x * inside) / out, (here.z * inside) / out];
+        const { vessel } = place.layout.ground.soil;
+        const inside = insideAt(vessel, here.y) - 0.09;
+        [here.x, here.z] = pullIn(vessel, here.x, here.z, inside);
         X.subVectors(here, before).setY(0);
         if (X.lengthSq() > 1e-10) {
           X.normalize();

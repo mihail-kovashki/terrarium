@@ -1,5 +1,7 @@
 import { createRandom, deriveSeed, type Random } from "./random";
+import { JAR } from "./jar";
 import { createSoil, shapeSoil, type Soil } from "./soil";
+import type { Vessel } from "./vessel";
 
 /**
  * One part of the shape of a new jar's ground. Places are as the player first
@@ -33,8 +35,16 @@ export type Feature =
   /** Unevenness of about this size across. */
   | { kind: "rough"; height: number; size: number };
 
-/** Where the player looks from in a new jar. It turns the places above into the jar's own. */
-export const FRONT = 0.45;
+/** How the places above lie in a vessel: turned to its front, and drawn out to fill it. */
+function layOf({ front, half }: Vessel) {
+  return { cos: Math.cos(front), sin: Math.sin(front), wide: half.x / JAR.half.x, deep: half.z / JAR.half.z };
+}
+
+/** Where in a vessel a place in a landscape is. */
+export function placeIn(vessel: Vessel, x: number, z: number): { x: number; z: number } {
+  const { cos, sin, wide, deep } = layOf(vessel);
+  return { x: (x * cos + z * sin) * wide, z: (z * cos - x * sin) * deep };
+}
 
 const TURN = Math.PI / 180;
 const smooth = (t: number) => {
@@ -43,12 +53,13 @@ const smooth = (t: number) => {
 };
 
 /** The ground of a new jar. Each seed shifts the features a little, so that no two jars start alike. */
-export function layTerrain(seed: number, features: readonly Feature[]): Soil {
+export function layTerrain(seed: number, features: readonly Feature[], vessel: Vessel = JAR): Soil {
   const random = createRandom(deriveSeed(seed, 2));
   const parts = features.map((feature) => rise(feature, random));
-  const [cos, sin] = [Math.cos(FRONT), Math.sin(FRONT)];
-  return shapeSoil(createSoil(seed), (x, z, height) => {
-    const [px, pz] = [x * cos - z * sin, z * cos + x * sin];
+  const { cos, sin, wide, deep } = layOf(vessel);
+  return shapeSoil(createSoil(seed, vessel), (x, z, height) => {
+    const [ox, oz] = [x / wide, z / deep];
+    const [px, pz] = [ox * cos - oz * sin, oz * cos + ox * sin];
     return parts.reduce((sum, part) => part(px, pz, sum), height);
   });
 }

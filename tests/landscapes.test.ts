@@ -99,8 +99,8 @@ describe.each([...LANDSCAPES])("the landscape %s", (name, landscape) => {
     const heights = Array.from({ length: 12 }, (_, seed) => newJar(name, seed, 0).soil);
     for (const [seed, soil] of heights.entries()) {
       expect(newJar(name, seed, 0).soil).toEqual(soil);
-      expect(Math.min(...soil)).toBeGreaterThanOrEqual(SOIL.lowest);
-      expect(Math.max(...soil)).toBeLessThanOrEqual(SOIL.highest);
+      expect(Math.min(...soil.heights)).toBeGreaterThanOrEqual(SOIL.lowest);
+      expect(Math.max(...soil.heights)).toBeLessThanOrEqual(SOIL.highest);
     }
     expect(heights[0]).not.toEqual(heights[1]);
   });

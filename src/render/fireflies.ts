@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { innerRadiusAt, JAR } from "../sim/jar";
 import { createRandom, type Random } from "../sim/random";
+import { innerRadiusAt, pullIn, type Vessel } from "../sim/vessel";
 
 export const MOST_FIREFLIES = 12;
 /** Between two flights it stays dark for a while. */
@@ -59,7 +59,7 @@ export function flight(part: number): { glow: number; away: number } {
  * nothing around it. The specks of a landscape drift anywhere, while these
  * belong to a plant and come and go one by one, so they are drawn on their own.
  */
-export function createFireflies(seed: number, garden: Garden, still = false): Fireflies {
+export function createFireflies(vessel: Vessel, seed: number, garden: Garden, still = false): Fireflies {
   const flies = Array.from({ length: MOST_FIREFLIES }, (_, i): Firefly => {
     const random = createRandom(seed + i * 7919);
     return { random, plant: undefined, beside: new THREE.Vector3(), sway: { x: 0, y: 0, z: 0 }, age: 0, from: 0, to: 0, glow: 0 };
@@ -102,10 +102,9 @@ export function createFireflies(seed: number, garden: Garden, still = false): Fi
     let x = top.x + fly.beside.x + Math.sin(age * 0.55 + sway.x) * wander;
     let z = top.z + fly.beside.z + Math.sin(age * 0.43 + sway.z) * wander;
     let y = top.y + fly.beside.y + Math.sin(age * 0.7 + sway.y) * wander * 0.6;
-    const wide = Math.max(innerRadiusAt(Math.min(y, JAR.shoulder)) - CLEAR, 0.1);
-    const radius = Math.hypot(x, z);
-    if (radius > wide) [x, z] = [(x / radius) * wide, (z / radius) * wide];
-    y = Math.min(Math.max(y, garden.heightAt(x, z) + CLEAR), JAR.shoulder);
+    const highest = Math.min(vessel.shoulder, vessel.rim - CLEAR);
+    [x, z] = pullIn(vessel, x, z, Math.max(innerRadiusAt(vessel, Math.min(y, highest)) - CLEAR, 0.1));
+    y = Math.min(Math.max(y, garden.heightAt(x, z) + CLEAR), highest);
     positions.setXYZ(i, x, y, z);
     return true;
   };

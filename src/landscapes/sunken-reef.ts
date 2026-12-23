@@ -15,6 +15,7 @@ export default {
   fill: 0.75,
   tint: { sky: "#9fe3ee", ground: "#4f9fb5", strength: 0.7 },
   specks: { color: "#eafcff", count: 34, size: 0.02, from: 0.5, to: 1.7, moves: 0.12, sways: 0.03 },
+  wind: { strength: 1.7, pace: 0.6 },
   ground: {
     sound: "sand",
     color: "#dfd6bb",
@@ -32,7 +33,7 @@ export default {
   sounds: ["underwater"],
   first: ["coral", "brain-coral", "sea-fan", "anemone", "kelp", "rock-river"],
   sample: [
-    ["rock-craggy", -0.45, -0.42, 1.5, 0.2],
+    ["rock-crag", -0.42, -0.42, 1.5, 0.2],
     ["coral", -0.2, -0.2, 1.35],
     ["coral", 0.6, -0.35, 1.2],
     ["coral", -0.74, 0.02, 0.95],
