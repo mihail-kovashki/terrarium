@@ -192,6 +192,17 @@ Leaves turn in the shader. Each plant carries one number for what it turns to (`
 
 Flowers the player planted keep their petals in winter. That looks odd in a meadow, so the wildflower meadow has no seasons yet.
 
+Measured on 2026-12-23 on the owner's Mac at 3024 × 1964 with a forest jar of 30 grown items, turn by turn with main, medians in ms. Something else used the graphics card for part of the run.
+
+| | Default view | Main | Close up | Main |
+| --- | --- | --- | --- | --- |
+| Switch off | 6.2 | 5.9 | 10.0 | 10.0 |
+| Summer | 6.0 | 6.2 | 10.4 | 10.2 |
+| Autumn | 6.1 | 5.3 | 10.3 | 9.3 |
+| Winter | 6.3 | 6.6 | 10.5 | 10.6 |
+
+So autumn costs up to about 1 ms. While summer turned to autumn no frame took longer than 17.9 ms, the same as on main while the jar turns. That was not timed close up.
+
 ## The player's water level is saved, and the landscape's is not
 
 A jar stores `water`: a height, 0 for none, or null while the player leaves it to the landscape. So a pool stays where the player put it when the landscape changes, and a jar that nobody touched follows its landscape. The first two thirds of the slider run from the lowest to just under the highest ground, or a little above a level bed, where small steps matter. The rest covers the land, up to a full jar, and a dark pool turns clear on the way. Shaping the ground never changes the level, only where the slider stands. While the experiment `water` is off, a level the player set is kept but not used, and a landscape's own water shows as always.
