@@ -27,10 +27,12 @@ export interface SoilView {
   update(soil: Soil): void;
   /** Gives the ground the look of a landscape, without changing its shape. */
   dress(look: Landscape): void;
-  /** Shows where a pull would reach, or hides it. */
-  highlight(point: THREE.Vector3 | null, reach?: number): void;
+  /** Shows where a brush would reach, or hides it. */
+  highlight(point: { x: number; z: number } | null, reach?: number): void;
   /** Draws a soft ring around the chosen item, or hides it. */
   ring(around: { x: number; z: number; radius: number } | null): void;
+  /** Raked lines flow around these. Only some landscapes have them. */
+  rakeAround(stones: readonly { x: number; z: number; radius: number }[]): void;
 }
 
 export function createSoilView(soil: Soil): SoilView {
@@ -122,6 +124,12 @@ export function createSoilView(soil: Soil): SoilView {
     ring(around) {
       if (around) ring.value.set(around.x, around.z, around.radius, 1);
       else ring.value.w = 0;
+    },
+    rakeAround(stones) {
+      ground.stones.value.forEach((stone, i) => {
+        const at = stones[i];
+        stone.set(at?.x ?? 0, at?.z ?? 0, at?.radius ?? 0);
+      });
     },
   };
 }

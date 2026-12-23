@@ -5,6 +5,8 @@ import { FRONT } from "../sim/terrain";
 
 const LAYERS = 5;
 const PATCHES = 3;
+/** Raked lines flow around at most this many rocks. */
+export const RAKED_ROCKS = 8;
 
 const colors = (count: number) => ({ value: Array.from({ length: count }, () => new THREE.Color()) });
 const vectors = (count: number) => ({ value: Array.from({ length: count }, () => new THREE.Vector4()) });
@@ -22,6 +24,11 @@ export function createGroundUniforms() {
     patchRange: vectors(PATCHES),
     /** Direction across the ripples, their size and their depth. */
     ripples: { value: new THREE.Vector4() },
+    raked: { value: new THREE.Vector4() },
+    stones: { value: Array.from({ length: RAKED_ROCKS }, () => new THREE.Vector3()) },
+    litterColor: colors(3),
+    /** Amount, size and how narrow each leaf is. */
+    litter: { value: new THREE.Vector3() },
     crackColor: { value: new THREE.Color() },
     /** Size, width and glow. */
     cracks: { value: new THREE.Vector3() },
@@ -46,9 +53,11 @@ export function setGround(uniforms: GroundUniforms, { ground, water }: Landscape
   uniforms.crumbColor.value.set(ground.crumbs);
   uniforms.grain.value.set(ground.crumbsShow, ground.fine ?? 1);
   for (let i = 0; i < PATCHES; i++) setPatch(uniforms, i, ground.patches?.[i]);
-  const { ripples, cracks, pebbles } = ground;
-  const across = ((ripples?.towards ?? 0) * Math.PI) / 180 + FRONT;
-  uniforms.ripples.value.set(Math.cos(across), -Math.sin(across), ripples?.size ?? 1, ripples?.depth ?? 0);
+  const { ripples, raked, litter, cracks, pebbles } = ground;
+  setLines(uniforms.ripples.value, ripples);
+  setLines(uniforms.raked.value, raked);
+  uniforms.litter.value.set(litter?.amount ?? 0, litter?.size ?? 1, litter?.narrow ?? 0.5);
+  litter?.colors.forEach((color, i) => uniforms.litterColor.value[i]!.set(color));
   uniforms.crackColor.value.set(cracks?.color ?? "#000000");
   uniforms.cracks.value.set(cracks?.size ?? 1, cracks?.width ?? 0, cracks?.glow ?? 0);
   uniforms.pebbleDark.value.set(pebbles?.dark ?? "#000000");
@@ -70,6 +79,11 @@ export function setGround(uniforms: GroundUniforms, { ground, water }: Landscape
   uniforms.waterLevel.value = water ? JAR.floor + water.level : 0;
 }
 
+function setLines(uniform: THREE.Vector4, lines: Ground["ripples"]): void {
+  const across = ((lines?.towards ?? 0) * Math.PI) / 180 + FRONT;
+  uniform.set(Math.cos(across), -Math.sin(across), lines?.size ?? 1, lines?.depth ?? 0);
+}
+
 function setPatch(uniforms: GroundUniforms, i: number, patch: NonNullable<Ground["patches"]>[number] | undefined): void {
   uniforms.patchColor.value[i]!.set(patch?.color ?? "#000000");
   uniforms.patchShape.value[i]!.set(patch?.amount ?? 0, patch?.size ?? 1, patch?.level ? 1 : 0, patch?.fuzzy ? 1 : 0);
@@ -88,6 +102,10 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   uniform vec4 patchShape[${PATCHES}];
   uniform vec4 patchRange[${PATCHES}];
   uniform vec4 ripples;
+  uniform vec4 raked;
+  uniform vec3 stones[${RAKED_ROCKS}];
+  uniform vec3 litterColor[3];
+  uniform vec3 litter;
   uniform vec3 crackColor;
   uniform vec3 cracks;
   uniform vec3 pebbleDark;
@@ -182,6 +200,25 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       color *= 1.0 + 0.16 * strength * sin(wave);
     }
 
+    if (raked.w > 0.0) {
+      float line = dot(flat2, raked.xy);
+      vec2 across = raked.xy;
+      float nearest = raked.z * 4.0;
+      for (int i = 0; i < ${RAKED_ROCKS}; i++) {
+        if (stones[i].z <= 0.0) continue;
+        vec2 out2 = flat2 - stones[i].xy;
+        float away = length(out2) - stones[i].z;
+        if (away < nearest) {
+          nearest = away;
+          line = away;
+          across = normalize(out2);
+        }
+      }
+      float wave = line / raked.z * 6.2831853;
+      groundTilt += vec3(across.x, 0.0, across.y) * cos(wave) * raked.w;
+      color *= 1.0 + 0.22 * raked.w * sin(wave);
+    }
+
     if (cracks.y > 0.0) {
       vec2 wander = vec2(soilNoise(vec3(flat2 * 7.0, 2.0)), soilNoise(vec3(flat2 * 7.0, 6.0))) - 0.5;
       Cell plate = cellAt(flat2 / cracks.x + wander * 0.5 + 40.0, 4096.0);
@@ -216,6 +253,28 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       color = mix(color, patchLook, cover);
       groundTilt = mix(groundTilt, (vec3(tufts, 0.5, soilNoise(soilPoint * 90.0 + 9.0)) - 0.5) * shape.w * 1.4, cover);
       groundGlow *= 1.0 - cover;
+    }
+    if (litter.x > 0.0) {
+      // Three loose layers, each with its own cells, so that leaves lie over each other.
+      for (int i = 0; i < 3; i++) {
+        float turned = float(i) * 1.1;
+        vec2 p = mat2(cos(turned), sin(turned), -sin(turned), cos(turned)) * flat2 / litter.y + float(i) * 31.0 + 60.0;
+        Cell cell = cellAt(p, 4096.0);
+        float chance = soilHash(vec3(cell.own, 3.0 + float(i)));
+        float where = soilNoise(vec3(flat2 * 2.6, 11.0)) + 0.25 * (1.0 - smoothstep(0.45, 0.75, soilPoint.y));
+        if (chance > litter.x * (0.35 + 1.1 * where)) continue;
+        float angle = soilHash(vec3(cell.own, 7.0)) * 6.2831853;
+        vec2 leaf = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * cell.from / 0.5;
+        float edge = litter.z * (1.0 - leaf.x * leaf.x) - abs(leaf.y);
+        float shown = smoothstep(0.0, 0.1, edge);
+        float pick = soilHash(vec3(cell.own, 13.0)) * 3.0;
+        vec3 leafColor = pick < 1.0 ? litterColor[0] : pick < 2.0 ? litterColor[1] : litterColor[2];
+        leafColor *= 0.78 + 0.35 * soilHash(vec3(cell.own, 17.0));
+        leafColor *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.07, abs(leaf.y)));
+        color *= 1.0 - 0.35 * smoothstep(-0.18, 0.0, edge) * (1.0 - shown);
+        color = mix(color, leafColor, shown);
+        groundTilt = mix(groundTilt, vec3(cos(angle), 0.0, sin(angle)) * (soilHash(vec3(cell.own, 19.0)) - 0.5) * 0.9, shown);
+      }
     }
     return color;
   }

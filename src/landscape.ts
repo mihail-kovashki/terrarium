@@ -24,6 +24,8 @@ export interface Landscape {
   tint?: { sky: string; ground: string; strength: number };
   ground: Ground;
   water?: Water;
+  /** What has settled on the upper side of everything in the jar, such as snow or ash. It is only weather, and changes no item. */
+  dusting?: { color: string; amount: number };
   /** Low mist, thickest at its foot. Heights are from the jar's floor, as for water. */
   mist?: { color: string; amount: number; from: number; to: number };
   /** Tiny things in the air or the water: snow, spores, fireflies or bubbles. */
@@ -38,8 +40,13 @@ export interface Landscape {
   sample: readonly (readonly [name: string, x: number, z: number, scale?: number, turn?: number])[];
 }
 
+/** What the ground sounds like as it moves. */
+export type GroundSound = "soil" | "sand" | "grit" | "leaves" | "snow" | "pebbles";
+
 /** How the ground looks. Sizes are in jar units, where the jar is 2.3 across. Amounts run from 0 to 1. */
 export interface Ground {
+  /** Soil when left out. */
+  sound?: GroundSound;
   color: string;
   /** Lighter or darker crumbs in it, and how much they stand out. */
   crumbs: string;
@@ -52,6 +59,10 @@ export interface Ground {
   ripples?: { size: number; depth: number; towards: number };
   /** Dried mud, ice or lava. With `glow`, light comes up through the cracks. */
   cracks?: { size: number; width: number; color: string; glow?: number };
+  /** Lines raked into it, which flow around rocks in rings. */
+  raked?: { size: number; depth: number; towards: number };
+  /** Fallen leaves, petals or needles. More of them lie in the hollows. */
+  litter?: { colors: readonly [string, string, string]; amount: number; size: number; narrow?: number };
   /** Small stones lying on it. */
   pebbles?: Stones & { amount: number };
   /** What shows through the glass below the ground itself, from the bottom up. At most five. */
