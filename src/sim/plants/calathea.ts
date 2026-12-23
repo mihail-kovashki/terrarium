@@ -7,6 +7,7 @@ import { sheet } from "../shapes/broadleaf";
 export default {
   label: "Prayer plant",
   group: "ferns and leaves",
+  turns: "evergreen",
   foot: 0.08,
   rustle: { brushes: 5, spread: 0.26, frequency: 1900, fade: 0.045, level: 0.12 },
   grow: calathea,

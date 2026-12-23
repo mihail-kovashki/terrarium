@@ -7,6 +7,7 @@ import { sheet } from "../shapes/broadleaf";
 export default {
   label: "Bromeliad",
   group: "ferns and leaves",
+  turns: "evergreen",
   foot: 0.06,
   rustle: { brushes: 5, spread: 0.2, frequency: 2100, fade: 0.04, level: 0.13 },
   grow: bromeliad,

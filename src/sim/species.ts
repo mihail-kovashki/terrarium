@@ -15,6 +15,22 @@ const SWAYS: Record<PlantGroup, number> = {
   water: 0.9,
 };
 
+/** What a plant's leaves turn to in autumn, or how they stay as they are: evergreen ones still have a spring, and `never` has no seasons at all. */
+export type Turning = "never" | "evergreen" | "gold" | "russet" | "crimson";
+
+const TURNS: Record<PlantGroup, Turning> = {
+  "ground cover": "evergreen",
+  "ferns and leaves": "russet",
+  grasses: "gold",
+  dry: "never",
+  flowers: "gold",
+  trees: "gold",
+  fungi: "never",
+  water: "never",
+};
+
+export const turningOf = ({ turns, group }: Species): Turning => turns ?? TURNS[group];
+
 export const swayOf = ({ sways, group }: Species): number => sways ?? SWAYS[group];
 
 /** A kind of plant. Every file in `plants/` is one, and its file name is the kind's name in a save. */
@@ -30,6 +46,8 @@ export interface Species {
   clings?: boolean;
   /** How easily it moves in the wind, from 0 to 1. Left out, it moves as its group usually does. */
   sways?: number;
+  /** What its leaves do in autumn. Left out, they do as its group usually does. */
+  turns?: Turning;
   /** What it sounds like when it is put down: a few overlapping brushes, each a leaf or two moving. */
   rustle: { brushes: number; spread: number; frequency: number; fade: number; level: number };
   /** The plant for a seed, from 0 when planted to 1 when mature. The same numbers always give the same plant. */

@@ -7,6 +7,7 @@ import type { Species } from "../species";
 export default {
   label: "Mangrove",
   group: "trees",
+  turns: "evergreen",
   foot: 0.26,
   rustle: { brushes: 6, spread: 0.28, frequency: 2900, fade: 0.036, level: 0.1 },
   grow: (seed, growth) => growTree(seed, growth, { ...MANGROVE, extras: (shape, path, radius, random) => props(shape, path, radius, random, growth) }),

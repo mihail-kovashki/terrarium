@@ -7,6 +7,7 @@ import type { Species } from "../species";
 export default {
   label: "Baobab",
   group: "trees",
+  turns: "evergreen",
   foot: 0.165,
   sways: 0.15,
   rustle: { brushes: 4, spread: 0.24, frequency: 3000, fade: 0.034, level: 0.09 },
