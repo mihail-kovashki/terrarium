@@ -1,3 +1,4 @@
+import type { FishKind } from "./sim/shapes/fish";
 import type { Feature } from "./sim/terrain";
 import { layTerrain } from "./sim/terrain";
 import { createJar, type JarState } from "./sim/state";
@@ -54,6 +55,8 @@ export interface Landscape {
   tint?: { sky: string; ground: string; strength: number };
   ground: Ground;
   water?: Water;
+  /** Which fish live there when it is in an aquarium. Those of a river when left out. */
+  fish?: FishKind;
   /** What has settled on the upper side of everything in the jar, such as snow or ash. It is only weather, and changes no item. */
   dusting?: { color: string; amount: number };
   /** Low mist, thickest at its foot. Heights are from the jar's floor, as for water. */

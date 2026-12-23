@@ -231,3 +231,7 @@ A terrarium is kept in a `Vessel` (`src/sim/vessel.ts`), and `src/sim/vessels.ts
 Seen from above, every vessel is a rectangle with round corners. For the jar the rectangle has no size, which leaves a circle. The distance to the glass is then the same small sum for all of them, and a bowl or a bottle needs only another silhouette. Every vessel has its floor at the same height and its soil on squares of the same size, so landscapes, brushes and plants work in all of them. A landscape is drawn out to fill a longer vessel.
 
 An aquarium is full of water unless its landscape has a level of its own. The model of the glass made in Blender is only for the jar, and any other vessel is made from its silhouette in code.
+
+## Fish belong to the aquarium, not to the save
+
+An aquarium with enough water has nine small fish. Nobody places, feeds or loses them, so nothing about them is saved: they follow from the jar's seed, and the landscape says which kind it is. `src/sim/shoal.ts` moves them. The whole shoal wanders slowly, each fish has its own place in it, and they keep off the glass, the surface, the ground and the stones. They swim through plants. All nine are one mesh whose bodies bend on the graphics card, and they rest with the wind, two minutes after the last touch.
