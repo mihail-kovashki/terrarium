@@ -67,7 +67,8 @@ it("never jumps, also not at midnight", () => {
       expect(q[1], "the light is always above the table").toBeGreaterThan(0);
     }
   }
-});
+  // Longer than the usual 5 seconds, because it looks at every landscape and there are more all the time.
+}, 30_000);
 
 it("lets a firefly come, rest and go", () => {
   expect(flight(0).glow).toBe(0);
