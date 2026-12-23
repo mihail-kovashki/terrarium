@@ -18,6 +18,13 @@ describe("the catalogue", () => {
     expect(groups.indexOf("wood")).toBeGreaterThan(groups.indexOf("rocks"));
   });
 
+  it("begins with what suits the landscape, and still has everything", () => {
+    const { more, nearest } = offers("sunken-reef");
+    expect(groupsOf(more, nearest)[0]).toBe("water");
+    expect(inGroup(more, undefined, nearest)[0]!.group).toBe("water");
+    expect(names(inGroup(more, undefined, nearest)).sort()).toEqual(names(more).sort());
+  });
+
   it("finds things by any part of their name or group", () => {
     expect(names(matching(everything, "RIFTW"))).toEqual(["wood-driftwood"]);
     expect(names(matching(everything, "wood root"))).toEqual(["wood-root"]);

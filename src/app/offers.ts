@@ -34,10 +34,15 @@ export interface Offers {
   first: readonly Offer[];
   /** What is one click further away. */
   more: readonly Offer[];
+  /** The groups of plants that suit the landscape best. */
+  nearest: readonly string[];
 }
 
 /** A landscape only decides what comes first. Everything is always on offer. */
 export function offers(landscape: string): Offers {
   const first = landscapeOf(landscape).first.flatMap((name) => OFFERS.get(name) ?? []);
-  return { first, more: [...OFFERS.values()].filter((offer) => !first.includes(offer)) };
+  const groups = first.flatMap(({ name, group }) => (SPECIES.has(name) ? [group] : []));
+  const count = (group: string) => groups.filter((one) => one === group).length;
+  const nearest = [...new Set(groups)].sort((a, b) => count(b) - count(a)).slice(0, 2);
+  return { first, more: [...OFFERS.values()].filter((offer) => !first.includes(offer)), nearest };
 }

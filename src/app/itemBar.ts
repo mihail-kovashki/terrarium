@@ -26,6 +26,7 @@ export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
   /** What was last asked for, while its models are still on their way. */
   let wanted: Offer | undefined;
   let further: readonly Offer[] = [];
+  let nearest: readonly string[] = [];
   let group: string | undefined;
 
   /** Does something with an offer as soon as it can be drawn, unless something else was chosen meanwhile. */
@@ -79,7 +80,7 @@ export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
   };
 
   const list = () => {
-    const found = matching(inGroup(further, group), search.value);
+    const found = matching(inGroup(further, group, nearest), search.value);
     tiles.replaceChildren(...found.map((offer) => buttons.get(offer)!));
     tiles.scrollTop = 0;
     none.hidden = found.length > 0;
@@ -123,10 +124,10 @@ export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
   return {
     offer(offers: Offers) {
       buttons.clear();
-      further = offers.more;
+      ({ more: further, nearest } = offers);
       first.replaceChildren(...offers.first.map(add));
       further.forEach(addTile);
-      const names = groupsOf(further);
+      const names = groupsOf(further, nearest);
       if (group !== undefined && !names.includes(group)) group = undefined;
       groups.replaceChildren(
         addGroup(undefined, "All"),
