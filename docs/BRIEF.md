@@ -58,6 +58,7 @@ Done when:
 - **Before any final model:** write `docs/STYLE.md` covering palette, scale, polygon budget and materials.
 - **Third-party assets:** CC0 only, with the source recorded in `docs/ASSETS.md`.
 - Keep `.blend` source files in the repo under `assets-src/`, using Git LFS.
+- - **Blender method:** explore live through the Blender MCP, then turn the approved result into a script at `assets-src/<name>.py`. Run final builds and GLB exports with `blender --background --python`, never through the MCP. The script is the source of truth. Hand-sculpted models are the exception: there, the `.blend` is the source.
  
 ## How to work
  
