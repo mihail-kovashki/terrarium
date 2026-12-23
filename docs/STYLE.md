@@ -27,6 +27,14 @@ Starting colours, from the mock-ups the owner saw on 2026-12-23. Each may be adj
 
 - **Budget:** at most 6,000 triangles for a mature plant. The moss, fern and vine have about 3,700 to 5,700. Each is drawn twice, once for its shadow, so 30 of them stay near the 300,000 a frame measured in `docs/DECISIONS.md`.
 
+## Jar
+
+`assets-src/jar.py` makes the one jar for all landscapes. It reads its measurements from `src/sim/jar.ts`, and stops if the glass strays from them by more than half the thickness of the wall. The file holds only the surface, about 21,000 triangles, and `src/render/glass.ts` gives it its look.
+
+```
+blender --background --factory-startup --python assets-src/jar.py -- --glb public/models/jar.glb
+```
+
 ## Wood
 
 `assets-src/wood.py` makes three finishes (forest, driftwood, root) in two shapes each (long, short), with the same options as for the rocks below.
