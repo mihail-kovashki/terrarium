@@ -2,6 +2,9 @@
  * One landscape with its sample planting, for pictures. Only the dev server
  * serves it, and `npm run pictures` takes the pictures.
  *
+ * With &visitors=3 it shows who visits on day 3, and &near=0 goes close to the first of them.
+ * &at=600 is the second of the day.
+ *
  * /picture.html?landscape=forest&empty&close&polar=1.2&azimuth=0.45&distance=6.4
  */
 import * as THREE from "three";
@@ -10,12 +13,14 @@ import { landscapeOf, newJar } from "./landscape";
 import { createAir } from "./render/air";
 import { createGlass, loadGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
-import { loadModels, setDusting } from "./render/shape";
+import { loadModels, dressItems } from "./render/shape";
 import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
+import { VisitorsView } from "./render/visitors";
 import { MATURE_MS } from "./sim/growth";
 import { nextItem, placeItem, placementOf, rocksIn } from "./sim/items";
 import { FRONT } from "./sim/terrain";
+import { visitorsOf } from "./sim/visitors";
 
 const params = new URLSearchParams(location.search);
 const name = params.get("landscape") ?? "forest";
@@ -61,7 +66,7 @@ const soil = createSoilView(state.soil);
 soil.dress(landscape);
 const air = createAir(state.soil);
 air.dress(landscape);
-setDusting(landscape.dusting);
+dressItems(landscape);
 soil.rakeAround(rocksIn(state));
 stage.scene.add(soil.mesh, items.group, air.group, createGlass());
 for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
@@ -77,6 +82,23 @@ camera.position
   )
   .add(target);
 camera.lookAt(target);
+if (params.has("visitors")) {
+  const visitors = new VisitorsView();
+  const guests = visitorsOf(state, Number(params.get("visitors")), 0);
+  const at = Number(params.get("at") ?? 600);
+  visitors.show(guests);
+  stage.scene.add(visitors.group);
+  visitors.step(state, items.lying, undefined, at, true);
+  console.info(guests.map(({ kind }) => kind).join(", ") || "nobody", `on day ${params.get("visitors")}`);
+  const near = visitors.group.children[Number(params.get("near") ?? NaN)];
+  if (near) {
+    camera.position.sub(target).setLength(Number(params.get("distance") ?? 0.7)).add(near.position);
+    camera.near = 0.02;
+    camera.updateProjectionMatrix();
+    camera.lookAt(near.position);
+  }
+  Object.assign(window, { visitors: (time: number) => visitors.step(state, items.lying, undefined, time, true) });
+}
 renderer.setAnimationLoop(() => {
   renderer.render(stage.scene, camera);
   document.body.dataset.ready = String(renderer.info.render.triangles);

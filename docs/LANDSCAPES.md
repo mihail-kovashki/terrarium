@@ -36,8 +36,8 @@ Agreed with the owner. They set the pattern that everything else follows.
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
 | 1 | [Mossy forest](#1-mossy-forest) | `forest` | Built |
-| 2 | [Dry sands](#2-dry-sands) | `dry-sands` | Next |
-| 3 | [Highlands](#3-highlands) | `highlands` | Next |
+| 2 | [Dry sands](#2-dry-sands) | `dry-sands` | Built |
+| 3 | [Highlands](#3-highlands) | `highlands` | Built |
 
 ### Wave 1: Trees and seasons
 
@@ -47,17 +47,17 @@ One tree generator fills the empty upper half of the jar and unlocks most of thi
 
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
-| 4 | [Autumn wood](#4-autumn-wood) | `autumn-wood` | Idea |
-| 5 | [Raked garden](#5-raked-garden) | `raked-garden` | Idea |
-| 6 | [Snowy pines](#6-snowy-pines) | `snowy-pines` | Idea |
-| 7 | [Wildflower meadow](#7-wildflower-meadow) | `wildflower-meadow` | Idea |
-| 8 | [Red canyon](#8-red-canyon) | `red-canyon` | Idea |
-| 9 | [Blossom hill](#9-blossom-hill) | `blossom-hill` | Idea |
-| 10 | [Black shore](#10-black-shore) | `black-shore` | Idea |
-| 11 | [Mushroom hollow](#11-mushroom-hollow) | `mushroom-hollow` | Idea |
-| 12 | [Moonlit dunes](#12-moonlit-dunes) | `moonlit-dunes` | Idea |
-| 13 | [Lone pine](#13-lone-pine) | `lone-pine` | Idea |
-| 14 | [Succulent mosaic](#14-succulent-mosaic) | `succulent-mosaic` | Idea |
+| 4 | [Autumn wood](#4-autumn-wood) | `autumn-wood` | Built |
+| 5 | [Raked garden](#5-raked-garden) | `raked-garden` | Built |
+| 6 | [Snowy pines](#6-snowy-pines) | `snowy-pines` | Built |
+| 7 | [Wildflower meadow](#7-wildflower-meadow) | `wildflower-meadow` | Built |
+| 8 | [Red canyon](#8-red-canyon) | `red-canyon` | Built |
+| 9 | [Blossom hill](#9-blossom-hill) | `blossom-hill` | Built |
+| 10 | [Black shore](#10-black-shore) | `black-shore` | Built |
+| 11 | [Mushroom hollow](#11-mushroom-hollow) | `mushroom-hollow` | Built |
+| 12 | [Moonlit dunes](#12-moonlit-dunes) | `moonlit-dunes` | Built |
+| 13 | [Lone pine](#13-lone-pine) | `lone-pine` | Built |
+| 14 | [Succulent mosaic](#14-succulent-mosaic) | `succulent-mosaic` | Built |
 
 ### Wave 2: New stone and new leaves
 

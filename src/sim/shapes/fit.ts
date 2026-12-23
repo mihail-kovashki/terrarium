@@ -41,6 +41,7 @@ export function fitPlant(
     return groundHeight(ground, px * onSoil, pz * onSoil);
   };
   const foot = under(x, z);
+  const lean = leanOf(plant.positions);
 
   /** The leaf being fitted: where it is attached, before and after, and the way up there. */
   const leaf = { x: NaN, y: NaN, z: NaN, atX: 0, atY: 0, atZ: 0, upX: 0, upY: 1, upZ: 0 };
@@ -49,8 +50,8 @@ export function fitPlant(
     const atZ = z + (az * cos - ax * sin) * scale;
     const height = ay * scale;
     const hug = hugAt(height);
-    const slopeX = ((under(atX + STEP, atZ) - under(atX - STEP, atZ)) / (2 * STEP)) * hug;
-    const slopeZ = ((under(atX, atZ + STEP) - under(atX, atZ - STEP)) / (2 * STEP)) * hug;
+    const slopeX = ((under(atX + STEP, atZ) - under(atX - STEP, atZ)) / (2 * STEP)) * hug * lean;
+    const slopeZ = ((under(atX, atZ + STEP) - under(atX, atZ - STEP)) / (2 * STEP)) * hug * lean;
     const length = Math.hypot(slopeX, 1, slopeZ);
     Object.assign(leaf, { x: ax, y: ay, z: az, atX, atZ });
     leaf.atY = foot + height + (under(atX, atZ) - foot) * hug;
@@ -135,6 +136,22 @@ function leaned(
     return moved;
   };
   return { positions: lean(positions), normals: lean(normals), ...(anchors && { anchors: lean(anchors) }) };
+}
+
+const leans = new WeakMap<Float32Array, number>();
+
+/** Low, wide plants lie on a slope as it is. The taller a plant is for its width, the straighter it stands. */
+function leanOf(positions: Float32Array): number {
+  const known = leans.get(positions);
+  if (known !== undefined) return known;
+  let [high, wide] = [0, 0];
+  for (let i = 0; i < positions.length; i += 3) {
+    high = Math.max(high, positions[i + 1]!);
+    wide = Math.max(wide, Math.hypot(positions[i]!, positions[i + 2]!));
+  }
+  const lean = 1 - 0.88 * Math.min(Math.max((high / (2 * wide + 1e-6) - 0.55) / 0.5, 0), 1);
+  leans.set(positions, lean);
+  return lean;
 }
 
 /** How much something this far up its plant follows the ground, from 1 down to 0. */
