@@ -30,6 +30,7 @@ export default {
     ],
   },
   water: { level: 0.36, shallow: "#6a5434", deep: "#20170f", clear: 0.1 },
+  sounds: ["drips"],
   first: ["pitcher", "sundew", "flytrap", "moss", "reed", "wood-root"],
   sample: [
     ["wood-root", 0.36, -0.42, 1.2, 0.6],

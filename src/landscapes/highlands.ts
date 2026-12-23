@@ -29,9 +29,9 @@ export default {
     ],
   },
   sounds: ["wind"],
-  first: ["heather", "grass", "moss", "thrift", "rock-craggy", "wood-root"],
+  first: ["heather", "grass", "moss", "rock-crag", "rock-craggy", "wood-root"],
   sample: [
-    ["rock-craggy", -0.4, -0.5, 1.7, 0.6],
+    ["rock-crag", -0.36, -0.46, 1.5, 0.6],
     ["rock-craggy", 0.24, -0.62, 1.3],
     ["rock-craggy", 0.5, 0.02, 0.7],
     ["rock-craggy", -0.74, 0.24, 0.65],
