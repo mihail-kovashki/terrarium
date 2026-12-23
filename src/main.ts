@@ -13,6 +13,7 @@ import { createSounds } from "./app/sound";
 import { openJar } from "./app/storage";
 import { createTimeControl } from "./app/timeControl";
 import { readTryouts, showTryouts } from "./app/tryouts";
+import { createVisitors } from "./app/visitors";
 import { landscapeOf } from "./landscape";
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
@@ -226,6 +227,9 @@ showTryouts(tryouts, () => {
   window.location.reload();
 });
 
+const visitors = tryouts.on("visitors") ? createVisitors(state, itemsView, time.skipped) : undefined;
+if (visitors) scene.add(visitors.group);
+
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
@@ -245,7 +249,8 @@ renderer.setAnimationLoop((now) => {
   const turning = orbit.controls.update();
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
-  if (!turning && !shaping && !moving && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
+  const visiting = visitors?.step(Date.now(), shaping || moving) ?? false;
+  if (!turning && !shaping && !moving && !visiting && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
   drawn = now;
   handles.follow(orbit.camera);
   renderer.render(scene, orbit.camera);
