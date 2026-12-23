@@ -77,7 +77,9 @@ export function createPhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
   const aim = ({ camera: from, frame, window, focus, aperture }: Shot, sample: number, width: number, height: number) => {
     camera.copy(from);
     camera.aspect = window.width / window.height;
-    camera.setViewOffset(window.width, window.height, frame.x, frame.y, frame.width, frame.height);
+    // The picture may have been moved up or down on the page.
+    const raised = from.view?.enabled ? from.view.offsetY : 0;
+    camera.setViewOffset(window.width, window.height, frame.x, frame.y + raised, frame.width, frame.height);
     from.updateMatrixWorld();
     const away = -depth.copy(focus).applyMatrix4(from.matrixWorldInverse).z;
     const far = Math.max(away, 0.1);
