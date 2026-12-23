@@ -401,3 +401,7 @@ At night the light is blue, but the bright green of moss on the ground stayed gr
 ## Ice is part of the water
 
 In winter still water has a skin of ice, drawn by the water's own material in `src/render/air.ts` and only while there is any. It grows from the banks as autumn turns to winter. It is thin and clear, so that the bed and the fish still show, with a few straight cracks, and snow lies only on its edge. A brook keeps running. Nothing in the jar knows about it: things put in the water sink as always, without a ring.
+
+## A planted jar is the jar in the picture
+
+Each new jar used to shift its hills a little, and its stones leaned and turned in their own way. A landscape's things are arranged for one ground, so in some jars a cactus came to stand on top of the pinnacle it should stand beside. Now the ground of a new jar, its sand and everything that "start with a planted jar" puts in it come from the seed of the picture (`PICTURE_SEED` in `src/landscape.ts`). The jar keeps a seed of its own for its name, its visitors and what the player adds, so jars still grow apart. Jars from before keep their ground.

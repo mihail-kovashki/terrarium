@@ -1,4 +1,4 @@
-import { landscapeOf } from "../landscape";
+import { landscapeOf, PICTURE_SEED } from "../landscape";
 import type { ItemsView } from "../render/items";
 import { loadModels } from "../render/shape";
 import { MATURE_MS } from "../sim/growth";
@@ -31,9 +31,12 @@ export function plantAsPictured(
   grown = PICTURED,
 ): number[] {
   const { vessel } = state.soil;
-  return things.map(({ offer, x, z, scale, turn }) => {
+  return things.map(({ offer, x, z, scale, turn }, at) => {
     const place = { ...placeIn(vessel, x, z), scale };
-    const item = nextItem(state, offer.kind, { ...place, ...(turn !== undefined && { turn: turn + vessel.front }) }, offer.models);
+    const wanted = { ...place, ...(turn !== undefined && { turn: turn + vessel.front }) };
+    // The shapes and turns of the picture, whatever the jar's own seed is and whatever was in it before.
+    const drawn = { ...state, seed: PICTURE_SEED, nextId: at + 1 };
+    const item = { ...nextItem(drawn, offer.kind, wanted, offer.models), id: state.nextId };
     if (isPlant(item.kind)) item.age = MATURE_MS * grown;
     // As if put down by hand, so that nothing perches where the game would let it slide off.
     Object.assign(item, view.placeInHand(item, placementOf(item)));
