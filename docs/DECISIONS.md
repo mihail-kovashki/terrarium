@@ -330,3 +330,9 @@ With the switch `layers`, a bar of its own pours layers at the glass: gravel, ch
 A line drawn with the stick is a list of points (save version 17): how far around the glass, how high, and how high the ground was there at that moment. `src/sim/lines.ts` turns them into a field that says where everything at the glass was before the stick came by, and the shader looks up the layer from there. So nothing about the layers themselves changes, and a line takes a few hundred bytes. The height of the ground is kept because a layer poured later must not appear in an old line.
 
 Only the layers are dragged, never the landscape's own ground. Lines keep their height, so pulling the whole ground up or down afterwards moves the layers past them. Jars show their layers and lines with the switch off too.
+
+## Close up, the ground is only worked out once for each point
+
+At the glass, a point first finds out which poured layer it is in, and works out the landscape's own ground only where there is none. All layers of the ground share one lookup of the noise, and stones are only looked for near their own layer. The glass is black and scatters no light, so it no longer looks up how bright the room is all around. Pictures of five kinds of ground before and after are the same to the pixel.
+
+Before this, on the Mac (3024 × 1964, a jar without plants, medians): bare ground 8.5 ms, and 14.8 close up; with ten layers 9.0 and 16.8. Lines of the stick cost nothing measurable.
