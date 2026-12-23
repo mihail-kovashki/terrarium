@@ -248,10 +248,12 @@ function addDusting(made: THREE.Material): void {
         }
         if (dust > 0.0) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
-          vec3 cell = floor(vPlace * 90.0);
-          float uneven = fract(sin(dot(cell, vec3(12.99, 78.23, 37.72))) * 43758.5);
-          float lies = smoothstep(1.0 - dust, 1.12 - dust, up + (uneven - 0.5) * 0.14);
-          diffuseColor.rgb = mix(diffuseColor.rgb, dustColor, lies * 0.94);
+          // Only faces near the edge need its grain. It is smooth noise, because cells would show as chequers.
+          if (up > 0.86 - dust) {
+            float uneven = mossNoise(vPlace * 48.0) * 0.55 + mossNoise(vPlace * 130.0 + 9.0) * 0.45;
+            float lies = smoothstep(1.0 - dust, 1.12 - dust, up + (uneven - 0.5) * 0.28);
+            diffuseColor.rgb = mix(diffuseColor.rgb, dustColor, lies * 0.94);
+          }
         }
         if (vPlace.y < underWater.x && underWater.y > 0.0) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
