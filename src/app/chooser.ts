@@ -1,5 +1,6 @@
 import { landscapeOf, LANDSCAPE_GROUPS, LANDSCAPES } from "../landscape";
 import { JAR } from "../sim/jar";
+import { TANK } from "../sim/tank";
 import type { Vessel } from "../sim/vessel";
 import { VESSELS } from "../sim/vessels";
 import { aFew, inMood, MOODS, surprise } from "./moods";
@@ -15,20 +16,20 @@ interface Options {
   change(name: string): void;
   /** The landscape of the present jar. */
   current(): string;
-  /** Whether there is more to choose from than a jar. */
-  choosesVessel(): boolean;
+  /** Whether an aquarium can be chosen too. */
+  offersTank(): boolean;
 }
 
 /** How many landscapes to begin with. Two rows of them fit without scrolling. */
 const FEW = 8;
 
 const TEXT = {
-  new: { title: "Start a new jar", note: "The jar you have now is kept, and keeps growing." },
+  new: { title: "Start a new jar", note: "Pick a glass, then a landscape. The jar you have now is kept, and keeps growing." },
   change: { title: "Change the landscape", note: "Only the ground's look and the light change. Nothing moves." },
 };
 
 /** Pictures of every landscape to choose from, and of the jars the player already has. */
-export function createChooser({ shelf, start, take, change, current, choosesVessel }: Options) {
+export function createChooser({ shelf, start, take, change, current, offersTank }: Options) {
   const dialog = document.querySelector<HTMLDialogElement>("#chooser")!;
   const title = document.querySelector<HTMLElement>("#chooser-title")!;
   const note = document.querySelector<HTMLElement>("#chooser-note")!;
@@ -40,7 +41,7 @@ export function createChooser({ shelf, start, take, change, current, choosesVess
   const buttons = [...VESSELS.values()].map((one) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = one.label;
+    button.append(drawVessel(one), one.label);
     button.addEventListener("click", () => pickVessel(one));
     vessels.append(button);
     return { one, button };
@@ -80,7 +81,8 @@ export function createChooser({ shelf, start, take, change, current, choosesVess
     open(mode: "new" | "change") {
       title.textContent = TEXT[mode].title;
       note.textContent = TEXT[mode].note;
-      vessels.hidden = mode !== "new" || !choosesVessel();
+      vessels.hidden = mode !== "new";
+      for (const { one, button } of buttons) button.hidden = one === TANK && !offersTank();
       pickVessel(JAR);
       const card = (name: string): HTMLElement => {
         const { label, feel } = landscapeOf(name);
@@ -148,6 +150,26 @@ function createCard(landscape: string, label: string, detail: string, choose: ()
   card.append(picture, name, text);
   card.addEventListener("click", choose);
   return card;
+}
+
+/** A line drawing of a vessel with some ground in it, to scale with the others. */
+function drawVessel({ core, outer, base = 0 }: Vessel): SVGSVGElement {
+  const SVG = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "-1.95 -3.3 3.9 3.6");
+  svg.setAttribute("aria-hidden", "true");
+  const draw = (shape: "polygon" | "polyline", points: Vessel["outer"], className: string) => {
+    const right = points.map(([r, y]) => [core.x + r, y] as const);
+    const both = [...right.map(([x, y]) => [-x, y] as const).reverse(), ...right];
+    const line = document.createElementNS(SVG, shape);
+    line.setAttribute("points", both.map(([x, y]) => `${x.toFixed(3)},${(-y).toFixed(3)}`).join(" "));
+    line.setAttribute("class", className);
+    svg.append(line);
+  };
+  draw("polygon", outer.filter(([, y]) => y < 0.45), "ground");
+  draw("polyline", outer, "glass");
+  if (base) draw("polyline", [[1.4, -base], [1.4, -0.02]], "glass");
+  return svg;
 }
 
 /** Such as "12 things, from 3 December". */

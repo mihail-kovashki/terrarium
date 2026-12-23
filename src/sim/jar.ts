@@ -39,5 +39,6 @@ export const JAR: Vessel = {
   inner: profile(WALL, FLOOR),
   grid: { columns: 49, rows: 49 },
   front: 0.45,
+  glass: "jar",
   view: { azimuth: 0.45, polar: 1.14, distance: 7.6, at: { x: 0, y: 1.15, z: 0 } },
 };
