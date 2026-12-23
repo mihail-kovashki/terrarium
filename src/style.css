@@ -157,8 +157,8 @@ body {
   white-space: nowrap;
 }
 
-/* What is chosen would stand in front of the open catalogue. */
-body:has(#catalogue:not([hidden])) :is(#handles, #exact) {
+/* These would stand in front of the open catalogue. */
+body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   visibility: hidden;
 }
 
