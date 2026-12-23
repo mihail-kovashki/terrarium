@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { waterLook, type Landscape } from "../landscape";
 import { RIPPLES_OF_LIGHT } from "./groundShader";
 import { addModel } from "../sim/shapes";
+import { shadeFoot } from "./shade";
 import type { Shape } from "../sim/shapes/shape";
 import type { Vessel } from "../sim/vessel";
 
@@ -197,7 +198,7 @@ function material(brightness: number): THREE.Material {
       .replace("#include <emissivemap_fragment>", "// A little glow is only daylight coming through a thin leaf, so it goes when the day does.\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * mix(smoothstep(0.5, 0.65, vGlow) * 2.4, 1.0, daylight);");
   };
   addDusting(made);
-  return made;
+  return shadeFoot(made);
 }
 
 export type Materials = Record<"plain" | "hovered" | "selected", THREE.Material>;
@@ -250,7 +251,7 @@ async function loadModel(url: string): Promise<Shape> {
     const copy = mesh.material.clone();
     copy.color.setScalar(brightness);
     addDusting(copy);
-    return copy;
+    return shadeFoot(copy);
   };
   modelled.set(shape, { plain: lit(1), hovered: lit(1.14), selected: lit(1.2) });
   return shape;

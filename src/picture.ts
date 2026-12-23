@@ -21,6 +21,7 @@ import { dressItems, setItemsWater } from "./render/shape";
 import { createCarpetView } from "./render/carpet";
 import { createScatterView } from "./render/scatter";
 import { createSoilView } from "./render/soil";
+import { createShade } from "./render/shade";
 import { createStage } from "./render/stage";
 import { VisitorsView } from "./render/visitors";
 import { plantsIn, rocksIn } from "./sim/items";
@@ -90,6 +91,8 @@ if (day) {
   stage.scene.add(fireflies.points);
   for (let i = 0; i < 200; i++) fireflies.step(plantsIn(state), day.fireflies, 0.05);
 }
+
+createShade(renderer, stage.scene, vessel).update();
 
 const close = params.has("close");
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);
