@@ -1,0 +1,120 @@
+"""
+Wood after a fire: black, cracked into scales, with grey ash and a little bare brown.
+
+  python3 assets-src/build.py wood-charred
+"""
+import os
+import sys
+
+import numpy as np
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from kit import fractal, hashed, linear, run, smoothstep  # noqa: E402
+from limbs import Limb, dressed, grown, mix, ramp, reach, soiled, wrapped  # noqa: E402
+from solids import carve, common, cut, finish  # noqa: E402
+
+FAMILIES = [
+    {"kind": "wood", "look": "charred", "label": "Burnt wood", "shapes": ["standing", "fallen"], "triangles": 3400, "cage": 0.016, "quality": 80},
+]
+LIMBS = {
+    "standing": [
+        [(0.0, 0.0, -0.07, 0.120), (0.0, 0.0, 0.05, 0.102), (-0.012, 0.0, 0.25, 0.088), (0.005, 0.0, 0.50, 0.074), (0.04, 0.0, 0.76, 0.050), (0.055, 0.0, 0.95, 0.026)],
+        [(-0.01, 0.0, 0.36, 0.046), (-0.095, -0.03, 0.46, 0.036), (-0.13, -0.04, 0.57, 0.026), (-0.175, -0.05, 0.655, 0.008)],
+        [(0.02, 0.0, 0.55, 0.034), (0.10, -0.03, 0.605, 0.025), (0.155, -0.05, 0.61, 0.018)],
+        [(0.0, 0.0, 0.05, 0.056), (0.11, -0.05, 0.03, 0.038), (0.20, -0.07, -0.04, 0.014)],
+        [(0.0, 0.0, 0.05, 0.056), (-0.09, -0.08, 0.02, 0.036), (-0.15, -0.14, -0.045, 0.014)],
+        [(0.0, 0.0, 0.05, 0.056), (-0.07, 0.09, 0.02, 0.036), (-0.13, 0.15, -0.045, 0.014)],
+    ],
+    "fallen": [
+        [(-0.58, 0.05, 0.085, 0.076), (-0.38, 0.03, 0.095, 0.098), (-0.15, 0.0, 0.10, 0.110), (0.08, -0.015, 0.085, 0.082), (0.28, 0.0, 0.075, 0.074), (0.58, 0.045, 0.055, 0.048)],
+        [(-0.12, 0.0, 0.13, 0.056), (-0.05, -0.01, 0.26, 0.043), (0.015, 0.0, 0.37, 0.034), (0.03, 0.0, 0.50, 0.024)],
+        [(0.25, 0.0, 0.10, 0.036), (0.31, -0.05, 0.18, 0.027), (0.33, -0.065, 0.26, 0.018)],
+        [(0.02, -0.215, 0.022, 0.026), (0.14, -0.20, 0.026, 0.031), (0.25, -0.215, 0.020, 0.023)],
+        [(-0.30, 0.20, 0.020, 0.024), (-0.21, 0.215, 0.024, 0.028), (-0.10, 0.20, 0.020, 0.022)],
+    ],
+}
+
+
+def scales(m, here, wide=0.030, long=0.050):
+    """
+    Blocks between long cracks and short ones across them, as burnt wood breaks into.
+    Gives how far in from the cracks each point is, and a number for each block.
+    """
+    times = max(round(2 * np.pi * np.median(m["radius"]) / wide), 5)
+    q = wrapped(m, 0.5)
+    turn = np.stack([np.cos(m["angle"]), np.sin(m["angle"]), m["along"] * 3], -1)
+    # The long cracks wander, and stand closer together in some places than in others.
+    round_ = (m["angle"] / (2 * np.pi) + 0.5) * times + fractal(turn * 1.6, here, 2) * 1.5 + fractal(np.c_[q[:, :2] * 22, q[:, 2] * 9], here + 1, 3) * 0.65
+    row = np.floor(round_)
+    across = round_ - row
+    who = lambda *of: hashed(np.stack([row % times, *of], -1), here + 2)
+    nothing = row * 0
+    up = m["along"] / (long * (0.55 + 1.1 * who(nothing, nothing))) + who(nothing, nothing + 3) * 9
+    up += fractal(q * 11, here + 3, 2) * 0.9 + fractal(q * 40, here + 4, 2) * 0.16 + (across - 0.5) * (who(nothing, nothing + 5) - 0.5) * 0.8
+    step = np.floor(up)
+    along = up - step
+    # Some of the short cracks never opened.
+    before, after = who(step, nothing + 7) < 0.35, who(step + 1, nothing + 7) < 0.35
+    end = np.where(along < 0.5, along + before * 0.5, 1 - along + after * 0.5) * long * 0.9
+    side = (0.5 - np.abs(across - 0.5)) * 2 * np.pi * m["radius"] / times
+    return np.minimum(side, end), who(step, nothing + 1)
+
+
+def detailed(look, shape, draft):
+    seed = 601 if shape == "standing" else 633
+    limbs = [Limb(points) for points in LIMBS[shape]]
+    body = grown(limbs, 0.024)
+    if shape == "standing":
+        # Burnt through on one side, so that the trunk ends in blades.
+        burnt = Limb([(0.075, -0.085, 0.50, 0.012), (0.055, -0.062, 0.62, 0.032), (0.030, -0.045, 0.80, 0.040), (0.03, -0.045, 1.0, 0.048)])
+        low_hole = Limb([(-0.03, -0.14, 0.02, 0.040), (-0.025, -0.115, 0.10, 0.044), (-0.015, -0.105, 0.19, 0.030), (-0.01, -0.095, 0.26, 0.008)])
+        eaten = [burnt, low_hole]
+    else:
+        eaten = [Limb([(-0.62, -0.01, 0.12, 0.060), (-0.48, -0.03, 0.135, 0.050), (-0.36, -0.06, 0.150, 0.034), (-0.24, -0.09, 0.150, 0.008)])]
+        jagged = lambda p: (np.abs(p[:, 0]) - 0.50 - 0.07 * fractal(np.c_[p[:, 0] * 0, p[:, 1:] * 24], seed + 3, 2)) * 0.6
+        body = common(body, jagged)
+    rag = lambda p: np.min([e.solid(p) for e in eaten], 0) + fractal(p * np.array([26, 26, 14]), seed + 2, 2) * 0.012
+    body = cut(body, rag, soft=0.012)
+    if shape == "standing":
+        teeth = lambda p: (p[:, 2] - 0.86 - 0.10 * fractal(np.c_[p[:, :2] * 34, p[:, 2] * 0], seed + 3, 2) - 0.5 * (p[:, 0] - 0.05)) * 0.5
+        body = common(body, teeth)
+    low, high = reach(limbs, 0.015)
+    low[2] = -0.055
+    obj, p, out = carve(body, low, high, 0.0042, 1 if draft else 2, draft)
+    hole = smoothstep(0.004, -0.004, rag(p) - 0.004)
+
+    def bark(k, m, p, out):
+        here = seed + k * 29
+        q = wrapped(m, 0.4, 1, 0.2)
+        slim = np.median(m["radius"]) < 0.045
+        edge, own = scales(m, here, *((0.018, 0.034) if slim else (0.029, 0.050)))
+        crack = smoothstep(0.0036, 0.0006, edge)
+        dome = smoothstep(0.0, 0.0050, edge)
+        grain = fractal(np.c_[q[:, :2] * 90, q[:, 2] * 14], here + 5, 3)
+        # In places the coal has dropped off, and brown wood is left.
+        bare = smoothstep(0.20, 0.27, fractal(np.c_[q[:, :2] * 6, q[:, 2] * 3.2], here + 6, 4) + 0.04 * grain)
+        relief = (1 - bare) * (dome * 0.0052 - crack * 0.0065 + (own - 0.5) * 0.0060 * dome + grain * 0.0016) + bare * (grain * 0.003 - 0.004) + fractal(q * 8, here + 7, 2) * 0.010
+        coal = ramp(0.30 + own * 0.24 + dome * 0.20 + fractal(q * 6, here + 12, 2) * 0.22 + grain * 0.42 - crack * 0.6, "#0b0b0c", "#1d1c1d", "#343335", "#535356")
+        # Ash lies on the rims of the scales, and in drifts.
+        drift = smoothstep(0.0, 0.42, fractal(q * 7, here + 8, 3) + out[:, 2] * 0.24)
+        rim = np.exp(-(((edge - 0.0052) / 0.0022) ** 2))
+        ash = np.clip(rim * 0.38 * drift + drift * (0.25 + 0.5 * own) * smoothstep(-0.1, 0.5, fractal(p * 60, here + 9, 3)), 0, 0.9) * (1 - crack)
+        coal = mix(coal, ramp(0.5 + grain * 0.6, "#77757a", "#a9a6a2", "#cbc7be"), ash)
+        brown = ramp(0.45 + grain * 0.6 + fractal(q * 12, here + 10, 2) * 0.35, "#2a1a10", "#6a452b", "#9b6f47")
+        border = np.exp(-(((bare - 0.35) / 0.3) ** 2))
+        return relief * np.clip(m["radius"] / 0.06, 0.25, 1), mix(mix(coal, brown, bare), linear("#120e0c"), border * bare * 0.7)
+
+    relief, colour, _ = dressed(limbs, p, out, bark, 0.006)
+    if shape == "fallen":
+        hole = np.maximum(hole, smoothstep(0.55, 0.8, np.abs(out[:, 0])) * smoothstep(0.42, 0.46, np.abs(p[:, 0])))
+    grain = fractal(p * (np.array([75, 75, 11]) if shape == "standing" else np.array([11, 75, 75])), seed + 40, 3)
+    colour = mix(colour, ramp(0.42 + grain * 0.7, "#0d0b0a", "#33241b", "#6d4a30"), hole)
+    relief += (grain * 0.005 - relief) * hole
+    # A dusting of ash round the foot.
+    dust = smoothstep(0.10, -0.02, p[:, 2] + fractal(p * 14, seed + 41, 3) * 0.05)
+    colour = mix(colour, ramp(0.5 + grain * 0.4, "#4a4643", "#8b8781"), dust * 0.40)
+    colour = soiled(colour, p, seed + 90, 0.0, 0.5)
+    return finish(obj, p + out * relief[:, None], colour)
+
+
+run(FAMILIES, detailed, away=2.4)
