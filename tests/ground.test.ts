@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { MATURE_MS } from "../src/sim/growth";
-import { footing, groundHeight, layOut, restingPose, sameGround, settledPose } from "../src/sim/ground";
-import { nextItem, type Item, type ItemKind } from "../src/sim/items";
+import { footing, groundHeight, layOut, placeOnTop, restingPose, sameGround, settledPose, topples } from "../src/sim/ground";
+import { placementOf, nextItem, type Item, type ItemKind } from "../src/sim/items";
 import { itemShape } from "../src/sim/shapes";
 import { fitPlant } from "../src/sim/shapes/fit";
 import { createSoil, pullSoil, soilHeight } from "../src/sim/soil";
@@ -135,5 +135,35 @@ describe("plants that stand on their own foot", () => {
     const top = footing(ground, put("grass", 0, 0));
     expect(groundHeight(top, 0, 0)).toBeGreaterThan(soilHeight(soil, 0, 0) + 0.3);
     expect(groundHeight(top, 0.3, 0.2)).toBe(groundHeight(top, 0, 0));
+  });
+});
+
+describe("things put down on the shoulder of a rock", () => {
+  const level = createSoil(3);
+  const big = thing({ ...put("rock", 0, 0, 1.6), turn: 0 });
+  const { tops } = layOut(level, [big]);
+  const small = (x: number, z: number) => thing({ ...put("rock", x, z, 0.8), id: 9 });
+
+  it("slide off until they stand firm", () => {
+    let slid = 0;
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      const { item, shape } = small(Math.cos(angle) * 0.45, Math.sin(angle) * 0.42);
+      if (!topples(tops, { item, shape })) continue;
+      slid += 1;
+      const place = placeOnTop(tops, { item, shape }, item)!;
+      expect(topples(tops, { item: { ...item, ...place }, shape })).toBeUndefined();
+      // Outwards, and no further than it has to.
+      expect(Math.hypot(place.x, place.z)).toBeGreaterThan(0.45);
+      expect(Math.hypot(place.x, place.z)).toBeLessThan(0.95);
+    }
+    expect(slid).toBeGreaterThan(3);
+  });
+
+  it("stay where they are asked to go on top or on the soil", () => {
+    for (const [x, z] of [[0, 0], [0.85, 0]] as const) {
+      const { item, shape } = small(x, z);
+      expect(placeOnTop(tops, { item, shape }, item)).toEqual(placementOf(item));
+    }
   });
 });
