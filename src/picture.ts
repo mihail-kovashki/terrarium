@@ -7,6 +7,7 @@
  *
  * /picture.html?landscape=forest&empty&close&polar=1.2&azimuth=0.45&distance=6.4
  * &zoom=1.1 comes closer, whatever the vessel.
+ * &season=2 shows it in autumn: 0 is spring, 1 is summer and 3 is winter.
  * &hour=23 shows it at that hour, as the experiment with day and night does.
  */
 import * as THREE from "three";
@@ -23,6 +24,8 @@ import { createLamps } from "./render/lamps";
 import { dressItems, setItemsWater } from "./render/shape";
 import { createCarpetView } from "./render/carpet";
 import { createScatterView } from "./render/scatter";
+import { createSeasonal } from "./render/seasonal";
+import { atSeason } from "./render/seasons";
 import { createSoilView } from "./render/soil";
 import { createShade } from "./render/shade";
 import { createStage } from "./render/stage";
@@ -36,7 +39,7 @@ import { visitorsOf } from "./sim/visitors";
 
 const params = new URLSearchParams(location.search);
 const name = params.get("landscape") ?? "forest";
-const landscape = landscapeOf(name);
+const landscape = atSeason(landscapeOf(name), Number(params.get("season") ?? 1));
 const state = newJar(name, Number(params.get("seed") ?? 7), 0, VESSELS.get(params.get("vessel") ?? "") ?? vesselOf(name));
 const { vessel } = state.soil;
 const items = new ItemsView(state);
@@ -58,7 +61,7 @@ const day = hour === null ? undefined : atHour(landscape, Number(hour));
 if (day) stage.light(day);
 else stage.dress(landscape);
 const soil = createSoilView(state.soil);
-soil.lay(state.layers);
+soil.lay(state.layers, state.lines);
 soil.dress(landscape);
 const air = createAir(state.soil);
 air.dress(day?.look ?? landscape);
@@ -81,6 +84,12 @@ scatter.step(state.scatter, items.lying.tops);
 const carpet = createCarpetView(state.soil.vessel);
 carpet.step(state.layers, items.lying.tops);
 stage.scene.add(scatter.group, carpet.mesh);
+if ("strewn" in landscape) {
+  const seasonal = createSeasonal(vessel, state.seed);
+  seasonal.show(landscape.strewn, items.lying.tops, level);
+  seasonal.step(3, landscape.strewn, items.lying.tops, level);
+  stage.scene.add(seasonal.group);
+}
 const lamps = createLamps();
 lamps.dress(landscape);
 items.group.updateMatrixWorld(true);

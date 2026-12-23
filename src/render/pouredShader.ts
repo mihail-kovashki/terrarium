@@ -1,13 +1,16 @@
 import * as THREE from "three";
 import { materialOf } from "../materials";
 import { MOST_LAYERS, type Layer } from "../sim/layers";
-import type { Vessel } from "../sim/vessel";
+import { createDragged, type Line } from "../sim/lines";
+import { FLOOR, type Vessel } from "../sim/vessel";
+import { wayAround } from "./around";
 
 const SHEETS = Math.ceil(MOST_LAYERS / 4);
 const KINDS = { grains: 0, stones: 1, carpet: 2 } as const;
 
 /** What the ground's shader has to know about the layers on it. Four layers share one picture. */
-export function createPouredUniforms({ grid, half }: Vessel) {
+export function createPouredUniforms(vessel: Vessel) {
+  const { grid, half } = vessel;
   const sheets = Array.from({ length: SHEETS }, () => {
     const data = new Uint16Array(grid.columns * grid.rows * 4);
     const sheet = new THREE.DataTexture(data, grid.columns, grid.rows, THREE.RGBAFormat, THREE.HalfFloatType);
@@ -15,6 +18,8 @@ export function createPouredUniforms({ grid, half }: Vessel) {
     sheet.needsUpdate = true;
     return { data, sheet };
   });
+  /** Where what is at the glass was before the stick dragged it. Made with the first line. */
+  let dragged: ReturnType<typeof createDraggedSheet> | undefined;
   const each = <T>(make: () => T) => Array.from({ length: MOST_LAYERS }, make);
   const uniforms = {
     pouredSheets: { value: sheets.map(({ sheet }) => sheet) },
@@ -23,20 +28,24 @@ export function createPouredUniforms({ grid, half }: Vessel) {
     pouredCount: { value: 0 },
     pouredDark: { value: each(() => new THREE.Color()) },
     pouredLight: { value: each(() => new THREE.Color()) },
-    /** Its kind, and how many grains there are to a unit. */
-    pouredGrain: { value: each(() => new THREE.Vector2()) },
+    /** Its kind, how many grains there are to a unit, and how far they stray over its edge. */
+    pouredGrain: { value: each(() => new THREE.Vector3()) },
+    lineSheet: { value: null as THREE.Texture | null },
+    /** The lowest place on it and its height, or no height where no line was drawn. */
+    lineRange: { value: new THREE.Vector2() },
   };
   let shown: readonly Layer[] = [];
+  let drawn: readonly Line[] = [];
 
   return {
     uniforms,
     lay(layers: readonly Layer[]) {
       if (layers === shown) return;
       layers.forEach(({ material, thickness }, i) => {
-        const { dark, light, kind, scale } = materialOf(material);
+        const { dark, light, kind, scale, edge } = materialOf(material);
         uniforms.pouredDark.value[i]!.set(dark);
         uniforms.pouredLight.value[i]!.set(light);
-        uniforms.pouredGrain.value[i]!.set(KINDS[kind], scale);
+        uniforms.pouredGrain.value[i]!.set(KINDS[kind], scale, edge ?? 1);
         if (shown[i]?.thickness === thickness) return;
         const { data, sheet } = sheets[Math.floor(i / 4)]!;
         for (let at = 0; at < thickness.length; at++) {
@@ -47,7 +56,37 @@ export function createPouredUniforms({ grid, half }: Vessel) {
       uniforms.pouredCount.value = layers.length;
       shown = layers;
     },
-    dispose: () => sheets.forEach(({ sheet }) => sheet.dispose()),
+    /** Shows the lines drawn through the layers. */
+    draw(lines: readonly Line[]) {
+      if (lines === drawn) return;
+      drawn = lines;
+      if (lines.length === 0 && !dragged) return;
+      dragged ??= createDraggedSheet(vessel);
+      dragged.follow(lines);
+      uniforms.lineSheet.value = dragged.sheet;
+      uniforms.lineRange.value.set(FLOOR, lines.length > 0 ? dragged.height : 0);
+    },
+    dispose() {
+      for (const { sheet } of sheets) sheet.dispose();
+      dragged?.sheet.dispose();
+    },
+  };
+}
+
+function createDraggedSheet(vessel: Vessel) {
+  const field = createDragged(vessel, wayAround(vessel));
+  const data = new Uint16Array(field.offsets.length);
+  const sheet = new THREE.DataTexture(data, field.columns, field.rows, THREE.RGFormat, THREE.HalfFloatType);
+  sheet.wrapS = THREE.RepeatWrapping;
+  sheet.magFilter = sheet.minFilter = THREE.LinearFilter;
+  return {
+    sheet,
+    height: field.height,
+    follow(lines: readonly Line[]) {
+      if (!field.follow(lines)) return;
+      field.offsets.forEach((offset, i) => void (data[i] = THREE.DataUtils.toHalfFloat(offset)));
+      sheet.needsUpdate = true;
+    },
   };
 }
 
@@ -62,21 +101,36 @@ export const POURED_FUNCTIONS = /* glsl */ `
   uniform int pouredCount;
   uniform vec3 pouredDark[${MOST_LAYERS}];
   uniform vec3 pouredLight[${MOST_LAYERS}];
-  uniform vec2 pouredGrain[${MOST_LAYERS}];
+  uniform vec3 pouredGrain[${MOST_LAYERS}];
+
+  uniform sampler2D lineSheet;
+  uniform vec2 lineRange;
+  varying vec2 soilOut;
 
   /** Which layer is here, or -1 where the jar's own ground shows. */
   int pouredHere() {
-    vec2 at = (clamp(soilPoint.xz / pouredHalf * 0.5 + 0.5, 0.0, 1.0) * (pouredSize - 1.0) + 0.5) / pouredSize;
+    vec3 from = soilPoint;
+    if (lineRange.y > 0.0 && soilUp < 0.2) {
+      vec2 dragged = texture2D(lineSheet, vec2(soilTurn / 6.2831853, (soilPoint.y - lineRange.x) / lineRange.y)).rg;
+      from += vec3(soilOut.y * dragged.x, dragged.y, -soilOut.x * dragged.x);
+    }
+    vec2 at = (clamp(from.xz / pouredHalf * 0.5 + 0.5, 0.0, 1.0) * (pouredSize - 1.0) + 0.5) / pouredSize;
     vec4 sheets[${SHEETS}];
     ${Array.from({ length: SHEETS }, (_, i) => `sheets[${i}] = texture2D(pouredSheets[${i}], at);`).join("\n    ")}
-    float depth = max(soilTop - soilPoint.y, 0.0);
+    float depth = max(soilTop - from.y, 0.0);
     // Grains of one layer lie among those of the next, so that the border is not a drawn line.
-    float mixed = (soilNoise(soilPoint * 46.0) - 0.5) * 0.7 + (soilNoise(soilPoint * 120.0) - 0.5) * 0.5;
+    // Only near a border does it matter how they lie.
+    float mixed = 9.0;
     for (int i = pouredCount - 1; i >= 0; i--) {
       vec4 sheet = sheets[i / 4];
       int part = i - (i / 4) * 4;
       float thick = part == 0 ? sheet.x : part == 1 ? sheet.y : part == 2 ? sheet.z : sheet.w;
-      if (thick > 0.0015 && depth < thick - 0.008 + mixed * 0.026) return i;
+      float inside = thick - 0.008 - depth;
+      float stray = 0.026 * pouredGrain[i].z;
+      if (thick > 0.0015 && inside > -0.6 * stray) {
+        if (inside < 0.6 * stray && mixed > 8.0) mixed = (soilNoise(soilPoint * 46.0) - 0.5) * 0.7 + (soilNoise(soilPoint * 120.0) - 0.5) * 0.5;
+        if (inside >= 0.6 * stray || inside + mixed * stray > 0.0) return i;
+      }
       depth -= thick;
     }
     return -1;
@@ -116,10 +170,12 @@ export const POURED_FUNCTIONS = /* glsl */ `
   }
 `;
 
-/** Covers the jar's own ground, whose colour is in `diffuseColor` by now. */
-export const POURED_COLOR = /* glsl */ `
-  if (pouredCount > 0) {
-    int which = pouredHere();
-    if (which >= 0) diffuseColor.rgb = pouredColor(which) * (1.0 - 0.38 * groundShine);
+/** Colours a point as the poured layer it belongs to, or else as the jar's own ground, by `own`. */
+export const colorOfLayers = (own: string) => /* glsl */ `
+  int which = pouredCount > 0 ? pouredHere() : -1;
+  // From above, a poured layer still has to know how wet the ground is. At the glass, nothing of what it covers shows.
+  if (which < 0 || soilUp >= 0.2) {
+    ${own}
   }
+  if (which >= 0) diffuseColor.rgb = pouredColor(which) * (1.0 - 0.38 * groundShine);
 `;

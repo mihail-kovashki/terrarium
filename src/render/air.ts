@@ -409,7 +409,7 @@ function createSpecks(vessel: Vessel) {
         const [a, b, c] = [0.7548777, 0.5698403, 0.3819660].map((step) => (0.5 + step * (i + 1)) % 1) as [number, number, number];
         const y = FLOOR + look.from + (look.to - look.from) * c;
         // Those that travel have to fit everywhere on their way.
-        const wide = look.moves ? innerRadiusAt(vessel, FLOOR + look.to) - (look.sways ?? 0) : innerRadiusAt(vessel, y);
+        const wide = look.moves ? innerRadiusAt(vessel, Math.min(FLOOR + look.to, vessel.rim)) - (look.sways ?? 0) : innerRadiusAt(vessel, y);
         const [x, z] = scatterIn(vessel, a, b, wide - 0.06);
         positions.set([x, y, z], i * 3);
         chances[i] = (a * 13.7 + b * 5.1) % 1;

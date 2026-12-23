@@ -16,6 +16,7 @@ export default {
   sky: { moon: { x: 0.34, y: 0.58, size: 0.06, color: "#fff0c4", halo: 0.35 }, horizon: { shape: "trees", color: "#9c8f62", height: 0.16, shows: 0.6, from: 0.42 } },
   light: { color: "#ffd691", strength: 3.2, from: [3.8, 3, -2.2] },
   fill: 0.6,
+  seasons: true,
   tint: { sky: "#e6dcb8", ground: "#7d7040", strength: 0.5 },
   ground: {
     color: "#4d3d2b",

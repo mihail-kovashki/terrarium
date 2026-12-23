@@ -52,10 +52,10 @@ describe("history", () => {
   it("takes a pull back and puts it on again", () => {
     const state = createJar(5, 0);
     const history = new History();
-    const { soil: before, layers, scatter } = state;
+    const { soil: before, layers, scatter, lines } = state;
     const after = pullSoil(before, 0, 0, 0.3);
     state.soil = after;
-    history.record(groundChange({ soil: before, layers, scatter }, { soil: after, layers, scatter }));
+    history.record(groundChange({ soil: before, layers, scatter, lines }, { soil: after, layers, scatter, lines }));
 
     history.undo(state);
     expect(state.soil).toEqual(before);

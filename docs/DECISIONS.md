@@ -184,6 +184,25 @@ Measured on 2026-12-23 on the owner's M1 Max in Chrome at 3024 × 1964 with 30 g
 
 A landscape that is dark by design, such as moonlit dunes, keeps its own light all day.
 
+## A season bends the look, and lays only what it can take away
+
+This is the experiment `seasons`. `atSeason` in `src/render/seasons.ts` takes a landscape and a moment of the year and gives back the same landscape with its light, backdrop, ground, dusting and specks changed. Summer gives back the landscape itself. The hour is applied after it, so an autumn night works without either knowing of the other. A landscape has seasons only when its file says `seasons: true`. Those that are dark, dry, tropical, under water or already one season stay as they are.
+
+Leaves turn in the shader. Each plant carries one number for what it turns to (`turns` on a species, or what its group usually does), and only green is changed, so bark, petals and shapes stay. Fallen leaves, spring flowers and small mushrooms are drawn apart from the jar's own things, in a place that follows from the jar's seed. They can't be picked up, are in nobody's way and are never saved. The chosen season is kept in the browser and not in the jar.
+
+Flowers the player planted keep their petals in winter. That looks odd in a meadow, so the wildflower meadow has no seasons yet.
+
+Measured on 2026-12-23 on the owner's Mac at 3024 × 1964 with a forest jar of 30 grown items, turn by turn with main, medians in ms. Something else used the graphics card for part of the run.
+
+| | Default view | Main | Close up | Main |
+| --- | --- | --- | --- | --- |
+| Switch off | 6.2 | 5.9 | 10.0 | 10.0 |
+| Summer | 6.0 | 6.2 | 10.4 | 10.2 |
+| Autumn | 6.1 | 5.3 | 10.3 | 9.3 |
+| Winter | 6.3 | 6.6 | 10.5 | 10.6 |
+
+So autumn costs up to about 1 ms. While summer turned to autumn no frame took longer than 17.9 ms, the same as on main while the jar turns. That was not timed close up.
+
 ## The player's water level is saved, and the landscape's is not
 
 A jar stores `water`: a height, 0 for none, or null while the player leaves it to the landscape. So a pool stays where the player put it when the landscape changes, and a jar that nobody touched follows its landscape. The first two thirds of the slider run from the lowest to just under the highest ground, or a little above a level bed, where small steps matter. The rest covers the land, up to a full jar, and a dark pool turns clear on the way. Shaping the ground never changes the level, only where the slider stands. While the experiment `water` is off, a level the player set is kept but not used, and a landscape's own water shows as always.
@@ -326,3 +345,17 @@ Measured on the Mac in a forest jar with 30 grown items at seven in the morning 
 | Close up | 10.8 ms | 12.9 ms |
 
 Running drops, misting and the heaviest landscapes are not measured. The hot spring takes 12.4 ms close up without dew, so measure it before dew is switched on for everyone.
+
+## The stick saves its lines, not what they did to the sand
+
+With the switch `layers`, a bar of its own pours layers at the glass: gravel, charcoal, a sheet of moss, soil and sand in eight colours. They are the same layers as those of the brushes, so digging, undo and a change of landscape treat them alike. **Pour all around** lets more run into the hollows, and **Dig all out** clears the ground down to what cannot be dug. Coloured sands stay out of the row of brushes. A material says how far its grains stray over its edge, and those from before kept theirs.
+
+A line drawn with the stick is a list of points (save version 17): how far around the glass, how high, and how high the ground was there at that moment. `src/sim/lines.ts` turns them into a field that says where everything at the glass was before the stick came by, and the shader looks up the layer from there. So nothing about the layers themselves changes, and a line takes a few hundred bytes. The height of the ground is kept because a layer poured later must not appear in an old line.
+
+Only the layers are dragged, never the landscape's own ground. Lines keep their height, so pulling the whole ground up or down afterwards moves the layers past them. Jars show their layers and lines with the switch off too.
+
+## Close up, the ground is only worked out once for each point
+
+At the glass, a point first finds out which poured layer it is in, and works out the landscape's own ground only where there is none. All layers of the ground share one lookup of the noise, and stones are only looked for near their own layer. The glass is black and scatters no light, so it no longer looks up how bright the room is all around. Pictures of five kinds of ground before and after are the same to the pixel.
+
+Before this, on the Mac (3024 × 1964, a jar without plants, medians): bare ground 8.5 ms, and 14.8 close up; with ten layers 9.0 and 16.8. Lines of the stick cost nothing measurable.

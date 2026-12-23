@@ -7,6 +7,7 @@ import { sheet } from "../shapes/broadleaf";
 export default {
   label: "Orchid",
   group: "flowers",
+  turns: "evergreen",
   foot: 0.07,
   rustle: { brushes: 3, spread: 0.24, frequency: 1400, fade: 0.055, level: 0.12 },
   grow: orchid,

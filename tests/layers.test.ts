@@ -5,7 +5,7 @@ import { createJar } from "../src/sim/state";
 import { createSoil, soilHeight, soilPoint } from "../src/sim/soil";
 
 const soil = createSoil(1);
-const bare: Bed = { soil, layers: [], scatter: [] };
+const bare: Bed = { soil, layers: [], scatter: [], lines: [] };
 const middle = (soil.heights.length - 1) / 2;
 const edge = soil.heights.findIndex((_, at) => {
   const { x, z } = soilPoint(soil.vessel, at);

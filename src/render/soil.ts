@@ -9,16 +9,15 @@ import {
   type GroundUniforms,
 } from "./groundShader";
 import { SHADE, SHADE_AT } from "./shade";
-import { createPouredUniforms, POURED_COLOR, POURED_FUNCTIONS } from "./pouredShader";
+import { createPouredUniforms, colorOfLayers, POURED_FUNCTIONS } from "./pouredShader";
 import type { Layer } from "../sim/layers";
+import type { Line, LinePoint } from "../sim/lines";
 import { FLOOR, innerRadiusAt } from "../sim/vessel";
 import { goAround, spread, wayAround } from "./around";
 import { SOIL, soilHeight, type Soil } from "../sim/soil";
 
 const SEGMENTS = 128;
 const RINGS = 48;
-/** Rows of points down the side, following the rounded corner of the jar. */
-const SIDE = 10;
 
 /** How much wider than it is the soil is drawn. */
 const SPREAD = 1.035;
@@ -29,7 +28,9 @@ export interface SoilView {
   dispose(): void;
   update(soil: Soil): void;
   /** Shows what was poured or painted on the ground. */
-  lay(layers: readonly Layer[]): void;
+  lay(layers: readonly Layer[], lines: readonly Line[]): void;
+  /** The place at the glass that a ray met, or undefined where it met the ground elsewhere. */
+  atGlass(hit: THREE.Intersection): LinePoint | undefined;
   /** Gives the ground the look of a landscape, without changing its shape. */
   dress(look: Landscape): void;
   /** How high the water stands, which leaves the ground wet, or undefined for none. */
@@ -49,7 +50,9 @@ export function createSoilView(soil: Soil): SoilView {
   const steps = goAround(vessel, SEGMENTS);
   const wide = spread(vessel, SPREAD);
   const columns = steps.length;
-  const rows = RINGS + 1 + SIDE;
+  /** Where the glass bends, from the top down. The side has a row at each, so that it never cuts across a bend. */
+  const bends = [...new Set(vessel.inner.map(([, y]) => Math.max(y, FLOOR + 0.002)))].sort((a, b) => b - a);
+  const rows = RINGS + 1 + 1 + bends.length;
   const positions = new Float32Array(columns * rows * 3);
   const normals = new Float32Array(columns * rows * 3);
   /** How high the surface is straight above each point. */
@@ -106,11 +109,10 @@ export function createSoilView(soil: Soil): SoilView {
         );
       }
     }
-    for (let row = 0; row < SIDE; row++) {
-      const down = row / (SIDE - 1);
+    for (const bend of [Infinity, ...bends]) {
       for (const { cx, cz, nx, nz } of steps) {
         const top = soilHeight(next, cx + nx * vessel.innerRadius, cz + nz * vessel.innerRadius);
-        const y = top + (FLOOR + 0.002 - top) * Math.sqrt(down);
+        const y = Math.min(top, bend);
         const radius = innerRadiusAt(vessel, y);
         put(cx + nx * radius, y, cz + nz * radius, nx, 0, nz, top);
       }
@@ -132,7 +134,20 @@ export function createSoilView(soil: Soil): SoilView {
       poured.dispose();
     },
     update,
-    lay: poured.lay,
+    lay(layers, lines) {
+      poured.lay(layers);
+      poured.draw(lines);
+    },
+    atGlass({ face, point }) {
+      // The rows after the last ring are the side.
+      const side = (RINGS + 1) * columns;
+      if (!face || Math.min(face.a, face.b, face.c) < side) return undefined;
+      const corners = [face.a, face.b, face.c].map((i) => new THREE.Vector3().fromArray(positions, i * 3)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
+      const parts = THREE.Triangle.getBarycoord(point, ...corners, new THREE.Vector3());
+      if (!parts) return undefined;
+      const between = (values: Float32Array) => parts.x * values[face.a]! + parts.y * values[face.b]! + parts.z * values[face.c]!;
+      return { along: between(turns) / (Math.PI * 2), y: point.y, top: between(surface) };
+    },
     dress(look) {
       mesh.material.color.set(look.ground.color);
       setGround(ground, look, vessel);
@@ -171,10 +186,12 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
       varying vec3 soilPoint;
       varying float soilUp;
       varying float soilTop;
+      varying vec2 soilOut;
       void main() {
         soilPoint = position;
         soilUp = normal.y;
         soilTop = surface;
+        soilOut = normal.xz;
         soilTurn = turn;`,
     );
     shader.fragmentShader = shader.fragmentShader
@@ -182,9 +199,7 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
       .replace(
         "#include <color_fragment>",
         /* glsl */ `
-        ${GROUND_COLOR}
-        // Layers put on top of the ground go here.
-        ${POURED_COLOR}
+        ${colorOfLayers(GROUND_COLOR)}
         diffuseColor.rgb *= 1.0 - 0.85 * smoothstep(0.0, 0.3, soilUp) * shadeAt(soilPoint);
         float away = distance(soilPoint.xz, brush.xy) / brush.z;
         diffuseColor.rgb *= 1.0 + brush.w * 0.55 * pow(max(1.0 - away * away, 0.0), 2.0);

@@ -13,6 +13,7 @@ export default {
   sky: { horizon: { shape: "hills", color: "#c2ab74", height: 0.12, shows: 0.6, from: 0.42 } },
   light: { color: "#ffd68e", strength: 3.2, from: [-4.6, 3.2, 1.8] },
   fill: 0.58,
+  seasons: true,
   tint: { sky: "#dcd6c0", ground: "#9a7a3c", strength: 0.4 },
   specks: { color: "#fff2c4", count: 18, size: 0.01, from: 0.5, to: 1.6 },
   ground: {
