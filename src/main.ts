@@ -6,6 +6,7 @@ import { createClipboard } from "./app/clipboard";
 import { createPrecise } from "./app/precise";
 import { createExactPanel } from "./app/exactPanel";
 import { createHandles } from "./app/handles";
+import { createGestures } from "./app/gestures";
 import { createGroundBar } from "./app/groundBar";
 import { createHelp } from "./app/help";
 import { createHourControl } from "./app/hourControl";
@@ -15,7 +16,9 @@ import { offerNamed, offers } from "./app/offers";
 import { followOtherTabs } from "./app/otherTabs";
 import { createKeptViews } from "./app/keptViews";
 import { createPhotoMode } from "./app/photoMode";
+import { createPace } from "./app/pace";
 import { createPicker } from "./app/pointer";
+import { createShelf } from "./app/shelf";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { pictured, plantAsPictured } from "./app/planting";
@@ -72,7 +75,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
 
-const stage = createStage(renderer);
+const stage = createStage(renderer, vessel.base);
 const { scene } = stage;
 const soilView = createSoilView(state.soil);
 soilView.lay(state.layers);
@@ -106,8 +109,15 @@ const soundButton = document.querySelector<HTMLButtonElement>("#sound")!;
 const hint = document.querySelector<HTMLElement>("#hint")!;
 const pick = createPicker(canvas, orbit.camera);
 
+const spoken = document.querySelector<HTMLElement>("#spoken")!;
+/** Says something to whoever listens to the page instead of looking at it. */
+function announce(text: string) {
+  spoken.textContent = text;
+}
+
 function record(change: Change, label: string) {
   history.record(change, label);
+  announce(label);
   refreshBar();
   autosave.changed();
 }
@@ -323,6 +333,34 @@ const steps = createSteps(history, (position) => {
   arrange.refresh();
 });
 
+/** All the jars side by side, while that is being tried. */
+const shelf = tryouts.on("shelf")
+  ? createShelf({
+      renderer,
+      current: state,
+      shelf: () => jar.shelf(Date.now()),
+      take: jarMenu.take,
+      startNew: jarMenu.choose,
+      opening: () => shapeSoil(false),
+      closed: showLandscape,
+    })
+  : undefined;
+const seeShelf = document.querySelector<HTMLButtonElement>("#see-shelf")!;
+seeShelf.hidden = !shelf;
+seeShelf.addEventListener("click", () => {
+  document.querySelector<HTMLDetailsElement>(".jar")!.open = false;
+  shelf?.toggle();
+});
+
+const gestures = createGestures({
+  canvas,
+  orbit,
+  interrupt() {
+    soilTool.cancel();
+    arrange.cancel();
+  },
+});
+
 /** For who would rather change a planted jar than start with bare ground. It is one step, so one undo takes it out. */
 async function startPlanted() {
   const { landscape } = state;
@@ -341,7 +379,7 @@ document.querySelector("#other-landscape")!.addEventListener("click", jarMenu.ch
 canvas.addEventListener(
   "pointerdown",
   (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || gestures.active) return;
     const taken = precise.press(event) || (soilTool.active ? soilTool.press(event) : arrange.press(event));
     if (!taken) return;
     orbit.controls.enabled = false;
@@ -350,12 +388,14 @@ canvas.addEventListener(
   { capture: true },
 );
 window.addEventListener("pointermove", (event) => {
+  if (gestures.active) return;
   precise.move(event);
   if (soilTool.active) soilTool.move(event);
   else arrange.move(event);
 });
 for (const end of ["pointerup", "pointercancel"] as const) {
   window.addEventListener(end, (event) => {
+    if (gestures.active) return;
     precise.release(event);
     if (soilTool.active) soilTool.release(event);
     else arrange.release(event);
@@ -374,6 +414,44 @@ function toggleSound() {
 }
 soundButton.addEventListener("click", toggleSound);
 
+const ARROWS: Record<string, [right: number, down: number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+/** Keys for the jar itself: to look around, to move the brush, and to go from thing to thing. */
+function lookKey(event: KeyboardEvent): boolean {
+  if (event.metaKey || event.ctrlKey || event.target instanceof HTMLInputElement) return false;
+  const arrow = ARROWS[event.key];
+  if (soilTool.active) {
+    // On a button, Space presses that button.
+    const onJar = event.target === canvas || event.target === document.body;
+    if (event.key === " " && onJar) {
+      soilTool.pressCursor();
+      return true;
+    }
+    if (!arrow) return false;
+    const { azimuth } = orbit.view();
+    const [right, near] = [arrow[0] * 0.06, arrow[1] * 0.06];
+    soilTool.moveCursor(right * Math.cos(azimuth) + near * Math.sin(azimuth), near * Math.cos(azimuth) - right * Math.sin(azimuth));
+    return true;
+  }
+  if (event.key === "n" || event.key === "N") {
+    announce(arrange.step(event.key === "n" ? 1 : -1) ?? "The jar is empty");
+    return true;
+  }
+  if (arrange.chosen.length > 0) return false;
+  if (arrow) orbit.nudge(arrow[0] * 0.12, arrow[1] * 0.08, 1);
+  else if (event.key === "-" || event.key === "=" || event.key === "+") orbit.nudge(0, 0, event.key === "-" ? 1.1 : 1 / 1.1);
+  else return false;
+  return true;
+}
+window.addEventListener("keyup", (event) => {
+  if (event.key === " " && soilTool.active) soilTool.settle();
+});
+
 window.addEventListener("keydown", (event) => {
   // Typing a number should do nothing else.
   if (event.target instanceof HTMLInputElement && event.target.type === "number") {
@@ -381,7 +459,11 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   if (event.defaultPrevented) return;
-  if (!event.metaKey && !event.ctrlKey && photoMode.key(event)) return;
+  if (!event.metaKey && !event.ctrlKey && (shelf?.key(event) || photoMode.key(event))) return;
+  if (lookKey(event)) {
+    event.preventDefault();
+    return;
+  }
   if (!soilTool.active && arrangeKey(event)) {
     event.preventDefault();
   } else if (event.metaKey || event.ctrlKey) {
@@ -406,11 +488,12 @@ refreshBar();
 
 // Drawing
 
+const pace = createPace(() => resize());
+
 function resize() {
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(pace.sharpness());
   renderer.setSize(window.innerWidth, window.innerHeight, false);
-  orbit.camera.aspect = window.innerWidth / window.innerHeight;
-  orbit.camera.updateProjectionMatrix();
+  orbit.fit(window.innerWidth / window.innerHeight);
 }
 window.addEventListener("resize", resize);
 resize();
@@ -467,6 +550,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
+  if (shelf?.open) return;
   if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
@@ -497,6 +581,7 @@ renderer.setAnimationLoop((now) => {
   fireflies?.step(plantsIn(state), quiet > UNWATCHED.asleep ? 0 : dark, Math.min((now - drawn) / 1000, 0.2));
   fish?.step(watching ? undefined : waterForFish(), Math.min(drift - swum, 0.2));
   swum = drift;
+  if (now - drawn < 200) pace.frame(now - drawn);
   drawn = now;
   handles.follow();
   exactPanel.refresh();

@@ -2,14 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Terrarium</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/tools.css" />
   </head>
   <body>
-    <canvas id="scene" aria-label="A glass jar on a table"></canvas>
+    <canvas id="scene" tabindex="0" role="application" aria-label="Your jar. N goes from thing to thing, the arrow keys turn the jar or move what is chosen, and question mark lists all keys."></canvas>
+    <p id="spoken" role="status"></p>
     <div id="hint" hidden>
       <span>Drag something in, or</span>
       <button id="plant-pictured" type="button" title="Put in what stands in this landscape's picture. Undo takes it out again.">start with it planted</button>
@@ -100,6 +101,12 @@
         <svg viewBox="0 0 20 20"><path d="M5 10h.01M10 10h.01M15 10h.01" stroke-width="2.600" /></svg>
       </button>
     </div>
+    <section id="shelf" aria-label="Your jars" hidden>
+      <div id="shelf-jars"></div>
+      <button id="shelf-close" type="button" aria-label="Back to the jar" title="Back to the jar (Esc)">
+        <svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" /></svg>
+      </button>
+    </section>
     <svg id="drawing" aria-hidden="true"></svg>
     <div id="exact" role="group" aria-label="Precise tools" hidden>
       <div id="precise-views" role="group" aria-label="Flat views">
@@ -168,6 +175,7 @@
       <details class="jar">
         <summary title="Keep a copy of this jar, or open one">Jar</summary>
         <div role="group" aria-label="Jars">
+          <button id="see-shelf" type="button" title="See all your jars side by side (L)" hidden>Your shelf</button>
           <button id="new-jar" type="button" title="Choose a landscape and start with fresh ground. This jar is kept.">New jar or another of yours</button>
           <button id="precise" type="button" aria-pressed="false" title="Numbers, a centimetre grid, flat views, measuring and planning (E)">Precise tools</button>
           <button id="change-landscape" type="button" title="Give this jar other light and ground. Nothing in it moves.">Change the landscape</button>

@@ -5,6 +5,8 @@ import type { Shape } from "../src/sim/shapes/shape";
 import { SPECIES } from "../src/sim/species";
 import { createSoil, pullSoil, SOIL, soilHeight } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
+import { innerRadiusAt } from "../src/sim/vessel";
+import { VESSELS } from "../src/sim/vessels";
 import { DRY, levelAt, partOf, reachWater, standingWater, waterRange } from "../src/sim/water";
 
 /** A hollow on one side and a hill on the other. */
@@ -28,6 +30,14 @@ describe("the level of the water", () => {
     expect(full).toBeGreaterThan(1.8);
     expect(full).toBeLessThan(shaped.vessel.rim);
     expect(high).toBeLessThan(soilHeight(shaped, 0.5, 0));
+  });
+
+  it("stays inside every vessel", () => {
+    for (const vessel of VESSELS.values()) {
+      const { high, full } = waterRange(createSoil(3, vessel));
+      expect(full, vessel.name).toBeGreaterThan(high);
+      expect(innerRadiusAt(vessel, full), vessel.name).toBeGreaterThan(vessel.innerRadius - 0.01);
+    }
   });
 
   it("still fills a jar with a level bed", () => {

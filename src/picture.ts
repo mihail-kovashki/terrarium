@@ -38,7 +38,7 @@ const state = newJar(name, Number(params.get("seed") ?? 7), 0, VESSELS.get(param
 const { vessel } = state.soil;
 const items = new ItemsView(state);
 const planting = pictured(name);
-await Promise.all([loadGlass(), params.has("empty") || planting.load()]);
+await Promise.all([loadGlass(vessel), params.has("empty") || planting.load()]);
 if (!params.has("empty")) plantAsPictured(state, items, planting, Number(params.get("age") ?? PICTURED));
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
@@ -49,7 +49,7 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 
-const stage = createStage(renderer);
+const stage = createStage(renderer, vessel.base);
 const hour = params.get("hour");
 const day = hour === null ? undefined : atHour(landscape, Number(hour));
 if (day) stage.light(day);

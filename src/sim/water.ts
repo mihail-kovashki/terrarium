@@ -38,8 +38,8 @@ export function waterRange(soil: Soil): { low: number; high: number; full: numbe
     high = Math.max(high, height);
   });
   high = Math.max(high - SHOWS, low + LEAST_DEPTH);
-  // What is made to hold water can be filled almost to the rim, and anything else as far as its walls are straight.
-  return { low, high, full: Math.max(vessel.water === undefined ? vessel.shoulder - SHOWS : vessel.rim - 0.15, high + SHOWS) };
+  // As far as the walls are wide, but not up to the very rim.
+  return { low, high, full: Math.max(Math.min(vessel.shoulder - SHOWS, vessel.rim - 0.15), high + SHOWS) };
 }
 
 /** The level for a slider from 0, which is dry, to 1. */

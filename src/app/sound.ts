@@ -189,7 +189,7 @@ function readMuted(getStore: () => Store): boolean {
 }
 
 /** Everything goes through here, which keeps many sounds together from getting loud. */
-export function createMaster(context: BaseAudioContext) {
+function createMaster(context: BaseAudioContext) {
   const input = context.createGain();
   const limiter = context.createDynamicsCompressor();
   limiter.threshold.value = -20;
@@ -212,7 +212,7 @@ export function createMaster(context: BaseAudioContext) {
 }
 
 /** Plays what a kind sounds like when it lands. Larger things sound lower and slightly fuller. */
-export function playLanding(
+function playLanding(
   context: BaseAudioContext,
   output: AudioNode,
   kind: ItemKind,
@@ -261,7 +261,7 @@ export function playLanding(
 }
 
 /** A small round plop, with a drop falling back after it. */
-export function playSplash(context: BaseAudioContext, output: AudioNode, scale: number, done = () => {}): void {
+function playSplash(context: BaseAudioContext, output: AudioNode, scale: number, done = () => {}): void {
   const voice = createVoice(context, output, about(0.9, 0.12), done);
   const start = context.currentTime;
   const pitch = about(scale ** -0.5, 0.08);
@@ -351,7 +351,7 @@ const GROUND_SOUNDS: Record<GroundSound, { rate: number; low: number; high: numb
 };
 
 /** A crumble that lasts for as long as the ground keeps moving. */
-export function createSoilBed(context: BaseAudioContext, output: AudioNode, ground: GroundSound = "soil") {
+function createSoilBed(context: BaseAudioContext, output: AudioNode, ground: GroundSound = "soil") {
   const sound = GROUND_SOUNDS[ground];
   const source = context.createBufferSource();
   source.buffer = crumbsFor(context);
