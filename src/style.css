@@ -85,8 +85,15 @@ body {
   bottom: 88px;
   left: 0;
   right: 0;
-  margin: 0;
-  color: #6b695c;
+  width: fit-content;
+  max-width: calc(100vw - 72px);
+  margin: 0 auto;
+  padding: 6px 16px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  /* The jar and its shadow on the table are behind these words. */
+  background: #f6f3eae6;
+  color: #5d5b4f;
   font: 400 14px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
   text-align: center;
   pointer-events: none;
@@ -632,8 +639,7 @@ body:has(#hint:not([hidden])) #views {
 }
 
 /* On a dark backdrop, what is written straight on it turns light. */
-[data-tone="dark"] :is(.time, .jar):not([open]) summary,
-[data-foot="dark"] #hint {
+[data-tone="dark"] :is(.time, .jar):not([open]) summary {
   color: #eceae0;
 }
 
@@ -933,19 +939,6 @@ body:has(#hint:not([hidden])) #views {
   #chooser #surprise {
     order: -1;
     margin: 0;
-  }
-
-  /* The jar reaches down behind these words there. */
-  #hint,
-  [data-foot="dark"] #hint {
-    width: fit-content;
-    max-width: calc(100vw - 72px);
-    margin: 0 auto;
-    padding: 8px 16px;
-    box-sizing: border-box;
-    border-radius: 20px;
-    background: #f6f3eae6;
-    color: #5d5b4f;
   }
 }
 

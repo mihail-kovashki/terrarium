@@ -53,6 +53,11 @@ it("has room on the ground for what the season lays there", () => {
   for (const look of turning) for (const year of YEAR) expect(atSeason(look, year).ground.patches?.length ?? 0).toBeLessThanOrEqual(3);
 });
 
+it("keeps the ground's own patches all year, so that none comes or goes at once", () => {
+  for (const look of turning)
+    for (const year of YEAR) expect(atSeason(look, year).ground.patches ?? []).toEqual(expect.arrayContaining([...(look.ground.patches ?? [])]));
+});
+
 it("keeps its season at every hour, and has no fireflies in the snow", () => {
   const winter = atSeason(LANDSCAPES.get("forest")!, 3) as InSeason;
   const night = atHour(winter, 23);

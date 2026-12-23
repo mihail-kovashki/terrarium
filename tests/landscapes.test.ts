@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { offers } from "../src/app/offers";
-import { landscapeOf, LANDSCAPES, newJar } from "../src/landscape";
+import { landscapeOf, LANDSCAPES, newJar, PICTURE_SEED } from "../src/landscape";
 import { History, setLandscape } from "../src/sim/history";
 import { nextItem, placeItem } from "../src/sim/items";
 import { JAR } from "../src/sim/jar";
@@ -104,14 +104,11 @@ describe.each([...LANDSCAPES])("the landscape %s", (name, landscape) => {
     }
   });
 
-  it("starts with ground that soil can hold, alike for a seed and different between seeds", () => {
-    const heights = Array.from({ length: 12 }, (_, seed) => newJar(name, seed, 0).soil);
-    for (const [seed, soil] of heights.entries()) {
-      expect(newJar(name, seed, 0).soil).toEqual(soil);
-      expect(Math.min(...soil.heights)).toBeGreaterThanOrEqual(SOIL.lowest);
-      expect(Math.max(...soil.heights)).toBeLessThanOrEqual(SOIL.highest);
-    }
-    expect(heights[0]).not.toEqual(heights[1]);
+  it("starts with the ground of its picture, which soil can hold, whatever the jar's own seed", () => {
+    const { soil } = newJar(name, PICTURE_SEED, 0);
+    expect(newJar(name, 5, 0).soil).toEqual(soil);
+    expect(Math.min(...soil.heights)).toBeGreaterThanOrEqual(SOIL.lowest);
+    expect(Math.max(...soil.heights)).toBeLessThanOrEqual(SOIL.highest);
   });
 
   it("leaves at least half of the ground gentle enough to put things on", () => {
