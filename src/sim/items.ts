@@ -33,6 +33,8 @@ export interface Item extends Placement {
   age: number;
   /** A trimmed plant looks no older than this, in milliseconds. Its age still goes on. */
   trim: number | null;
+  /** How far moss has grown over something stiff, from 0 to 1. */
+  moss: number;
   /** The shape a plant is kept to, or null when it grows as it likes. */
   cut: Cut | null;
   /** The ready-made model it is drawn with, such as "rock-river-tall". Null when it is made in code. */
@@ -169,6 +171,7 @@ export function nextItem(
     age: 0,
     trim: null,
     cut: null,
+    moss: 0,
     model,
     group: null,
     ...fitPlacement(kind, { x: 0, z: 0, turn, scale, tilt: null, lift: 0, ...wanted }, model),

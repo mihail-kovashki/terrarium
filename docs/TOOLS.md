@@ -14,6 +14,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Exactness | Nudge with the arrow keys, and numbers for place, turn, tilt, height and size | Built |
 | Several at once | Choose several things, copy them, and keep them together as a group | Built |
 | Scatter | Small stones, leaves, needles, twigs, bark, acorns, petals and shells with a brush, and sweeping them away | Built |
+| Moss | Let it grow over rocks and wood | Built |
 | Plants | Lean them, and cut them to a ball, dome, cone or flat top, which they keep as they grow | Built |
 | History | Redo, and a list of steps to go back to | Built |
 
@@ -38,6 +39,8 @@ With the experiment on, Water sets how high the water stands. Pressing the groun
 ## Things in the jar
 
 The bar above a chosen thing has turn, tilt, bury or lift, size and trim. Drag a button, or click it for sliders. Tilting follows the screen: to the right tips it to the right, and down tips it towards you. "Let it rest" in the numbers panel undoes tilting and lifting.
+
+Moss grows over rocks and wood as far as its slider says: first on top and in the hollows, then down the sides.
 
 Trim also opens five shapes: as it likes, ball, dome, cone and flat. A plant grows until it fills its shape, and the slider sets how large that is. A tree keeps its trunk and only its crown is cut.
 

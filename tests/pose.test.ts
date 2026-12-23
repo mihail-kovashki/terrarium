@@ -100,3 +100,13 @@ it("takes back a change to several things as one step, and keeps their growth", 
   history.redo(jar);
   expect(jar.items.map(({ x, group }) => [x, group])).toEqual([[0.4, 1], [0.4, 1]]);
 });
+
+it("saves how mossy a rock is, and gives older jars bare ones", () => {
+  const jar = createJar(9, 0);
+  placeItem(jar, { ...nextItem(jar, "rock"), moss: 0.45 });
+  const text = serialize(jar);
+  expect(deserialize(text, 0)).toEqual({ ok: true, state: jar });
+  const old = JSON.parse(text);
+  delete old.items[0].moss;
+  expect(deserialize(JSON.stringify({ ...old, version: 14 }), 0)).toEqual({ ok: true, state: { ...jar, items: [{ ...jar.items[0], moss: 0 }] } });
+});
