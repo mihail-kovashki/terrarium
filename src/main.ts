@@ -1,13 +1,17 @@
 import * as THREE from "three";
+import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
-import { openJar } from "./app/storage";
+import { createHandles } from "./app/handles";
 import { createPicker } from "./app/pointer";
 import { createSoilTool } from "./app/soilTool";
+import { openJar } from "./app/storage";
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
+import { ItemsView } from "./render/items";
 import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
-import { History, soilChange } from "./sim/history";
+import { History, soilChange, type Change } from "./sim/history";
+import { findItem, reachOf, type ItemKind } from "./sim/items";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
@@ -15,6 +19,7 @@ const newSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
 const { state, save } = openJar(window.localStorage, Date.now(), newSeed);
 save(state);
 const autosave = createAutosave(() => save(state));
+const history = new History();
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
@@ -22,8 +27,8 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 
 const scene = createStage(renderer);
 const soilView = createSoilView(state.soil);
-scene.add(soilView.mesh);
-scene.add(createGlass());
+const itemsView = new ItemsView(state);
+scene.add(soilView.mesh, itemsView.group, createGlass());
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -31,74 +36,120 @@ orbit.controls.addEventListener("change", () => {
   autosave.changed();
 });
 
-const history = new History();
+// Tools
+
 const shapeButton = document.querySelector<HTMLButtonElement>("#shape")!;
 const undoButton = document.querySelector<HTMLButtonElement>("#undo")!;
+const kindButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-kind]")];
+const pick = createPicker(canvas, orbit.camera);
 
-/** Call after any change to the jar, so that the screen and the save follow. */
-function changed() {
-  soilView.update(state.soil);
-  undoButton.disabled = !history.canUndo;
+function record(change: Change) {
+  history.record(change);
+  refreshBar();
   autosave.changed();
 }
+
+const arrange = createArrangeTool({
+  canvas,
+  state,
+  view: itemsView,
+  pick,
+  record,
+  change() {
+    const chosen = findItem(state, arrange.selected ?? -1);
+    soilView.ring(chosen ? { x: chosen.x, z: chosen.z, radius: reachOf(chosen) + 0.05 } : null);
+    refreshBar();
+    autosave.changed();
+  },
+});
+const handles = createHandles(arrange, itemsView, state, record);
 
 const soilTool = createSoilTool({
   canvas,
   camera: orbit.camera,
   view: soilView,
-  pick: createPicker(canvas, orbit.camera),
+  pick,
   soil: () => state.soil,
   change(soil) {
     state.soil = soil;
-    changed();
+    soilView.update(soil);
   },
-  finish(before) {
-    history.record(soilChange(before, state.soil));
-    changed();
-  },
+  finish: (before) => record(soilChange(before, state.soil)),
 });
+
+function refreshBar() {
+  shapeButton.setAttribute("aria-pressed", String(soilTool.active));
+  for (const button of kindButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.kind === arrange.carrying));
+  }
+  undoButton.disabled = !history.canUndo;
+}
 
 function shapeSoil(on: boolean) {
   soilTool.active = on;
-  shapeButton.setAttribute("aria-pressed", String(on));
+  arrange.letGo();
 }
 
-// Listening on the way down lets a press on the soil keep the camera still.
+function stepHistory(direction: "undo" | "redo") {
+  history[direction](state);
+  soilView.update(state.soil);
+  arrange.refresh();
+}
+
+// Listening on the way down lets a press on the soil or an item keep the camera still.
 canvas.addEventListener(
   "pointerdown",
   (event) => {
-    if (event.button !== 0 || !soilTool.press(event)) return;
+    if (event.button !== 0) return;
+    const taken = soilTool.active ? soilTool.press(event) : arrange.press(event);
+    if (!taken) return;
     orbit.controls.enabled = false;
     canvas.setPointerCapture(event.pointerId);
   },
   { capture: true },
 );
-canvas.addEventListener("pointermove", (event) => soilTool.move(event));
+window.addEventListener("pointermove", (event) => {
+  if (soilTool.active) soilTool.move(event);
+  else arrange.move(event);
+});
 for (const end of ["pointerup", "pointercancel"] as const) {
-  canvas.addEventListener(end, (event) => {
-    soilTool.release(event);
+  window.addEventListener(end, (event) => {
+    if (soilTool.active) soilTool.release(event);
+    else arrange.release(event);
     orbit.controls.enabled = true;
   });
 }
 
-function undo() {
-  history.undo(state);
-  changed();
+for (const button of kindButtons) {
+  const kind = button.dataset.kind as ItemKind;
+  let wasCarrying = false;
+  button.addEventListener("pointerdown", (event) => {
+    // Touch would otherwise keep sending the finger's movement to the button.
+    button.releasePointerCapture(event.pointerId);
+    wasCarrying = arrange.carrying === kind;
+    shapeSoil(false);
+    if (!wasCarrying) arrange.take(kind);
+  });
+  button.addEventListener("click", (event) => {
+    // A click made from the keyboard has no pointer to carry the item with.
+    if (event.detail === 0) arrange.drop(kind);
+  });
 }
 shapeButton.addEventListener("click", () => shapeSoil(!soilTool.active));
-undoButton.addEventListener("click", undo);
+undoButton.addEventListener("click", () => stepHistory("undo"));
+
 window.addEventListener("keydown", (event) => {
-  const command = event.metaKey || event.ctrlKey;
-  if (command && event.key.toLowerCase() === "z") {
+  if (event.metaKey || event.ctrlKey) {
+    if (event.key.toLowerCase() !== "z") return;
     event.preventDefault();
-    if (event.shiftKey) {
-      history.redo(state);
-      changed();
-    } else undo();
-  } else if (event.key === "s" && !command) shapeSoil(!soilTool.active);
-  else if (event.key === "Escape") shapeSoil(false);
+    stepHistory(event.shiftKey ? "redo" : "undo");
+  } else if (event.key === "Escape") shapeSoil(false);
+  else if (event.key === "s") shapeSoil(!soilTool.active);
+  else if (event.key === "Delete" || event.key === "Backspace") arrange.remove();
 });
-changed();
+refreshBar();
+
+// Drawing
 
 function resize() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -109,13 +160,17 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
-renderer.setAnimationLoop(() => {
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  // After a long pause, such as a hidden tab, carry on as if no time had passed.
+  const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
+  last = now;
   orbit.controls.update();
+  itemsView.step(state.soil, seconds);
+  handles.follow(orbit.camera);
   renderer.render(scene, orbit.camera);
 });
 
 if (import.meta.env.DEV) {
-const soilView = createSoilView(state.soil);
-scene.add(soilView.mesh);
-scene.add(createGlass());
+  Object.assign(window, { terrarium: { renderer, scene, orbit, state } });
 }

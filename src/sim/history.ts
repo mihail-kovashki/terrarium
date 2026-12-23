@@ -1,3 +1,4 @@
+import { findItem, type Item, type Placement } from "./items";
 import type { JarState } from "./state";
 
 /**
@@ -51,4 +52,47 @@ export function soilChange(before: JarState["soil"], after: JarState["soil"]): C
     undo: (state) => void (state.soil = before),
     redo: (state) => void (state.soil = after),
   };
+}
+
+export function placedChange(id: number): Change {
+  let taken: Taken | undefined;
+  return {
+    undo: (state) => void (taken = takeOut(state, id)),
+    redo: (state) => putBack(state, taken),
+  };
+}
+
+/** Takes an item out of the jar and returns the step that did it. */
+export function removeItem(state: JarState, id: number): Change {
+  let taken = takeOut(state, id);
+  return {
+    undo: (state) => putBack(state, taken),
+    redo: (state) => void (taken = takeOut(state, id)),
+  };
+}
+
+export function movedChange(id: number, before: Placement, after: Placement): Change {
+  const move = (state: JarState, placement: Placement) => {
+    const item = findItem(state, id);
+    if (item) Object.assign(item, placement);
+  };
+  return {
+    undo: (state) => move(state, before),
+    redo: (state) => move(state, after),
+  };
+}
+
+interface Taken {
+  item: Item;
+  index: number;
+}
+
+function takeOut(state: JarState, id: number): Taken | undefined {
+  const index = state.items.findIndex((item) => item.id === id);
+  if (index < 0) return undefined;
+  return { item: state.items.splice(index, 1)[0]!, index };
+}
+
+function putBack(state: JarState, taken: Taken | undefined): void {
+  if (taken) state.items.splice(taken.index, 0, taken.item);
 }

@@ -33,3 +33,7 @@ With it off, dragging anywhere turns the camera. With it on, dragging on the soi
 ## Undo steps record only what they changed
 
 Each step knows how to take back its own change, instead of restoring a copy of the whole jar. Growth that happened in between is therefore kept.
+
+## Height and lean come from the soil and are not saved
+
+An item stores where it is, its turn and its size. How high it sits and how it leans on a slope are worked out from the soil each time, so reshaping the soil carries things along without changing what the player chose.

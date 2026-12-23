@@ -10,9 +10,23 @@
   <body>
     <canvas id="scene" aria-label="A glass jar on a table"></canvas>
     <div class="bar" role="toolbar" aria-label="Tools">
+      <button data-kind="rock" type="button" title="Drag into the jar, or click and then click in the jar">Rock</button>
+      <button data-kind="wood" type="button" title="Drag into the jar, or click and then click in the jar">Wood</button>
+      <span class="divider"></span>
       <button id="shape" type="button" aria-pressed="false" title="Shape the soil (S)">Shape soil</button>
       <span class="divider"></span>
       <button id="undo" type="button" title="Undo (⌘Z)">Undo</button>
+    </div>
+    <div id="handles" class="bar" role="toolbar" aria-label="Chosen item" hidden>
+      <button id="turn" type="button" aria-label="Turn" title="Drag sideways to turn">
+        <svg viewBox="0 0 20 20"><path d="M4 11a6 6 0 1 0 2-5.2M6 2.5v3.6h3.6" /></svg>
+      </button>
+      <button id="size" type="button" aria-label="Resize" title="Drag sideways to resize">
+        <svg viewBox="0 0 20 20"><path d="M11.5 4H16v4.500M16 4l-5 5M8.500 16H4v-4.500M4 16l5-5" /></svg>
+      </button>
+      <button id="remove" type="button" aria-label="Remove" title="Remove (Delete)">
+        <svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M5.500 6l.7 10h7.600l.7-10" /></svg>
+      </button>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

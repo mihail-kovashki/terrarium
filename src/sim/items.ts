@@ -1,0 +1,113 @@
+import { JAR } from "./jar";
+import { createRandom, deriveSeed } from "./random";
+import { soilHeight, type Soil } from "./soil";
+import type { JarState } from "./state";
+
+/** Where the player put something. Nothing but the player ever changes this. */
+export interface Placement {
+  x: number;
+  z: number;
+  /** Turn around the upright axis, in radians. */
+  turn: number;
+  scale: number;
+}
+
+export interface Item extends Placement {
+  id: number;
+  kind: ItemKind;
+  /** Decides what this particular one looks like. */
+  seed: number;
+}
+
+export type ItemKind = "rock" | "wood";
+
+type Outline = readonly (readonly [x: number, z: number])[];
+
+const oval = (halfWidth: number, halfDepth: number): Outline =>
+  Array.from({ length: 16 }, (_, i) => {
+    const angle = (i / 16) * Math.PI * 2;
+    return [Math.cos(angle) * halfWidth, Math.sin(angle) * halfDepth] as const;
+  });
+
+/** The ground each kind covers at normal size, which has to stay inside the glass. */
+const OUTLINES: Record<ItemKind, Outline> = {
+  rock: oval(0.3, 0.26),
+  wood: oval(0.56, 0.12),
+};
+
+export const isItemKind = (value: unknown): value is ItemKind =>
+  typeof value === "string" && Object.hasOwn(OUTLINES, value);
+
+export const SCALE = { smallest: 0.6, largest: 1.7 } as const;
+
+/** The nearest placement to the one asked for that is allowed: a sensible size, and inside the glass. */
+export function fitPlacement(kind: ItemKind, wanted: Placement): Placement {
+  const scale = Math.min(Math.max(wanted.scale, SCALE.smallest), SCALE.largest);
+  const cos = Math.cos(wanted.turn) * scale;
+  const sin = Math.sin(wanted.turn) * scale;
+  let { x, z } = wanted;
+  // Each round pushes the point that is furthest out back to the glass.
+  for (let round = 0; round < 30; round++) {
+    let furthest = JAR.innerRadius;
+    let pushX = 0;
+    let pushZ = 0;
+    for (const [px, pz] of OUTLINES[kind]) {
+      const pointX = x + px * cos + pz * sin;
+      const pointZ = z - px * sin + pz * cos;
+      const distance = Math.hypot(pointX, pointZ);
+      if (distance > furthest) {
+        furthest = distance;
+        const excess = 1 - JAR.innerRadius / distance;
+        pushX = pointX * excess;
+        pushZ = pointZ * excess;
+      }
+    }
+    if (furthest === JAR.innerRadius) break;
+    x -= pushX;
+    z -= pushZ;
+  }
+  return { x, z, turn: wanted.turn, scale };
+}
+
+/** The next item of a kind, not yet in the jar. Each comes turned and sized a little differently. */
+export function nextItem(
+  state: JarState,
+  kind: ItemKind,
+  wanted: Partial<Placement> = {},
+): Item {
+  const seed = deriveSeed(state.seed, state.nextId);
+  const random = createRandom(seed);
+  const turn = random() * Math.PI * 2;
+  const scale = 0.85 + random() * 0.3;
+  return {
+    id: state.nextId,
+    kind,
+    seed,
+    ...fitPlacement(kind, { x: 0, z: 0, turn, scale, ...wanted }),
+  };
+}
+
+export function placeItem(state: JarState, item: Item): void {
+  state.items.push(item);
+  state.nextId = Math.max(state.nextId, item.id + 1);
+}
+
+export function findItem(state: JarState, id: number): Item | undefined {
+  return state.items.find((item) => item.id === id);
+}
+
+export const placementOf = ({ x, z, turn, scale }: Placement): Placement => ({
+  x,
+  z,
+  turn,
+  scale,
+});
+
+/** The distance from an item's middle to its furthest edge. */
+export const reachOf = ({ kind, scale }: Item): number =>
+  scale * Math.max(...OUTLINES[kind].map(([x, z]) => Math.hypot(x, z)));
+
+/** Height always comes from the soil, so reshaping it carries everything along. */
+export function restingHeight(soil: Soil, { x, z }: Placement): number {
+  return soilHeight(soil, x, z);
+}

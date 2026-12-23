@@ -1,3 +1,4 @@
+import { isItemKind, type Item } from "./items";
 import { createSoil, SOIL, SOIL_PRECISION, type Soil } from "./soil";
 import type { JarState, View } from "./state";
 
@@ -5,7 +6,7 @@ import type { JarState, View } from "./state";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 type Json = Record<string, unknown>;
 
@@ -15,6 +16,7 @@ const migrations: Record<number, (save: Json) => Json> = {
     ...save,
     soil: writeSoil(createSoil(number(save.seed, "seed"))),
   }),
+  2: (save) => ({ ...save, items: [], nextId: 1 }),
 };
 
 export type LoadResult =
@@ -22,11 +24,13 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, soil, view } = state;
+  const { seed, soil, items, nextId, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
     soil: writeSoil(soil),
+    items,
+    nextId,
     view,
   });
 }
@@ -49,6 +53,8 @@ export function deserialize(text: string): LoadResult {
       state: {
         seed: number(save.seed, "seed"),
         soil: readSoil(save.soil),
+        items: list(save.items, "items").map(readItem),
+        nextId: number(save.nextId, "nextId"),
         view: readView(save.view),
       },
     };
@@ -66,10 +72,27 @@ function writeSoil(soil: Soil): number[] {
 }
 
 function readSoil(value: unknown): Soil {
-  if (!Array.isArray(value) || value.length !== SOIL.size ** 2) {
+  const heights = list(value, "soil");
+  if (heights.length !== SOIL.size ** 2) {
     throw new Error("soil has the wrong size");
   }
-  return value.map((height) => number(height, "soil height") / SOIL_PRECISION);
+  return heights.map((height) => number(height, "soil height") / SOIL_PRECISION);
+}
+
+function readItem(value: unknown): Item {
+  const item = object(value, "item");
+  if (!isItemKind(item.kind)) {
+    throw new Error(`item kind ${String(item.kind)} is unknown`);
+  }
+  return {
+    id: number(item.id, "item.id"),
+    kind: item.kind,
+    seed: number(item.seed, "item.seed"),
+    x: number(item.x, "item.x"),
+    z: number(item.z, "item.z"),
+    turn: number(item.turn, "item.turn"),
+    scale: number(item.scale, "item.scale"),
+  };
 }
 
 function readView(value: unknown): View {
@@ -86,6 +109,11 @@ function object(value: unknown, name: string): Json {
     throw new Error(`${name} is not an object`);
   }
   return value as Json;
+}
+
+function list(value: unknown, name: string): unknown[] {
+  if (!Array.isArray(value)) throw new Error(`${name} is not a list`);
+  return value;
 }
 
 function number(value: unknown, name: string): number {

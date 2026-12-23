@@ -1,0 +1,89 @@
+/**
+ * A shape as plain numbers, ready for any renderer. It stands at
+ * the origin, y is up, and its base is at y = 0.
+ */
+export interface Shape {
+  positions: Float32Array;
+  normals: Float32Array;
+  /** Linear RGB, one colour for each vertex. */
+  colors: Float32Array;
+  indices: Uint32Array;
+}
+
+export type Vec3 = readonly [x: number, y: number, z: number];
+
+/** Collects vertices and triangles, then packs them. */
+export class ShapeBuilder {
+  private readonly positions: number[] = [];
+  private readonly normals: number[] = [];
+  private readonly colors: number[] = [];
+  private readonly indices: number[] = [];
+
+  /** Adds a vertex and returns its index. The normal does not need unit length. */
+  vertex(position: Vec3, normal: Vec3, color: Vec3): number {
+    const length = Math.hypot(...normal) || 1;
+    this.positions.push(...position);
+    this.normals.push(normal[0] / length, normal[1] / length, normal[2] / length);
+    this.colors.push(...color);
+    return this.positions.length / 3 - 1;
+  }
+
+  triangle(a: number, b: number, c: number): void {
+    this.indices.push(a, b, c);
+  }
+
+  /** Joins vertices added row by row into a sheet of triangles. */
+  grid(vertices: readonly number[], columns: number): void {
+    for (let i = 0; i + columns < vertices.length; i++) {
+      if ((i + 1) % columns === 0) continue;
+      const [a, b] = [vertices[i]!, vertices[i + 1]!];
+      const [c, d] = [vertices[i + columns]!, vertices[i + columns + 1]!];
+      this.triangle(a, b, c);
+      this.triangle(b, d, c);
+    }
+  }
+
+  build(): Shape {
+    return {
+      positions: new Float32Array(this.positions),
+      normals: new Float32Array(this.normals),
+      colors: new Float32Array(this.colors),
+      indices: new Uint32Array(this.indices),
+    };
+  }
+}
+
+/** An sRGB colour such as "#7fa35a", as linear RGB. */
+export function linear(hex: string): Vec3 {
+  const channel = (at: number) => {
+    const c = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return [channel(1), channel(3), channel(5)];
+}
+
+export function mix(a: Vec3, b: Vec3, amount: number): Vec3 {
+  const t = Math.min(Math.max(amount, 0), 1);
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+/** Smooth, repeatable noise from 0 to 1. */
+export function noise(seed: number, x: number, y: number, z: number): number {
+  const corner = (cx: number, cy: number, cz: number) => {
+    let h = Math.imul(cx, 0x27d4eb2d) ^ Math.imul(cy, 0x165667b1) ^ Math.imul(cz, 0x9e3779b1) ^ seed;
+    h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  };
+  const [ix, iy, iz] = [Math.floor(x), Math.floor(y), Math.floor(z)];
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  const [u, v, w] = [ease(x - ix), ease(y - iy), ease(z - iz)];
+  const blend = (a: number, b: number, t: number) => a + (b - a) * t;
+  const slice = (cz: number) =>
+    blend(
+      blend(corner(ix, iy, cz), corner(ix + 1, iy, cz), u),
+      blend(corner(ix, iy + 1, cz), corner(ix + 1, iy + 1, cz), u),
+      v,
+    );
+  return blend(slice(iz), slice(iz + 1), w);
+}

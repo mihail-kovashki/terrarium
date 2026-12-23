@@ -1,0 +1,231 @@
+import * as THREE from "three";
+import type { Attention, ItemsView } from "../render/items";
+import { movedChange, placedChange, removeItem, type Change } from "../sim/history";
+import {
+  findItem,
+  fitPlacement,
+  nextItem,
+  placeItem,
+  placementOf,
+  restingHeight,
+  type Item,
+  type ItemKind,
+  type Placement,
+} from "../sim/items";
+import { JAR } from "../sim/jar";
+import type { JarState } from "../sim/state";
+
+/** Movement smaller than this, in pixels, is a click and not a drag. */
+const CLICK_SLOP = 4;
+
+interface Options {
+  canvas: HTMLCanvasElement;
+  state: JarState;
+  view: ItemsView;
+  pick(event: PointerEvent): THREE.Raycaster;
+  /** Called whenever something moved or was chosen. */
+  change(): void;
+  record(change: Change): void;
+}
+
+interface Drag {
+  pointer: number;
+  id: number;
+  startX: number;
+  startY: number;
+  /** From the pointer's place on the ground to the item's. */
+  offsetX: number;
+  offsetZ: number;
+  /** Height above the ground of the point that was grabbed. */
+  grip: number;
+  before: Placement;
+  moving: boolean;
+}
+
+/** Picking up, moving and choosing the things in the jar. */
+export function createArrangeTool(options: Options) {
+  const { canvas, state, view, pick } = options;
+  let drag: Drag | undefined;
+  let hovered: number | undefined;
+  let selected: number | undefined;
+  /** A new item on its way into the jar, and whether it is over a place it can go. */
+  let carried: { item: Item; over: boolean } | undefined;
+  let press: { x: number; y: number } | undefined;
+
+  const show = () => {
+    if (selected !== undefined && !findItem(state, selected)) selected = undefined;
+    if (hovered !== undefined && !findItem(state, hovered)) hovered = undefined;
+    const attention: Attention = {
+      hovered,
+      selected,
+      held: carried?.over ? carried.item.id : drag?.moving ? drag.id : undefined,
+    };
+    view.attention = attention;
+    view.sync(state, carried?.over ? carried.item : undefined);
+    canvas.style.cursor =
+      attention.held !== undefined ? "grabbing" : hovered !== undefined ? "pointer" : "";
+    options.change();
+  };
+
+  /** Where the pointer meets the ground, or a level a little above it. */
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
+  const point = new THREE.Vector3();
+  const ground = (event: PointerEvent, near: Placement, above: number) => {
+    const { ray } = pick(event);
+    let spot = { x: near.x, z: near.z };
+    // The ground's height depends on the spot and the other way round, so close in on it.
+    for (let i = 0; i < 4; i++) {
+      const inside = Math.min(1, JAR.innerRadius / (Math.hypot(spot.x, spot.z) || 1));
+      plane.constant = -(
+        restingHeight(state.soil, { ...near, x: spot.x * inside, z: spot.z * inside }) + above
+      );
+      if (!ray.intersectPlane(plane, point)) return undefined;
+      spot = { x: point.x, z: point.z };
+    }
+    return spot;
+  };
+
+  const carry = (event: PointerEvent) => {
+    if (!carried) return;
+    const { item } = carried;
+    const spot = event.target === canvas ? ground(event, item, 0) : undefined;
+    carried.over = !!spot && Math.hypot(spot.x, spot.z) < JAR.innerRadius * 1.7;
+    if (spot && carried.over) Object.assign(item, fitPlacement(item.kind, { ...item, ...spot }));
+    show();
+  };
+
+  const putDown = () => {
+    if (!carried) return;
+    const { item } = carried;
+    carried = undefined;
+    placeItem(state, item);
+    options.record(placedChange(item.id));
+    selected = item.id;
+    show();
+  };
+
+  return {
+    get selected() {
+      return selected;
+    },
+    get carrying() {
+      return carried?.item.kind;
+    },
+    get dragging() {
+      return drag?.moving ?? false;
+    },
+    refresh: show,
+
+    /** Takes a new item in hand, ready to be put down in the jar. */
+    take(kind: ItemKind) {
+      carried = { item: nextItem(state, kind), over: false };
+      selected = undefined;
+      show();
+    },
+    /** Puts a new item straight into the middle, for when there is no pointer to carry it with. */
+    drop(kind: ItemKind) {
+      carried = { item: nextItem(state, kind), over: true };
+      putDown();
+    },
+    letGo() {
+      carried = undefined;
+      selected = undefined;
+      show();
+    },
+
+    /** Returns whether the press landed on an item and is now ours. */
+    press(event: PointerEvent): boolean {
+      press = { x: event.clientX, y: event.clientY };
+      if (carried || drag) return false;
+      const hit = view.pick(pick(event));
+      const item = hit && findItem(state, hit.id);
+      if (!hit || !item) return false;
+      const grip = Math.max(hit.point.y - restingHeight(state.soil, item), 0);
+      const spot = ground(event, item, grip) ?? item;
+      drag = {
+        pointer: event.pointerId,
+        id: item.id,
+        startX: event.clientX,
+        startY: event.clientY,
+        offsetX: item.x - spot.x,
+        offsetZ: item.z - spot.z,
+        grip,
+        before: placementOf(item),
+        moving: false,
+      };
+      return true;
+    },
+
+    move(event: PointerEvent) {
+      if (carried) return carry(event);
+      if (!drag) {
+        const next =
+          event.buttons || event.target !== canvas ? undefined : view.pick(pick(event))?.id;
+        if (next !== hovered) {
+          hovered = next;
+          show();
+        }
+        return;
+      }
+      if (event.pointerId !== drag.pointer) return;
+      const travel = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+      if (!drag.moving && travel < CLICK_SLOP) return;
+      const item = findItem(state, drag.id);
+      const spot = item && ground(event, item, drag.grip);
+      if (!item || !spot) return;
+      drag.moving = true;
+      selected = item.id;
+      Object.assign(
+        item,
+        fitPlacement(item.kind, {
+          ...item,
+          x: spot.x + drag.offsetX,
+          z: spot.z + drag.offsetZ,
+        }),
+      );
+      show();
+    },
+
+    release(event: PointerEvent) {
+      const still =
+        press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < CLICK_SLOP;
+      if (carried) {
+        // Either dragged here from the bar, or clicked. A drag on the canvas turned the camera.
+        if (event.target === canvas && carried.over && (still || !press)) putDown();
+      } else if (drag && event.pointerId === drag.pointer) {
+        const { id, before, moving } = drag;
+        drag = undefined;
+        const item = findItem(state, id);
+        if (item && moving) options.record(movedChange(id, before, placementOf(item)));
+        else selected = id;
+        show();
+      } else if (still && event.target === canvas && selected !== undefined) {
+        selected = undefined;
+        show();
+      }
+      press = undefined;
+    },
+
+    /** Turns or resizes the chosen item. Several calls can later be recorded as one step. */
+    adjust(change: { turn?: number; grow?: number }) {
+      const item = selected === undefined ? undefined : findItem(state, selected);
+      if (!item) return;
+      Object.assign(
+        item,
+        fitPlacement(item.kind, {
+          ...item,
+          turn: item.turn + (change.turn ?? 0),
+          scale: item.scale * (change.grow ?? 1),
+        }),
+      );
+      show();
+    },
+    remove() {
+      if (selected === undefined) return;
+      options.record(removeItem(state, selected));
+      show();
+    },
+  };
+}
+
+export type ArrangeTool = ReturnType<typeof createArrangeTool>;

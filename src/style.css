@@ -72,3 +72,35 @@ body {
   margin: 0 4px;
   background: #cfcabb;
 }
+
+.bar[hidden] {
+  display: none;
+}
+
+#handles {
+  bottom: auto;
+  translate: -50% -100%;
+  padding: 4px;
+  gap: 2px;
+}
+
+#handles button {
+  display: grid;
+  padding: 7px;
+}
+
+#turn,
+#size {
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+#handles svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
