@@ -2,6 +2,21 @@ import type { Feature } from "./sim/terrain";
 import { layTerrain } from "./sim/terrain";
 import { createJar, type JarState } from "./sim/state";
 
+/** In the order they are listed. */
+export const LANDSCAPE_GROUPS = [
+  "Woods",
+  "Mountains and moors",
+  "Meadows and gardens",
+  "Dry places",
+  "Coasts",
+  "Water",
+  "Winter",
+  "Night",
+  "Far places",
+  "Imagined",
+] as const;
+export type LandscapeGroup = (typeof LANDSCAPE_GROUPS)[number];
+
 /**
  * Everything that makes one kind of place. Every file in `landscapes/` is one,
  * and its file name is the name a jar saves. A landscape decides how a jar
@@ -10,6 +25,8 @@ import { createJar, type JarState } from "./sim/state";
 export interface Landscape {
   /** Its name for the player. */
   label: string;
+  /** The heading it is listed under when starting a new jar. */
+  group: LandscapeGroup;
   /** How it feels, in a few words. */
   feel: string;
   /** The shape of a new jar's ground. Changing a jar's landscape later leaves its ground alone. */

@@ -2,6 +2,7 @@ import type { Landscape } from "../landscape";
 
 export default {
   label: "Dry sands",
+  group: "Dry places",
   feel: "Warm, still and spare",
   terrain: [
     { kind: "level", height: -0.04 },

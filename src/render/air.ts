@@ -13,10 +13,23 @@ const MIST_SHEETS = 9;
 /** Water, mist and tiny things in the air. They are only drawn: nothing floats, sinks or gets wet. */
 export interface Air {
   group: THREE.Group;
+  /** Quick enough to call on every frame, for light that changes. */
   dress(look: Landscape): void;
   /** The water's depth and its edge follow the ground. */
   update(soil: Soil): void;
+  /** Puts the water at this height above the jar's floor, whatever the landscape says. Null leaves it to the landscape. */
+  setLevel(level: number | null): void;
+  /** Moves the specks on to this time, in seconds, and sets how bright they are. */
+  step(time: number, brightness?: number): void;
 }
+
+/** For water in a landscape that has none of its own. */
+const PLAIN_WATER: NonNullable<Landscape["water"]> = {
+  level: 0,
+  shallow: "#8fb3a8",
+  deep: "#2f5552",
+  clear: 0.4,
+};
 
 export function createAir(soil: Soil): Air {
   const group = new THREE.Group();
@@ -25,21 +38,37 @@ export function createAir(soil: Soil): Air {
   const specks = createSpecks();
   group.add(water.group, mist.group, specks.points);
   let ground = soil;
-  let level = 0;
+  let look: Landscape | undefined;
+  let set: number | null = null;
+  /** The height the water was last laid at. */
+  let laid = NaN;
+
+  const pour = () => {
+    if (!look) return;
+    const height = set ?? look.water?.level ?? 0;
+    water.dress(look, height > 0 ? (look.water ?? PLAIN_WATER) : undefined);
+    if (laid !== height) water.update(ground, height > 0 ? JAR.floor + height : 0);
+    laid = height;
+  };
 
   return {
     group,
-    dress(look) {
-      level = look.water ? JAR.floor + look.water.level : 0;
-      water.dress(look);
-      water.update(ground, level);
+    dress(next) {
+      look = next;
+      pour();
       mist.dress(look.mist);
       specks.dress(look.specks);
     },
     update(next) {
       ground = next;
-      water.update(ground, level);
+      laid = NaN;
+      pour();
     },
+    setLevel(level) {
+      set = level;
+      pour();
+    },
+    step: specks.step,
   };
 }
 
@@ -60,7 +89,7 @@ function createWater() {
 
   return {
     group,
-    dress({ water: look, light, fill }: Landscape) {
+    dress({ light, fill }: Landscape, look: Landscape["water"]) {
       group.visible = !!look;
       if (!look) return;
       const { r, g, b } = uniforms.daylight.value.set(light.color).multiplyScalar(light.strength * 0.27);
@@ -245,7 +274,10 @@ function createSpecks() {
     speckColor: { value: new THREE.Color() },
     size: { value: 1 },
     glow: { value: 0 },
+    time: { value: 0 },
+    brightness: { value: 1 },
   };
+  let scattered = "";
   const material = new THREE.ShaderMaterial({
     uniforms,
     transparent: true,
@@ -253,10 +285,17 @@ function createSpecks() {
     vertexShader: /* glsl */ `
       attribute float chance;
       uniform float size;
+      uniform float glow;
+      uniform float time;
+      uniform float brightness;
       varying float bright;
       void main() {
-        vec4 seen = viewMatrix * vec4(position, 1.0);
-        bright = 0.45 + 0.55 * chance;
+        float own = chance * 40.0;
+        // Each wanders around its own place, and the glowing ones come and go.
+        vec3 place = position + 0.05 * vec3(sin(time * 0.31 + own), sin(time * 0.43 + own * 1.7), cos(time * 0.27 + own * 2.3));
+        vec4 seen = viewMatrix * vec4(place, 1.0);
+        float pulse = smoothstep(-0.5, 0.7, sin(time * (0.5 + 0.4 * chance) + own * 3.0));
+        bright = (0.45 + 0.55 * chance) * mix(1.0, pulse, glow) * brightness;
         gl_Position = projectionMatrix * seen;
         gl_PointSize = size * (0.6 + 0.8 * fract(chance * 7.0)) * projectionMatrix[1][1] / -seen.z;
       }`,
@@ -284,6 +323,9 @@ function createSpecks() {
       uniforms.speckColor.value.set(look.color);
       uniforms.glow.value = look.glow ?? 0;
       uniforms.size.value = look.size * window.innerHeight * Math.min(window.devicePixelRatio, 2) * 0.5;
+      const scatter = [look.count, look.from, look.to].join();
+      if (scatter === scattered) return;
+      scattered = scatter;
       const positions = new Float32Array(look.count * 3);
       const chances = new Float32Array(look.count);
       for (let i = 0; i < look.count; i++) {
@@ -296,6 +338,10 @@ function createSpecks() {
       }
       points.geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       points.geometry.setAttribute("chance", new THREE.BufferAttribute(chances, 1));
+    },
+    step(time: number, brightness = 1) {
+      uniforms.time.value = time;
+      uniforms.brightness.value = brightness;
     },
   };
 }
