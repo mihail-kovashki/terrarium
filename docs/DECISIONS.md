@@ -138,6 +138,10 @@ An item saves the tilt the player gave it, or none, and how far it was lifted or
 
 What is chosen keeps its places among each other: at the glass all of it moves inwards alike, and where a pile would be pushed through the neck it stays where it was. All tools change things through `src/app/edit.ts`, where everything between `begin` and `finish` is one undo step.
 
+## Watching a jar grow needs nothing saved
+
+Every plant's age says when it was planted, so `src/sim/life.ts` can work out what the jar held at any time. Stretches in which nothing was growing are left out, or a year-old jar would stand still for most of it. The drawing gets a copy of the items at that time, and the jar itself is never touched. What was taken out of the jar in the meantime is not shown, and neither is ground that has been reshaped or a thing that has been moved.
+
 ## One program draws every ground
 
 `src/render/groundShader.ts` turns a landscape's data into numbers for a single shader: patches such as moss or snow, ripples, raked lines, cracks, fallen leaves, stones on top, and up to five layers seen through the glass. Changing the landscape only changes numbers, so it is instant and nothing has to compile. Raked lines get the places of the eight largest rocks and flow around them.
@@ -159,3 +163,7 @@ The shader does the same walk for every point, from three small pictures with fo
 ## Scattered things are pieces, not items
 
 A leaf or a pebble can't be chosen or moved by itself. It is a place and a seed (save version 12), and its size, turn, shade and height follow from those and the ground below. Each kind is drawn in one go, so hundreds cost about as much as one plant.
+
+## What is put down on the side of a rock slides off it
+
+A thing whose middle has nothing under it would seem to hover beside the rock it touches. While it is in the player's hand, `placeOnTop` therefore moves it away from what it leans on until it stands firm on the rock, the soil or both. If the glass is in the way, it stays where it was asked for. This only happens in the hand. Things that already lie in a saved jar are never moved by it.

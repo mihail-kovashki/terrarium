@@ -17,6 +17,7 @@ import { createTimeControl } from "./app/timeControl";
 import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
 import { landscapeOf } from "./landscape";
+import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
@@ -276,6 +277,18 @@ showTryouts(tryouts, () => {
   window.location.reload();
 });
 
+const watchLife = createWatchLife({
+  state,
+  view: itemsView,
+  orbit,
+  settle() {
+    shapeSoil(false);
+    itemBar.close();
+  },
+  done: arrange.refresh,
+});
+if (tryouts.on("grow")) watchLife.show();
+
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
@@ -293,7 +306,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  const turning = orbit.step(seconds);
+  const turning = watchLife.step(seconds) || orbit.step(seconds);
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
   const falling = scatterView.step(state.scatter, itemsView.tops);
