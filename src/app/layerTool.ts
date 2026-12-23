@@ -5,7 +5,7 @@ import { digOut, paint, pour, spread, type Bed } from "../sim/layers";
 import { LINE_STEP, withPoint, wayBetween, type LinePoint } from "../sim/lines";
 import { patternLines, REPEATS, type PatternName } from "../sim/patterns";
 import { SOIL, soilHeight, type Soil } from "../sim/soil";
-import { aroundWall } from "../sim/dew";
+import { aroundWall } from "../sim/wall";
 import { pullIn } from "../sim/vessel";
 
 export interface LayerWay {

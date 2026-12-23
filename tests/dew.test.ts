@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { alongWall, createDew, DEW, dampnessOf, dewAtHour, onWall } from "../src/sim/dew";
+import { createDew, DEW, dampnessOf, dewAtHour } from "../src/sim/dew";
 import { JAR } from "../src/sim/jar";
 import { createSoil } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
 import { VESSELS } from "../src/sim/vessels";
 import { fromCore } from "../src/sim/vessel";
+import { alongWall, onWall } from "../src/sim/wall";
 
 const sum = (values: Uint8Array) => values.reduce((all, value) => all + value, 0);
 /** The amount of dew at a place on the glass. */

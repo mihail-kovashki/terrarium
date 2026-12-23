@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { ItemsView } from "../render/items";
 import { createSpray } from "../render/spray";
-import { alongWall, isWall, type Dew } from "../sim/dew";
+import type { Dew } from "../sim/dew";
+import { alongWall, isWall } from "../sim/wall";
 import type { Vessel } from "../sim/vessel";
 import type { Picker } from "./pointer";
 

@@ -16,6 +16,7 @@ On 2026-12-23 the owner asked to go beyond the three landscapes of Milestone 3. 
 - A landscape changes only the ground's look, the light and what is offered first. It never limits what can be placed, and changing it moves nothing.
 - Saves are versioned JSON. Store each plant's seed and age, never its geometry. A reload restores the arrangement exactly.
 - The same plant type, seed and age always give the same plant. No `Math.random()` or clock reads inside plant generation or growth; pass seeds and time in.
+- A saved jar opens looking and standing as it was left. `tests/saves` has one of every version. When something about placing changes, check that nothing in them moves.
 - 60 fps on a recent Mac laptop with 30 placed items.
 
 ## Stack and commands
@@ -30,6 +31,10 @@ TypeScript, Three.js and Vite, built as a static site with no backend. The game 
 
 `src/sim` is the simulation, `src/render` draws it, and `src/app` handles input, storage and interface. `/gallery.html?kind=fern` on the dev server shows a plant at several seeds and ages. `npm run pictures` takes a picture of every landscape into `pictures/`, and `npm run pictures -- --plants=fern,moss` does the same for plants. A plant is one file in `src/sim/plants/`, a landscape is one file in `src/landscapes/`, and a vessel is one file in `src/sim/` with a line in `vessels.ts`. Nothing else in the code has to change to add one, but plants and landscapes need a small picture: `npm run pictures -- --plant-thumbs` and `-- --thumbs`.
 
+`src/main.ts` only puts the parts together. What lives in the jar beside the plants, such as visitors or dew, is an `Extra`: one file in `src/app/extras/` and one line in `main.ts`. How the landscape shows is in `src/app/look.ts`, the tools behind Ground in `groundTools.ts`, and the keys in `keys.ts`. `docs/IDEAS.md` says how to add an experiment and what taking one out touches.
+
+There is one of each of these, so use it instead of writing another: `src/sim/math.ts` for easing and mixing, `src/render/noise.ts` for noise in shaders, `src/render/colors.ts`, `src/render/calm.ts` for players who want less movement, `src/app/kept.ts` for what the browser remembers (`keptPerJar` when it belongs to one jar), `src/app/download.ts`, and `src/sim/wall.ts` for the way around the glass.
+
 A terrarium is kept in a `Vessel`, and `state.soil.vessel` says which. Nothing measures against `JAR`: ask `fromCore`, `pullIn` and `innerRadiusAt` in `src/sim/vessel.ts` how far the glass is, and `placeIn(vessel, x, z)` in `src/sim/terrain.ts` where a place in a landscape is.
 
 When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add a migration.
@@ -37,8 +42,10 @@ When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add 
 ## How to work
 
 - Tasks are GitHub Issues. Changes arrive as small pull requests, each about one thing.
-- Any number of pull requests can be open at once. Files for one plant, landscape or model can merge whenever their checks pass. The shared files (`main.ts`, `index.html`, `save.ts`, `items.ts`, `ground.ts`, `fit.ts`, `render/items.ts`, `picture.ts`) take turns: put the label `queued` on a pull request that touches them once it is ready. When none has the label `next`, the one queued longest takes it, brings itself up to date with main and merges.
+- Any number of pull requests can be open at once. Files for one plant, landscape or model can merge whenever their checks pass. The shared files (`main.ts`, `index.html`, `save.ts`, `items.ts`, `ground.ts`, `fit.ts`, `render/items.ts`, `picture.ts`) take turns: put the label `queued` on a pull request that touches them once it is ready. When none has the label `next`, the one queued longest takes it, brings itself up to date with main and merges. If main moves after the checks passed, merge main in and let them pass again. Both labels come off after merging.
 - Visual changes include a screenshot or short clip in the pull request.
+- To compare speed, draw the builds turn by turn in one session with the same jar. One build alone swings between 5 and 10 ms, so numbers from different sessions say nothing.
+- To tidy without changing anything, take pictures of the saved jars, the switches and the landscapes before and after, with the clock and chance held still, and compare them.
 - Ask the owner about anything that changes feel, scope or art direction. Decide routine technical matters yourself and record notable ones in `docs/DECISIONS.md`.
 - Cloud machines have no GPU, so take frame rate measurements on the owner's Mac.
 

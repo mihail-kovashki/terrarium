@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { aroundWall, DEW, MOST_RUNS, type Dew } from "../sim/dew";
+import { DEW, MOST_RUNS, type Dew } from "../sim/dew";
+import { aroundWall } from "../sim/wall";
 import type { Vessel } from "../sim/vessel";
 import { SHADER_NOISE } from "./noise";
 
