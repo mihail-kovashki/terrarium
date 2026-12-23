@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import type { Landscape } from "../landscape";
 import { innerRadiusAt, JAR } from "../sim/jar";
+import type { Layer } from "../sim/layers";
+import { createLayerUniforms, LAYERS, ROUND_LAYERS, SHOW_LAYERS } from "./layers";
 import { SOIL, soilHeight, type Soil } from "../sim/soil";
 
 const SEGMENTS = 128;
@@ -17,6 +19,8 @@ const SPREAD = 1.035;
 export interface SoilView {
   mesh: THREE.Mesh;
   update(soil: Soil): void;
+  /** Shows what was poured or painted on the ground. */
+  lay(layers: readonly Layer[]): void;
   /** Gives the ground the look of a landscape, without changing its shape. */
   dress(look: Landscape): void;
   /** Shows where a brush would reach, or hides it. */
@@ -49,6 +53,7 @@ export function createSoilView(soil: Soil): SoilView {
 
   const brush = { value: new THREE.Vector4(0, 0, SOIL.reach, 0) };
   const ring = { value: new THREE.Vector4(0, 0, 0, 0) };
+  const layers = createLayerUniforms();
   const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(geometry);
   mesh.receiveShadow = true;
   mesh.castShadow = true;
@@ -103,8 +108,9 @@ export function createSoilView(soil: Soil): SoilView {
   return {
     mesh,
     update,
+    lay: layers.lay,
     dress(look) {
-      const material = materials.get(look) ?? createMaterial(look, { brush, ring });
+      const material = materials.get(look) ?? createMaterial(look, { brush, ring, ...layers.uniforms });
       materials.set(look, material);
       mesh.material = material;
     },
@@ -183,7 +189,7 @@ const ROUND_STONES = /* glsl */ `
 `;
 
 /** Soil in one colour, broken up by crumbs of lighter and darker soil. */
-function createMaterial({ ground }: Landscape, uniforms: Record<"brush" | "ring", { value: THREE.Vector4 }>): THREE.Material {
+function createMaterial({ ground }: Landscape, uniforms: Record<string, THREE.IUniform>): THREE.Material {
   const material = new THREE.MeshStandardMaterial({
     color: ground.color,
     roughness: 1,
@@ -228,6 +234,7 @@ function createMaterial({ ground }: Landscape, uniforms: Record<"brush" | "ring"
             f.z);
         }
         ${ground.stones ? STONES : ""}
+        ${LAYERS}
         void main() {`,
       )
       .replace(
@@ -237,16 +244,18 @@ function createMaterial({ ground }: Landscape, uniforms: Record<"brush" | "ring"
         float patches = soilNoise(soilPoint * 5.0);
         diffuseColor.rgb *= 0.62 + 0.62 * crumbs + 0.18 * patches;
         diffuseColor.rgb = mix(diffuseColor.rgb, crumbColor, crumbsShow * smoothstep(0.7, 0.82, crumbs));
+        ${ground.stones ? SHOW_STONES : ""}
+        // Layers put on top of the ground go here.
+        ${SHOW_LAYERS}
         float away = distance(soilPoint.xz, brush.xy) / brush.z;
         diffuseColor.rgb *= 1.0 + brush.w * 0.55 * pow(max(1.0 - away * away, 0.0), 2.0);
         float fromRing = (distance(soilPoint.xz, ring.xy) - ring.z) / 0.014;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.68, 0.5), ring.w * 0.6 * step(0.2, soilUp) * exp(-fromRing * fromRing));
-        ${ground.stones ? SHOW_STONES : ""}
         `,
       )
       .replace(
         "#include <normal_fragment_maps>",
-        `#include <normal_fragment_maps>\n${ground.stones ? ROUND_STONES : ""}`,
+        `#include <normal_fragment_maps>\n${ground.stones ? ROUND_STONES : ""}\n${ROUND_LAYERS}`,
       );
   };
   return material;
