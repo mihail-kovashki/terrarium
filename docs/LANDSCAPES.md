@@ -118,7 +118,7 @@ Starts with the still pool experiment. Water is a level the ground can rise abov
 
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
-| 48 | [Forest pool](#48-forest-pool) | `forest-pool` | Idea |
+| 48 | [Forest pool](#48-forest-pool) | `forest-pool` | Built |
 | 49 | [Lily pond](#49-lily-pond) | `lily-pond` | Built |
 | 50 | [Tide pools](#50-tide-pools) | `tide-pools` | Built |
 | 51 | [White atoll](#51-white-atoll) | `white-atoll` | Built |

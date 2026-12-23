@@ -62,13 +62,27 @@ it("leaves an empty jar and one planted just now alone", () => {
   }
 });
 
+it("follows what is planted", () => {
+  const jar = (kinds: string[]) => {
+    const state = newJar("forest", 5, 0);
+    placeItem(state, nextItem(state, "rock", { x: 0, z: -0.5 }));
+    kinds.forEach((kind, i) => placeItem(state, nextItem(state, kind, { x: Math.cos(i) * 0.7, z: Math.sin(i) * 0.7 })));
+    grow(state, MATURE_MS);
+    return new Set(Array.from({ length: 30 }, (_, day) => visitorsOf(state, day, 0).map(({ kind }) => kind)).flat());
+  };
+  expect([...jar(["cactus", "cactus", "cactus", "agave"])]).not.toContain("snail");
+  expect([...jar(["reed", "reed", "water-lily", "lotus"])]).toContain("damselfly");
+  expect([...jar(["moss", "moss", "fern", "fern"])].sort()).toEqual(["beetle", "moth", "snail"]);
+  expect([...jar(["grass", "grass", "birch", "grass"])]).toEqual(expect.arrayContaining(["ladybird", "butterfly"]));
+}, 30_000);
+
 it("keeps walkers on the ground, inside the glass and slow", () => {
   const state = planted(5);
   const surface = surfaceOf(layOutItems(state.soil, state.items), state.items);
   const found = new Set<string>();
   for (let day = 0; day < 12; day++) {
     for (const visitor of visitorsOf(state, day, 0)) {
-      if (visitor.kind === "moth") continue;
+      if ("rests" in visitor) continue;
       found.add(visitor.kind);
       const way = lay(surface, detour(visitor.walk.loop, feetOf(state.items)));
       expect(way).toHaveLength(visitor.walk.loop.length);
@@ -88,7 +102,8 @@ it("keeps walkers on the ground, inside the glass and slow", () => {
       }
     }
   }
-  expect([...found].sort()).toEqual(["beetle", "snail"]);
+  expect([...found]).toContain("snail");
+  expect(found.size).toBeGreaterThan(1);
 }, 30_000);
 
 it("goes around plants' feet and gets out of the hand's way", () => {
@@ -111,7 +126,7 @@ it("gives a moth a leaf inside the jar, on plants that are there", () => {
   const { ground } = layOutItems(state.soil, state.items);
   const moths = Array.from({ length: 12 }, (_, day) => visitorsOf(state, day, 0))
     .flat()
-    .filter((visitor) => visitor.kind === "moth");
+    .filter((visitor) => "rests" in visitor);
   expect(moths.length).toBeGreaterThan(0);
   for (const { rests, seed } of moths) {
     expect(restAt(rests, 0)).toBeGreaterThanOrEqual(0);

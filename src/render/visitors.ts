@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { looksAge } from "../sim/growth";
 import type { Layout } from "../sim/ground";
 import { isPlant, reachOf, type Item } from "../sim/items";
-import { beetle, moth, snail } from "../sim/shapes/creatures";
+import { beetle, butterfly, damselfly, ladybird, moth, snail } from "../sim/shapes/creatures";
 import type { Shape, Vec3 } from "../sim/shapes/shape";
 import type { JarState } from "../sim/state";
 import { isCover, surfaceOf, type Surface } from "../sim/surface";
@@ -11,7 +11,7 @@ import { detour, insideAt, lay, standOn, stepAside, walkAt, type Foot, type Stan
 import { shapeGeometry } from "./shape";
 
 /** How often each is drawn while it moves, in times a second. A snail is too slow to need more. */
-const RATE = { snail: 8, beetle: 15, moth: 15 };
+const RATE = { snail: 8, other: 15 };
 /** How quickly a walker follows when the ground under it changes. Per second. */
 const FOLLOW = 5;
 /** A moth opens and closes its wings this often, in seconds, and takes this long for it. */
@@ -20,6 +20,16 @@ const OPENING = 4;
 
 const SMOOTH = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide });
 const DULL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+
+/** The wings of a damselfly. */
+const CLEAR = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, side: THREE.DoubleSide, transparent: true, opacity: 0.4, depthWrite: false });
+
+/** How each of those with wings holds and opens them, as angles up from level. */
+const FLIERS = {
+  moth: { make: moth, wings: DULL, closed: 0.12, open: 0.62 },
+  butterfly: { make: butterfly, wings: DULL, closed: 1.35, open: 0.3 },
+  damselfly: { make: damselfly, wings: CLEAR, closed: 1.2, open: 0.75 },
+};
 
 function part(shape: Shape, material: THREE.Material, at: Vec3 = [0, 0, 0]): THREE.Mesh {
   const mesh = new THREE.Mesh(shapeGeometry(shape), material);
@@ -79,7 +89,7 @@ function walker(visitor: Extract<Visitor, { walk: unknown }>): Creature {
       horns.rotation.y = 0.1 * Math.sin(time * 0.53);
     };
   } else {
-    const { body, legs } = beetle(seed);
+    const { body, legs } = (kind === "beetle" ? beetle : ladybird)(seed);
     const pairs = legs.map((shape) => part(shape, SMOOTH));
     group.add(part(body, SMOOTH), ...pairs);
     animate = (time, walking) => {
@@ -93,7 +103,7 @@ function walker(visitor: Extract<Visitor, { walk: unknown }>): Creature {
   const turn = new THREE.Quaternion();
   return {
     group,
-    rate: RATE[kind],
+    rate: kind === "snail" ? RATE.snail : RATE.other,
     arrange({ surface, feet }) {
       way = lay(surface, detour(walk.loop, feet));
     },
@@ -131,12 +141,16 @@ function walker(visitor: Extract<Visitor, { walk: unknown }>): Creature {
   };
 }
 
-function resting({ seed, rests }: Extract<Visitor, { rests: unknown }>): Creature {
+function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): Creature {
   const group = new THREE.Group();
-  const { body, wings } = moth(seed);
-  const [left, right] = [part(wings, DULL), part(wings, DULL)];
+  const look = FLIERS[kind];
+  const { body, wings } = look.make(seed);
+  const [left, right] = [part(wings, look.wings), part(wings, look.wings)];
   right.scale.z = -1;
-  for (const wing of [left, right]) wing.position.y = 0.004;
+  for (const wing of [left, right]) {
+    wing.position.y = kind === "damselfly" ? 0.016 : 0.004;
+    if (look.wings === CLEAR) wing.castShadow = false;
+  }
   group.add(part(body, DULL), left, right);
 
   const perches = new Map<number, { key: string; layout: Layout; perch: Perch | undefined }>();
@@ -173,7 +187,7 @@ function resting({ seed, rests }: Extract<Visitor, { rests: unknown }>): Creatur
 
   return {
     group,
-    rate: RATE.moth,
+    rate: RATE.other,
     arrange() {},
     step(time, seconds, place) {
       const perch = choose(time, place);
@@ -234,7 +248,7 @@ function resting({ seed, rests }: Extract<Visitor, { rests: unknown }>): Creatur
       if (turning) group.quaternion.slerp(turn, 1 - Math.exp(-6 * seconds));
       else group.quaternion.copy(turn);
       const beat = ((time + (seed % 97)) % BREATH) / OPENING;
-      fold(0.12 + (beat < 1 ? 0.5 * Math.sin(beat * Math.PI) ** 2 : 0));
+      fold(look.closed + (beat < 1 ? (look.open - look.closed) * Math.sin(beat * Math.PI) ** 2 : 0));
       return turning ? "gliding" : beat < 1 ? "moving" : "still";
     },
   };
@@ -254,7 +268,7 @@ export class VisitorsView {
       this.group.remove(creature.group);
     }
     this.creatures = visitors.map((visitor) => ({
-      creature: visitor.kind === "moth" ? resting(visitor) : walker(visitor),
+      creature: "rests" in visitor ? resting(visitor) : walker(visitor),
       next: 0,
       since: -1,
     }));
