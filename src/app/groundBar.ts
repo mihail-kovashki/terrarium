@@ -1,7 +1,7 @@
 import { MATERIALS } from "../materials";
 import { SCATTERS } from "../scatters";
 import { createMoreButton } from "./moreButton";
-import { BRUSHES, type SoilTool } from "./soilTool";
+import { BRUSHES, type Brush, type SoilTool } from "./soilTool";
 
 /** The bar with the brushes, which shows only while the ground is being shaped. */
 export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void) {
@@ -11,15 +11,21 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
   const strength = document.querySelector<HTMLInputElement>("#brush-strength")!;
   const strengthLabel = document.querySelector<HTMLElement>("#brush-strength-label")!;
 
-  const buttons = BRUSHES.map((brush, i) => {
+  /** One button for each brush, or for several that are alike. */
+  const places = [...new Set(BRUSHES.map((brush) => brush.within ?? brush.name))].map((name) => {
+    const brushes = BRUSHES.filter((brush) => (brush.within ?? brush.name) === name);
+    const [first] = brushes as [Brush];
+    return { brushes, last: first, first, label: name === "flatten" ? "Flatten" : first.label };
+  });
+  const buttons = places.map((place, i) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = brush.label;
-    button.classList.toggle("further", brush.further ?? false);
-    button.title = `${brush.hint}${i < 9 ? ` (${i + 1})` : ""}`;
-    button.addEventListener("click", () => choose(brush));
+    button.textContent = place.label;
+    button.classList.toggle("further", place.first.further ?? false);
+    button.title = `${place.brushes.length > 1 && place.label === "Flatten" ? "Level the ground, lay a slope or cut terraces" : place.first.hint} (${i + 1})`;
+    button.addEventListener("click", () => choose(place.last));
     group.append(button);
-    return { brush, button };
+    return { place, button };
   });
 
   /** A row of things to choose from, each with a dot in its colours. */
@@ -27,7 +33,7 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
     id: string,
     all: readonly T[],
     colors: (one: T) => { dark: string; light: string; hint?: string },
-    now: () => T,
+    now: () => T | undefined,
     pick: (one: T) => void,
   ) => {
     const row = document.querySelector<HTMLElement>(id)!;
@@ -64,23 +70,42 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
     "#scatters",
     SCATTERS,
     ({ shades }) => ({ dark: shades[2]!, light: shades[1]! }),
-    () => tool.scatter,
-    (scatter) => void (tool.scatter = scatter),
+    () => (tool.brush.name === "sweep" ? undefined : tool.scatter),
+    (scatter) => {
+      tool.scatter = scatter;
+      choose(BRUSHES.find(({ name }) => name === "strew")!);
+    },
   );
+
+  const flattening = document.querySelector<HTMLElement>("#flattening")!;
+  const kinds = BRUSHES.filter(({ within }) => within === "flatten" || within === "scatter")
+    .filter(({ name }) => name !== "strew")
+    .map((brush) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = brush.label;
+      button.title = brush.hint;
+      button.addEventListener("click", () => choose(brush));
+      (brush.within === "flatten" ? flattening : document.querySelector("#scatters")!).append(button);
+      return { brush, button };
+    });
 
   const refresh = () => {
     bar.hidden = !tool.active;
     // The layers at the bottom of the jar stay in sight.
-    raise(!tool.active ? 0 : tool.brush.needs ? 64 : 34);
-    for (const { brush, button } of buttons) button.setAttribute("aria-pressed", String(brush === tool.brush));
+    raise(!tool.active ? 0 : tool.brush.needs || tool.brush.within ? 64 : 34);
+    for (const { place, button } of buttons) button.setAttribute("aria-pressed", String(place.brushes.includes(tool.brush)));
+    for (const { brush, button } of kinds) button.setAttribute("aria-pressed", String(brush === tool.brush));
+    flattening.hidden = tool.brush.within !== "flatten";
     showMaterials(tool.brush.needs === "material");
     showScatters(tool.brush.needs === "scatter");
     strengthLabel.hidden = !tool.brush.held;
     size.value = String(tool.reach);
     strength.value = String(tool.strength);
   };
-  const choose = (brush: (typeof BRUSHES)[number]) => {
+  const choose = (brush: Brush) => {
     tool.brush = brush;
+    for (const place of places) if (place.brushes.includes(brush)) place.last = brush;
     refresh();
   };
 
@@ -97,8 +122,8 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
     refresh,
     /** Returns whether the key was one of ours. */
     key({ key }: KeyboardEvent): boolean {
-      const brush = BRUSHES[Number(key) - 1];
-      if (brush) choose(brush);
+      const place = places[Number(key) - 1];
+      if (place) choose(place.last);
       else if (key === "[" || key === "]") {
         tool.reach *= key === "]" ? 1.15 : 1 / 1.15;
         refresh();

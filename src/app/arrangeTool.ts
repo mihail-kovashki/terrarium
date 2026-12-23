@@ -26,6 +26,8 @@ const CLICK_SLOP = 4;
 
 /** A finger hides what is under it, so a thing in hand is held this far above it, in pixels. */
 const ABOVE_FINGER = [0, -44] as const;
+/** How long the pointer rests on a thing that was just put down before its bar comes, in milliseconds. */
+const LINGER = 450;
 /** How long a finger rests on a thing to add it to what is chosen, in milliseconds. */
 const LONG_PRESS = 450;
 
@@ -85,6 +87,18 @@ export function createArrangeTool(options: Options) {
   let hovered: number | undefined;
   /** Everything that is chosen, the latest last. */
   let chosen: ReadonlySet<number> = new Set();
+  /** Whether the bar of the chosen thing waits, so that it doesn't cover what was just put down. */
+  let quiet = false;
+  let lingering: number | undefined;
+  /** Resting on the thing brings the bar, as a click does. */
+  const linger = (id: number | undefined) => {
+    window.clearTimeout(lingering);
+    if (!quiet || id === undefined || !chosen.has(id)) return;
+    lingering = window.setTimeout(() => {
+      quiet = false;
+      show();
+    }, LINGER);
+  };
   /** The corner where a frame around several things was begun. */
   let frame: { pointer: number; x: number; y: number; before: ReadonlySet<number> } | undefined;
   const frameBox = document.querySelector<HTMLElement>("#frame")!;
@@ -132,6 +146,7 @@ export function createArrangeTool(options: Options) {
   let resting: number | undefined;
   const choose = (id: number, { shiftKey, metaKey, ctrlKey }: Pick<PointerEvent, "shiftKey" | "metaKey" | "ctrlKey">) => {
     edit.finish();
+    quiet = false;
     const ids = metaKey || ctrlKey ? [id] : withGroup(id);
     if (!shiftKey) chosen = new Set(ids);
     else if (chosen.has(id)) chosen = new Set([...chosen].filter((other) => !ids.includes(other)));
@@ -243,6 +258,7 @@ export function createArrangeTool(options: Options) {
     placeItem(state, item);
     options.record(placedChange(item.id), `Placed ${nameOf([item])}`);
     chosen = new Set(again ? [] : [item.id]);
+    quiet = true;
     if (again) carried = { offer, item: nextItem(state, offer.kind, {}, offer.models), over: false };
     show();
   };
@@ -255,6 +271,7 @@ export function createArrangeTool(options: Options) {
     }
     edit.finish();
     if (!drag) return;
+    if (drag.moving) quiet = true;
     const { id, before, moving, copied, at } = drag;
     drag = undefined;
     const item = findItem(state, id);
@@ -270,6 +287,15 @@ export function createArrangeTool(options: Options) {
   return {
     settle,
     edit,
+    get quiet() {
+      return quiet;
+    },
+    /** Somebody wants the tools of the chosen thing. */
+    wake() {
+      if (!quiet) return;
+      quiet = false;
+      show();
+    },
     /** The one chosen thing, if there is only one. */
     get selected() {
       return only()?.id;
@@ -317,6 +343,9 @@ export function createArrangeTool(options: Options) {
       carried = { offer, item, over: true };
       putDown();
       view.expectLanding(item.id);
+      // There is no pointer that could rest on it.
+      quiet = false;
+      show();
     },
     letGo() {
       settle();
@@ -340,6 +369,8 @@ export function createArrangeTool(options: Options) {
         resting = window.setTimeout(() => {
           if (!drag || drag.moving || drag.id !== hit.id) return;
           drag = undefined;
+          // Lifting the finger is not a tap beside it, which would let go of everything.
+          press = undefined;
           choose(hit.id, { shiftKey: true, metaKey: false, ctrlKey: false });
           navigator.vibrate?.(12);
           show();
@@ -384,6 +415,7 @@ export function createArrangeTool(options: Options) {
         if (next !== hovered) {
           hovered = next;
           show();
+          linger(next);
         }
         return;
       }
@@ -472,12 +504,14 @@ export function createArrangeTool(options: Options) {
       const now = state.items.findIndex(({ id }) => chosen.has(id));
       const next = state.items[(now < 0 && by < 0 ? state.items.length - 1 : now + by + state.items.length) % state.items.length]!;
       chosen = new Set([next.id]);
+      quiet = false;
       show();
       return nameOf([next]);
     },
     chooseAll() {
       settle();
       chosen = new Set(state.items.map(({ id }) => id));
+      quiet = false;
       show();
     },
     /** Puts copies of what is chosen beside it, or in the same place when there is no room. */
