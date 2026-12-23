@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ASIDE_PREFIX, openJar, SAVE_KEY, type Store } from "../src/app/storage";
 import { deserialize, SAVE_VERSION, serialize } from "../src/sim/save";
+import { newJar } from "../src/landscape";
 import { createJar } from "../src/sim/state";
 
 function memoryStore(initial: Record<string, string> = {}) {
@@ -39,7 +40,7 @@ describe("save format", () => {
 describe("opening the jar", () => {
   it("starts fresh when nothing is saved", () => {
     const { store } = memoryStore();
-    expect(openJar(() => store, 0, 7).state).toEqual(createJar(7, 0));
+    expect(openJar(() => store, 0, 7).state).toEqual(newJar("forest", 7, 0));
   });
 
   it("opens what was saved", () => {
@@ -55,7 +56,7 @@ describe("opening the jar", () => {
     const { items, store } = memoryStore({ [SAVE_KEY]: "{oops" });
     const jar = openJar(() => store, 99, 7);
     jar.save(jar.state);
-    expect(jar.state).toEqual(createJar(7, 99));
+    expect(jar.state).toEqual(newJar("forest", 7, 99));
     expect(items.get(ASIDE_PREFIX + 99)).toBe("{oops");
     expect(deserialize(items.get(SAVE_KEY)!, 0).ok).toBe(true);
   });
@@ -83,12 +84,12 @@ describe("opening the jar", () => {
       },
       setItem: () => {},
     };
-    expect(openJar(() => blocked, 0, 7).state).toEqual(createJar(7, 0));
+    expect(openJar(() => blocked, 0, 7).state).toEqual(newJar("forest", 7, 0));
     const denied = () => {
       throw new Error("denied");
     };
     const jar = openJar(denied, 0, 7);
     jar.save(jar.state);
-    expect(jar.state).toEqual(createJar(7, 0));
+    expect(jar.state).toEqual(newJar("forest", 7, 0));
   });
 });

@@ -1,19 +1,29 @@
 import type { ItemKind } from "../sim/items";
 
-/** The models there are, each named after its kind, look and shape, such as "rock-river-tall". */
-const MODELS: Partial<Record<ItemKind, { looks: readonly string[]; shapes: readonly string[] }>> = {
-  rock: { looks: ["river", "craggy", "layered"], shapes: ["round", "tall", "flat"] },
-  wood: { looks: ["forest", "driftwood", "root"], shapes: ["long", "short"] },
-};
-
-const KINDS = Object.keys(MODELS) as ItemKind[];
-
-/** Every shape of a look. Things made in code have no look and no models. */
-export function modelsOf(kind: ItemKind, look: string | undefined): readonly string[] {
-  const made = MODELS[kind];
-  if (!made || look === undefined || !made.looks.includes(look)) return [];
-  return made.shapes.map((shape) => `${kind}-${look}-${shape}`);
+/** Models that belong together: one look in a few shapes. */
+export interface Family {
+  kind: ItemKind;
+  look: string;
+  /** Its name for the player. */
+  label: string;
+  shapes: readonly string[];
 }
 
-export const allModels = (): readonly string[] =>
-  KINDS.flatMap((kind) => MODELS[kind]!.looks.flatMap((look) => modelsOf(kind, look)));
+const ROCKS = ["round", "tall", "flat"];
+const WOOD = ["long", "short"];
+
+/** The models there are. Each file is named after its kind, look and shape, such as "rock-river-tall". */
+export const FAMILIES: readonly Family[] = [
+  { kind: "rock", look: "river", label: "River stone", shapes: ROCKS },
+  { kind: "rock", look: "craggy", label: "Craggy rock", shapes: ROCKS },
+  { kind: "rock", look: "layered", label: "Layered rock", shapes: ROCKS },
+  { kind: "wood", look: "forest", label: "Mossy log", shapes: WOOD },
+  { kind: "wood", look: "driftwood", label: "Driftwood", shapes: WOOD },
+  { kind: "wood", look: "root", label: "Weathered root", shapes: WOOD },
+];
+
+/** Every model of a family. */
+export const modelsOf = ({ kind, look, shapes }: Family): readonly string[] =>
+  shapes.map((shape) => `${kind}-${look}-${shape}`);
+
+export const allModels = (): readonly string[] => FAMILIES.flatMap(modelsOf);

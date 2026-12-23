@@ -1,5 +1,14 @@
 import { createRandom, deriveSeed, type Random } from "../random";
-import { linear, ShapeBuilder, type Shape, type Vec3 } from "./shape";
+import { linear, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
+import type { Species } from "../species";
+
+export default {
+  label: "Moss",
+  group: "ground cover",
+  foot: 0.2,
+  rustle: { brushes: 2, spread: 0.07, frequency: 900, fade: 0.06, level: 0.16 },
+  grow: moss,
+} satisfies Species;
 
 const CUSHIONS = 13;
 /** Cushions that are already there when the moss is planted. */
@@ -50,7 +59,7 @@ interface Spot {
   normal: Vec3;
 }
 
-export function moss(seed: number, growth: number): Shape {
+function moss(seed: number, growth: number): Shape {
   const shape = new ShapeBuilder();
   const buds = createBuds(seed);
   const cushions = place(buds, growth);

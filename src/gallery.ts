@@ -5,17 +5,15 @@
  * /gallery.html?kind=fern&seeds=1,2,3&days=0,1,3,7,14
  */
 import * as THREE from "three";
+import { landscapeOf } from "./landscape";
 import { createOrbitCamera } from "./render/camera";
-import { LOOKS } from "./render/landscapes";
 import { MATERIALS, shapeGeometry } from "./render/shape";
 import { createStage } from "./render/stage";
-import type { ItemKind } from "./sim/items";
-import { FIRST_LANDSCAPE } from "./sim/landscapes";
 import { itemShape } from "./sim/shapes";
 import { DAY_MS } from "./sim/growth";
 
 const params = new URLSearchParams(location.search);
-const kind = (params.get("kind") ?? "fern") as ItemKind;
+const kind = (params.get("kind") ?? "fern");
 const list = (name: string, fallback: string) =>
   (params.get(name) ?? fallback).split(",").map(Number);
 const seeds = list("seeds", "1,2,3");
@@ -30,7 +28,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 
 const { scene, dress } = createStage(renderer);
-dress(LOOKS[FIRST_LANDSCAPE]);
+dress(landscapeOf(params.get("landscape") ?? "forest"));
 for (const [row, seed] of seeds.entries()) {
   for (const [column, day] of days.entries()) {
     const shape = itemShape(kind, seed, day * DAY_MS);

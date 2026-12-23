@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { catchUp, DAY_MS, grow, growthAt, MATURE_MS } from "../src/sim/growth";
 import { History, placedChange, removeItem } from "../src/sim/history";
+import { SPECIES } from "../src/sim/species";
 import { isPlant, nextItem, placeItem, type ItemKind } from "../src/sim/items";
 import { deserialize, serialize } from "../src/sim/save";
 import { pullSoil } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
 
 const NOW = 1_700_000_000_000;
-const KINDS: ItemKind[] = ["moss", "fern", "vine", "rock", "wood"];
+const KINDS: ItemKind[] = [...SPECIES.keys(), "rock", "wood"];
 
 function fullJar() {
   const state = createJar(21, NOW);
