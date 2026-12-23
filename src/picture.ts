@@ -16,6 +16,7 @@ import { atHour } from "./render/daylight";
 import { createFireflies } from "./render/fireflies";
 import { createGlass, loadGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
+import { createLamps } from "./render/lamps";
 import { loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
@@ -71,6 +72,7 @@ const day = hour === null ? undefined : atHour(landscape, Number(hour));
 if (day) stage.light(day);
 else stage.dress(landscape);
 const soil = createSoilView(state.soil);
+soil.lay(state.layers);
 soil.dress(landscape);
 const air = createAir(state.soil);
 air.dress(day?.look ?? landscape);
@@ -86,6 +88,11 @@ const glass = createGlass();
 air.leaveOut([glass]);
 stage.scene.add(soil.mesh, items.group, air.group, glass);
 for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
+const lamps = createLamps();
+lamps.dress(landscape);
+items.group.updateMatrixWorld(true);
+lamps.follow(items.group, state);
+stage.scene.add(lamps.group);
 
 if (day) {
   const fireflies = createFireflies(state.seed, {

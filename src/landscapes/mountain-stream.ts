@@ -1,0 +1,46 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Mountain stream",
+  group: "Mountains and moors",
+  feel: "Fresh and busy",
+  terrain: [
+    { kind: "slope", towards: 105, height: 0.36 },
+    { kind: "level", height: 0.06 },
+    { kind: "ridge", x: 0.05, z: 0, angle: 80, height: -0.24, width: 0.22, winding: 0.15 },
+    { kind: "rough", height: 0.03, size: 0.5 },
+  ],
+  backdrop: { top: "#aecbdc", bottom: "#e6ece6" },
+  sky: { horizon: { shape: "peaks", color: "#7f98a8", height: 0.24, shows: 0.65, from: 0.4 } },
+  light: { color: "#fffaf0", strength: 2.8, from: [-3.4, 5.4, 2] },
+  fill: 0.68,
+  tint: { sky: "#b5d4ea", ground: "#7a8452", strength: 0.45 },
+  ground: {
+    sound: "pebbles",
+    color: "#5b554a",
+    crumbs: "#8f8878",
+    crumbsShow: 0.45,
+    patches: [{ color: "#566c34", amount: 0.9, size: 0.45, fuzzy: true, between: [0.4, 1] }],
+    pebbles: { size: 0.085, amount: 0.75, dark: "#59615f", light: "#b4b7b0" },
+    layers: [
+      { to: 0.2, color: "#3c3932", wavy: 0.03, stones: { size: 0.085, dark: "#5a605f", light: "#a5a9a4" } },
+      { to: 0.34, color: "#4d4536", streaks: "#6b6049" },
+    ],
+  },
+  water: { level: 0.31, shallow: "#a7c9c4", deep: "#38646a", clear: 0.3, ripples: 0.4 },
+  first: ["fern", "moss", "grass", "birch", "rock-river", "rock-craggy", "wood-root"],
+  sample: [
+    ["rock-craggy", -0.5, -0.5, 1.5, 0.8],
+    ["rock-craggy", 0.5, -0.56, 1.25],
+    ["rock-river", 0.12, -0.16, 0.75],
+    ["rock-river", -0.12, 0.2, 0.65],
+    ["rock-river", 0.3, 0.32, 0.7],
+    ["rock-river", 0.02, 0.62, 0.6],
+    ["birch", 0.68, -0.12, 1.15],
+    ["fern", -0.52, 0.1, 0.85],
+    ["fern", 0.42, 0.62, 0.65],
+    ["grass", -0.72, -0.1, 0.8],
+    ["grass", -0.4, 0.62, 0.65],
+    ["moss", 0.74, 0.28, 0.65],
+  ],
+} satisfies Landscape;

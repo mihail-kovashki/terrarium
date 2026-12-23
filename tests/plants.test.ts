@@ -32,7 +32,13 @@ describe("growth", () => {
   });
 });
 
+const thumbs = Object.keys(import.meta.glob("../public/thumbs/*.webp", { query: "?url" }));
+
 describe.each([...SPECIES.keys()])("%s", (kind) => {
+  it("has a small picture for the catalogue", () => {
+    expect(thumbs, "npm run pictures -- --plant-thumbs makes it").toContain(`../public/thumbs/${kind}.webp`);
+  });
+
   it("is the same plant for the same seed and age", () => {
     for (const age of AGES) {
       expect(itemShape(kind, 42, age)).toEqual(itemShape(kind, 42, age));
