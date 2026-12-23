@@ -45,6 +45,7 @@ import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
 import { blow, loadModels, dressItems, setItemsWater } from "./render/shape";
+import { createShade } from "./render/shade";
 import { createStage, needsLightWords } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
@@ -95,6 +96,7 @@ const glass = createGlass(vessel);
 // Tufts and pebbles are too small to be missed in the water.
 air.leaveOut([glass, ripple.mesh, carpet.mesh, scatterView.group]);
 scene.add(soilView.mesh, carpet.mesh, scatterView.group, itemsView.group, lamps.group, air.group, ripple.mesh, glass);
+const shade = createShade(renderer, scene, vessel);
 
 const orbit = createOrbitCamera(canvas, state.view, vessel);
 orbit.controls.addEventListener("change", () => {
@@ -581,6 +583,8 @@ renderer.setAnimationLoop((now) => {
   fireflies?.step(plantsIn(state), quiet > UNWATCHED.asleep ? 0 : dark, Math.min((now - drawn) / 1000, 0.2));
   fish?.step(watching ? undefined : waterForFish(), Math.min(drift - swum, 0.2));
   swum = drift;
+  // The shade under things only changes when one of them does.
+  if (moving || (!turning && now - touched <= AFTER_INPUT_MS)) shade.update();
   if (now - drawn < 200) pace.frame(now - drawn);
   drawn = now;
   handles.follow();
