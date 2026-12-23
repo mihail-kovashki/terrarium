@@ -160,7 +160,7 @@ const arrange = createArrangeTool({
   },
 });
 const exactPanel = createExactPanel(arrange, precise.sizeOf);
-const handles = createHandles(arrange, itemsView, orbit.camera, precise.toggle, precise.snapTurn);
+const handles = createHandles(arrange, itemsView, orbit.camera, precise.snapTurn);
 const arrangeKey = createArrangeKeys(arrange, orbit.camera, precise.toggle);
 
 const soilTool = createSoilTool({

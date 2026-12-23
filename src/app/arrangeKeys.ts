@@ -45,6 +45,7 @@ export function createArrangeKeys(tool: ArrangeTool, camera: THREE.Camera, exact
       return true;
     }
     if (tool.chosen.length === 0) return false;
+    tool.wake();
     // A slider moves with the arrows itself.
     if (event.target instanceof HTMLInputElement) return false;
     const arrow = arrows[key];
