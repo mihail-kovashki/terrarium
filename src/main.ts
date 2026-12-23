@@ -206,7 +206,7 @@ const fireflies =
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
 if (fireflies) scene.add(fireflies.points);
-let night = 0;
+let dark = 0;
 /** Glowing specks of the landscape's own fade by day. */
 let speckLight = 1;
 
@@ -239,8 +239,7 @@ function showLight() {
   air.dress(look);
   dressItems(look, vessel);
   lamps.dress(look);
-  // A landscape can have fireflies of its own.
-  night = own.specks?.glow ? 0 : (day?.night ?? 0);
+  dark = day?.fireflies ?? 0;
   speckLight = day && own.specks?.glow ? Math.max(day.night, 0.2) : 1;
   // Words stand at the top of the screen, and the hint at the bottom.
   document.body.dataset.tone = needsLightWords(look, "top") ? "dark" : "light";
@@ -407,6 +406,8 @@ const SETTLE_MS = 6000;
 const LIVELY_FRAME_MS = 32;
 /** Fireflies drift slowly enough for about 20 pictures a second. A little less than 50, because frames never come exactly on time. */
 const FIREFLIES_MS = 45;
+/** Once nobody has touched the page for a minute, half as many pictures will do. After ten, the fireflies go to sleep until someone is back. */
+const UNWATCHED = { after: 60_000, every: 95, asleep: 600_000 };
 let touched = performance.now();
 let drawn = -Infinity;
 let lit = performance.now();
@@ -440,13 +441,14 @@ renderer.setAnimationLoop((now) => {
   stepRain(drift);
   blow(drift);
   const spreading = ripple.step(seconds);
-  const rest = fireflies?.out ? FIREFLIES_MS : STILL_MS;
-  if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;
+  const quiet = now - touched;
+  const rest = !fireflies?.out ? STILL_MS : quiet > UNWATCHED.after ? UNWATCHED.every : FIREFLIES_MS;
+  if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && quiet > AFTER_INPUT_MS && now - drawn < rest) return;
   if (hours && now - lit >= STILL_MS) {
     lit = now;
     showLight();
   }
-  fireflies?.step(plantsIn(state), night, Math.min((now - drawn) / 1000, 0.2));
+  fireflies?.step(plantsIn(state), quiet > UNWATCHED.asleep ? 0 : dark, Math.min((now - drawn) / 1000, 0.2));
   drawn = now;
   handles.follow();
   exactPanel.refresh();
