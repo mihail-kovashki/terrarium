@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { offers } from "../src/app/offers";
 import { History, setLandscape } from "../src/sim/history";
 import { nextItem, placeItem, type ItemKind } from "../src/sim/items";
-import type { Landscape } from "../src/sim/landscapes";
+import { startingSoil, type Landscape } from "../src/sim/landscapes";
 import { deserialize, serialize } from "../src/sim/save";
-import { pullSoil } from "../src/sim/soil";
+import { createSoil, pullSoil, SOIL, soilHeight } from "../src/sim/soil";
 import { createJar } from "../src/sim/state";
 
 /** Stands in for the landscapes that are still to come. */
@@ -60,5 +60,21 @@ describe("a jar's landscape", () => {
     expect(new Set(all).size).toBe(all.length);
     expect(new Set(all.map(({ kind }) => kind))).toEqual(new Set(["moss", "fern", "vine", "rock", "wood"]));
     expect(first.map(({ label }) => label)).toEqual(["Moss", "Fern", "Vine", "Rock", "Wood"]);
+  });
+
+  it("gives a new forest a low mound, and leaves the ground of older jars alone", () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const soil = startingSoil("forest", seed);
+      expect(startingSoil("forest", seed)).toEqual(soil);
+      const highest = Math.max(...soil);
+      expect(highest).toBeGreaterThan(SOIL.start + 0.18);
+      expect(highest).toBeLessThan(SOIL.start + 0.36);
+      // It rises away from where the player first looks.
+      expect(soilHeight(soil, -0.4, -0.3)).toBeGreaterThan(soilHeight(soil, 0.35, 0.75) + 0.05);
+    }
+    const old = { ...JSON.parse(serialize({ ...createJar(3, 0), soil: createSoil(3) })), version: 7 };
+    delete old.landscape;
+    const opened = deserialize(JSON.stringify(old), 0);
+    expect(opened.ok && opened.state.soil).toEqual(createSoil(3));
   });
 });

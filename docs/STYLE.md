@@ -11,14 +11,14 @@ What a Blender model has to keep to. Plants are made in code and keep to the pal
 
 ## Landscapes
 
-Starting colours, from the mock-ups the owner saw on 2026-12-23. Each may be adjusted when its landscape is built, with a picture for the owner.
+Starting colours, from the mock-ups the owner saw on 2026-12-23. Each may be adjusted when its landscape is built, with a picture for the owner. The forest is built, and `src/render/landscapes.ts` has its exact values.
 
 | | Mossy forest | Dry sands | Highlands |
 |---|---|---|---|
 | Backdrop | `#cfd3c4` | `#e6d8c0` | `#cfd8dd` |
 | Main light | `#f3f0d2`, soft, from the front right | `#ffdba8`, strong and low, from the right | `#f2f4f6`, soft, from the front left |
 | Ground | `#43322a` | `#c7a678` | `#3a322c` with mossy green patches |
-| Seen through the glass | Grey pebbles at the bottom | Bands of rust, ochre and cream | Blue-grey gravel at the bottom |
+| Seen through the glass | Grey pebbles at the bottom, `#4f5049` to `#a09c8f` | Bands of rust, ochre and cream | Blue-grey gravel at the bottom |
 | Rock | River | Layered | Craggy |
 | Wood | Dark brown with moss | Pale, warm grey | Cool grey |
 | Plants | Fresh greens | Grey-green, dry gold, a touch of dusty pink | Olive green, muted purple |

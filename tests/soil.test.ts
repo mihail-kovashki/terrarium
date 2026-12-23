@@ -42,10 +42,10 @@ describe("soil", () => {
     expect(deserialize(serialize(state), 0)).toEqual({ ok: true, state });
   });
 
-  it("is added to saves from before there was soil", () => {
+  it("is added level to saves from before there was soil", () => {
     const { seed, view } = createJar(4, 0);
     const old = JSON.stringify({ version: 1, seed, view });
-    expect(deserialize(old, 0)).toEqual({ ok: true, state: createJar(4, 0) });
+    expect(deserialize(old, 0)).toEqual({ ok: true, state: { ...createJar(4, 0), soil: createSoil(4) } });
   });
 });
 
