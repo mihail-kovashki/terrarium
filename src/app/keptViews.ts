@@ -51,6 +51,11 @@ export function createKeptViews(orbit: OrbitCamera, { seed }: JarState): void {
           event.preventDefault();
           set(views.filter((other) => other !== view));
         });
+        let resting: number | undefined;
+        button.addEventListener("pointerdown", ({ pointerType }) => {
+          if (pointerType === "touch") resting = window.setTimeout(() => set(views.filter((other) => other !== view)), 700);
+        });
+        for (const end of ["pointerup", "pointercancel", "pointerleave"]) button.addEventListener(end, () => window.clearTimeout(resting));
         button.addEventListener("keydown", ({ key }) => {
           if (key === "Delete" || key === "Backspace") set(views.filter((other) => other !== view));
         });
