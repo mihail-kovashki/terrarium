@@ -31,6 +31,10 @@ export default {
     ],
   },
   sounds: ["wind"],
+  art: {
+    rise: 0.12,
+    layers: [["terracotta-sand", 1.2], ["ochre-sand", 0.7], ["rose-sand", 0.5], ["terracotta-sand", 1], ["white-sand", 0.35], ["ochre-sand", 0.8], ["terracotta-sand", 0.9]],
+  },
   first: ["saguaro", "cactus", "dry-grass", "agave", "rock-red", "rock-sandstone"],
   sample: [
     ["rock-sandstone-arch", -0.46, -0.36, 1.7, 0.3],

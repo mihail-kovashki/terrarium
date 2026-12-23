@@ -1,3 +1,5 @@
+import { OWN_GROUND } from "./sim/layers";
+
 /** What the player can pour or paint on the ground. The name is what a jar saves. */
 export interface Material {
   name: string;
@@ -5,8 +7,8 @@ export interface Material {
   /** Its colours, from the gaps between the grains to their tops. */
   dark: string;
   light: string;
-  /** Loose grains, rounded stones, or a soft carpet. */
-  kind: "grains" | "stones" | "carpet";
+  /** Loose grains, rounded stones, a soft carpet, or whatever the landscape's own ground looks like. */
+  kind: "grains" | "stones" | "carpet" | "own";
   /** How many grains or stones there are to a unit. */
   scale: number;
   /** How high and how wide the tufts of a carpet are, and how much they are of one colour. */
@@ -37,6 +39,8 @@ export const MATERIALS: readonly Material[] = [
   { name: "night-sand", label: "Night blue", dark: "#252f42", light: "#4b5870", kind: "grains", scale: 130, edge: 0.18, forLayers: true },
 ];
 
+const OWN: Material = { name: OWN_GROUND, label: "Its own ground", dark: "#2b1f18", light: "#5a4434", kind: "own", scale: 42, edge: 0.4 };
+
 /** A jar can come from a version with more materials than this one. They look like soil and keep their names. */
 export const materialOf = (name: string): Material =>
-  MATERIALS.find((material) => material.name === name) ?? MATERIALS[0]!;
+  name === OWN_GROUND ? OWN : (MATERIALS.find((material) => material.name === name) ?? MATERIALS[0]!);

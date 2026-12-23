@@ -15,7 +15,7 @@ const REFUSALS: Record<Exclude<Swap, "opened">, string> = {
 };
 
 /** Saving the jar to a file, opening one, and going back to the jar before. */
-export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLandscape: (name: string) => void, offersTank: () => boolean, seeShelf: () => boolean) {
+export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLandscape: (name: string) => void, offersTank: () => boolean, seeShelf: () => boolean, withArt: () => boolean) {
   const panel = document.querySelector<HTMLDetailsElement>(".jar")!;
   const saveButton = document.querySelector<HTMLButtonElement>("#save-copy")!;
   const openButton = document.querySelector<HTMLButtonElement>("#open-copy")!;
@@ -70,7 +70,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
   const chooser = createChooser({
     shelf: () => jar.shelf(Date.now()),
     seeShelf,
-    start: (name, vessel) => finish(jar.open(serialize(newJar(name, newSeed(), Date.now(), vessel)), jar.state, Date.now())),
+    start: (name, vessel) => finish(jar.open(serialize(newJar(name, newSeed(), Date.now(), vessel, withArt())), jar.state, Date.now())),
     take: (at) => finish(jar.takeFromShelf(at, jar.state, Date.now())),
     change: changeLandscape,
     current: () => jar.state.landscape,

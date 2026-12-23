@@ -1,3 +1,4 @@
+import { layArt, type SandArt } from "./sim/sandArt";
 import type { FishKind } from "./sim/shapes/fish";
 import type { Feature } from "./sim/terrain";
 import { layTerrain } from "./sim/terrain";
@@ -83,6 +84,8 @@ export interface Landscape {
   sounds?: readonly PlaceSound[];
   /** What comes first in the bar: plants by kind, and models by family, such as "rock-river". */
   first: readonly string[];
+  /** Layers of sand that a new jar starts with, while that is being tried. */
+  art?: SandArt;
   /**
    * A planting that shows it at its best, for its picture. Each is a name as in
    * `first`, or one model such as "rock-craggy-tall", then x and z as for `terrain`, and if wanted a size and a turn. Things
@@ -191,9 +194,12 @@ export const isWinter = ({ ground }: Landscape): boolean => ground.sound === "sn
 /** What a landscape is shown in and starts in, unless the player chooses something else. */
 export const vesselOf = (name: string): Vessel => VESSELS.get(landscapeOf(name).vessel ?? JAR.name) ?? JAR;
 
-/** A new, empty jar, with the ground of its landscape. */
-export const newJar = (name: string, seed: number, now: number, vessel?: Vessel): JarState =>
-  createJar(seed, now, name, layTerrain(seed, landscapeOf(name).terrain, vessel));
+/** A new, empty jar, with the ground of its landscape, and its layers of sand if those are wanted. */
+export function newJar(name: string, seed: number, now: number, vessel?: Vessel, withArt = false): JarState {
+  const { terrain, art } = landscapeOf(name);
+  const jar = createJar(seed, now, name, layTerrain(seed, terrain, vessel));
+  return withArt && art ? { ...jar, ...layArt(jar.soil, seed, art) } : jar;
+}
 
 /** Water where the landscape says nothing about it: a dark, still pool. */
 const POOL = { shallow: "#3f4537", deep: "#0d1a18", clear: 0.11 };
