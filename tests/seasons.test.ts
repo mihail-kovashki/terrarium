@@ -1,7 +1,7 @@
 import { Color, InstancedMesh, Matrix4, Vector3, type Group } from "three";
 import { expect, it } from "vitest";
 import { shortest } from "../src/app/seasonControl";
-import { LANDSCAPES } from "../src/landscape";
+import { landscapeOf, LANDSCAPES } from "../src/landscape";
 import { atHour } from "../src/render/daylight";
 import { createSeasonal } from "../src/render/seasonal";
 import { atSeason, hasSeasons, type InSeason } from "../src/render/seasons";
@@ -89,4 +89,11 @@ it("takes the shorter way round the year", () => {
   expect(shortest(0, 3)).toBe(-1);
   expect(shortest(2, 1)).toBe(-1);
   expect(shortest(1, 3)).toBe(2);
+});
+
+it("lets ice grow from autumn to winter, and melt again", () => {
+  const ice = (year: number) => atSeason(landscapeOf("forest-pool"), year).ice ?? 0;
+  expect([1, 2, 2.5, 3, 3.5, 4].map(ice)).toEqual([0, 0, 0.5, 1, 0.5, 0]);
+  // A reef has no winter, and its water stays open.
+  expect(atSeason(landscapeOf("sunken-reef"), 3).ice).toBeUndefined();
 });
