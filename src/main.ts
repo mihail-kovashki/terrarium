@@ -327,7 +327,7 @@ const fireflies =
   );
 if (fireflies) scene.add(fireflies.points);
 /** Only with the experiment "seasons": the time of the year, and what it lays in the jar. */
-const seasons = tryouts.on("seasons") ? createSeasonControl(() => window.localStorage, () => calm.matches) : undefined;
+const seasons = tryouts.on("seasons") ? createSeasonControl(() => window.localStorage, state.seed, () => calm.matches) : undefined;
 const seasonal = seasons && createSeasonal(vessel, state.seed);
 if (seasonal) scene.add(seasonal.group);
 /** The jar's landscape, in its season. */
@@ -671,6 +671,10 @@ let lit = performance.now();
 for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "keydown", "click", "resize", "focus"]) {
   window.addEventListener(type, () => void (touched = performance.now()), { capture: true, passive: true });
 }
+
+// The frame around the jar is for who goes from place to place with Tab, and not for a key pressed after a click.
+window.addEventListener("keydown", ({ key }) => void (key === "Tab" && (document.body.dataset.tabbing = "")), { capture: true });
+window.addEventListener("pointerdown", () => void delete document.body.dataset.tabbing, { capture: true });
 
 let drift = 0;
 let swum = 0;

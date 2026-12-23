@@ -9,7 +9,9 @@ export interface SeasonControl {
   offer(there: boolean): void;
 }
 
-const KEY = "terrarium.season";
+const KEY = "terrarium.seasons";
+/** The seasons of this many jars are remembered, the latest chosen last. */
+const MOST = 60;
 /** How long it takes from one season to the next. */
 const SECONDS = 5;
 
@@ -18,8 +20,10 @@ type Store = Pick<Storage, "getItem" | "setItem">;
 /**
  * Four quiet buttons, one for each season. The choice is remembered on this
  * computer and not with the jar, because it only changes how the jar is seen.
+ * It holds for this jar alone, known by its seed, so that no other jar is
+ * found under snow.
  */
-export function createSeasonControl(getStore: () => Store, still: () => boolean): SeasonControl {
+export function createSeasonControl(getStore: () => Store, seed: number, still: () => boolean): SeasonControl {
   const group = document.querySelector<HTMLElement>("#season")!;
   const buttons = SEASONS.map((season) => {
     const button = document.createElement("button");
@@ -29,7 +33,7 @@ export function createSeasonControl(getStore: () => Store, still: () => boolean)
     group.append(button);
     return button;
   });
-  let year = middleOf(remembered(getStore));
+  let year = middleOf(rememberedSeason(getStore, seed));
   let from = year;
   let way = 0;
   let gone = 1;
@@ -40,11 +44,7 @@ export function createSeasonControl(getStore: () => Store, still: () => boolean)
     way = shortest(year, middleOf(season));
     gone = 0;
     show(middleOf(season));
-    try {
-      getStore().setItem(KEY, season);
-    } catch {
-      // It still holds for this visit.
-    }
+    rememberSeason(getStore, seed, season);
   }
   function show(chosen: number) {
     buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === chosen)));
@@ -74,11 +74,25 @@ export function shortest(from: number, to: number): number {
   return on > 2 ? on - 4 : on;
 }
 
-function remembered(getStore: () => Store): SeasonName {
+type Choices = [seed: number, season: SeasonName][];
+
+function readChoices(getStore: () => Store): Choices {
   try {
-    const kept = getStore().getItem(KEY);
-    return SEASONS.find((season) => season === kept) ?? "summer";
+    const kept: unknown = JSON.parse(getStore().getItem(KEY) ?? "[]");
+    return Array.isArray(kept) ? kept.filter((one): one is Choices[number] => Array.isArray(one) && SEASONS.includes(one[1])) : [];
   } catch {
-    return "summer";
+    return [];
+  }
+}
+
+export const rememberedSeason = (getStore: () => Store, seed: number): SeasonName =>
+  readChoices(getStore).find(([jar]) => jar === seed)?.[1] ?? "summer";
+
+export function rememberSeason(getStore: () => Store, seed: number, season: SeasonName): void {
+  const others = readChoices(getStore).filter(([jar]) => jar !== seed);
+  try {
+    getStore().setItem(KEY, JSON.stringify([...others, [seed, season]].slice(-MOST)));
+  } catch {
+    // It still holds for this visit.
   }
 }
