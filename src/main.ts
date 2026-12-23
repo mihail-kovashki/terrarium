@@ -5,6 +5,7 @@ import { createAutosave } from "./app/autosave";
 import { createExactPanel } from "./app/exactPanel";
 import { createHandles } from "./app/handles";
 import { createGroundBar } from "./app/groundBar";
+import { createHelp } from "./app/help";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed } from "./app/jarMenu";
 import { offers } from "./app/offers";
@@ -13,6 +14,7 @@ import { createPicker } from "./app/pointer";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { openJar } from "./app/storage";
+import { createSteps } from "./app/steps";
 import { createTimeControl } from "./app/timeControl";
 import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
@@ -37,7 +39,7 @@ const autosave = createAutosave(() => jarMenu.saved(jar.save(state)));
 const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   settle();
   if (name === state.landscape) return;
-  record(setLandscape(state, name));
+  record(setLandscape(state, name), "Changed the landscape");
   showLandscape();
 });
 jarMenu.saved(jar.save(state));
@@ -68,13 +70,12 @@ orbit.controls.addEventListener("change", () => {
 // Tools
 
 const shapeButton = document.querySelector<HTMLButtonElement>("#shape")!;
-const undoButton = document.querySelector<HTMLButtonElement>("#undo")!;
 const soundButton = document.querySelector<HTMLButtonElement>("#sound")!;
 const hint = document.querySelector<HTMLElement>("#hint")!;
 const pick = createPicker(canvas, orbit.camera);
 
-function record(change: Change) {
-  history.record(change);
+function record(change: Change, label: string) {
+  history.record(change, label);
   refreshBar();
   autosave.changed();
 }
@@ -114,10 +115,12 @@ const soilTool = createSoilTool({
     soilView.lay(layers);
   },
   moved: sounds.soil,
-  finish: (before) => record(groundChange(before, { soil: state.soil, layers: state.layers, scatter: state.scatter })),
+  finish: (before, what) => record(groundChange(before, { soil: state.soil, layers: state.layers, scatter: state.scatter }), what),
 });
 
 const groundBar = createGroundBar(soilTool, orbit.raise);
+
+const help = createHelp();
 
 const views = createViews({
   canvas,
@@ -166,7 +169,7 @@ function refreshBar() {
   shapeButton.setAttribute("aria-pressed", String(soilTool.active));
   groundBar.refresh();
   itemBar.refresh();
-  undoButton.disabled = !history.canUndo;
+  steps.refresh();
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
   hint.hidden = state.items.length > 0 || arrange.carrying !== undefined || soilTool.active;
 }
@@ -183,16 +186,16 @@ function shapeSoil(on: boolean) {
   arrange.letGo();
 }
 
-function stepHistory(direction: "undo" | "redo") {
+const steps = createSteps(history, (position) => {
   settle();
   const { landscape } = state;
-  history[direction](state);
+  history.go(state, position);
   if (state.landscape !== landscape) showLandscape();
   soilView.update(state.soil);
   soilView.lay(state.layers);
   air.update(state.soil);
   arrange.refresh();
-}
+});
 
 // Listening on the way down lets a press on the soil or an item keep the camera still.
 canvas.addEventListener(
@@ -222,7 +225,6 @@ for (const end of ["pointerup", "pointercancel"] as const) {
 canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
 shapeButton.addEventListener("click", () => shapeSoil(!soilTool.active));
-undoButton.addEventListener("click", () => stepHistory("undo"));
 
 function toggleSound() {
   sounds.setMuted(!sounds.muted);
@@ -242,7 +244,7 @@ window.addEventListener("keydown", (event) => {
   } else if (event.metaKey || event.ctrlKey) {
     if (event.key.toLowerCase() !== "z") return;
     event.preventDefault();
-    stepHistory(event.shiftKey ? "redo" : "undo");
+    steps.by(event.shiftKey ? 1 : -1);
   } else if (event.key === "Escape") {
     itemBar.close();
     shapeSoil(false);
@@ -250,6 +252,7 @@ window.addEventListener("keydown", (event) => {
   else if (views.key(event)) return;
   else if (event.key === "s") shapeSoil(!soilTool.active);
   else if (event.key === "m") toggleSound();
+  else if (event.key === "?") help.showModal();
   else if (event.key === "Delete" || event.key === "Backspace") {
     settle();
     arrange.remove();

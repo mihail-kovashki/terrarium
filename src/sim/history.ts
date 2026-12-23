@@ -13,38 +13,57 @@ export interface Change {
 
 const LONGEST = 200;
 
+interface Step {
+  change: Change;
+  /** What the player did, in a word or two. */
+  label: string;
+}
+
 /** Lasts until the page is closed. It is not part of the save. */
 export class History {
-  private readonly done: Change[] = [];
-  private readonly undone: Change[] = [];
+  private readonly steps: Step[] = [];
+  /** How many of the steps are in effect. The ones after that were taken back. */
+  private at = 0;
 
   get canUndo(): boolean {
-    return this.done.length > 0;
+    return this.at > 0;
   }
 
   get canRedo(): boolean {
-    return this.undone.length > 0;
+    return this.at < this.steps.length;
+  }
+
+  /** What was done, oldest first, including what was taken back. */
+  get labels(): readonly string[] {
+    return this.steps.map(({ label }) => label);
+  }
+
+  /** How many of them are in effect. */
+  get position(): number {
+    return this.at;
   }
 
   /** Records a change that has already been made. */
-  record(change: Change): void {
-    this.done.push(change);
-    if (this.done.length > LONGEST) this.done.shift();
-    this.undone.length = 0;
+  record(change: Change, label = "Change"): void {
+    this.steps.length = this.at;
+    this.steps.push({ change, label });
+    if (this.steps.length > LONGEST) this.steps.shift();
+    this.at = this.steps.length;
   }
 
   undo(state: JarState): void {
-    const change = this.done.pop();
-    if (!change) return;
-    change.undo(state);
-    this.undone.push(change);
+    if (this.canUndo) this.steps[--this.at]!.change.undo(state);
   }
 
   redo(state: JarState): void {
-    const change = this.undone.pop();
-    if (!change) return;
-    change.redo(state);
-    this.done.push(change);
+    if (this.canRedo) this.steps[this.at++]!.change.redo(state);
+  }
+
+  /** Goes back or forward until this many steps are in effect. */
+  go(state: JarState, position: number): void {
+    const goal = Math.min(Math.max(position, 0), this.steps.length);
+    while (this.at > goal) this.undo(state);
+    while (this.at < goal) this.redo(state);
   }
 }
 

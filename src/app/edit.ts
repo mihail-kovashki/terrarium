@@ -8,7 +8,8 @@ interface Options {
   state: JarState;
   view: ItemsView;
   chosen(): readonly Item[];
-  record(change: Change): void;
+  /** Called with what was done to them, such as "Turned". */
+  record(change: Change, what: string): void;
   changed(): void;
 }
 
@@ -19,6 +20,7 @@ interface Options {
 export function createEdit({ view, chosen, record, changed }: Options) {
   let before: Arrangement | undefined;
   let waiting: number | undefined;
+  let what = "";
 
   const finish = () => {
     window.clearTimeout(waiting);
@@ -27,7 +29,7 @@ export function createEdit({ view, chosen, record, changed }: Options) {
     before = undefined;
     const items = chosen().filter(({ id }) => was.has(id));
     const change = items.length === was.size ? arrangedChange(was, arrangementOf(items)) : undefined;
-    if (change) record(change);
+    if (change) record(change, what || "Changed");
   };
 
   /** Moves the chosen things, if there is room for them. */
@@ -46,7 +48,8 @@ export function createEdit({ view, chosen, record, changed }: Options) {
     return !!found;
   };
   /** Goes as far as there is room. */
-  const attempt = (next: (part: number) => (item: Item) => Partial<Placement>) => {
+  const attempt = (name: string, next: (part: number) => (item: Item) => Partial<Placement>) => {
+    what ||= name;
     const done = [1, 0.5, 0.25].some((part) => place(next(part)));
     if (done) changed();
     return done;
@@ -62,24 +65,27 @@ export function createEdit({ view, chosen, record, changed }: Options) {
     get busy() {
       return before !== undefined;
     },
-    begin() {
+    /** What is done after this is called by its name in the list of steps, unless one is given. */
+    begin(name = "") {
       finish();
+      what = name;
       before = arrangementOf(chosen());
     },
     finish,
     /** For keys: presses in quick succession become one step. */
     brief(change: () => void) {
       window.clearTimeout(waiting);
+      if (!before) what = "";
       before ??= arrangementOf(chosen());
       change();
       waiting = window.setTimeout(finish, 700);
     },
 
-    move: (dx: number, dz: number) => attempt((part) => ({ x, z }) => ({ x: x + dx * part, z: z + dz * part })),
+    move: (dx: number, dz: number) => attempt("Moved", (part) => ({ x, z }) => ({ x: x + dx * part, z: z + dz * part })),
     /** Several things turn around the middle between them. */
     turn(angle: number) {
       const { x, z } = middle();
-      return attempt((part) => (item) => {
+      return attempt("Turned", (part) => (item) => {
         const [cos, sin] = [Math.cos(angle * part), Math.sin(angle * part)];
         const [dx, dz] = [item.x - x, item.z - z];
         return { turn: item.turn + angle * part, x: x + dx * cos + dz * sin, z: z + dz * cos - dx * sin };
@@ -91,7 +97,7 @@ export function createEdit({ view, chosen, record, changed }: Options) {
       // Together they stop at the first that can't get any bigger or smaller.
       const least = Math.max(...items.map(({ scale }) => SCALE.smallest / scale));
       const most = Math.min(...items.map(({ scale }) => SCALE.largest / scale));
-      return attempt((part) => {
+      return attempt("Resized", (part) => {
         const by = Math.min(Math.max(factor ** part, least), most);
         return (item) => ({
           scale: Math.min(Math.max(item.scale * by, SCALE.smallest), SCALE.largest),
@@ -100,23 +106,24 @@ export function createEdit({ view, chosen, record, changed }: Options) {
         });
       });
     },
-    lift: (by: number) => attempt((part) => ({ lift }) => ({ lift: lift + by * part })),
+    lift: (by: number) => attempt("Lifted", (part) => ({ lift }) => ({ lift: lift + by * part })),
     /** Tips things over, by angles in the jar and not in the thing's own directions. */
     tip(dx: number, dz: number) {
       const angle = Math.hypot(dx, dz);
       if (angle < 1e-9) return false;
-      return attempt((part) => (item) => {
+      return attempt("Tilted", (part) => (item) => {
         const [cos, sin] = [Math.cos(item.turn), Math.sin(item.turn)];
         const [x, z] = [(dx * cos - dz * sin) / angle, (dx * sin + dz * cos) / angle];
         return { tilt: tiltOf(tipped(tiltedUp(view.tiltNow(item)), x, z, angle * part)) };
       });
     },
     /** Sets anything about the chosen things to an exact value. */
-    set: (values: Partial<Placement>) => attempt(() => () => values),
+    set: (values: Partial<Placement>) => attempt("Adjusted", () => () => values),
     /** Lets things lie as they would by themselves again. */
-    rest: () => attempt(() => () => ({ tilt: null, lift: 0 })),
+    rest: () => attempt("Let rest", () => () => ({ tilt: null, lift: 0 })),
     /** Trims the chosen plants, or lets them grow back when the amount is negative. */
     trim(amount: number) {
+      what ||= "Trimmed";
       for (const item of chosen()) if (isPlant(item.kind)) trimPlant(item, amount);
       changed();
     },

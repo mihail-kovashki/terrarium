@@ -1,0 +1,79 @@
+const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: string, does: string])[]])[] = [
+  [
+    "Look",
+    [
+      ["Drag", "Turn the jar"],
+      ["Right drag", "Move sideways"],
+      ["Double click", "Look closer there"],
+      ["H", "The whole jar"],
+      ["V  T", "From the front, from above"],
+      ["F", "Closer to what is chosen"],
+      ["P", "Take a picture"],
+    ],
+  ],
+  [
+    "Things",
+    [
+      ["⇧ click", "Choose several"],
+      ["⇧ drag", "Draw a frame around several"],
+      ["⌘A", "Choose everything"],
+      ["⌘D  ⌥ drag", "Copy"],
+      ["G", "Group, or take a group apart"],
+      ["⌘ click", "One thing out of a group"],
+      ["⌫", "Remove"],
+    ],
+  ],
+  [
+    "Precision",
+    [
+      ["← ↑ → ↓", "Nudge. ⇧ further, ⌥ finer"],
+      [",  .", "Turn"],
+      ["<  >", "Tilt"],
+      ["-  =", "Smaller, larger"],
+      ["Page ↑ ↓", "Lift, bury"],
+      ["E", "Exact numbers"],
+    ],
+  ],
+  [
+    "Ground",
+    [
+      ["S", "Shape the ground"],
+      ["1 – 9", "Choose a brush"],
+      ["[  ]", "Size of the brush"],
+      ["⇧", "Smooth, with any brush"],
+      ["⌥", "Swap raise and lower"],
+    ],
+  ],
+  [
+    "Always",
+    [
+      ["⌘Z  ⇧⌘Z", "Undo, redo"],
+      ["M", "Sound"],
+      ["Esc", "Put everything down"],
+      ["?", "This list"],
+    ],
+  ],
+];
+
+/** A card with every key and gesture. Nothing in it is needed to play. */
+export function createHelp(): HTMLDialogElement {
+  const dialog = document.querySelector<HTMLDialogElement>("#help")!;
+  for (const [title, keys] of KEYS) {
+    const group = document.createElement("section");
+    const heading = document.createElement("h2");
+    const list = document.createElement("dl");
+    heading.textContent = title;
+    for (const [key, does] of keys) {
+      const [term, detail] = [document.createElement("dt"), document.createElement("dd")];
+      term.textContent = key;
+      detail.textContent = does;
+      list.append(term, detail);
+    }
+    group.append(heading, list);
+    dialog.append(group);
+  }
+  // A click anywhere puts it away.
+  dialog.addEventListener("click", () => dialog.close());
+  document.querySelector("#view-help")!.addEventListener("click", () => dialog.showModal());
+  return dialog;
+}

@@ -1,0 +1,53 @@
+import type { History } from "../sim/history";
+
+/** Undo, redo, and a list of everything that was done on this visit. `go` takes how many steps should be in effect. */
+export function createSteps(history: History, go: (position: number) => void) {
+  const undo = document.querySelector<HTMLButtonElement>("#undo")!;
+  const redo = document.querySelector<HTMLButtonElement>("#redo")!;
+  const button = document.querySelector<HTMLButtonElement>("#steps")!;
+  const list = document.querySelector<HTMLElement>("#step-list")!;
+
+  const show = (open: boolean) => {
+    list.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    fill();
+    list.querySelector("[aria-current]")?.scrollIntoView({ block: "center" });
+  };
+  const fill = () => {
+    const entries = ["The start of this visit", ...history.labels].map((label, position) => {
+      const entry = document.createElement("button");
+      entry.type = "button";
+      entry.textContent = label;
+      if (position === history.position) entry.setAttribute("aria-current", "step");
+      entry.classList.toggle("undone", position > history.position);
+      entry.addEventListener("click", () => {
+        go(position);
+        fill();
+      });
+      return entry;
+    });
+    list.replaceChildren(...entries);
+  };
+  const by = (count: number) => go(history.position + count);
+
+  undo.addEventListener("click", () => by(-1));
+  redo.addEventListener("click", () => by(1));
+  button.addEventListener("click", () => show(!!list.hidden));
+  window.addEventListener(
+    "pointerdown",
+    ({ target }) => {
+      if (!(target instanceof Node && (list.contains(target) || button.contains(target)))) show(false);
+    },
+    { capture: true },
+  );
+
+  return {
+    by,
+    refresh() {
+      undo.disabled = !history.canUndo;
+      redo.disabled = !history.canRedo;
+      button.disabled = history.labels.length === 0;
+    },
+  };
+}

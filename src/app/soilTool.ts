@@ -32,6 +32,21 @@ export const BRUSHES: readonly Brush[] = [
   { name: "sweep", label: "Sweep", hint: "Hold to sweep small things away", held: true },
 ];
 
+/** What each of them is called in the list of steps. */
+const DONE: Record<Brush["name"], string> = {
+  pull: "Pulled the ground",
+  raise: "Raised the ground",
+  lower: "Dug",
+  smooth: "Smoothed the ground",
+  level: "Levelled the ground",
+  slope: "Made a slope",
+  terrace: "Made terraces",
+  pour: "Poured a layer",
+  paint: "Painted the ground",
+  strew: "Scattered",
+  sweep: "Swept",
+};
+
 export const REACH = { smallest: 0.12, largest: 1 } as const;
 
 interface Options {
@@ -47,7 +62,7 @@ interface Options {
   /** Called with how far the ground really moved, which is less near its limits. */
   moved(distance: number): void;
   /** Called once when the player lets go, with the ground from before the stroke. */
-  finish(before: Bed): void;
+  finish(before: Bed, what: string): void;
 }
 
 interface Stroke {
@@ -81,10 +96,10 @@ export function createSoilTool(options: Options) {
   /** Ends a stroke where it is and records it. */
   const settle = () => {
     if (!stroke) return;
-    const { before } = stroke;
+    const { before, brush } = stroke;
     stroke = undefined;
     const now = options.bed();
-    if (now.soil !== before.soil || now.layers !== before.layers || now.scatter !== before.scatter) options.finish(before);
+    if (now.soil !== before.soil || now.layers !== before.layers || now.scatter !== before.scatter) options.finish(before, DONE[brush]);
   };
 
   const find = (event: PointerEvent) =>

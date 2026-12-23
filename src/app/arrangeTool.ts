@@ -14,6 +14,7 @@ import {
   type Placement,
 } from "../sim/items";
 import { JAR } from "../sim/jar";
+import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
 import { createEdit } from "./edit";
 import type { Offer } from "./offers";
@@ -33,7 +34,7 @@ interface Options {
   pick: Picker;
   /** Called whenever something moved or was chosen. */
   change(): void;
-  record(change: Change): void;
+  record(change: Change, label: string): void;
 }
 
 interface Drag {
@@ -53,6 +54,13 @@ interface Drag {
   at: { x: number; z: number } | undefined;
   /** Copies that were made to be dragged away. */
   copied: Change | undefined;
+}
+
+/** What to call some things in the list of steps. */
+function nameOf(items: readonly Item[]): string {
+  const [item] = items;
+  if (!item || items.length > 1) return `${items.length} things`;
+  return (SPECIES.get(item.kind)?.label ?? item.kind).toLowerCase();
 }
 
 /** Picking up, moving and choosing the things in the jar. */
@@ -98,7 +106,7 @@ export function createArrangeTool(options: Options) {
   const items = () => [...chosen].flatMap((id) => findItem(state, id) ?? []);
   /** The one chosen thing, if there is only one. */
   const only = () => (chosen.size === 1 ? items()[0] : undefined);
-  const edit = createEdit({ state, view, chosen: items, record: options.record, changed: () => show() });
+  const edit = createEdit({ state, view, chosen: items, record: (change, what) => options.record(change, `${what} ${nameOf(items())}`), changed: () => show() });
 
   /** A thing with everything it was grouped with. */
   const withGroup = (id: number): number[] => {
@@ -190,7 +198,7 @@ export function createArrangeTool(options: Options) {
     const { item } = carried;
     carried = undefined;
     placeItem(state, item);
-    options.record(placedChange(item.id));
+    options.record(placedChange(item.id), `Placed ${nameOf([item])}`);
     chosen = new Set([item.id]);
     show();
   };
@@ -210,7 +218,7 @@ export function createArrangeTool(options: Options) {
     if (item && moving && !at) {
       const raised = isPlant(item.kind) ? undefined : putOnTop(state, id);
       const moved = movedChange(id, before, placementOf(item), raised);
-      options.record(copied ? together([copied, moved]) : moved);
+      options.record(copied ? together([copied, moved]) : moved, `${copied ? "Copied" : "Moved"} ${nameOf([item])}`);
     }
     show();
   };
@@ -327,8 +335,8 @@ export function createArrangeTool(options: Options) {
         const on = pick(event).ray.intersectPlane(drag.level, point);
         if (!on) return;
         if (!drag.moving) {
-          if (drag.copied) options.record(drag.copied);
-          edit.begin();
+          if (drag.copied) options.record(drag.copied, `Copied ${nameOf(items())}`);
+          edit.begin("Moved");
           drag.moving = true;
         } else if (drag.at && !edit.move(on.x - drag.at.x, on.z - drag.at.z)) return;
         drag.at = { x: on.x, z: on.z };
@@ -384,10 +392,11 @@ export function createArrangeTool(options: Options) {
         const far = apart * (1 + Math.floor(i / 8) * 0.5);
         const added = copies(Math.cos(angle) * far, Math.sin(angle) * far);
         if (!view.hasRoom(added)) continue;
-        options.record(add(added));
+        options.record(add(added), `Copied ${nameOf(added)}`);
         return show();
       }
-      options.record(add(copies(0, 0)));
+      const added = copies(0, 0);
+      options.record(add(added), `Copied ${nameOf(added)}`);
       show();
     },
     /** Makes a group of what is chosen, or takes it apart when it already is one. */
@@ -401,7 +410,7 @@ export function createArrangeTool(options: Options) {
       const group = grouped ? null : Math.max(0, ...state.items.map((item) => item.group ?? 0)) + 1;
       for (const item of items()) item.group = group;
       const change = arrangedChange(before, arrangementOf(items()));
-      if (change) options.record(change);
+      if (change) options.record(change, grouped ? "Took a group apart" : "Made a group");
       show();
     },
     get grouped() {
@@ -411,7 +420,8 @@ export function createArrangeTool(options: Options) {
     remove() {
       settle();
       if (chosen.size === 0) return;
-      options.record(together(items().map(({ id }) => removeItem(state, id))));
+      const label = `Removed ${nameOf(items())}`;
+      options.record(together(items().map(({ id }) => removeItem(state, id))), label);
       show();
     },
   };
