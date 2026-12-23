@@ -46,3 +46,6 @@ export function offers(landscape: string): Offers {
   const nearest = [...new Set(groups)].sort((a, b) => count(b) - count(a)).slice(0, 2);
   return { first, more: [...OFFERS.values()].filter((offer) => !first.includes(offer)), nearest };
 }
+
+/** What goes by this name, if this version has it. */
+export const offerNamed = (name: string): Offer | undefined => OFFERS.get(name);

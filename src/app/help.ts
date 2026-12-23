@@ -8,7 +8,7 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
       ["H", "The whole jar"],
       ["V  T", "From the front, from above"],
       ["F", "Closer to what is chosen"],
-      ["P", "Take a picture"],
+      ["P", "Take a picture. Click to focus"],
     ],
   ],
   [
@@ -34,7 +34,7 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
       ["<  >", "Tilt"],
       ["-  =", "Smaller, larger"],
       ["Page ↑ ↓", "Lift, bury"],
-      ["E", "Exact numbers"],
+      ["E", "Precise tools"],
     ],
   ],
   [
