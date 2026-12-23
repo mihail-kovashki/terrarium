@@ -8,6 +8,7 @@ import {
   setGround,
   type GroundUniforms,
 } from "./groundShader";
+import { SHADE, SHADE_AT } from "./shade";
 import { createPouredUniforms, POURED_COLOR, POURED_FUNCTIONS } from "./pouredShader";
 import type { Layer } from "../sim/layers";
 import { FLOOR, innerRadiusAt } from "../sim/vessel";
@@ -154,7 +155,7 @@ export function createSoilView(soil: Soil): SoilView {
 function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform>) {
   const material = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.6 });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, SHADE);
     shader.vertexShader = shader.vertexShader.replace(
       "void main() {",
       `attribute float surface;
@@ -170,13 +171,14 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
         soilTurn = turn;`,
     );
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `${GROUND_FUNCTIONS}\n${POURED_FUNCTIONS}\nuniform vec4 brush;\nuniform vec4 ring;\nuniform float guide;\nuniform vec2 wider;\nvoid main() {`)
+      .replace("void main() {", `${GROUND_FUNCTIONS}\n${POURED_FUNCTIONS}\n${SHADE_AT}\nuniform vec4 brush;\nuniform vec4 ring;\nuniform float guide;\nuniform vec2 wider;\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         /* glsl */ `
         ${GROUND_COLOR}
         // Layers put on top of the ground go here.
         ${POURED_COLOR}
+        diffuseColor.rgb *= 1.0 - 0.85 * smoothstep(0.0, 0.3, soilUp) * shadeAt(soilPoint);
         float away = distance(soilPoint.xz, brush.xy) / brush.z;
         diffuseColor.rgb *= 1.0 + brush.w * 0.55 * pow(max(1.0 - away * away, 0.0), 2.0);
         if (guide > 0.0 && soilUp > 0.2) {

@@ -13,7 +13,7 @@ interface Options {
   fetch(offer: Offer): Promise<void>;
 }
 
-/** The buttons for things to put in the jar, and the catalogue with the rest of them. */
+/** The buttons for things to put in the jar, and the catalogue with everything there is. */
 export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
   const first = document.querySelector<HTMLElement>("#items")!;
   const panel = document.querySelector<HTMLElement>("#catalogue")!;
@@ -22,19 +22,22 @@ export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
   const search = panel.querySelector<HTMLInputElement>("#search")!;
   const none = panel.querySelector<HTMLElement>("#none")!;
   const more = document.querySelector<HTMLButtonElement>("#more")!;
-  const buttons = new Map<Offer, HTMLButtonElement>();
+  /** What is in the bar has a tile in the catalogue as well. */
+  let buttons: { offer: Offer; button: HTMLButtonElement }[] = [];
+  const tileOf = new Map<Offer, HTMLButtonElement>();
   /** What was last asked for, while its models are still on their way. */
   let wanted: Offer | undefined;
-  let further: readonly Offer[] = [];
+  let everything: readonly Offer[] = [];
+  let inBar: readonly Offer[] = [];
+  let nearest: readonly string[] = [];
   let group: string | undefined;
 
   /** Does something with an offer as soon as it can be drawn, unless something else was chosen meanwhile. */
-  const once = async (offer: Offer, act: (offer: Offer) => void) => {
+  const once = async (offer: Offer, button: HTMLButtonElement, act: (offer: Offer) => void) => {
     wanted = offer;
-    const button = buttons.get(offer);
-    button?.setAttribute("aria-busy", "true");
+    button.setAttribute("aria-busy", "true");
     await fetch(offer);
-    button?.removeAttribute("aria-busy");
+    button.removeAttribute("aria-busy");
     if (wanted !== offer) return;
     wanted = undefined;
     // Out of the way, because it covers most of the jar.
@@ -56,13 +59,13 @@ export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
       const again = carrying() === offer;
       wanted = undefined;
       letGo();
-      if (!again) void once(offer, take);
+      if (!again) void once(offer, button, take);
     });
     button.addEventListener("click", (event) => {
       // A click made from the keyboard has no pointer to carry the item with.
-      if (event.detail === 0) void once(offer, drop);
+      if (event.detail === 0) void once(offer, button, drop);
     });
-    buttons.set(offer, button);
+    buttons.push({ offer, button });
     return button;
   };
 
@@ -75,12 +78,15 @@ export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
     picture.draggable = false;
     picture.addEventListener("error", () => picture.classList.add("missing"));
     button.prepend(picture);
-    return button;
+    tileOf.set(offer, button);
   };
 
   const list = () => {
-    const found = matching(inGroup(further, group), search.value);
-    tiles.replaceChildren(...found.map((offer) => buttons.get(offer)!));
+    const typed = search.value.trim();
+    // A search looks everywhere, because nobody knows which group something is in.
+    if (typed) group = undefined;
+    const found = matching(inGroup(everything, group, nearest), typed);
+    tiles.replaceChildren(...found.map((offer) => tileOf.get(offer)!));
     tiles.scrollTop = 0;
     none.hidden = found.length > 0;
     for (const tab of groups.children) {
@@ -95,6 +101,7 @@ export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
     tab.textContent = label;
     tab.addEventListener("click", () => {
       group = name;
+      search.value = "";
       list();
     });
     return tab;
@@ -122,11 +129,13 @@ export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
 
   return {
     offer(offers: Offers) {
-      buttons.clear();
-      further = offers.more;
+      buttons = [];
+      tileOf.clear();
+      ({ first: inBar, nearest } = offers);
+      everything = [...offers.first, ...offers.more];
       first.replaceChildren(...offers.first.map(add));
-      further.forEach(addTile);
-      const names = groupsOf(further);
+      everything.forEach(addTile);
+      const names = groupsOf(everything, nearest);
       if (group !== undefined && !names.includes(group)) group = undefined;
       groups.replaceChildren(
         addGroup(undefined, "All"),
@@ -137,9 +146,9 @@ export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
     close: () => show(false),
     refresh() {
       const held = carrying();
-      for (const [offer, button] of buttons) button.setAttribute("aria-pressed", String(offer === held));
+      for (const { offer, button } of buttons) button.setAttribute("aria-pressed", String(offer === held));
       // The catalogue may be closed by now, so its button shows that something from it is in hand.
-      more.classList.toggle("holding", held !== undefined && further.includes(held));
+      more.classList.toggle("holding", held !== undefined && !inBar.includes(held));
     },
   };
 }

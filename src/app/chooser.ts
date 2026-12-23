@@ -3,6 +3,7 @@ import { JAR } from "../sim/jar";
 import { TANK } from "../sim/tank";
 import type { Vessel } from "../sim/vessel";
 import { VESSELS } from "../sim/vessels";
+import { aFew, inMood, MOODS, surprise } from "./moods";
 import type { Shelved } from "./storage";
 
 interface Options {
@@ -21,6 +22,9 @@ interface Options {
   offersTank(): boolean;
 }
 
+/** How many landscapes to begin with. Two rows of them fit without scrolling. */
+const FEW = 8;
+
 const TEXT = {
   new: { title: "Start a new jar", note: "Pick a glass, then a landscape. The jar you have now is kept, and keeps growing." },
   change: { title: "Change the landscape", note: "Only the ground's look and the light change. Nothing moves." },
@@ -31,6 +35,7 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
   const dialog = document.querySelector<HTMLDialogElement>("#chooser")!;
   const title = document.querySelector<HTMLElement>("#chooser-title")!;
   const note = document.querySelector<HTMLElement>("#chooser-note")!;
+  const moods = document.querySelector<HTMLElement>("#chooser-moods")!;
   const list = document.querySelector<HTMLElement>("#chooser-list")!;
 
   const vessels = document.querySelector<HTMLElement>("#chooser-vessels")!;
@@ -56,15 +61,22 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
   // Shortcuts of the game shouldn't reach the jar behind it.
   dialog.addEventListener("keydown", (event) => event.stopPropagation());
 
-  const section = (heading: string, cards: HTMLElement[]): HTMLElement => {
+  const section = (heading: string, cards: HTMLElement[], large = false): HTMLElement => {
     const part = document.createElement("section");
     const name = document.createElement("h3");
     name.textContent = heading;
     const grid = document.createElement("div");
     grid.className = "cards";
     grid.append(...cards);
-    part.append(name, grid);
+    grid.classList.toggle("large", large);
+    part.append(...(heading ? [name] : []), grid);
     return part;
+  };
+
+  const choose = (mode: "new" | "change", name: string) => {
+    dialog.close();
+    if (mode === "new") start(name, vessel);
+    else change(name);
   };
 
   return {
@@ -74,42 +86,57 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
       vessels.hidden = mode !== "new";
       for (const { one, button } of buttons) button.hidden = one === TANK && !offersTank();
       pickVessel(JAR);
-      const parts = LANDSCAPE_GROUPS.flatMap((group) => {
-        const cards = [...LANDSCAPES]
-          .filter(([, landscape]) => landscape.group === group)
-          .map(([name, { label, feel }]) => {
-            const card = createCard(name, label, feel, () => {
-              dialog.close();
-              if (mode === "new") start(name, vessel);
-              else change(name);
-            });
-            if (mode === "change" && name === current()) card.setAttribute("aria-current", "true");
-            return card;
-          });
-        return cards.length ? [section(group, cards)] : [];
-      });
+      const card = (name: string): HTMLElement => {
+        const { label, feel } = landscapeOf(name);
+        const made = createCard(name, label, feel, () => choose(mode, name));
+        if (mode === "change" && name === current()) made.setAttribute("aria-current", "true");
+        return made;
+      };
       const kept = mode === "new" ? shelf() : [];
-      if (kept.length) {
-        const cards = kept.map(({ at, state }) =>
-          createCard(state.landscape, landscapeOf(state.landscape).label, describe(state.items.length, state.lastSeen), () => {
-            dialog.close();
-            take(at);
-          }),
-        );
-        // One button for all of them, because they are shown better there. The list is for when the shelf can't be.
-        const others = document.createElement("button");
-        others.type = "button";
-        others.className = "to-shelf";
-        others.textContent = kept.length === 1 ? "Your other jar is on the shelf" : `Your ${kept.length} other jars are on the shelf`;
-        others.addEventListener("click", () => {
+      const jars = kept.map(({ at, state }) =>
+        createCard(state.landscape, landscapeOf(state.landscape).label, describe(state.items.length, state.lastSeen), () => {
           dialog.close();
-          if (seeShelf()) return;
-          others.replaceWith(section("Your other jars", cards));
-          dialog.showModal();
+          take(at);
+        }),
+      );
+      const all = () =>
+        LANDSCAPE_GROUPS.flatMap((group) => {
+          const names = [...LANDSCAPES].filter(([, landscape]) => landscape.group === group).map(([name]) => name);
+          return names.length ? [section(group, names.map(card))] : [];
         });
-        parts.unshift(others);
-      }
-      list.replaceChildren(...parts);
+
+      const chips: HTMLButtonElement[] = [];
+      const chip = (label: string, parts: () => HTMLElement[], title = "") => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.title = title;
+        button.addEventListener("click", () => {
+          for (const one of chips) one.setAttribute("aria-pressed", String(one === button));
+          list.replaceChildren(...parts());
+          list.scrollTop = 0;
+        });
+        chips.push(button);
+      };
+      chip("A few", () => [section("", aFew(FEW, Math.random).map(card), true)], "Click again for others");
+      // The shelf shows them better. The list is for when that fails.
+      const others = () => {
+        dialog.close();
+        if (seeShelf()) return [];
+        dialog.showModal();
+        return [section("", jars, true)];
+      };
+      if (jars.length) chip("Your other jars", others, "All of them, on the shelf");
+      for (const mood of MOODS) chip(mood.label, () => [section("", inMood(mood).map(card), true)]);
+      chip(`All ${LANDSCAPES.size}`, all);
+
+      const surpriseMe = document.createElement("button");
+      surpriseMe.type = "button";
+      surpriseMe.id = "surprise";
+      surpriseMe.textContent = "Surprise me";
+      surpriseMe.addEventListener("click", () => choose(mode, surprise(current(), Math.random)));
+      moods.replaceChildren(...chips, surpriseMe);
+      chips[0]!.click();
       dialog.showModal();
       list.scrollTop = 0;
     },
