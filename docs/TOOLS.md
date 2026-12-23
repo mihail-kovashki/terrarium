@@ -13,7 +13,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Exactness | Nudge with the arrow keys, and numbers for place, turn, tilt, height and size | Built |
 | Several at once | Choose several things, copy them, and keep them together as a group | Built |
 | Scatter | Small stones, leaves, needles, twigs, bark, acorns, petals and shells with a brush, and sweeping them away | Built |
-| Plants | Lean them, and cut them to a shape | Planned |
+| Plants | Lean them, and cut them to a ball, dome, cone or flat top, which they keep as they grow | Built |
 | History | Redo, and a list of steps to go back to | Built |
 
 ## Ground
@@ -31,6 +31,8 @@ Scatter strews small things, and sweep takes them away again. They lie on rocks 
 ## Things in the jar
 
 The bar above a chosen thing has turn, tilt, bury or lift, size and trim. Drag a button, or click it for sliders. Tilting follows the screen: to the right tips it to the right, and down tips it towards you. "Let it rest" in the numbers panel undoes tilting and lifting.
+
+Trim also opens five shapes: as it likes, ball, dome, cone and flat. A plant grows until it fills its shape, and the slider sets how large that is. A tree keeps its trunk and only its crown is cut.
 
 - **Several:** Shift and a click adds one, Shift and a drag draws a frame, and `⌘A` chooses everything. They then move, turn, tilt and grow together
 - **Copies:** `⌘D`, or drag with Alt. A copy looks and grows the same

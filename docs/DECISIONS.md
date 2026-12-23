@@ -175,3 +175,7 @@ A leaf or a pebble can't be chosen or moved by itself. It is a place and a seed 
 ## What is put down on the side of a rock slides off it
 
 A thing whose middle has nothing under it would seem to hover beside the rock it touches. While it is in the player's hand, `placeOnTop` therefore moves it away from what it leans on until it stands firm on the rock, the soil or both. If the glass is in the way, it stays where it was asked for. This only happens in the hand. Things that already lie in a saved jar are never moved by it.
+
+## A cut plant is the whole plant, brought back inside a shape
+
+The cut is a form and a size (save version 13), measured against how large that very plant will be when it is grown. The plant is still made from its seed and age, and then `src/sim/shapes/cut.ts` brings back what reaches out of the shape. It needs nothing from the plant's own code, because it finds the separate leaves and stems from the triangles. Leaves outside are gone from low plants, and move into the crown of a tree. A cut therefore stays while the plant grows, and can always be taken back.

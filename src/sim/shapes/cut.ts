@@ -18,8 +18,8 @@ export interface Bounds {
   wide: number;
 }
 
-/** A plant with its leaves starting this far up has a trunk, and only its crown is cut. */
-const TREE = 0.22;
+/** A plant this high, with its leaves starting this far up, has a trunk. Only its crown is cut. */
+const TREE = { high: 0.4, trunk: 0.22 };
 
 export function boundsOf(shape: Shape): Bounds {
   const { positions } = shape;
@@ -32,7 +32,7 @@ export function boundsOf(shape: Shape): Bounds {
   const leaves = partsOf(shape).boxes.filter(({ size }) => size < small);
   const heights = leaves.map(({ middle }) => middle[1]).sort((a, b) => a - b);
   const low = heights[Math.floor(heights.length * 0.03)] ?? 0;
-  return { low: low > high * TREE ? low : 0, high, wide };
+  return { low: high > TREE.high && low > high * TREE.trunk ? low : 0, high, wide };
 }
 
 type Point = readonly [x: number, y: number, z: number];
@@ -45,14 +45,14 @@ function trimmer({ form, size }: Cut, { low, high, wide }: Bounds): (point: Poin
     const away = Math.hypot(x, z);
     return away <= most ? [x, y, z] : [(x / away) * most, y, (z / away) * most];
   };
-  const above = (trim: (point: Point) => Point) => (point: Point) => (point[1] <= low ? point : trim(point));
+  const above = (trim: (point: Point) => Point) => (point: Point) => (low > 0 && point[1] <= low ? point : trim(point));
   switch (form) {
     case "flat":
       return above(([x, y, z]) => narrow([x, Math.min(y, low + tall), z], broad));
     case "cone":
       return above(([x, y, z]) => {
         const top = Math.min(y, low + tall);
-        return narrow([x, top, z], broad * (1.02 - (top - low) / tall));
+        return narrow([x, top, z], broad * (1.02 - Math.max(top - low, 0) / tall));
       });
     case "dome":
     case "ball": {
@@ -87,7 +87,8 @@ export function cutPlant(shape: Shape, cut: Cut, grown: Bounds): Shape {
   /** Where leaves go that are outside, and how large they stay. */
   const moved = boxes.map(({ size, middle }, part) => {
     if (size > small) return undefined;
-    const inside = trim(middle);
+    // Leaves that hang below the crown are taken up into it.
+    const inside = trim([middle[0], Math.max(middle[1], grown.low + 1e-4), middle[2]]);
     const off = Math.hypot(inside[0] - middle[0], inside[1] - middle[1], inside[2] - middle[2]);
     if (off <= size * 0.15) return undefined;
     if (grown.low === 0) return { to: inside, keep: 0 };
