@@ -194,6 +194,8 @@ A jar stores `water`: a height, 0 for none, or null while the player leaves it t
 
 With only the reflection of the room, a pool in a dark forest looked like grey glass. So the scene is drawn once more from below at half the width and height, without glass, water or new shadows, using three.js's `Reflector`. It costs nothing in a jar without water, and nothing while the jar rests. `src/render/mirror.ts` is separate, so it can be made smaller or taken out if it proves slow.
 
+On an M1 Max at 3024 × 1964 with 30 grown items, water added 1.5 to 2 ms a frame, and most of that was drawing the items again, not the number of pixels. So whatever lies wholly under the water is left out of the mirror, which in a full aquarium is nearly everything, and so are tufts and scattered pebbles. The picture is also drawn again at most every other frame while the camera turns, and about 20 times a second while it rests. An old picture stays in its place on the water, so that doesn't show.
+
 ## What is put down on the side of a rock slides off it
 
 A thing whose middle has nothing under it would seem to hover beside the rock it touches. While it is in the player's hand, `placeOnTop` therefore moves it away from what it leans on until it stands firm on the rock, the soil or both. If the glass is in the way, it stays where it was asked for. This only happens in the hand. Things that already lie in a saved jar are never moved by it.
@@ -255,3 +257,7 @@ The chooser shows every landscape planted, but a new jar is bare, and nothing to
 ## One real jar for each save version
 
 `tests/saves/` holds a jar as the game of each version wrote it, made by running that version's own code, and `tests/savedBefore.test.ts` opens them all. When `SAVE_VERSION` goes up, first add a jar from the version before. Version 13 is missing because it was never on main.
+
+## Round vessels share the jar's ground
+
+The globe, tall cylinder, low bowl, bottle and bell jar stand on exactly the jar's round ground and grid, so every landscape works in them and only the glass above the ground differs (`src/sim/roundVessels.ts`). A closed one bends plants under its top. Their glass comes from `assets-src/vessel.py`, which follows the same silhouettes. A vessel is chosen for a new jar only, because things already placed could stick out of another.
