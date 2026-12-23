@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Attention, ItemsView } from "../render/items";
 import { groundHeight, type Ground } from "../sim/ground";
-import { movedChange, placedChange, removeItem, type Change } from "../sim/history";
+import { movedChange, placedChange, putOnTop, removeItem, type Change } from "../sim/history";
 import {
   findItem,
   fitPlacement,
@@ -86,8 +86,8 @@ export function createArrangeTool(options: Options) {
   const point = new THREE.Vector3();
   const ground = (event: PointerEvent, near: Item, above: number) => {
     const { ray } = pick(event);
-    // A plant goes on whatever is pointed at, which can be the top of a rock.
-    const on = isPlant(near.kind) && strike(ray, view.ground, above);
+    // Things go on whatever is pointed at, which can be the top of a rock.
+    const on = strike(ray, view.groundUnder(near.id), above);
     if (on) return on;
     let spot = { x: near.x, z: near.z };
     // The ground's height depends on the spot and the other way round, so close in on it.
@@ -127,7 +127,10 @@ export function createArrangeTool(options: Options) {
     const { id, before, moving } = drag;
     drag = undefined;
     const item = findItem(state, id);
-    if (item && moving) options.record(movedChange(id, before, placementOf(item)));
+    if (item && moving) {
+      const raised = isPlant(item.kind) ? undefined : putOnTop(state, id);
+      options.record(movedChange(id, before, placementOf(item), raised));
+    }
     show();
   };
 
@@ -174,10 +177,7 @@ export function createArrangeTool(options: Options) {
       const hit = find(event);
       const item = hit && findItem(state, hit.id);
       if (!hit || !item) return false;
-      const foot = isPlant(item.kind)
-        ? groundHeight(view.ground, item.x, item.z)
-        : restingHeight(state.soil, item);
-      const grip = Math.max(hit.point.y - foot, 0);
+      const grip = Math.max(hit.point.y - view.footOf(item), 0);
       const spot = ground(event, item, grip) ?? item;
       drag = {
         pointer: event.pointerId,

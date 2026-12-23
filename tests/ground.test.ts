@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { MATURE_MS } from "../src/sim/growth";
-import { createGround, groundHeight, restingPose, sameGround } from "../src/sim/ground";
+import { groundHeight, layOut, restingPose, sameGround, settledPose } from "../src/sim/ground";
 import { nextItem, type Item, type ItemKind } from "../src/sim/items";
 import { itemShape } from "../src/sim/shapes";
 import { fitPlant } from "../src/sim/shapes/fit";
@@ -12,11 +12,12 @@ const state = createJar(3, 0);
 const soil = pullSoil(state.soil, 0.5, 0.2, 0.3);
 const put = (kind: ItemKind, x: number, z: number, scale = 1): Item =>
   nextItem(state, kind, { x, z, turn: 0.8, scale });
+const laid = (...args: Parameters<typeof layOut>) => layOut(...args).ground;
 const thing = (item: Item) => ({ item, shape: itemShape(item.kind, item.seed, 0) });
 
 describe("ground", () => {
   it("is the soil where nothing lies on it", () => {
-    const ground = createGround(soil, [thing(put("rock", 0.5, 0.2))]);
+    const ground = laid(soil, [thing(put("rock", 0.5, 0.2))]);
     expect(groundHeight(ground, -0.7, -0.3)).toBe(soilHeight(soil, -0.7, -0.3));
     expect(groundHeight({ soil }, 0.5, 0.2)).toBe(soilHeight(soil, 0.5, 0.2));
   });
@@ -24,7 +25,7 @@ describe("ground", () => {
   it.each(["rock", "wood"] as const)("covers the top of a %s as it is drawn", (kind) => {
     const item = put(kind, 0.4, 0.1, 1.3);
     const { shape } = thing(item);
-    const ground = createGround(soil, [{ item, shape }]);
+    const ground = laid(soil, [{ item, shape }]);
     const { y, up } = restingPose(soil, item);
     const upright = new THREE.Vector3(0, 1, 0);
     const turned = new THREE.Quaternion()
@@ -45,17 +46,57 @@ describe("ground", () => {
 
   it("only counts as changed near what changed", () => {
     const rock = put("rock", 0.6, 0);
-    const a = createGround(soil, [thing(rock)]);
-    const b = createGround(soil, [thing({ ...rock, z: 0.05 })]);
+    const a = laid(soil, [thing(rock)]);
+    const b = laid(soil, [thing({ ...rock, z: 0.05 })]);
     expect(sameGround(a, b, 0.6, 0, 0.2)).toBe(false);
     expect(sameGround(a, b, -0.7, 0, 0.3)).toBe(true);
     expect(sameGround(a, { soil }, -0.7, 0, 0.3)).toBe(true);
   });
 });
 
+describe("things resting on each other", () => {
+  const level = createJar(3, 0).soil;
+  const at = (kind: ItemKind, x: number, z: number, id: number, turn = 0) => ({
+    ...thing({ ...put(kind, x, z, 1.2), turn }),
+    id,
+  });
+  const lay = (...things: ReturnType<typeof at>[]) =>
+    layOut(level, things.map(({ item, shape, id }) => ({ item: { ...item, id }, shape })));
+
+  it("leaves something that touches nothing exactly as it lay on the soil", () => {
+    const wood = at("wood", 0, 0.6, 2);
+    const { poses } = lay(at("rock", 0, -0.6, 1), wood);
+    expect(poses.get(2)).toEqual(restingPose(level, wood.item));
+  });
+
+  it("props wood up on a rock, with its other end down", () => {
+    const { poses } = lay(at("rock", 0.4, 0, 1), at("wood", 0, 0, 2));
+    const { y, up } = poses.get(2)!;
+    expect(up[0]).toBeLessThan(-0.15);
+    expect(y).toBeGreaterThan(poses.get(1)!.y + 0.05);
+  });
+
+  it("stacks a rock on a rock", () => {
+    const { poses } = lay(at("rock", 0, 0, 1), at("rock", 0.02, 0, 2));
+    expect(poses.get(2)!.y).toBeGreaterThan(poses.get(1)!.y + 0.2);
+  });
+
+  it("always comes to rest the same way, and never inside what is below", () => {
+    for (let i = 0; i < 12; i++) {
+      const below = at("rock", 0, 0, 1);
+      const above = at(i % 2 ? "wood" : "rock", Math.cos(i) * 0.4, Math.sin(i) * 0.4, 2, i);
+      const { tops } = lay(below);
+      const pose = settledPose(tops, above);
+      expect(settledPose(tops, above)).toEqual(pose);
+      expect(lay(below, above).poses.get(2)).toEqual(pose);
+      expect(pose.up.every(Number.isFinite) && Number.isFinite(pose.y)).toBe(true);
+    }
+  });
+});
+
 describe.each(["moss", "fern", "vine"] as const)("%s among rocks and wood", (kind) => {
   const things = [put("rock", 0.1, 0, 1.4), put("wood", -0.3, 0.3)].map(thing);
-  const ground = createGround(soil, things);
+  const ground = laid(soil, things);
 
   it("lies over them and never moves its own place", () => {
     for (const [x, z] of [[0.1, 0], [0.45, 0.1], [-0.3, 0.1]] as const) {

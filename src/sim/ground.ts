@@ -55,13 +55,128 @@ export function restingPose(soil: Soil, item: Item): Pose {
   };
 }
 
-/** The ground made by the soil and the stiff things on it, each given with its shape. */
-export function createGround(soil: Soil, things: readonly { item: Item; shape: Shape }[]): Ground {
-  if (things.length === 0) return { soil };
+/** Something stiff and its shape. */
+export interface Thing {
+  item: Item;
+  shape: Shape;
+}
+
+/** How the stiff things in a jar lie, on the soil and on each other. */
+export interface Layout {
+  poses: Map<number, Pose>;
+  /** What plants grow over, with the steep sides filled in. */
+  ground: Ground;
+  /** The bare tops of everything, for one more thing to rest on. */
+  tops: Ground;
+}
+
+/** Sets things down one after the other, each on the soil and on whatever came before it. */
+export function layOut(soil: Soil, things: readonly Thing[]): Layout {
+  const poses = new Map<number, Pose>();
+  if (things.length === 0) return { poses, ground: { soil }, tops: { soil } };
   const lift = new Float32Array(LIFT_SIZE ** 2);
-  for (const { item, shape } of things) raise(lift, soil, laid(shape, item, restingPose(soil, item)), shape.indices);
-  slope(lift);
-  return { soil, lift };
+  const tops = { soil, lift };
+  for (const thing of things) {
+    const pose = settledPose(tops, thing);
+    poses.set(thing.item.id, pose);
+    raise(lift, soil, laid(thing.shape, thing.item, pose), thing.shape.indices);
+  }
+  const filled = lift.slice();
+  slope(filled);
+  return { poses, ground: { soil, lift: filled }, tops };
+}
+
+/** The furthest something leans when it rests on other things, in radians. */
+const MOST_LEAN = 0.8;
+
+/**
+ * How a thing comes to rest. On bare soil it lies as the soil does. On other
+ * things it tips to where its middle is lowest, without passing through them.
+ */
+export function settledPose(tops: Ground, { item, shape }: Thing): Pose {
+  const onSoil = restingPose(tops.soil, item);
+  const { lift } = tops;
+  if (!lift) return onSoil;
+  const points = underside(shape);
+  const { x, z, turn, scale } = item;
+  const cos = Math.cos(turn) * scale;
+  const sin = Math.sin(turn) * scale;
+  const sink = (STANCE[item.kind]?.sink ?? 0) * scale;
+  let touching = false;
+
+  /** The height at which it first touches something, leaning this way. */
+  const drop = ([ux, uy, uz]: Vec3) => {
+    const k = 1 / (1 + uy);
+    let y = -Infinity;
+    for (let i = 0; i < points.length; i += 3) {
+      const [px, py, pz] = [points[i]!, points[i + 1]!, points[i + 2]!];
+      const across = (ux * px + uz * pz) * k;
+      const lx = px + ux * (py - across);
+      const lz = pz + uz * (py - across);
+      const [wx, wz] = [x + lx * cos + lz * sin, z + lz * cos - lx * sin];
+      const soil = soilHeight(tops.soil, wx, wz);
+      const raised = groundHeight(tops, wx, wz) - soil;
+      if (raised > 0.001) touching = true;
+      const height = (uy * py - ux * px - uz * pz) * scale;
+      y = Math.max(y, (raised > sink ? soil + raised : soil - sink) - height);
+    }
+    return y;
+  };
+
+  const flat = onSoil.up;
+  drop(flat);
+  if (!touching) return onSoil;
+
+  const middle = shapeMiddle(points) * scale;
+  const pose = (a: number, b: number): Pose & { middle: number } => {
+    const lean = Math.hypot(a, b);
+    const across = lean < 1e-9 ? 0 : Math.sin(lean) / lean;
+    const up: Vec3 = [a * across, Math.cos(lean), b * across];
+    const y = drop(up);
+    return { y, up, middle: y + up[1] * middle };
+  };
+  const start = Math.acos(flat[1]);
+  const each = start < 1e-9 ? 0 : start / Math.sin(start);
+  let [a, b] = [flat[0] * each, flat[2] * each];
+  let best = pose(a, b);
+  for (let step = 0.16; step > 0.004; step /= 2) {
+    for (let tries = 0, moved = true; moved && tries < 8; tries++) {
+      moved = false;
+      for (const [da, db] of [[step, 0], [-step, 0], [0, step], [0, -step]] as const) {
+        if (Math.hypot(a + da, b + db) > MOST_LEAN) continue;
+        const next = pose(a + da, b + db);
+        if (next.middle >= best.middle - 1e-5) continue;
+        [a, b, best, moved] = [a + da, b + db, next, true];
+      }
+    }
+  }
+  return { y: best.y, up: best.up };
+}
+
+const undersides = new WeakMap<Shape, Float32Array>();
+
+/** The points a shape can stand on: the lowest of it in each small square, seen from below. */
+function underside(shape: Shape): Float32Array {
+  const known = undersides.get(shape);
+  if (known) return known;
+  const lowest = new Map<string, number>();
+  const { positions } = shape;
+  for (let i = 0; i < positions.length; i += 3) {
+    const square = `${Math.round(positions[i]! / 0.045)},${Math.round(positions[i + 2]! / 0.045)}`;
+    const other = lowest.get(square);
+    if (other === undefined || positions[i + 1]! < positions[other + 1]!) lowest.set(square, i);
+  }
+  const points = new Float32Array(lowest.size * 3);
+  [...lowest.values()].forEach((i, at) => points.set(positions.subarray(i, i + 3), at * 3));
+  undersides.set(shape, points);
+  return points;
+}
+
+/** Roughly how high the middle of a thing is above its foot. */
+function shapeMiddle(points: Float32Array): number {
+  let highest = 0;
+  for (let i = 1; i < points.length; i += 3) highest = Math.max(highest, points[i]!);
+  return highest;
 }
 
 export function groundHeight({ soil, lift }: Ground, x: number, z: number): number {

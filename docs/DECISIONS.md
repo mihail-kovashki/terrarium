@@ -69,3 +69,9 @@ Median of five runs of 100 frames, waiting for the GPU after each. 60 fps allows
 Leaves carry the point where they are attached, so that each one tilts as a whole on a steep side. Bending them point by point stretched them.
 
 A rock or piece of wood in the player's hand does not count until it is put down. The plants then drape over it in about half a second.
+
+## Stiff things rest on each other in the order they were put down
+
+Each rock or piece of wood tips to where its middle sits lowest without passing through what is below it. On bare soil it lies as it did in Milestone 1. Picking something up and putting it down again places it on top, which is why that moves it to the end of the list of items. Height and lean are still worked out and never saved.
+
+This works from the triangles of whatever shape an item has, so a new model needs no special handling here. Only `OUTLINES` in `src/sim/items.ts`, the ground it covers, and `STANCE` in `src/sim/ground.ts`, how it lies on bare soil, are set for each kind by hand.

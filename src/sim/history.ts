@@ -71,15 +71,31 @@ export function removeItem(state: JarState, id: number): Change {
   };
 }
 
-export function movedChange(id: number, before: Placement, after: Placement): Change {
-  const move = (state: JarState, placement: Placement) => {
+/** `raised` says that it was also put on top of everything else, by `putOnTop`. */
+export function movedChange(id: number, before: Placement, after: Placement, raised?: Raised): Change {
+  const move = (state: JarState, placement: Placement, index: number | undefined) => {
     const item = findItem(state, id);
-    if (item) Object.assign(item, placement);
+    if (!item) return;
+    Object.assign(item, placement);
+    if (index !== undefined) putBack(state, { item: takeOut(state, id)!.item, index });
   };
   return {
-    undo: (state) => move(state, before),
-    redo: (state) => move(state, after),
+    undo: (state) => move(state, before, raised?.from),
+    redo: (state) => move(state, after, raised?.to),
   };
+}
+
+interface Raised {
+  from: number;
+  to: number;
+}
+
+/** What was put down last rests on the rest, and things rest in the order they are kept. */
+export function putOnTop(state: JarState, id: number): Raised | undefined {
+  const taken = takeOut(state, id);
+  if (!taken) return undefined;
+  state.items.push(taken.item);
+  return { from: taken.index, to: state.items.length - 1 };
 }
 
 interface Taken {
