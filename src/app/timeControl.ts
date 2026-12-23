@@ -5,6 +5,8 @@ import type { JarState } from "../sim/state";
 export function createTimeControl(state: JarState, hurried: () => void) {
   const panel = document.querySelector<HTMLDetailsElement>(".time")!;
   const frames = document.querySelector<HTMLOutputElement>("#frames")!;
+  // Only for measuring, so it is asked for in the address.
+  frames.hidden = !new URLSearchParams(window.location.search).has("fps");
   const speeds = [...panel.querySelectorAll<HTMLButtonElement>("[data-speed]")];
   let speed = 1;
   let skipped = 0;
@@ -44,7 +46,7 @@ export function createTimeControl(state: JarState, hurried: () => void) {
       counted.frames += 1;
       counted.seconds += seconds;
       if (counted.seconds >= 1) {
-        if (panel.open) frames.value = `${Math.round(counted.frames / counted.seconds)} fps`;
+        if (panel.open && !frames.hidden) frames.value = `${Math.round(counted.frames / counted.seconds)} fps`;
         counted = { frames: 0, seconds: 0 };
       }
     },

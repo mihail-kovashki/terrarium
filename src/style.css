@@ -274,6 +274,14 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   opacity: 1;
 }
 
+#try h3 {
+  margin: 6px 16px 2px;
+  color: #75725f;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: right;
+}
+
 #try small {
   max-width: 170px;
   padding: 2px 16px 7px;
@@ -598,6 +606,12 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
 .watching #hint {
   opacity: 0;
   pointer-events: none;
+}
+
+/* While there is nothing to look at yet, there is nothing to choose about how to look at it. */
+body:has(#hint:not([hidden])) #views {
+  visibility: hidden;
+  opacity: 0;
 }
 
 .watching {
