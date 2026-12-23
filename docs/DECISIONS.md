@@ -153,3 +153,7 @@ Measured with 30 grown items on the owner's M1 Max at 3024 × 1964 while the Mac
 ## Plants that don't climb stand on their own foot
 
 The ground that plants grow over has the steep sides of rocks filled in, so that moss and vines can climb. A plant that stands, such as grass or a tree, would seem to float there. It therefore stands on the bare soil beside a rock, or level on top of it. `clings` in a plant's file says that it climbs.
+
+## What is put down on the side of a rock slides off it
+
+A thing whose middle has nothing under it would seem to hover beside the rock it touches. While it is in the player's hand, `placeOnTop` therefore moves it away from what it leans on until it stands firm on the rock, the soil or both. If the glass is in the way, it stays where it was asked for. This only happens in the hand. Things that already lie in a saved jar are never moved by it.
