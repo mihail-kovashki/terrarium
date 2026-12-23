@@ -356,6 +356,12 @@ At the glass, a point first finds out which poured layer it is in, and works out
 
 Before this, on the Mac (3024 × 1964, a jar without plants, medians): bare ground 8.5 ms, and 14.8 close up; with ten layers 9.0 and 16.8. Lines of the stick cost nothing measurable.
 
+On the Mac this took ten layers close up from 14.2 to 10.9 ms, and bare ground from 12.1 to 11.4, in one session with the builds drawn turn by turn.
+
+## Sand is told apart by its edge
+
+A material with a crisp edge is sand, and gets a finer grain than soil or clay. Its noise is turned off the grid, because grains in rows look like weave. White and yellow sand that was poured before looks finer too, and nothing about it is saved.
+
 ## A paper boat floats
 
 `src/sim/floating.ts` lists the models that float and how deep they sit. The layout that puts everything stiff in its place now knows how high water stands. A floating thing lies level on it, and rests on the ground like anything else where the water is too shallow or gone. Nothing rests on it, and plants below it grow on the bed. The rowing boats don't float, because they are modelled lying on their side.
