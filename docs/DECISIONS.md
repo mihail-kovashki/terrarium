@@ -402,6 +402,12 @@ At night the light is blue, but the bright green of moss on the ground stayed gr
 
 In winter still water has a skin of ice, drawn by the water's own material in `src/render/air.ts` and only while there is any. It grows from the banks as autumn turns to winter. It is thin and clear, so that the bed and the fish still show, with a few straight cracks, and snow lies only on its edge. A brook keeps running. Nothing in the jar knows about it: things put in the water sink as always, without a ring.
 
+## A film is made picture by picture
+
+`src/app/film.ts` draws each picture of a film at a fixed size, however long it takes, and hands it to the browser's own video encoder (WebCodecs). So the film is as smooth from a slow computer as from a quick one. Recording the screen with MediaRecorder was left out, because it films every stutter, and every current desktop browser has WebCodecs. Where there is none, Film doesn't show. The browser gives coded pictures without a file around them, and `src/app/mp4.ts` writes that file, which spares a library. All of it loads only when somebody takes a picture with the switch on.
+
+A turn, a day and a year end where they began, but snow, leaves and wind do not. The last half second therefore melts into the half second before the beginning. While it is filmed, the jar is only drawn differently: `filming` in `main.ts` stands in for the hour and the season, a copy of the camera goes round, and nothing is saved.
+
 ## A planted jar is the jar in the picture
 
 Each new jar used to shift its hills a little, and its stones leaned and turned in their own way. A landscape's things are arranged for one ground, so in some jars a cactus came to stand on top of the pinnacle it should stand beside. Now the ground of a new jar, its sand and everything that "start with a planted jar" puts in it come from the seed of the picture (`PICTURE_SEED` in `src/landscape.ts`). The jar keeps a seed of its own for its name, its visitors and what the player adds, so jars still grow apart. Jars from before keep their ground.
