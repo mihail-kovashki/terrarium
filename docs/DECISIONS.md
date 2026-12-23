@@ -75,3 +75,9 @@ A rock or piece of wood in the player's hand does not count until it is put down
 Each rock or piece of wood tips to where its middle sits lowest without passing through what is below it. On bare soil it lies as it did in Milestone 1. Picking something up and putting it down again places it on top, which is why that moves it to the end of the list of items. Height and lean are still worked out and never saved.
 
 This works from the triangles of whatever shape an item has, so a new model needs no special handling here. Only `OUTLINES` in `src/sim/items.ts`, the ground it covers, and `STANCE` in `src/sim/ground.ts`, how it lies on bare soil, are set for each kind by hand.
+
+## A jar can be kept as a file, because Safari may clear it
+
+Safari deletes what a site has stored after seven days of browser use without a visit. `navigator.storage.persist()` does not prevent this in an ordinary tab: in WebKit's source (read on 2026-12-23) it is granted only to sites that are already exempt, such as web apps added to the Home Screen or Dock ([bug 209563](https://bugs.webkit.org/show_bug.cgi?id=209563) asks for more). We still call it, because it helps in other browsers when space runs short. Firefox shows the player a question, so there we ask only when they save a copy. Not tested: Safari itself, including the seven-day deletion, and Firefox's prompt.
+
+Opening a file first keeps the present jar in a list under `terrarium.before`, and is refused if that fails. Going back swaps the present jar with the last one in the list and puts the present one at the far end, so no jar is ever dropped. The page then reloads. A tab writes only over a save it has itself read or written.

@@ -1,16 +1,32 @@
-import { deserialize, serialize } from "../sim/save";
+import { deserialize, SAVE_VERSION, serialize } from "../sim/save";
 import { createJar, type JarState } from "../sim/state";
 
 export const SAVE_KEY = "terrarium.save";
 export const ASIDE_PREFIX = "terrarium.unreadable.";
+/** Jars that were replaced by another, as a list of saves with the latest last. */
+export const BEFORE_KEY = "terrarium.before";
 
 /** The part of localStorage we use, so tests can pass a stand-in. */
 export type Store = Pick<Storage, "getItem" | "setItem">;
 
+/** What came of putting another jar in place of this one. Only "opened" changes anything. */
+export type Swap = "opened" | "not a jar" | "newer" | "not kept";
+
 export interface OpenedJar {
   state: JarState;
-  /** Writes the jar. Does nothing when writing could lose an older save. */
-  save(state: JarState): void;
+  /**
+   * Writes the jar, unless that could lose another save. False means that this
+   * jar is not being kept.
+   */
+  save(state: JarState): boolean;
+  /** Puts the jar from a file in place of this one, which is kept. Reload afterwards. */
+  open(text: string, current: JarState, now: number): Swap;
+  hasBefore(): boolean;
+  /**
+   * Swaps this jar with the one it replaced. This one goes to the far end of the
+   * list, so going back again and again comes round to every jar. Reload afterwards.
+   */
+  goBack(current: JarState, now: number): Swap;
 }
 
 /**
@@ -23,11 +39,14 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
   let writable = true;
   let store: Store | undefined;
   let state: JarState | undefined;
+  /** What this tab last read or wrote. Anything else in its place came from another tab. */
+  let known: string | null = null;
 
   try {
     // Even asking for the storage throws when the browser blocks it.
     store = getStore();
     const text = store.getItem(SAVE_KEY);
+    known = text;
     if (text !== null) {
       const result = deserialize(text, now);
       if (result.ok) {
@@ -44,15 +63,92 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
     console.warn("This visit will not be saved.", error);
   }
 
+  /**
+   * Keeps the present jar, then puts another in its place: the one given, or the
+   * last one that was replaced. The order matters. Being cut short may leave a
+   * jar in two places, but never in none.
+   */
+  function swap(current: JarState, now: number, given?: string): Swap {
+    try {
+      if (!store) return "not kept";
+      const before = readBefore(store);
+      const text = given ?? before.at(-1);
+      if (text === undefined) return "not a jar";
+      const next = deserialize(text, now);
+      if (!next.ok) return isNewer(text) ? "newer" : "not a jar";
+
+      const saved = store.getItem(SAVE_KEY);
+      const fromAnotherTab = saved !== null && saved !== known;
+      // An unreadable save that could not be copied earlier gets another try.
+      if (!writable && saved !== null && !fromAnotherTab) store.setItem(ASIDE_PREFIX + now, saved);
+
+      const present = fromAnotherTab ? saved : serialize(current);
+      store.setItem(BEFORE_KEY, JSON.stringify([...before, present]));
+      try {
+        store.setItem(SAVE_KEY, serialize(next.state));
+      } catch (error) {
+        store.setItem(BEFORE_KEY, JSON.stringify(before));
+        throw error;
+      }
+      // This tab still holds the old jar, and must not write it over the new one.
+      known = null;
+      if (given === undefined) {
+        try {
+          store.setItem(BEFORE_KEY, JSON.stringify([present, ...before.slice(0, -1)]));
+        } catch {
+          // The jar just opened stays in the list too, which loses nothing.
+        }
+      }
+      return "opened";
+    } catch (error) {
+      console.warn("Could not keep the present jar, so it stays.", error);
+      return "not kept";
+    }
+  }
+
   return {
     state: state ?? createJar(newSeed, now),
     save(next) {
-      if (!writable) return;
+      if (!writable || !store) return false;
       try {
-        store?.setItem(SAVE_KEY, serialize(next));
+        const saved = store.getItem(SAVE_KEY);
+        // Something newer is there, and this tab is about to open it.
+        if (saved !== null && saved !== known) return true;
+        const text = serialize(next);
+        store.setItem(SAVE_KEY, text);
+        known = text;
+        return true;
       } catch (error) {
         console.warn("Could not save the jar.", error);
+        return false;
+      }
+    },
+    open: (text, current, now) => swap(current, now, text),
+    goBack: (current, now) => swap(current, now),
+    hasBefore() {
+      try {
+        return store !== undefined && readBefore(store).length > 0;
+      } catch {
+        return false;
       }
     },
   };
+}
+
+function readBefore(store: Store): string[] {
+  const text = store.getItem(BEFORE_KEY);
+  const list: unknown = text === null ? [] : JSON.parse(text);
+  if (!Array.isArray(list) || !list.every((jar) => typeof jar === "string")) {
+    throw new Error("the list of earlier jars is not readable");
+  }
+  return list;
+}
+
+function isNewer(text: string): boolean {
+  try {
+    const version: unknown = JSON.parse(text)?.version;
+    return typeof version === "number" && version > SAVE_VERSION;
+  } catch {
+    return false;
+  }
 }

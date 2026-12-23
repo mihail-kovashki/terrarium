@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
 import { createHandles } from "./app/handles";
+import { createJarMenu } from "./app/jarMenu";
 import { followOtherTabs } from "./app/otherTabs";
 import { createPicker } from "./app/pointer";
 import { createSoilTool } from "./app/soilTool";
@@ -18,9 +19,11 @@ import { findItem, reachOf, type ItemKind } from "./sim/items";
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
 const newSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-const { state, save } = openJar(() => window.localStorage, Date.now(), newSeed);
-save(state);
-const autosave = createAutosave(() => save(state));
+const jar = openJar(() => window.localStorage, Date.now(), newSeed);
+const { state } = jar;
+const autosave = createAutosave(() => jarMenu.saved(jar.save(state)));
+const jarMenu = createJarMenu(jar, autosave.stop);
+jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const history = new History();
 
