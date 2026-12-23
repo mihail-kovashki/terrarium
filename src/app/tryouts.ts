@@ -7,7 +7,7 @@ export interface Tryout {
   label: string;
 }
 
-export const TRYOUTS: readonly Tryout[] = [];
+export const TRYOUTS: readonly Tryout[] = [{ name: "day", label: "Day and night" }];
 
 const KEY = "terrarium.try";
 

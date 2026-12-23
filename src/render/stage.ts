@@ -19,8 +19,8 @@ const SHADE = 0.22;
 /** The plain backdrop, the table's soft shadow and the lighting. */
 export function createStage(renderer: THREE.WebGLRenderer): Stage {
   const scene = new THREE.Scene();
-  const backdrop = new THREE.Color();
-  scene.background = backdrop;
+  const plain = new THREE.Color();
+  let fade: THREE.Texture | undefined;
 
   const studio = createStudio();
   let pmrem: THREE.PMREMGenerator | undefined = new THREE.PMREMGenerator(renderer);
@@ -31,6 +31,8 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
   /** What the room was last drawn with. */
   const drawn = { window: new THREE.Color("#ffffff"), walls: new THREE.Color("#ffffff") };
 
+  const sky = new THREE.HemisphereLight();
+  scene.add(sky);
   const key = new THREE.DirectionalLight();
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -43,14 +45,20 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
   scene.add(key);
 
   // The table is only ever seen by the shadow on it, so the backdrop stays plain.
-  const shade = new THREE.ShadowMaterial({ color: "#4a4030", opacity: SHADE });
+  const shade = new THREE.ShadowMaterial({ opacity: SHADE });
   const table = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), shade);
   table.position.y = -0.005;
   table.receiveShadow = true;
   scene.add(table);
 
   const dress = (look: Landscape) => {
-    backdrop.set(look.backdrop);
+    fade?.dispose();
+    fade = typeof look.backdrop === "string" ? undefined : createFade(look.backdrop);
+    scene.background = fade ?? plain.set(look.backdrop as string);
+    shade.color.set(look.backdrop && isDark(look) ? "#000000" : "#4a4030");
+    sky.color.set(look.tint?.sky ?? "#ffffff");
+    sky.groundColor.set(look.tint?.ground ?? "#ffffff");
+    sky.intensity = look.tint?.strength ?? 0;
     scene.environmentIntensity = look.fill;
     key.color.set(look.light.color);
     key.intensity = look.light.strength;
@@ -84,6 +92,25 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
 
 const apart = (a: THREE.Color, b: THREE.Color) =>
   Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b));
+
+/** Whether the backdrop is dark, so that what is written on it has to be light. */
+export function isDark({ backdrop }: Landscape): boolean {
+  const { r, g, b } = new THREE.Color(typeof backdrop === "string" ? backdrop : backdrop.top);
+  return 0.21 * r + 0.72 * g + 0.07 * b < 0.16;
+}
+
+function createFade({ top, bottom }: { top: string; bottom: string }): THREE.Texture {
+  const canvas = Object.assign(document.createElement("canvas"), { width: 4, height: 512 });
+  const context = canvas.getContext("2d")!;
+  const gradient = context.createLinearGradient(0, 40, 0, 470);
+  gradient.addColorStop(0, top);
+  gradient.addColorStop(1, bottom);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 4, 512);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
 
 /**
  * What the glass reflects: a dim room with a large soft window on one side and

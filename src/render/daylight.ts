@@ -28,7 +28,8 @@ interface Mood {
    */
   place?: { around: number; height: number };
   fill: number;
-  backdrop: { color: string; share: number };
+  /** The colour behind the jar, at the top and at the bottom. */
+  backdrop: { top: string; bottom: string; share: number };
   window: string;
   walls: string;
   shade: { color: string; strength: number };
@@ -38,7 +39,7 @@ interface Mood {
 const DAY: Omit<Mood, "hour"> = {
   light: { color: "#ffffff", share: 0, strength: 1 },
   fill: 1,
-  backdrop: { color: "#ffffff", share: 0 },
+  backdrop: { top: "#ffffff", bottom: "#ffffff", share: 0 },
   window: "#ffffff",
   walls: "#ffffff",
   shade: { color: "#4a4030", strength: 1 },
@@ -47,12 +48,12 @@ const DAY: Omit<Mood, "hour"> = {
 
 const NIGHT: Omit<Mood, "hour"> = {
   // Moonlight, from behind and to the side, so that it draws the edges of the plants.
-  light: { color: "#9dbcf2", share: 0.88, strength: 0.72 },
+  light: { color: "#a9c4f5", share: 0.85, strength: 1.25 },
   place: { around: 2.45, height: 0.88 },
-  fill: 0.62,
-  backdrop: { color: "#1d2a45", share: 0.94 },
+  fill: 0.85,
+  backdrop: { top: "#141f3a", bottom: "#2a3a5c", share: 0.985 },
   window: "#7f9fdc",
-  walls: "#5b78b4",
+  walls: "#6c84b8",
   shade: { color: "#070d1d", strength: 1.7 },
   night: 1,
 };
@@ -67,8 +68,8 @@ const MOODS: readonly Mood[] = [
     hour: 5.9,
     light: { color: "#c3c6e6", share: 0.8, strength: 0.12 },
     place: { around: 4.4, height: 0.5 },
-    fill: 0.68,
-    backdrop: { color: "#77819c", share: 0.85 },
+    fill: 0.86,
+    backdrop: { top: "#5a688c", bottom: "#b09aa6", share: 0.9 },
     window: "#b9c4e6",
     walls: "#8f9cc4",
     shade: { color: "#232a40", strength: 1.1 },
@@ -79,7 +80,7 @@ const MOODS: readonly Mood[] = [
     light: { color: "#ffe6d2", share: 0.7, strength: 0.86 },
     place: { around: 5.2, height: 0.46 },
     fill: 0.95,
-    backdrop: { color: "#e6e0e2", share: 0.62 },
+    backdrop: { top: "#dfe2ea", bottom: "#f0dfd6", share: 0.7 },
     window: "#fff0e4",
     walls: "#dfe6f4",
     shade: { color: "#4a4552", strength: 0.8 },
@@ -89,10 +90,10 @@ const MOODS: readonly Mood[] = [
   { hour: 15.5, ...DAY },
   {
     hour: 18.4,
-    light: { color: "#ffb566", share: 0.75, strength: 1.2 },
+    light: { color: "#ffb566", share: 0.65, strength: 1.2 },
     place: { around: 1.25, height: 0.42 },
     fill: 0.72,
-    backdrop: { color: "#e2b283", share: 0.72 },
+    backdrop: { top: "#d9b594", bottom: "#eeb277", share: 0.75 },
     window: "#ffc98f",
     walls: "#dcc0b4",
     shade: { color: "#54362c", strength: 1.25 },
@@ -102,8 +103,8 @@ const MOODS: readonly Mood[] = [
     hour: 20,
     light: { color: "#a99bd6", share: 0.8, strength: 0.12 },
     place: { around: 1.8, height: 0.5 },
-    fill: 0.68,
-    backdrop: { color: "#6b6585", share: 0.88 },
+    fill: 0.86,
+    backdrop: { top: "#4a4a72", bottom: "#a07f92", share: 0.92 },
     window: "#b9a6d8",
     walls: "#8d88bb",
     shade: { color: "#221d36", strength: 1.1 },
@@ -111,6 +112,9 @@ const MOODS: readonly Mood[] = [
   },
   { hour: 21.4, ...NIGHT },
 ];
+
+/** How strong the light of a landscape usually is. */
+const USUAL = 2.1;
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const blend = (a: string, b: string, t: number) =>
@@ -141,27 +145,42 @@ export function atHour(look: Landscape, hour: number): Daylight {
 
   const tint = (value: string, of: (mood: Mood) => { color: string; share: number }) =>
     blend(blend(value, of(from).color, of(from).share), blend(value, of(to).color, of(to).share), t);
-  const still = from.place === undefined && to.place === undefined;
+  const seen = look.backdrop;
+  const behind = (part: "top" | "bottom") =>
+    tint(typeof seen === "string" ? seen : seen[part], ({ backdrop }) => ({ color: backdrop[part], share: backdrop.share }));
+  const fill = mix(from.fill, to.fill, t);
+  const walls = blend(from.walls, to.walls, t);
+  /** For what has a colour of its own but no light of its own, such as mist. */
+  const dim = (value: string) =>
+    `#${new THREE.Color(value).multiply(new THREE.Color(walls)).multiplyScalar(fill).getHexString()}`;
+  // The more of the mood's own colour, the more alike the landscapes are in strength as well.
+  const strength = ({ light }: Mood) => light.strength * mix(look.light.strength, USUAL, light.share);
+  const { mist, specks } = look;
 
+  // The middle of the day is the landscape as it was made.
+  if (from.fill === 1 && to.fill === 1) {
+    return { look, night: 0, room: { window: DAY.window, walls: DAY.walls }, shade: DAY.shade };
+  }
   return {
     look: {
       ...look,
-      backdrop: tint(look.backdrop, (mood) => mood.backdrop),
+      backdrop: { top: behind("top"), bottom: behind("bottom") },
       light: {
         color: tint(look.light.color, (mood) => mood.light),
-        strength: look.light.strength * mix(from.light.strength, to.light.strength, t),
-        from: still
-          ? look.light.from
-          : [
-              Math.sin(angle) * Math.cos(height) * own.distance,
-              Math.sin(height) * own.distance,
-              Math.cos(angle) * Math.cos(height) * own.distance,
-            ],
+        strength: mix(strength(from), strength(to), t),
+        from: [
+          Math.sin(angle) * Math.cos(height) * own.distance,
+          Math.sin(height) * own.distance,
+          Math.cos(angle) * Math.cos(height) * own.distance,
+        ],
       },
-      fill: look.fill * mix(from.fill, to.fill, t),
+      fill: look.fill * fill,
+      ...(look.tint && { tint: { sky: dim(look.tint.sky), ground: dim(look.tint.ground), strength: look.tint.strength } }),
+      ...(mist && { mist: { ...mist, color: dim(mist.color) } }),
+      ...(specks && !specks.glow && { specks: { ...specks, color: dim(specks.color) } }),
     },
     night: mix(from.night, to.night, t),
-    room: { window: blend(from.window, to.window, t), walls: blend(from.walls, to.walls, t) },
+    room: { window: blend(from.window, to.window, t), walls },
     shade: {
       color: blend(from.shade.color, to.shade.color, t),
       strength: mix(from.shade.strength, to.shade.strength, t),
