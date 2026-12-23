@@ -261,6 +261,10 @@ One and the same jar can take 5 ms or 10 ms here, depending on what else the Mac
 
 Measured that way with 30 grown items, the fish and the soft shade cost too little to tell from the noise, about half a millisecond at most. The fullest case is a reef aquarium close up, at 13.7 ms with fish and 13.1 ms without. No frame came late while a stone was carried through it.
 
+## Plants that stand grow under an arch, not on it
+
+Only x and z are saved for a plant, so what it stands on follows from what is there. Under a model that is an arch (`ARCHES` in `src/sim/ground.ts`), where it is more than 0.3 high, a plant on its own foot stands on the soil below: flowers grow inside a whale's ribs and grass goes through a gate. Moss and vines still climb over the top. Stones and ornaments still come to rest on the highest thing there. Everything that is not such an arch keeps plants on top, even over a gap, because planted jars must open as they were left.
+
 ## Plants move in the wind on the graphics card
 
 Each plant bends a little by its height, in the vertex shader, so nothing about its shape is worked out again. How easily it moves comes from its group, or from `sways` in its file, and how windy it is from the landscape. Rocks, wood and cacti stand still. Shadows don't follow, which doesn't show at these small distances. It comes to rest with the snow, a minute after the last touch, and stays still for players who ask for less movement.
@@ -322,6 +326,10 @@ In one and the same jar, low landscapes looked lost under a lot of empty glass. 
 A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was rocks and wood that were only on offer. Now the start waits for the glass and for what is in the jar, about 750 KB. The rest follows at once, and anything wanted sooner is fetched when it is pointed at. `npm run smoke` fails above 850 KB.
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
+
+## Moss lies on slopes in whole cushions
+
+Moss followed every slope as a cloth would, so on a steep stone it was drawn out: long blades like grass, or bare green between short ones. Now each cushion is laid on the ground whole (`drapes` in `Shape`). It goes as far from the plant's foot as on level ground, but measured along the ground, stands out from the slope there, and follows what is under it. So moss reaches only a little way up or down a stone and has the same soft look everywhere. Moss in saved jars stays where it was and only looks different.
 
 ## Less to see at the start
 

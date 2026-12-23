@@ -15,7 +15,16 @@ const STEP = 0.03;
 /** Leaves lie this far above whatever they rest on. */
 const CLEAR = 0.004;
 
+/** How far apart the ground is felt under a cushion, how steeply it can lie, and how it finds its way there. */
+const FEELS = 0.05;
+const STEEPEST = 2.5;
+const PACES = 8;
+/** On a slope cushions lie further apart and wider, or they would cover less of a stone than of level ground. */
+const REACHES = 1.3;
+const WIDENS = 0.45;
+
 type Fitted = Pick<Shape, "positions" | "normals">;
+type Plant = Fitted & Pick<Shape, "anchors" | "drapes">;
 
 /**
  * Bends a plant to where it stands: its low parts follow the soil and climb
@@ -24,7 +33,7 @@ type Fitted = Pick<Shape, "positions" | "normals">;
  * scaled and relative to the foot of the plant.
  */
 export function fitPlant(
-  plant: Fitted & Pick<Shape, "anchors">,
+  plant: Plant,
   { x, z, turn, scale, tilt, lift }: Placement,
   ground: Ground,
 ): Fitted {
@@ -60,6 +69,29 @@ export function fitPlant(
     [leaf.upX, leaf.upY, leaf.upZ] = [-slopeX / length, 1 / length, -slopeZ / length];
   };
 
+  const drapes = plant.drapes && !tilt;
+  /** Puts a cushion as far from the foot as it is on level ground, but measured along the ground, and lays it on the slope. */
+  const lay = (ax: number, ay: number, az: number) => {
+    const goX = (ax * cos + az * sin) * scale;
+    const goZ = (az * cos - ax * sin) * scale;
+    const far = Math.hypot(goX, goZ);
+    let [part, walked, height] = [0, 0, foot];
+    for (let i = 1; i <= PACES && walked < far * REACHES; i++) {
+      const next = under(x + (goX * i) / PACES, z + (goZ * i) / PACES);
+      const pace = Math.hypot(far / PACES, next - height);
+      part += Math.min((far * REACHES - walked) / pace, 1) / PACES;
+      walked += pace;
+      height = next;
+    }
+    const [atX, atZ] = [x + goX * part, z + goZ * part];
+    let slopeX = (under(atX + FEELS, atZ) - under(atX - FEELS, atZ)) / (2 * FEELS);
+    let slopeZ = (under(atX, atZ + FEELS) - under(atX, atZ - FEELS)) / (2 * FEELS);
+    const steep = Math.min(STEEPEST / (Math.hypot(slopeX, slopeZ) + 1e-6), 1);
+    [slopeX, slopeZ] = [slopeX * steep, slopeZ * steep];
+    const length = Math.hypot(slopeX, 1, slopeZ);
+    Object.assign(leaf, { x: ax, y: ay, z: az, atX, atZ, upX: -slopeX / length, upY: 1 / length, upZ: -slopeZ / length });
+  };
+
   for (let i = 0; i < positions.length; i += 3) {
     let px = positions[i]!;
     let py = positions[i + 1]!;
@@ -72,16 +104,26 @@ export function fitPlant(
 
     if (anchors && !Number.isNaN(ax)) {
       const [ay, az] = [anchors[i + 1]!, anchors[i + 2]!];
-      if (ax !== leaf.x || ay !== leaf.y || az !== leaf.z) attach(ax, ay, az);
+      if (ax !== leaf.x || ay !== leaf.y || az !== leaf.z) (drapes ? lay : attach)(ax, ay, az);
       // The shortest turn that takes straight up to the way up here.
       const { upX, upY, upZ } = leaf;
       const outX = ((px - ax) * cos + (pz - az) * sin) * scale;
       const outY = (py - ay) * scale;
       const outZ = ((pz - az) * cos - (px - ax) * sin) * scale;
       const across = (upX * outX + upZ * outZ) / (1 + upY);
-      px = leaf.atX + outX + upX * (outY - across);
-      py = leaf.atY + upY * outY - upX * outX - upZ * outZ;
-      pz = leaf.atZ + outZ + upZ * (outY - across);
+      if (drapes) {
+        // Along the slope first, then down to what is really there, and out from it by the cushion's own height.
+        const wide = 1 + WIDENS * (1 - upY);
+        const [onX, onZ] = ay > 0 ? [leaf.atX, leaf.atZ] : [leaf.atX + (outX - upX * across) * wide, leaf.atZ + (outZ - upZ * across) * wide];
+        const out = ay > 0 ? ay * scale : outY;
+        [px, py, pz] = [onX + upX * out, under(onX, onZ) + upY * out, onZ + upZ * out];
+        // A stalk starts on its cushion, and grows straight up from there.
+        if (ay > 0) [px, py, pz] = [px + outX, py + outY, pz + outZ];
+      } else {
+        px = leaf.atX + outX + upX * (outY - across);
+        py = leaf.atY + upY * outY - upX * outX - upZ * outZ;
+        pz = leaf.atZ + outZ + upZ * (outY - across);
+      }
       const facing = (upX * nx + upZ * nz) / (1 + upY);
       [nx, ny, nz] = [
         nx + upX * (ny - facing),
@@ -125,9 +167,9 @@ export function fitPlant(
 
 /** The plant leaning over from its foot, so that its top points another way. */
 function leaned(
-  { positions, normals, anchors }: Fitted & Pick<Shape, "anchors">,
+  { positions, normals, anchors }: Plant,
   [ux, uy, uz]: readonly [number, number, number],
-): Fitted & Pick<Shape, "anchors"> {
+): Plant {
   const lean = (points: Float32Array) => {
     const moved = new Float32Array(points.length);
     for (let i = 0; i < points.length; i += 3) {
