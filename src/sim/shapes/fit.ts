@@ -104,12 +104,13 @@ export function fitPlant(
     const distance = fromCore(vessel, px, pz);
     const high = py + lift;
     // Above an open rim it may spread again, little by little, so that it never turns sharply over the edge.
+    // Under a closed top it cannot.
     const above = Math.max(high - vessel.rim, 0);
-    const wall = innerRadiusAt(vessel, Math.min(Math.max(high, FLOOR), vessel.rim)) + above * SPREADS - GAP;
+    const wall = innerRadiusAt(vessel, Math.min(Math.max(high, FLOOR), vessel.rim)) + (vessel.closed ? 0 : above * SPREADS) - GAP;
     const bendsAt = wall - BEND;
     if (distance > bendsAt) {
       const bent = bendsAt + BEND * (1 - Math.exp(-(distance - bendsAt) / BEND));
-      [px, pz] = pullIn(vessel, px, pz, bent);
+      [px, pz] = pullIn(vessel, px, pz, Math.max(bent, 0));
     }
 
     fitted.positions[i] = px - x;

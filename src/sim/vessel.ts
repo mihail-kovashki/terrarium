@@ -32,6 +32,12 @@ export interface Vessel {
   front: number;
   /** Where the player first looks from. */
   view: Readonly<View>;
+  /** Nothing can stand out at its top, where `rim` is the height of the glass inside. */
+  closed?: boolean;
+  /** How far below the glass the table is, for one that stands on a base. */
+  base?: number;
+  /** The file with its glass, made in Blender. Without one, the glass is made from the silhouette. */
+  glass?: string;
   /** How high it is filled with water, unless the player or the landscape says otherwise. */
   water?: number;
 }
