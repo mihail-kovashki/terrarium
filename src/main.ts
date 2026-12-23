@@ -26,6 +26,7 @@ import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
+import { createLamps } from "./render/lamps";
 import { loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
 import { History, setLandscape, soilChange, type Change } from "./sim/history";
@@ -60,6 +61,7 @@ const { scene } = stage;
 const soilView = createSoilView(state.soil);
 const itemsView = new ItemsView(state);
 const air = createAir(state.soil);
+const lamps = createLamps();
 const ripple = createRipple();
 itemsView.onLand = (item) => {
   const { water } = itemsView;
@@ -69,7 +71,7 @@ itemsView.onLand = (item) => {
 };
 const glass = createGlass();
 air.leaveOut([glass, ripple.mesh]);
-scene.add(soilView.mesh, itemsView.group, air.group, ripple.mesh, glass);
+scene.add(soilView.mesh, itemsView.group, lamps.group, air.group, ripple.mesh, glass);
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -178,6 +180,7 @@ function showLandscape() {
   soilView.dress(look);
   air.dress(look);
   dressItems(look);
+  lamps.dress(look);
   sounds.setGround(look.ground.sound);
   rake();
   document.body.dataset.tone = isDark(look) ? "dark" : "light";
@@ -321,6 +324,10 @@ if (visitors) scene.add(visitors.group);
 const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
+/** Snow and fireflies move for this long after the player last did something, and then rest. */
+const LIVELY_MS = 120_000;
+/** They are slow, so half the usual frames are enough. */
+const LIVELY_FRAME_MS = 32;
 let touched = performance.now();
 let drawn = -Infinity;
 for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "keydown", "click", "resize", "focus"]) {
@@ -338,14 +345,15 @@ renderer.setAnimationLoop((now) => {
   const turning = watching || orbit.step(seconds);
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
+  lamps.follow(itemsView.group, state);
   // The jar of long ago had none of today's visitors.
   if (visitors) visitors.group.visible = !watching;
   const visiting = !watching && (visitors?.step(Date.now(), shaping || moving) ?? false);
-  // Specks drift while the picture is drawn for some other reason, and never keep it awake.
+  const floating = air.lively && !calm.matches && now - touched < LIVELY_MS && now - drawn >= LIVELY_FRAME_MS;
   drift += seconds;
   air.step(drift);
   const spreading = ripple.step(seconds);
-  if (!turning && !shaping && !moving && !spreading && !visiting && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
+  if (!turning && !shaping && !moving && !spreading && !visiting && !floating && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
   drawn = now;
   handles.follow();
   exactPanel.refresh();
