@@ -593,3 +593,8 @@
 #handles {
   z-index: 1;
 }
+
+/* The catalogue has the jar's middle to itself. */
+body:has(#catalogue:not([hidden])) #handles {
+  display: none;
+}
