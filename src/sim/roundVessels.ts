@@ -91,7 +91,7 @@ export const ROUND_VESSELS: readonly Vessel[] = [
     label: "Bell jar",
     closed: true,
     base: 0.14,
-    look: { distance: 8.1, y: 1.3 },
+    look: { distance: 8.9, y: 1.18 },
     side: (wall) =>
       Array.from({ length: 25 }, (_, i) => {
         const a = (i / 24) * (Math.PI / 2);
