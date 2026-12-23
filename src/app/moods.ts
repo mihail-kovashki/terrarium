@@ -35,15 +35,21 @@ export const MOODS: readonly Mood[] = [
 export const inMood = ({ suits }: Mood): string[] =>
   [...LANDSCAPES].filter(([, landscape]) => suits(landscape)).map(([name]) => name);
 
-/** Some landscapes to begin with, as different from each other as can be. `random` gives numbers from 0 up to 1. */
-export function aFew(count: number, random: () => number): string[] {
-  const shuffled = [...LANDSCAPES]
-    .map(([name, { group }]) => ({ name, group, at: random() }))
-    .sort((a, b) => a.at - b.at);
-  const groups = new Set<string>();
-  const fresh = shuffled.filter(({ group }) => !groups.has(group) && groups.add(group));
-  return [...new Set([...fresh, ...shuffled])].slice(0, count).map(({ name }) => name);
-}
+/** The twelve to begin with: each shows something the others don't, and between them they fill every round vessel. */
+export const START_HERE: readonly string[] = [
+  "forest",
+  "blossom-hill",
+  "red-canyon",
+  "sunken-reef",
+  "tulip-rows",
+  "aurora-snow",
+  "waterfall-gorge",
+  "lighthouse-rock",
+  "mushroom-hollow",
+  "floating-islands",
+  "forgotten-greenhouse",
+  "glow-cave",
+];
 
 /** Any landscape but the present one. */
 export function surprise(current: string, random: () => number): string {
