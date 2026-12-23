@@ -37,3 +37,7 @@ Each step knows how to take back its own change, instead of restoring a copy of 
 ## Height and lean come from the soil and are not saved
 
 An item stores where it is, its turn and its size. How high it sits and how it leans on a slope are worked out from the soil each time, so reshaping the soil carries things along without changing what the player chose.
+
+## Plants bend to the soil and the glass when drawn
+
+A plant is generated for flat ground from its seed and age alone. `fitPlant` then lets its low parts follow the soil and leans anything that would reach through the glass along it. Only its foot has to fit inside the jar, so growing never has to move it.

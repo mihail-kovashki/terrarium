@@ -4,15 +4,17 @@ import { linear, ShapeBuilder, type Shape, type Vec3 } from "./shape";
 const CUSHIONS = 13;
 /** Cushions that are already there when the moss is planted. */
 const PLANTED = 4;
-const BLADES = 2900;
+const BLADES = 2800;
 const STALKS = 8;
 
 /** How far inside another cushion a blade must be to have shrunk away. */
 const BURIED = 0.025;
+/** How far a cushion darkens its neighbours. */
+const SHADE = 0.05;
 
-const DEEP = linear("#35452a");
-const BODY = linear("#5b6e3d");
-const TIP = linear("#9aac68");
+const DEEP = linear("#394a2d");
+const BODY = linear("#687d47");
+const TIP = linear("#a8b974");
 const TIP_WARM = linear("#bcbb7c");
 const STALK = linear("#8a664c");
 const CAPSULE = linear("#ad8056");
@@ -52,11 +54,16 @@ export function moss(seed: number, growth: number): Shape {
   const shape = new ShapeBuilder();
   const buds = createBuds(seed);
   const cushions = place(buds, growth);
-  const stages = [1, 0.4, 0].map((stage) => place(buds, stage));
+  const stages = [1, 0.2].map((stage) => place(buds, stage));
 
   const area = buds.reduce((sum, bud) => sum + bud.full ** 2, 0);
   for (const [i, cushion] of cushions.entries()) {
-    addDome(shape, cushions, cushion);
+    const near = neighbours(cushions, cushion);
+    const lives = stages.map((stage) => ({
+      own: stage[i]!,
+      near: neighbours(stage, stage[i]!),
+    }));
+    addDome(shape, near, cushion);
     const count = Math.round((BLADES * cushion.full ** 2) / area);
     for (let blade = 0; blade < count; blade++) {
       const random = createRandom(deriveSeed(cushion.seed, blade));
@@ -65,12 +72,11 @@ export function moss(seed: number, growth: number): Shape {
       // Leaves out blades that spend their whole life inside another cushion.
       // This looks at fixed stages, not at `growth`, so no blade comes or goes.
       const spot = spotOn(cushion, around, down);
-      const seen = stages.some((stage) => {
-        const own = stage[i]!;
+      const seen = lives.some(({ own, near }) => {
         const position = locate(own, spot.offset);
-        return stage.every((other) => other === own || depthIn(other, position) < 0.1 * own.radius);
+        return near.every((other) => depthIn(other, position) < 0.1 * own.radius);
       });
-      if (seen) addBlade(shape, cushions, cushion, spot, random, growth);
+      if (seen) addBlade(shape, near, cushion, spot, random, growth);
     }
   }
   for (let i = 0; i < STALKS; i++) {
@@ -94,12 +100,17 @@ function createBuds(seed: number): Bud[] {
       parent: inner ? 0 : 1 + Math.floor(random() * 5),
       // Golden angles keep the patch roughly round without looking arranged.
       angle: turn + i * 2.4 + (random() - 0.5) * 1.1,
-      closeness: mix(0.62, 0.8, random()),
-      full: i === 0 ? mix(0.17, 0.21, random()) : inner ? mix(0.09, 0.16, random()) : mix(0.05, 0.09, random()),
+      closeness: mix(0.55, 0.76, random()),
+      full:
+        i === 0
+          ? mix(0.17, 0.21, random())
+          : inner
+            ? mix(0.08, 0.17, random())
+            : mix(0.05, 0.1, random()),
       rise: i === 0 ? mix(0.58, 0.68, random()) : mix(0.48, 0.74, random()),
       warmth: random(),
       start: i < PLANTED ? 0 : mix(0, 0.5, (i - PLANTED + random()) / (CUSHIONS - PLANTED)),
-      startSize: i < PLANTED ? mix(0.34, 0.42, random()) : 0,
+      startSize: i < PLANTED ? mix(0.3, 0.44, random()) : 0,
       lumps: [random() * 6.3, random() * 6.3, random() * 6.3],
     });
   }
@@ -116,7 +127,12 @@ function createBuds(seed: number): Bud[] {
 function place(buds: Bud[], growth: number): Cushion[] {
   const cushions: Cushion[] = [];
   for (const bud of buds) {
-    const grown = ease(bud.start, 1.15, growth) / ease(bud.start, 1.15, 1);
+    // Buds swell gently from nothing, but the first day must already show on the
+    // cushions that were planted.
+    const grown =
+      bud.startSize > 0
+        ? growth
+        : ease(bud.start, 1.15, growth) / ease(bud.start, 1.15, 1);
     const radius = bud.full * mix(bud.startSize, 1, grown);
     const parent = cushions[bud.parent];
     const distance = parent ? (parent.radius + radius * 0.6) * bud.closeness : 0;
@@ -143,7 +159,7 @@ function spotOn({ rise, lumps }: Bud, around: number, down: number): Spot {
         0.06 * Math.sin(3 * around + lumps[1]) +
         0.03 * Math.sin(5 * around + lumps[2]));
   // Flatter on top and steeper at the side than a ball, as cushions are.
-  const up = Math.cos(slope) ** 0.85 * rise;
+  const up = mix(Math.cos(slope), Math.sqrt(Math.max(Math.cos(slope), 0)), 0.3) * rise;
   return {
     offset: [x * lump, up * lump, z * lump],
     normal: unit([x * rise, Math.cos(slope) + 0.12, z * rise]),
@@ -162,29 +178,37 @@ function depthIn(cushion: Cushion, point: Vec3): number {
   return cushion.radius - Math.sqrt(dx * dx + dy * dy + dz * dz);
 }
 
+/** The other cushions close enough to touch or shade this one. */
+function neighbours(cushions: Cushion[], own: Cushion): Cushion[] {
+  const reach = own.radius * 1.2 + SHADE;
+  return cushions.filter(
+    (other) =>
+      other !== own && Math.hypot(other.x - own.x, other.z - own.z) < other.radius + reach,
+  );
+}
+
 /**
  * How a point on one cushion sits among the others. `depth` is how far inside
  * another cushion it is, negative when outside. `light` is 0 in creases and at
  * the ground, and 1 out in the open.
  */
-function setting(cushions: Cushion[], own: Cushion, position: Vec3) {
+function setting(near: Cushion[], own: Cushion, position: Vec3) {
   let depth = -Infinity;
   let light = 1;
-  for (const other of cushions) {
-    if (other === own) continue;
+  for (const other of near) {
     const inside = depthIn(other, position);
     depth = Math.max(depth, inside);
     // The shade scales with the cushion casting it, so a new bud casts none.
-    light = Math.min(light, ease(0, Math.min(0.05, other.radius * 0.6) + 1e-6, -inside));
+    light = Math.min(light, ease(0, Math.min(SHADE, other.radius * 0.6) + 1e-6, -inside));
   }
   const height = position[1] / (own.radius * own.rise + 1e-6);
   return { depth, light: light * mix(0.35, 1, ease(-0.1, 0.6, height)) };
 }
 
-function addDome(shape: ShapeBuilder, cushions: Cushion[], cushion: Cushion): void {
+function addDome(shape: ShapeBuilder, near: Cushion[], cushion: Cushion): void {
   const around = cushion.full > 0.1 ? 13 : 9;
   const rings = 4;
-  const colorAt = (p: Vec3) => blend(DEEP, BODY, setting(cushions, cushion, p).light * 0.65);
+  const colorAt = (p: Vec3) => blend(DEEP, BODY, setting(near, cushion, p).light * 0.75);
 
   const crown = locate(cushion, spotOn(cushion, 0, 0).offset);
   let above = [shape.vertex(crown, [0, 1, 0], colorAt(crown))];
@@ -218,35 +242,37 @@ function addDome(shape: ShapeBuilder, cushions: Cushion[], cushion: Cushion): vo
 
 /**
  * A single blade, made of two triangles back to back. Renderers turn the normal
- * round on the back of a triangle, which would leave half the blades dark.
+ * round on the back of a triangle, which would leave half the blades dark. The
+ * hair's breadth between the two keeps them from flickering.
  */
 function addBlade(
   shape: ShapeBuilder,
-  cushions: Cushion[],
+  near: Cushion[],
   cushion: Cushion,
   { offset, normal }: Spot,
   random: Random,
   growth: number,
 ): void {
   const position = locate(cushion, offset);
-  const { depth, light } = setting(cushions, cushion, position);
+  const { depth, light } = setting(near, cushion, position);
   const birth = random() * 0.5;
   const size =
     ease(-BURIED, 0, -depth) *
     (cushion.radius / cushion.full) ** 0.7 *
     mix(0.6, 1, ease(birth, birth + 0.4, growth));
-  const height = size * mix(0.02, 0.038, random() ** 1.5);
-  const width = size * mix(0.01, 0.0155, random());
+  const height = size * mix(0.024, 0.042, random() ** 1.5);
+  const width = size * mix(0.0085, 0.0125, random());
 
-  // Moss reaches for the light, so blades on the sides bend upwards.
-  const [nx, ny, nz] = normal;
-  const [ux, uy, uz] = unit([
-    nx + (random() - 0.5) * 1.2,
-    ny + 0.3 + random() * 0.6,
-    nz + (random() - 0.5) * 1.2,
-  ]);
-  const facing = random() * Math.PI * 2;
-  const [fx, fz] = [Math.cos(facing), Math.sin(facing)];
+  // Moss reaches for the light, so blades on the sides bend upwards and show
+  // their faces, not their points, to someone looking at them.
+  const nx = normal[0];
+  const nz = normal[2];
+  const ux = nx * 0.6 + (random() - 0.5) * 0.6;
+  const uy = 0.9;
+  const uz = nz * 0.6 + (random() - 0.5) * 0.6;
+  const facing = Math.atan2(nz, nx) + (random() - 0.5) * 2;
+  const fx = Math.cos(facing);
+  const fz = Math.sin(facing);
   const at = (side: number, up: number, front: number): Vec3 => [
     position[0] + fz * side + ux * up + fx * front,
     position[1] + uy * up,
@@ -258,7 +284,7 @@ function addBlade(
   const tip = blend(BODY, bright, light * mix(0.35, 0.95, random()));
   const left = shape.vertex(at(-width, -0.3 * height, 0), normal, root);
   const right = shape.vertex(at(width, -0.3 * height, 0), normal, root);
-  const thickness = size * 0.0004;
+  const thickness = size * 0.0002;
   const front = shape.vertex(at(0, height, thickness), normal, tip);
   const back = shape.vertex(at(0, height, -thickness), normal, tip);
   shape.triangle(left, right, front);
@@ -271,7 +297,8 @@ function addStalk(shape: ShapeBuilder, cushions: Cushion[], seed: number, growth
   const cushion = cushions[Math.floor(random() ** 1.5 * 6)]!;
   const position = locate(cushion, spotOn(cushion, random() * 6.3, 0.1 + random() * 0.4).offset);
   const birth = mix(0.6, 0.85, random());
-  const grown = ease(birth, birth + 0.25, growth) * ease(-BURIED, 0, -setting(cushions, cushion, position).depth);
+  const { depth } = setting(neighbours(cushions, cushion), cushion, position);
+  const grown = ease(birth, birth + 0.25, growth) * ease(-BURIED, 0, -depth);
   const height = mix(0.08, 0.13, random()) * grown;
   const angle = random() * 6.3;
   const lean = mix(0.1, 0.35, random()) * height;

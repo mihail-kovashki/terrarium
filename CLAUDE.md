@@ -24,7 +24,7 @@ TypeScript, Three.js and Vite, built as a static site with no backend. The game 
 - `npm test` runs the tests, `npm run types` checks types, `npm run build` builds into `dist/`
 - `npm run check` runs all three, as the pull request check does
 
-`src/sim` is the simulation, `src/render` draws it, and `src/app` handles input, storage and interface. When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add a migration.
+`src/sim` is the simulation, `src/render` draws it, and `src/app` handles input, storage and interface. `/gallery.html?kind=fern` on the dev server shows a plant at several seeds and ages. When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add a migration.
 
 ## How to work
 
