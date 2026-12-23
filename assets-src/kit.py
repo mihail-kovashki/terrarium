@@ -123,7 +123,7 @@ def paint(high):
     high.data.materials.append(material)
 
 
-def bake(high, low, texture, roughness):
+def bake(high, low, texture, roughness, cage):
     scene = bpy.context.scene
     material, nodes, links, shader = new_material("detailed")
     source = nodes.new("ShaderNodeVertexColor")
@@ -147,7 +147,7 @@ def bake(high, low, texture, roughness):
         only(low)
         high.select_set(True)
         bpy.ops.object.bake(
-            type=kind, use_selected_to_active=True, cage_extrusion=0.03, max_ray_distance=0.08, margin=12
+            type=kind, use_selected_to_active=True, cage_extrusion=cage, max_ray_distance=cage * 2.67, margin=12
         )
         images[kind] = (image, node)
 
@@ -293,7 +293,7 @@ def run(families, detailed, away=2.0):
         render(high, picture, 24, away)
         return
     low = simplified(high, kind, family["triangles"])
-    bake(high, low, family.get("texture", 1024), family.get("roughness", 0.88))
+    bake(high, low, family.get("texture", 1024), family.get("roughness", 0.88), family.get("cage", 0.03))
     bpy.data.objects.remove(high)
 
     os.makedirs(os.path.dirname(os.path.abspath(options.glb)), exist_ok=True)
