@@ -31,12 +31,14 @@ import { readTryouts, showTryouts } from "./app/tryouts";
 import { createVisitors } from "./app/visitors";
 import { createWaterControl } from "./app/waterControl";
 import { landscapeOf, waterOf } from "./landscape";
+import { groundHeight } from "./sim/ground";
 import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
 import { createCarpetView } from "./render/carpet";
 import { atHour } from "./render/daylight";
 import { createFireflies } from "./render/fireflies";
+import { createFish } from "./render/fish";
 import { createGlass, setRain, stepRain } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createScatterView } from "./render/scatter";
@@ -44,6 +46,7 @@ import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
 import { blow, loadModels, dressItems, setItemsWater } from "./render/shape";
+import { createShade } from "./render/shade";
 import { createStage, needsLightWords } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
@@ -94,6 +97,7 @@ const glass = createGlass(vessel);
 // Tufts and pebbles are too small to be missed in the water.
 air.leaveOut([glass, ripple.mesh, carpet.mesh, scatterView.group]);
 scene.add(soilView.mesh, carpet.mesh, scatterView.group, itemsView.group, lamps.group, air.group, ripple.mesh, glass);
+const shade = createShade(renderer, scene, vessel);
 
 const orbit = createOrbitCamera(canvas, state.view, vessel);
 orbit.controls.addEventListener("change", () => {
@@ -246,6 +250,15 @@ const fireflies =
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
 if (fireflies) scene.add(fireflies.points);
+/** A few fish come by themselves, as soon as there is water enough. */
+const fish = hasWater ? createFish(state.seed) : undefined;
+if (fish) scene.add(fish.mesh);
+const waterForFish = () => {
+  const { water: level } = itemsView;
+  const { tops } = itemsView.lying;
+  return level === undefined ? undefined : { vessel, level, floor: (x: number, z: number) => groundHeight(tops, x, z) };
+};
+
 let dark = 0;
 /** Glowing specks of the landscape's own fade by day. */
 let speckLight = 1;
@@ -258,6 +271,7 @@ let stirEvery = 0;
 function showLandscape() {
   const look = landscapeOf(state.landscape);
   soilView.dress(look);
+  fish?.dress(look);
   sounds.setGround(look.ground.sound);
   sounds.setPlace(look.sounds);
   setRain(look.rain ?? 0);
@@ -524,6 +538,8 @@ const SETTLE_MS = 6000;
 const FIREFLIES_MS = 45;
 /** Once nobody has touched the page for a minute, half as many pictures will do. After ten, the fireflies go to sleep until someone is back. */
 const UNWATCHED = { after: 60_000, every: 95, asleep: 600_000 };
+/** Fish beat their tails too quickly for fewer than 30 pictures a second. */
+const FISH_FRAME_MS = 32;
 let touched = performance.now();
 let drawn = -Infinity;
 let lit = performance.now();
@@ -532,6 +548,7 @@ for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", 
 }
 
 let drift = 0;
+let swum = 0;
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   // After a long pause, such as a hidden tab, carry on as if no time had passed.
@@ -552,8 +569,8 @@ renderer.setAnimationLoop((now) => {
   const visiting = !watching && (visitors?.step(Date.now(), shaping || moving) ?? false);
   // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
   const awake = calm.matches ? 0 : Math.min(Math.max((LIVELY_MS - (now - touched)) / SETTLE_MS, 0), 1);
-  const lively = air.lively || raining || (windy && plantsIn(state).length > 0);
-  const floating = lively && awake > 0 && now - drawn >= stirEvery;
+  const lively = air.lively || raining || fish?.out || (windy && plantsIn(state).length > 0);
+  const floating = lively && awake > 0 && now - drawn >= (fish?.out ? FISH_FRAME_MS : stirEvery);
   drift += seconds * awake;
   air.step(drift, speckLight);
   stepRain(drift);
@@ -567,6 +584,10 @@ renderer.setAnimationLoop((now) => {
     showLight();
   }
   fireflies?.step(plantsIn(state), quiet > UNWATCHED.asleep ? 0 : dark, Math.min((now - drawn) / 1000, 0.2));
+  fish?.step(watching ? undefined : waterForFish(), Math.min(drift - swum, 0.2));
+  swum = drift;
+  // The shade under things only changes when one of them does.
+  if (moving || (!turning && now - touched <= AFTER_INPUT_MS)) shade.update();
   if (now - drawn < 200) pace.frame(now - drawn);
   drawn = now;
   handles.follow();

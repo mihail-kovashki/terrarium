@@ -30,6 +30,7 @@ export default {
     ],
   },
   water: { level: 1.78, shallow: "#8fdbe2", deep: "#1c7f9c", clear: 2.6, ripples: 0.75 },
+  fish: "clown",
   sounds: ["underwater"],
   first: ["coral", "brain-coral", "sea-fan", "anemone", "kelp", "rock-river"],
   sample: [

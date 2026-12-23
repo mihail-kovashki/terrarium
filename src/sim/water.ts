@@ -22,8 +22,11 @@ export function standingWater({ vessel }: Soil, chosen: WaterLevel, landscape: n
   return level > FLOOR ? level : undefined;
 }
 
-/** The lowest and highest level worth offering: from the deepest hollow to just under the highest ground. */
-export function waterRange(soil: Soil): { low: number; high: number } {
+/** On the slider, this much is for pools with land around them. The rest covers the land, up to a full vessel. */
+const POOLS = 0.65;
+
+/** The levels worth offering: from the deepest hollow to just under the highest ground, and to a full vessel. */
+export function waterRange(soil: Soil): { low: number; high: number; full: number } {
   let low = Infinity;
   let high = -Infinity;
   const { vessel, heights } = soil;
@@ -34,23 +37,25 @@ export function waterRange(soil: Soil): { low: number; high: number } {
     low = Math.min(low, height);
     high = Math.max(high, height);
   });
-  // What is made to hold water can be filled almost to the rim.
-  if (vessel.water !== undefined) return { low, high: vessel.rim - 0.15 };
-  return { low, high: Math.max(high - SHOWS, low + LEAST_DEPTH) };
+  high = Math.max(high - SHOWS, low + LEAST_DEPTH);
+  // As far as the walls are wide, but not up to the very rim.
+  return { low, high, full: Math.max(Math.min(vessel.shoulder - SHOWS, vessel.rim - 0.15), high + SHOWS) };
 }
 
 /** The level for a slider from 0, which is dry, to 1. */
 export function levelAt(soil: Soil, part: number): number {
   if (part <= 0) return DRY;
-  const { low, high } = waterRange(soil);
-  return Math.round((low + (high - low) * Math.min(part, 1)) * 1e4) / 1e4;
+  const { low, high, full } = waterRange(soil);
+  const level = part <= POOLS ? low + ((high - low) * part) / POOLS : high + ((full - high) * (Math.min(part, 1) - POOLS)) / (1 - POOLS);
+  return Math.round(level * 1e4) / 1e4;
 }
 
 /** Where the slider stands for a level. Shaping the soil moves it, because the level itself stays. */
 export function partOf(soil: Soil, level: number | undefined): number {
   if (level === undefined) return 0;
-  const { low, high } = waterRange(soil);
-  return Math.min(Math.max((level - low) / (high - low), 0), 1);
+  const { low, high, full } = waterRange(soil);
+  if (level <= high) return Math.max(((level - low) / (high - low)) * POOLS, 0);
+  return Math.min(POOLS + ((level - high) / (full - high)) * (1 - POOLS), 1);
 }
 
 /** On land, floating leaves lie this close to the ground. */
