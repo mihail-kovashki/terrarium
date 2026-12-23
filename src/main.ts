@@ -124,6 +124,7 @@ const itemBar = createItemBar({
   take: arrange.take,
   letGo: () => shapeSoil(false),
   drop: arrange.drop,
+  fetch: ({ models }) => loadModels(models),
 });
 
 /** Raked lines flow around the rocks, wherever they are by now. */
@@ -231,13 +232,6 @@ window.addEventListener("keydown", (event) => {
   }
 });
 refreshBar();
-
-// The looks that are not in the bar itself can wait until the jar is showing.
-for (const offer of offers(state.landscape).more) {
-  if (offer.models.length === 0) continue;
-  itemBar.setReady(offer, false);
-  void loadModels(offer.models).then(() => itemBar.setReady(offer, true));
-}
 
 // Drawing
 

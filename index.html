@@ -13,8 +13,13 @@
     <div class="bar" role="toolbar" aria-label="Tools">
       <div id="items" role="group" aria-label="Things to put in the jar"></div>
       <div class="more">
-        <button id="more" type="button" aria-expanded="false" aria-controls="more-items" title="More things to put in the jar">More</button>
-        <div id="more-items" role="group" aria-label="More things to put in the jar" hidden></div>
+        <button id="more" type="button" aria-expanded="false" aria-controls="catalogue" title="More things to put in the jar">More</button>
+        <div id="catalogue" role="group" aria-label="More things to put in the jar" hidden>
+          <input id="search" type="search" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false" />
+          <div id="groups" role="group" aria-label="Groups"></div>
+          <div id="tiles" role="group" aria-label="Things"></div>
+          <p id="none" role="status" hidden>Nothing by that name</p>
+        </div>
       </div>
       <span class="divider"></span>
       <button id="shape" type="button" aria-pressed="false" title="Shape the ground (S)">Ground</button>
