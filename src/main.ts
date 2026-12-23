@@ -101,7 +101,7 @@ itemsView.onLand = (item) => {
   const { water } = itemsView;
   if (water === undefined || itemsView.footOf(item) > water + 0.001) return sounds.land(item.kind, item.scale);
   sounds.splash(item.scale);
-  if (!calm.matches) ripple.start(item.x, water, item.z, item.scale);
+  if (!calm.matches && (inSeason.ice ?? 0) < 0.5) ripple.start(item.x, water, item.z, item.scale);
 };
 const glass = createGlass(vessel);
 // Tufts and pebbles are too small to be missed in the water.

@@ -397,3 +397,7 @@ A jar that starts planted has plants of about ten days, and used to say that it 
 ## Moss loses its colour by moonlight
 
 At night the light is blue, but the bright green of moss on the ground stayed green and stood out as if it had a light of its own. Eyes hardly see colour by moonlight, so the stronger a green on the ground is, the more of it is lost. `src/render/moonlight.ts` does it for the ground and its tufts. Plants are darker and look right as they are, and so do landscapes that are dark at any hour.
+
+## Ice is part of the water
+
+In winter still water has a skin of ice, drawn by the water's own material in `src/render/air.ts` and only while there is any. It grows from the banks as autumn turns to winter. It is thin and clear, so that the bed and the fish still show, with a few straight cracks, and snow lies only on its edge. A brook keeps running. Nothing in the jar knows about it: things put in the water sink as always, without a ring.
