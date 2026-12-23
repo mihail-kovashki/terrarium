@@ -31,10 +31,10 @@ export default {
     ],
   },
   sounds: ["wind"],
-  first: ["saguaro", "cactus", "dry-grass", "agave", "rock-red", "wood-driftwood"],
+  first: ["saguaro", "cactus", "dry-grass", "agave", "rock-red", "rock-sandstone"],
   sample: [
-    ["rock-red", -0.6, -0.34, 1.5, 0.3],
-    ["rock-red", 0.62, -0.42, 1.5, 1.2],
+    ["rock-sandstone-arch", -0.46, -0.36, 1.7, 0.3],
+    ["rock-sandstone-hoodoo", 0.6, -0.38, 1.6, 0.4],
     ["rock-red", 0.72, 0.3, 0.7],
     ["saguaro", 0.52, -0.68, 1.35],
     ["saguaro", -0.72, 0.2, 0.9],

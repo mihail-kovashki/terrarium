@@ -1,0 +1,46 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Fossil dig",
+  group: "Imagined",
+  feel: "Careful curiosity",
+  terrain: [
+    { kind: "level", height: 0.4 },
+    { kind: "table", x: 0.08, z: 0, height: -0.2, width: 0.78 },
+    { kind: "table", x: 0.08, z: 0, height: -0.18, width: 0.5 },
+  ],
+  backdrop: { top: "#cfd8dc", bottom: "#ecd9b4" },
+  sky: { horizon: { shape: "dunes", color: "#c9b28a", height: 0.15, shows: 0.5, from: 0.3 } },
+  light: { color: "#ffe9c4", strength: 3.6, from: [-3.4, 4, 2.2] },
+  fill: 0.6,
+  tint: { sky: "#e6e4da", ground: "#c9a873", strength: 0.5 },
+  wind: { strength: 0.4 },
+  ground: {
+    sound: "grit",
+    color: "#d3bd92",
+    crumbs: "#f0e2c0",
+    crumbsShow: 0.3,
+    fine: 2.2,
+    ripples: { size: 0.05, depth: 0.25, towards: 70 },
+    layers: [
+      { to: 0.16, color: "#8d7a5e", stones: { size: 0.06, dark: "#6d6252", light: "#d9ccae" } },
+      { to: 0.32, color: "#b99b6c", streaks: "#e2cda0", wavy: 0.02 },
+      { to: 0.44, color: "#8f6d49", streaks: "#b08c60", wavy: 0.02 },
+      { to: 0.62, color: "#cbb184", streaks: "#efe0b8", wavy: 0.02 },
+      { to: 0.8, color: "#a5835a", streaks: "#c9a878", wavy: 0.02 },
+    ],
+  },
+  sounds: ["wind"],
+  first: ["ornament-ammonite", "ornament-fossil", "ornament-skull", "dry-grass", "rock-sandstone", "ornament-shell"],
+  sample: [
+    ["ornament-ammonite-whole", 0.1, -0.12, 2.3, 0.15],
+    ["ornament-fossil-fern", -0.6, -0.5, 1.5, 0.4],
+    ["ornament-fossil-leaf", 0.44, 0.24, 0.9, -0.4],
+    ["ornament-ammonite-half", -0.34, 0.14, 0.9, 0.5],
+    ["ornament-skull-ram", 0.66, -0.46, 1.2, -0.5],
+    ["ornament-shell-a", 0.08, 0.32, 0.9, 0.4],
+    ["dry-grass", -0.2, -0.78, 1],
+    ["dry-grass", 0.34, -0.74, 0.85],
+    ["dry-grass", -0.86, 0.02, 0.7],
+  ],
+} satisfies Landscape;
