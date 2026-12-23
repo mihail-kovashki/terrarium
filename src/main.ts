@@ -195,7 +195,7 @@ const layerTool = createLayerTool(onGround);
 const layerBar = createLayerBar(layerTool, orbit.raise);
 const layersButton = document.querySelector<HTMLButtonElement>("#pour-layers")!;
 layersButton.hidden = !tryouts.on("layers");
-layersButton.addEventListener("click", () => pourLayers(!layerTool.active));
+layersButton.addEventListener("click", () => pourLayers(true));
 
 /** Shows the layers from the side to pour and draw in them, or puts everything back. */
 function pourLayers(on: boolean) {
@@ -208,7 +208,7 @@ function pourLayers(on: boolean) {
   refreshBar();
 }
 
-const groundBar = createGroundBar(soilTool, orbit.raise);
+const groundBar = createGroundBar(soilTool, (pixels) => orbit.raise(pixels > 0 && (tryouts.on("layers") || tryouts.on("dew")) ? pixels + 36 : pixels));
 
 const help = createHelp();
 /** An aquarium is nothing without water, so there the level can always be set. */
@@ -286,13 +286,14 @@ const mister =
 if (mister) scene.add(mister.points);
 const mistButton = document.querySelector<HTMLButtonElement>("#mist")!;
 mistButton.hidden = !mister;
-mistButton.addEventListener("click", () => mist(!mister?.active));
+mistButton.addEventListener("click", () => mist(true));
 
 /** Takes the mister in hand, or puts it back. */
 function mist(on: boolean) {
   if (!mister) return;
   if (on) shapeSoil(false);
   mister.active = on;
+  refreshBar();
 }
 
 /** Dew follows the hour and what is in the jar. Places where it is always dry have none. */
@@ -393,8 +394,26 @@ function showLight() {
 }
 showLandscape();
 
+/** Whether any of the tools behind Ground is in hand. */
+const onTheGround = () => soilTool.active || layerTool.active || (mister?.active ?? false);
+
+/** The brushes, the layers and the mister share one button. Which of them is meant shows on top of the bar that is open. */
+function showKinds() {
+  const kinds = document.querySelector<HTMLElement>("#ground-kinds")!;
+  const misting = document.querySelector<HTMLElement>("#misting")!;
+  misting.hidden = !mister?.active;
+  kinds.hidden = layersButton.hidden && mistButton.hidden;
+  document.querySelector("#shape-ground")!.setAttribute("aria-pressed", String(soilTool.active));
+  const home = soilTool.active ? document.querySelector("#ground")! : layerTool.active ? document.querySelector("#layers")! : misting;
+  if (kinds.parentElement === home) return;
+  const focused = kinds.contains(document.activeElement) ? (document.activeElement as HTMLElement) : undefined;
+  home.prepend(kinds);
+  focused?.focus();
+}
+
 function refreshBar() {
-  shapeButton.setAttribute("aria-pressed", String(soilTool.active));
+  shapeButton.setAttribute("aria-pressed", String(onTheGround()));
+  showKinds();
   layersButton.setAttribute("aria-pressed", String(layerTool.active));
   groundBar.refresh();
   layerBar.refresh();
@@ -402,7 +421,7 @@ function refreshBar() {
   itemBar.refresh();
   steps.refresh();
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
-  hint.hidden = state.items.length > 0 || arrange.carrying !== undefined || soilTool.active || layerTool.active;
+  hint.hidden = state.items.length > 0 || arrange.carrying !== undefined || onTheGround();
 }
 
 /** Ends whatever is being dragged, so that a key pressed meanwhile starts from a finished step. */
@@ -508,7 +527,8 @@ for (const end of ["pointerup", "pointercancel"] as const) {
 // Ctrl and a click would otherwise open the browser's menu on a Mac.
 canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
-shapeButton.addEventListener("click", () => shapeSoil(!soilTool.active));
+shapeButton.addEventListener("click", () => shapeSoil(!onTheGround()));
+document.querySelector("#shape-ground")!.addEventListener("click", () => shapeSoil(true));
 
 function toggleSound() {
   sounds.setMuted(!sounds.muted);
