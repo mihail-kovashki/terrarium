@@ -1,19 +1,22 @@
+import families from "../sim/models.json";
 import type { ItemKind } from "../sim/items";
 
-/** The models there are, each named after its kind, look and shape, such as "rock-river-tall". */
-const MODELS: Partial<Record<ItemKind, { looks: readonly string[]; shapes: readonly string[] }>> = {
-  rock: { looks: ["river", "craggy", "layered"], shapes: ["round", "tall", "flat"] },
-  wood: { looks: ["forest", "driftwood", "root"], shapes: ["long", "short"] },
-};
+/** One look in a few shapes. The list is written by assets-src/build.py. */
+export interface Family {
+  kind: string;
+  look: string;
+  /** What players see it called. */
+  label: string;
+  shapes: readonly string[];
+}
 
-const KINDS = Object.keys(MODELS) as ItemKind[];
+export const FAMILIES: readonly Family[] = families;
 
-/** Every shape of a look. Things made in code have no look and no models. */
+/** Every shape of a look, each named after its kind, look and shape, such as "rock-river-tall". */
 export function modelsOf(kind: ItemKind, look: string | undefined): readonly string[] {
-  const made = MODELS[kind];
-  if (!made || look === undefined || !made.looks.includes(look)) return [];
-  return made.shapes.map((shape) => `${kind}-${look}-${shape}`);
+  const family = FAMILIES.find((family) => family.kind === kind && family.look === look);
+  return family?.shapes.map((shape) => `${kind}-${look}-${shape}`) ?? [];
 }
 
 export const allModels = (): readonly string[] =>
-  KINDS.flatMap((kind) => MODELS[kind]!.looks.flatMap((look) => modelsOf(kind, look)));
+  FAMILIES.flatMap(({ kind, look, shapes }) => shapes.map((shape) => `${kind}-${look}-${shape}`));
