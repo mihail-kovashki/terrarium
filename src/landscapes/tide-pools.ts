@@ -8,7 +8,7 @@ export default {
   terrain: [
     { kind: "level", height: 0.02 },
     { kind: "slope", towards: 95, height: 0.2 },
-    { kind: "pits", height: -0.27, width: 0.38, apart: 0.76 },
+    { kind: "pits", height: -0.24, width: 0.38, apart: 0.8 },
     { kind: "rough", height: 0.03, size: 0.4 },
   ],
   backdrop: { top: "#b9d2dc", bottom: "#e8eeec" },
