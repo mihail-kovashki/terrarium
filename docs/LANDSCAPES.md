@@ -83,7 +83,7 @@ Four new rock families from Blender and three plant generators.
 | 28 | [Lichen tundra](#28-lichen-tundra) | `lichen-tundra` | Built |
 | 29 | [Pebble beach](#29-pebble-beach) | `pebble-beach` | Built |
 | 30 | [Root arch](#30-root-arch) | `root-arch` | Idea |
-| 31 | [Spring thaw](#31-spring-thaw) | `spring-thaw` | Idea |
+| 31 | [Spring thaw](#31-spring-thaw) | `spring-thaw` | Built |
 
 ### Wave 3: Gardens and small ruins
 
@@ -102,13 +102,13 @@ Traces of people, never people themselves. Each ornament sits still and lets pla
 | 38 | [Potting bench](#38-potting-bench) | `potting-bench` | Idea |
 | 39 | [Stone circle](#39-stone-circle) | `stone-circle` | Built |
 | 40 | [Little bridge](#40-little-bridge) | `garden-bridge` | Idea |
-| 41 | [Orchard corner](#41-orchard-corner) | `orchard-corner` | Idea |
-| 42 | [Topiary court](#42-topiary-court) | `topiary-court` | Idea |
+| 41 | [Orchard corner](#41-orchard-corner) | `orchard-corner` | Built |
+| 42 | [Topiary court](#42-topiary-court) | `topiary-court` | Built |
 | 43 | [Forgotten greenhouse](#43-forgotten-greenhouse) | `forgotten-greenhouse` | Idea |
 | 44 | [Rice steps](#44-rice-steps) | `terraced-rice` | Idea |
-| 45 | [Vegetable patch](#45-vegetable-patch) | `vegetable-patch` | Idea |
+| 45 | [Vegetable patch](#45-vegetable-patch) | `vegetable-patch` | Built |
 | 46 | [Forgotten railway](#46-forgotten-railway) | `forgotten-railway` | Idea |
-| 47 | [Tulip rows](#47-tulip-rows) | `tulip-rows` | Idea |
+| 47 | [Tulip rows](#47-tulip-rows) | `tulip-rows` | Built |
 
 ### Wave 4: Water
 
@@ -164,15 +164,15 @@ Plants with shapes seen nowhere else in the list. Each needs one new generator, 
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
 | 75 | [Palm oasis](#75-palm-oasis) | `palm-oasis` | Built |
-| 76 | [Baobab plain](#76-baobab-plain) | `baobab-plain` | Idea |
+| 76 | [Baobab plain](#76-baobab-plain) | `baobab-plain` | Built |
 | 77 | [Agave ridge](#77-agave-ridge) | `agave-ridge` | Built |
-| 78 | [Fynbos hill](#78-fynbos-hill) | `cape-fynbos` | Idea |
+| 78 | [Fynbos hill](#78-fynbos-hill) | `cape-fynbos` | Built |
 | 79 | [Pitcher bog](#79-pitcher-bog) | `pitcher-bog` | Built |
 | 80 | [Orchid branch](#80-orchid-branch) | `orchid-branch` | Built |
 | 81 | [Tree fern valley](#81-tree-fern-valley) | `tree-fern-valley` | Built |
 | 82 | [Petrified plain](#82-petrified-plain) | `petrified-plain` | Idea |
 | 83 | [Iceberg bay](#83-iceberg-bay) | `iceberg-bay` | Idea |
-| 84 | [Steppe](#84-steppe) | `steppe-wind` | Idea |
+| 84 | [Steppe](#84-steppe) | `steppe-wind` | Built |
 | 85 | [Cinder vineyard](#85-cinder-vineyard) | `cinder-vineyard` | Idea |
 | 86 | [Cenote](#86-cenote) | `cenote` | Idea |
 
