@@ -201,3 +201,7 @@
 .bar [aria-expanded="true"]:not(#more) {
   background: #e4e0d2;
 }
+
+#mossy {
+  touch-action: none;
+}

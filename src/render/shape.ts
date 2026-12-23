@@ -77,6 +77,33 @@ export function setItemsWater(level: number | undefined): void {
   dusting.underWater.value.x = level ?? 0;
 }
 
+const MOSS = /* glsl */ `
+  float mossHash(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+  }
+  float mossNoise(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(mossHash(i), mossHash(i + vec3(1, 0, 0)), f.x), mix(mossHash(i + vec3(0, 1, 0)), mossHash(i + vec3(1, 1, 0)), f.x), f.y),
+      mix(mix(mossHash(i + vec3(0, 0, 1)), mossHash(i + vec3(1, 0, 1)), f.x), mix(mossHash(i + vec3(0, 1, 1)), mossHash(i + vec3(1, 1, 1)), f.x), f.y),
+      f.z);
+  }
+`;
+
+/** Lets moss grow over a shape, from 0 for none to 1 for all over. Without any it has no such attribute, which reads as 0. */
+export function setMoss(geometry: THREE.BufferGeometry, amount: number): void {
+  if (amount === 0) {
+    geometry.deleteAttribute("moss");
+    return;
+  }
+  const { count } = geometry.getAttribute("position");
+  geometry.setAttribute("moss", new THREE.BufferAttribute(new Float32Array(count).fill(amount), 1));
+}
+
 /** Strength, pace and time of the wind. */
 const wind = { value: new THREE.Vector3(0, 1, 0) };
 
@@ -92,13 +119,25 @@ function addDusting(made: THREE.Material): void {
     before.call(made, shader, renderer);
     Object.assign(shader.uniforms, dusting);
     shader.vertexShader = shader.vertexShader
-      .replace("void main() {", "varying vec3 vPlace;\nvoid main() {")
+      .replace("void main() {", "attribute float moss;\nvarying float vMoss;\nvarying vec3 vPlace;\nvoid main() {\n  vMoss = moss;")
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvPlace = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `varying vec3 vPlace;\nuniform vec3 dustColor;\nuniform float dust;\nuniform vec2 underWater;\nuniform float folded;\n${RIPPLES_OF_LIGHT}\nvoid main() {`)
+      .replace("void main() {", `varying float vMoss;\nvarying vec3 vPlace;\n${MOSS}\nuniform vec3 dustColor;\nuniform float dust;\nuniform vec2 underWater;\nuniform float folded;\n${RIPPLES_OF_LIGHT}\nvoid main() {`)
       .replace(
         "#include <normal_fragment_maps>",
         /* glsl */ `#include <normal_fragment_maps>
+        if (vMoss > 0.0) {
+          float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+          float broad = mossNoise(vPlace * 7.0) * 0.65 + mossNoise(vPlace * 19.0) * 0.35;
+          float tufts = mossNoise(vPlace * 95.0) * 0.6 + mossNoise(vPlace * 210.0) * 0.4;
+          // It starts on top and in the damp hollows, and creeps down the sides.
+          float grown = up * 0.55 + (broad - 0.5) * 1.1 + (tufts - 0.5) * 0.22;
+          float lies = smoothstep(0.0, 0.1, grown - (1.05 - 1.75 * vMoss));
+          vec3 green = mix(vec3(0.035, 0.066, 0.014), vec3(0.18, 0.285, 0.062), clamp(tufts * 1.1 - 0.1 + (broad - 0.5) * 0.4, 0.0, 1.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, green, lies);
+          vec3 rough = vec3(tufts, mossNoise(vPlace * 95.0 + 9.0), mossNoise(vPlace * 95.0 + 23.0)) - 0.5;
+          normal = normalize(normal + rough * 0.9 * lies);
+        }
         if (folded > 0.0) {
           // One flat face for each triangle, in one of a few plain colours, with a little grain.
           normal = normalize(cross(dFdx(-vViewPosition), dFdy(-vViewPosition)));

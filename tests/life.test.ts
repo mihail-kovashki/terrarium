@@ -10,6 +10,7 @@ const item = (id: number, kind: string, age: number): Item => ({
   age,
   trim: null,
   cut: null,
+  moss: 0,
   model: null,
   group: null,
   tilt: null,
