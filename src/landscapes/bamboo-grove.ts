@@ -9,6 +9,7 @@ export default {
     { kind: "rough", height: 0.02, size: 0.6 },
   ],
   backdrop: { top: "#c3d3a8", bottom: "#93ac7f" },
+  sky: { horizon: { shape: "trees", color: "#86a071", height: 0.24, shows: 0.45, from: 0.42 } },
   light: { color: "#f3f8c9", strength: 2.8, from: [2.8, 6, -1.8] },
   fill: 0.6,
   tint: { sky: "#c1dda0", ground: "#8a7b46", strength: 0.6 },

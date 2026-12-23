@@ -9,6 +9,7 @@ export default {
     { kind: "terraces", towards: 98, steps: 4, height: 0.5 },
   ],
   backdrop: { top: "#a9c3df", bottom: "#f4e3c4" },
+  sky: { horizon: { shape: "hills", color: "#a8aebb", height: 0.14, shows: 0.6, from: 0.42 } },
   light: { color: "#ffe6b8", strength: 3.3, from: [4.2, 4.4, 2.6] },
   fill: 0.6,
   tint: { sky: "#b8d0ec", ground: "#d2b684", strength: 0.5 },

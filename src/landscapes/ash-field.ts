@@ -10,6 +10,7 @@ export default {
     { kind: "mound", x: -0.2, z: -0.28, height: -0.24, width: 0.15 },
   ],
   backdrop: { top: "#8f8f92", bottom: "#d5bda6" },
+  sky: { horizon: { shape: "peaks", color: "#8a7f7e", height: 0.16, shows: 0.55, from: 0.42 } },
   light: { color: "#f7e2cc", strength: 2.1, from: [4.4, 4, 1.4] },
   fill: 0.62,
   tint: { sky: "#a7a9b0", ground: "#8a6a58", strength: 0.4 },

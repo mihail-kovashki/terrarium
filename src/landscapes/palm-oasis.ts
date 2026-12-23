@@ -10,6 +10,7 @@ export default {
     { kind: "mound", x: 0.12, z: 0.14, height: -0.34, width: 0.42 },
   ],
   backdrop: { top: "#9cc7dc", bottom: "#f3dfb8" },
+  sky: { horizon: { shape: "dunes", color: "#d3b684", height: 0.12, shows: 0.7, from: 0.42 } },
   light: { color: "#ffedc6", strength: 3.4, from: [2.6, 6.2, 1.8] },
   fill: 0.6,
   tint: { sky: "#b4d8ec", ground: "#dcb983", strength: 0.5 },
@@ -28,7 +29,7 @@ export default {
       { to: 0.3, color: "#c49a66", wavy: 0.02 },
     ],
   },
-  water: { level: 0.34, shallow: "#7fcbc0", deep: "#1f7f8c", clear: 0.22 },
+  water: { level: 0.34, shallow: "#7fcbc0", deep: "#1f7f8c", clear: 0.22, ripples: 0.5 },
   first: ["palm", "reed", "dry-grass", "agave", "water-lily", "rock-layered"],
   sample: [
     ["palm", -0.42, -0.24, 1.9],

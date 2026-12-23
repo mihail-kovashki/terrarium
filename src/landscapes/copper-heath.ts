@@ -10,6 +10,10 @@ export default {
     { kind: "ridge", x: 0, z: 0.34, angle: -10, height: 0.12, width: 0.28 },
   ],
   backdrop: { top: "#a77f8c", bottom: "#f3b07a" },
+  sky: {
+    moon: { x: -0.43, y: 0.6, size: 0.06, color: "#ffe0a8", halo: 0.3 },
+    horizon: { shape: "hills", color: "#a5626a", height: 0.1, shows: 0.65, from: 0.42 },
+  },
   light: { color: "#ffb26b", strength: 3.6, from: [-5.4, 2.1, 0.8] },
   fill: 0.5,
   tint: { sky: "#b592ad", ground: "#a5562c", strength: 0.6 },

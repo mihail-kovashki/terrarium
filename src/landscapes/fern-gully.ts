@@ -10,6 +10,7 @@ export default {
     { kind: "rough", height: 0.025, size: 0.4 },
   ],
   backdrop: { top: "#a7b99c", bottom: "#4f6150" },
+  sky: { horizon: { shape: "trees", color: "#5d755a", height: 0.22, shows: 0.5, from: 0.42 } },
   light: { color: "#f4f7d8", strength: 3.1, from: [0.4, 7, 0.8] },
   fill: 0.42,
   tint: { sky: "#b4d1a4", ground: "#2f3b29", strength: 0.6 },
@@ -17,6 +18,7 @@ export default {
   ground: {
     color: "#241e1a",
     crumbs: "#4a3e32",
+    gloss: 0.35,
     crumbsShow: 0.35,
     patches: [{ color: "#4a6a2f", amount: 0.72, size: 0.34, fuzzy: true, between: [0.34, 1] }],
     pebbles: { size: 0.06, amount: 0.12, dark: "#2b3032", light: "#6b7472" },

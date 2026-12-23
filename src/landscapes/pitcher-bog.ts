@@ -11,12 +11,14 @@ export default {
     { kind: "rough", height: 0.035, size: 0.4 },
   ],
   backdrop: { top: "#c4cdb4", bottom: "#e6e0ae" },
+  sky: { horizon: { shape: "trees", color: "#a5ad84", height: 0.1, shows: 0.5, from: 0.42 } },
   light: { color: "#fbf6cd", strength: 2.2, from: [2.4, 5.4, 2.4] },
   fill: 0.72,
   tint: { sky: "#d3dcb8", ground: "#6d5a34", strength: 0.4 },
   ground: {
     color: "#3b2a1f",
     crumbs: "#5e4632",
+    gloss: 0.35,
     crumbsShow: 0.3,
     patches: [
       { color: "#93a83c", amount: 0.8, size: 0.32, fuzzy: true, between: [0.36, 1] },

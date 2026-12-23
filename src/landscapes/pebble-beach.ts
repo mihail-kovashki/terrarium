@@ -9,6 +9,7 @@ export default {
     { kind: "terraces", towards: 100, steps: 3, height: 0.42 },
   ],
   backdrop: { top: "#cbd5d8", bottom: "#eef0ea" },
+  sky: { horizon: { shape: "sea", color: "#9fb2b6", height: 0.02, shows: 0.7, from: 0.45 } },
   light: { color: "#fdf6ea", strength: 1.8, from: [-3, 5, 2.4] },
   fill: 0.95,
   tint: { sky: "#d4e0e8", ground: "#b9b7ac", strength: 0.4 },
@@ -25,7 +26,7 @@ export default {
       { to: 0.5, color: "#737678", stones: { size: 0.1, dark: "#626a6f", light: "#d8d6cd" } },
     ],
   },
-  water: { level: 0.29, shallow: "#a9c0bf", deep: "#557377", clear: 0.3 },
+  water: { level: 0.29, shallow: "#a9c0bf", deep: "#557377", clear: 0.3, ripples: 0.4 },
   first: ["rock-river", "wood-driftwood", "dry-grass", "thrift", "lichen"],
   sample: [
     ["wood-driftwood", 0.1, -0.12, 1.6, 0.25],

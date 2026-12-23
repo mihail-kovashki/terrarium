@@ -9,6 +9,10 @@ export default {
     { kind: "mound", x: 0, z: 0, height: 0.2, width: 0.8 },
   ],
   backdrop: { top: "#b9c3d6", bottom: "#f6d3ae" },
+  sky: {
+    moon: { x: 0.45, y: 0.55, size: 0.055, color: "#fff0c8", halo: 0.32 },
+    horizon: { shape: "hills", color: "#a8a08e", height: 0.09, shows: 0.6, from: 0.42 },
+  },
   light: { color: "#ffd19a", strength: 3.3, from: [4.6, 2.5, -2.6] },
   fill: 0.6,
   tint: { sky: "#bccbe6", ground: "#8c8a52", strength: 0.5 },
