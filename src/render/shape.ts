@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { ItemKind } from "../sim/items";
+import { useModel } from "../sim/shapes";
 import type { Shape } from "../sim/shapes/shape";
 
 export function shapeGeometry(shape: Shape): THREE.BufferGeometry {
@@ -27,6 +30,7 @@ export function setShape(geometry: THREE.BufferGeometry, shape: Shape): void {
     geometry.setAttribute("position", new THREE.BufferAttribute(positions.slice(), 3));
     geometry.setAttribute("normal", new THREE.BufferAttribute(normals.slice(), 3));
     geometry.setAttribute("color", new THREE.BufferAttribute(colors.slice(), 3));
+    if (shape.uvs) geometry.setAttribute("uv", new THREE.BufferAttribute(shape.uvs, 2));
     geometry.setIndex(new THREE.BufferAttribute(indices.slice(), 1));
   }
   geometry.computeBoundingBox();
@@ -46,9 +50,41 @@ const material = (brightness: number) =>
     side: THREE.DoubleSide,
   });
 
-/** Everything in the jar is coloured by its vertices, so these three cover it all. */
-export const MATERIALS = {
+export type Materials = Record<"plain" | "hovered" | "selected", THREE.Material>;
+
+/** Everything made in code is coloured by its vertices, so these three cover it all. */
+export const MATERIALS: Materials = {
   plain: material(1),
   hovered: material(1.14),
   selected: material(1.2),
 };
+
+/** Models made in Blender bring their own pictures. */
+const modelled: Partial<Record<ItemKind, Materials>> = {};
+
+export const materialsFor = (kind: ItemKind): Materials => modelled[kind] ?? MATERIALS;
+
+/** Loads a model and uses it for every item of a kind. */
+export async function loadModel(kind: ItemKind, url: string): Promise<void> {
+  const { scene } = await new GLTFLoader().loadAsync(url);
+  const mesh = scene.getObjectByProperty("type", "Mesh") as THREE.Mesh<
+    THREE.BufferGeometry,
+    THREE.MeshStandardMaterial
+  >;
+  const values = (name: string) => new Float32Array(mesh.geometry.getAttribute(name).array);
+  const positions = values("position");
+  useModel(kind, {
+    positions,
+    normals: values("normal"),
+    colors: new Float32Array(positions.length).fill(1),
+    uvs: values("uv"),
+    indices: new Uint32Array(mesh.geometry.index!.array),
+  });
+  const lit = (brightness: number) => {
+    const copy = mesh.material.clone();
+    copy.color.setScalar(brightness);
+    if (copy.map) copy.map.anisotropy = 8;
+    return copy;
+  };
+  modelled[kind] = { plain: lit(1), hovered: lit(1.14), selected: lit(1.2) };
+}

@@ -15,6 +15,11 @@ const makers: Record<ItemKind, (seed: number, growth: number) => Shape> = {
   wood,
 };
 
+/** Draws every item of a kind as one ready-made model instead of making it in code. */
+export function useModel(kind: ItemKind, shape: Shape): void {
+  makers[kind] = () => shape;
+}
+
 /** The same kind, seed and age always give the same shape. */
 export function itemShape(kind: ItemKind, seed: number, ageMs: number): Shape {
   return makers[kind](seed, growthAt(ageMs));

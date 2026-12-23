@@ -15,7 +15,7 @@ import { fitPlant } from "../sim/shapes/fit";
 import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
 import type { JarState } from "../sim/state";
-import { MATERIALS, setShape, shapeGeometry } from "./shape";
+import { materialsFor, setShape, shapeGeometry } from "./shape";
 
 const HELD_LIFT = 0.13;
 /** Growing less than this is not worth drawing yet. */
@@ -178,12 +178,13 @@ export class ItemsView {
       const stretch = THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
       const scale = (node.plant ? 1 : item.scale) * Math.max(size.value, 0.001);
       mesh.scale.set(scale * (1 - stretch / 2), scale * (1 + stretch), scale * (1 - stretch / 2));
+      const materials = materialsFor(item.kind);
       mesh.material =
         id === selected || id === held
-          ? MATERIALS.selected
+          ? materials.selected
           : id === hovered
-            ? MATERIALS.hovered
-            : MATERIALS.plain;
+            ? materials.hovered
+            : materials.plain;
     }
     return busy;
   }
@@ -295,7 +296,7 @@ export class ItemsView {
   private add(item: Item): void {
     const shape = itemShape(item.kind, item.seed, looksAge(item));
     const geometry = shapeGeometry(shape);
-    const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(geometry, MATERIALS.plain);
+    const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(geometry, materialsFor(item.kind).plain);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.userData.id = item.id;
     this.group.add(mesh);
