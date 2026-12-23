@@ -257,3 +257,7 @@ The globe, tall cylinder, low bowl, bottle and bell jar stand on exactly the jar
 ## Each landscape suggests a vessel
 
 In one and the same jar, low landscapes looked lost under a lot of empty glass. A landscape can therefore name the vessel it looks best in: a low bowl for what stays low, a globe for what is dense, a bell jar for a single tree, a bottle for damp places. Its picture shows it that way, and a new jar starts that way unless the player picks a vessel. Jars that exist keep theirs, and changing the landscape of a jar never changes its glass.
+
+## Soft shade where things meet the ground
+
+The light in the jar comes from one side and the sky fills in the rest, so things in shadow used to look pasted on the ground. `src/render/shade.ts` draws everything that stands in the jar once from below into a small picture as wide as the vessel, blurs it narrowly and widely, and the ground and the feet of things are darkened by it. The picture is only made again when something in the jar has changed, so a still jar costs one texture read per pixel. It is a look only and is never saved.

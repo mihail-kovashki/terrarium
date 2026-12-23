@@ -22,6 +22,7 @@ import type { Soil } from "../sim/soil";
 import type { Vessel } from "../sim/vessel";
 import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
+import { castShade } from "./shade";
 import { groundOf, onWater } from "../sim/surface";
 import { materialsFor, setMoss, setShape, shapeGeometry } from "./shape";
 
@@ -449,6 +450,7 @@ export class ItemsView {
     const geometry = shapeGeometry(shape);
     const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(geometry, materialsFor(shape).plain);
     mesh.castShadow = mesh.receiveShadow = true;
+    castShade(mesh);
     mesh.userData.id = item.id;
     this.group.add(mesh);
     this.nodes.set(item.id, {
