@@ -3,7 +3,7 @@ import { TANK } from "../sim/tank";
 import type { JarState } from "../sim/state";
 import type { Vessel } from "../sim/vessel";
 import { VESSELS } from "../sim/vessels";
-import { aFew, inMood, MOODS, surprise } from "./moods";
+import { inMood, MOODS, START_HERE, surprise } from "./moods";
 import type { Shelved } from "./storage";
 
 interface Options {
@@ -23,9 +23,6 @@ interface Options {
 }
 
 const SVG = "http://www.w3.org/2000/svg";
-
-/** How many landscapes to begin with. Two rows of them fit without scrolling. */
-const FEW = 8;
 
 const TEXT = {
   new: { title: "Start a new jar", note: "Pick a glass, then a landscape. The jar you have now is kept, and keeps growing." },
@@ -121,7 +118,7 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
         });
         chips.push(button);
       };
-      chip("A few", () => [section("", aFew(FEW, Math.random).map(card), true)], "Click again for others");
+      chip("Start here", () => [section("", START_HERE.map(card), true)], "Twelve that are nothing alike");
       // The shelf shows them better. The list is for when that fails.
       const others = () => {
         dialog.close();
