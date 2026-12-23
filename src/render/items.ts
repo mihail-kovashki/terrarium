@@ -23,7 +23,7 @@ import type { Vessel } from "../sim/vessel";
 import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
 import { groundOf, onWater } from "../sim/surface";
-import { materialsFor, setShape, shapeGeometry } from "./shape";
+import { materialsFor, setMoss, setShape, shapeGeometry } from "./shape";
 
 const HELD_LIFT = 0.13;
 /** Growing less than this is not worth drawing yet. */
@@ -71,6 +71,8 @@ interface Node {
   /** Has been in hand, and has not touched down since. */
   aloft: boolean;
   shape: Shape;
+  /** How mossy it is drawn. */
+  moss: number;
   /** How something stiff lies as drawn. */
   pose?: { y: number; up: THREE.Vector3 };
   plant?: Plant;
@@ -200,6 +202,11 @@ export class ItemsView {
       const stretch = THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
       const scale = (node.plant ? 1 : item.scale) * Math.max(size.value, 0.001);
       mesh.scale.set(scale * (1 - stretch / 2), scale * (1 + stretch), scale * (1 - stretch / 2));
+      if (node.moss !== item.moss) {
+        node.moss = item.moss;
+        setMoss(mesh.geometry, item.moss);
+        busy = true;
+      }
       const materials = materialsFor(node.shape);
       mesh.material =
         selected?.has(id) || id === held
@@ -444,6 +451,7 @@ export class ItemsView {
       leaving: false,
       aloft: false,
       shape,
+      moss: 0,
       ...(isPlant(item.kind) && { plant: { geometry, shape, growth: growthAt(looksAge(item)), shownAge: looksAge(item) } }),
     });
   }

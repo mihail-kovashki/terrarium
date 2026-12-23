@@ -27,6 +27,7 @@ export default {
       { to: 0.34, color: "#6e3325", streaks: "#86493a", wavy: 0.03 },
     ],
   },
+  sounds: ["drips"],
   first: ["tree-fern", "fern", "moss", "baby-tears", "vine", "rock-river", "wood-forest"],
   sample: [
     ["tree-fern", -0.4, -0.3, 1.7],

@@ -33,7 +33,7 @@ export default {
   first: ["fern", "glowcap", "succulent", "moss", "rock-craggy"],
   sample: [
     ["fern", 0.2, 0.08, 1],
-    ["rock-craggy", -0.24, -0.62, 1.15],
+    ["rock-crag", -0.2, -0.58, 1.25],
     ["rock-craggy", 0.68, -0.4, 0.8],
     ["rock-craggy", -0.74, 0.12, 0.65],
     ["rock-craggy", 0.72, 0.42, 0.6],

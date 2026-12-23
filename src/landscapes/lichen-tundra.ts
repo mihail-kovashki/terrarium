@@ -13,6 +13,7 @@ export default {
   light: { color: "#ffd9c4", strength: 2.8, from: [-5.2, 2.4, 1.2] },
   fill: 0.7,
   tint: { sky: "#a9c0e6", ground: "#c9b3a8", strength: 0.6 },
+  wind: { strength: 0.9 },
   ground: {
     color: "#5a5043",
     crumbs: "#857a68",
@@ -27,6 +28,7 @@ export default {
       { to: 0.34, color: "#4b4137", wavy: 0.03 },
     ],
   },
+  sounds: ["wind"],
   first: ["lichen", "moss", "thrift", "edelweiss", "heather", "rock-river"],
   sample: [
     ["rock-river", -0.38, -0.4, 1.2],

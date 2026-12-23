@@ -158,6 +158,12 @@ export function createEdit({ state, view, chosen, record, changed, fetch }: Opti
       for (const item of chosen()) if (isPlant(item.kind)) item.cut = cut;
       changed();
     },
+    /** Lets moss grow over the chosen rocks and wood. */
+    moss(amount: number) {
+      what ||= "Mossed";
+      for (const item of chosen()) if (!isPlant(item.kind)) item.moss = Math.min(Math.max(item.moss + amount, 0), 1);
+      changed();
+    },
     /** Swaps the chosen things for others of their kind, in the same places. */
     async another() {
       const now = chosen();

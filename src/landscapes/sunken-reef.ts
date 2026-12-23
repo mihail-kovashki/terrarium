@@ -34,7 +34,7 @@ export default {
   sounds: ["underwater"],
   first: ["coral", "brain-coral", "sea-fan", "anemone", "kelp", "rock-river"],
   sample: [
-    ["rock-craggy", -0.45, -0.42, 1.5, 0.2],
+    ["rock-crag", -0.42, -0.42, 1.5, 0.2],
     ["coral", -0.2, -0.2, 1.35],
     ["coral", 0.6, -0.35, 1.2],
     ["coral", -0.74, 0.02, 0.95],
