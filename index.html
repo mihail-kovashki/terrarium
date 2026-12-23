@@ -12,8 +12,8 @@
     <canvas id="scene" tabindex="0" role="application" aria-label="Your jar. N goes from thing to thing, the arrow keys turn the jar or move what is chosen, and question mark lists all keys."></canvas>
     <p id="spoken" role="status"></p>
     <div id="hint" hidden>
-      <span>Drag something in, or</span>
-      <button id="plant-pictured" type="button" title="Put in what stands in this landscape's picture. Undo takes it out again.">start with it planted</button>
+      <span>Drag something in,</span>
+      <button id="plant-pictured" type="button" title="Put in what stands in this landscape's picture. Undo takes it out again.">start with a planted jar</button>
       <span>or</span>
       <button id="other-landscape" type="button" title="Start in one of the other landscapes">choose a landscape</button>
     </div>
@@ -30,6 +30,7 @@
       </div>
       <span class="divider"></span>
       <button id="shape" type="button" aria-pressed="false" title="Shape the ground (S)">Ground</button>
+      <button id="mist" type="button" aria-pressed="false" title="Hold on the glass or on a plant to spray it. With Shift, wipe the glass with a finger (W)" hidden>Mist</button>
       <span class="divider"></span>
       <button id="undo" class="icon" type="button" aria-label="Undo" title="Undo (⌘Z)">
         <svg viewBox="0 0 20 20"><path d="M7 4L3.500 7.500L7 11M4 7.500h7.500a4.500 4.500 0 0 1 0 9H8" /></svg>
@@ -179,9 +180,8 @@
       <details class="jar">
         <summary title="Keep a copy of this jar, or open one">Jar</summary>
         <div role="group" aria-label="Jars">
+          <button id="new-jar" type="button" title="Choose a landscape and start with fresh ground. This jar is kept.">New jar</button>
           <button id="see-shelf" type="button" title="See all your jars side by side (L)">Your shelf</button>
-          <button id="new-jar" type="button" title="Choose a landscape and start with fresh ground. This jar is kept.">New jar or another of yours</button>
-          <button id="precise" type="button" aria-pressed="false" title="Numbers, a centimetre grid, flat views, measuring and planning (E)">Precise tools</button>
           <button id="change-landscape" type="button" title="Give this jar other light and ground. Nothing in it moves.">Change the landscape</button>
         </div>
         <div role="group" aria-label="Copies">
@@ -189,6 +189,9 @@
           <button id="save-copy" type="button" title="Keep this jar as a file">Save a copy</button>
           <button id="open-copy" type="button" title="Open a jar from a file. This one is kept.">Open a copy</button>
           <button id="go-back" type="button" title="Swap this jar with the one it replaced. This one is kept." hidden>Go back to the jar before</button>
+        </div>
+        <div role="group" aria-label="Tools">
+          <button id="precise" type="button" aria-pressed="false" title="Numbers, a centimetre grid, flat views, measuring and planning (E)">Precise tools</button>
         </div>
         <p id="jar-message" role="status"></p>
         <input id="copy-file" type="file" accept=".json,application/json" hidden />
@@ -208,7 +211,7 @@
       <div id="chooser-list"></div>
     </dialog>
     <details class="time">
-      <summary title="Speed up time, for trying things out">Time</summary>
+      <summary title="Let the jar grow faster, and try new things">Time</summary>
       <div role="group" aria-label="Speed">
         <button type="button" data-speed="1">Real time</button>
         <button type="button" data-speed="3600">1 hour a second</button>
@@ -223,8 +226,8 @@
         <button id="hour-now" type="button" title="Follow the clock again">Now</button>
       </div>
       <div id="season" role="group" aria-label="Season" hidden></div>
-      <div id="try" role="group" aria-label="Try" hidden></div>
-      <output id="frames"></output>
+      <div id="try" role="group" aria-labelledby="try-title" hidden><h3 id="try-title">Still being tried</h3></div>
+      <output id="frames" hidden></output>
     </details>
     <script type="module" src="/src/start.ts"></script>
   </body>

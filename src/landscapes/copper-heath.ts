@@ -35,11 +35,11 @@ export default {
     ],
   },
   sounds: ["crickets"],
-  first: ["heather", "dry-grass", "birch", "lavender", "moss", "wood-root"],
+  first: ["heather", "dry-grass", "birch", "lavender", "ornament-skull", "wood-root"],
   sample: [
     ["birch", 0.46, -0.56, 1.05],
     ["birch", 0.68, -0.36, 0.8],
-    ["wood-root", 0.2, 0.04, 1.15, 0.3],
+    ["ornament-skull-deer", 0.16, 0.06, 1.5, -0.1],
     ["heather", -0.56, -0.44, 1.2],
     ["heather", -0.2, -0.56, 1.15],
     ["heather", -0.76, -0.08, 1],

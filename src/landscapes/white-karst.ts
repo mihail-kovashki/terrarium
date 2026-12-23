@@ -1,0 +1,46 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "White karst",
+  group: "Dry places",
+  feel: "Bright, dry and full of holes",
+  vessel: "bowl",
+  terrain: [
+    { kind: "level", height: 0.02 },
+    { kind: "mound", x: -0.2, z: -0.35, height: 0.16, width: 0.5 },
+    { kind: "rough", height: 0.035, size: 0.32 },
+  ],
+  backdrop: { top: "#4f97cf", bottom: "#dcebee" },
+  sky: { horizon: { shape: "hills", color: "#a9bfc6", height: 0.13, shows: 0.55, from: 0.41 } },
+  light: { color: "#fff7e4", strength: 3.5, from: [3.8, 5, 2] },
+  fill: 0.66,
+  tint: { sky: "#b5d3f2", ground: "#d8cfb8", strength: 0.5 },
+  ground: {
+    sound: "grit",
+    color: "#d9d1bd",
+    crumbs: "#f4efe2",
+    crumbsShow: 0.4,
+    fine: 1.6,
+    patches: [{ color: "#7f9145", amount: 0.36, size: 0.26, fuzzy: true }],
+    pebbles: { size: 0.06, amount: 0.3, dark: "#bfb7a4", light: "#f6f2e8" },
+    layers: [
+      { to: 0.18, color: "#efe9da", wavy: 0.008 },
+      { to: 0.195, color: "#4c4a48", wavy: 0.012 },
+      { to: 0.3, color: "#e9e2d0", wavy: 0.008 },
+      { to: 0.315, color: "#57534f", wavy: 0.012 },
+    ],
+  },
+  first: ["olive", "lavender", "bronze-fern", "cushion", "dry-grass", "rock-limestone", "wood-root"],
+  sample: [
+    ["rock-limestone-arch", -0.28, -0.34, 1.7, 0.3],
+    ["rock-limestone-tall", 0.5, -0.46, 1.4],
+    ["rock-limestone-round", 0.56, 0.24, 0.85],
+    ["olive", 0.1, -0.7, 1.4],
+    ["lavender", -0.72, 0.1, 0.95],
+    ["lavender", 0.2, -0.02, 0.85],
+    ["bronze-fern", 0.8, -0.12, 0.8],
+    ["cushion", -0.2, 0.34, 1],
+    ["cushion", 0.2, 0.58, 0.85],
+    ["dry-grass", -0.46, 0.56, 0.75],
+  ],
+} satisfies Landscape;

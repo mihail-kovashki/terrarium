@@ -69,6 +69,59 @@ const dusting = {
 /** What the season does to leaves: how fresh, how far turned, how quiet and how deep they are. */
 const season = { value: new THREE.Vector4() };
 
+/** Beads of water on leaves, wood and stones. */
+const MOST_WET = 8;
+const wetness = {
+  /** 0 for none, 1 for dew, 2 when places were sprayed too, and then how much dew lies on everything. */
+  wet: { value: new THREE.Vector2() },
+  /** Places that were sprayed, and how wet they still are. */
+  wetPlaces: { value: Array.from({ length: MOST_WET }, () => new THREE.Vector4()) },
+  wetLight: dusting.daylight,
+};
+/** In seconds until about a third is left. */
+const LEAVES_DRY = 80;
+
+/** Wets what stands around a place. Beside one that is wet already, that one grows wetter. */
+export function wetItems({ x, y, z }: THREE.Vector3, amount: number): void {
+  const places = wetness.wetPlaces.value;
+  const near = places.find((place) => place.w > 0 && Math.hypot(place.x - x, place.y - y, place.z - z) < 0.14);
+  if (near) near.w = Math.min(near.w + amount, 1);
+  // The driest makes room.
+  else places.reduce((least, place) => (place.w < least.w ? place : least)).set(x, y, z, Math.min(amount, 1));
+  wetness.wet.value.x = 2;
+}
+
+/** Lets the leaves dry, and says how much dew lies on them by itself. Returns whether any sprayed place is still wet. */
+export function dryItems(seconds: number, dew: number): boolean {
+  let any = false;
+  for (const place of wetness.wetPlaces.value) {
+    place.w = Math.max(place.w * Math.exp(-seconds / LEAVES_DRY) - seconds * 0.002, 0);
+    any ||= place.w > 0;
+  }
+  wetness.wet.value.set(any ? 2 : dew > 0 ? 1 : 0, dew);
+  return any;
+}
+
+const BEADS = /* glsl */ `
+        if (wet.x > 0.0 && vPlace.y > underWater.x) {
+          float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+          float damp = wet.y * smoothstep(0.0, 0.8, up);
+          // Most mornings nothing was sprayed, and plants cover each other many times over.
+          if (wet.x > 1.0) for (int i = 0; i < ${MOST_WET}; i++) damp = max(damp, wetPlaces[i].w * smoothstep(0.42, 0.1, distance(vPlace, wetPlaces[i].xyz)));
+          if (damp > 0.01) {
+            // They stay on their leaf as it moves, so they are placed on the plant and not in the jar.
+            vec3 cell = floor(vOwn * 27.0);
+            vec3 own = vec3(mossHash(cell), mossHash(cell + 7.3), mossHash(cell + 15.1));
+            float size = (0.16 + 0.2 * own.x) * smoothstep(0.0, 0.25, damp * 1.1 - own.y);
+            vec3 from = (fract(vOwn * 27.0) - 0.5 - (own - 0.5) * 0.3) / max(size, 0.001);
+            float bead = 1.0 - smoothstep(0.8, 1.0, length(from));
+            diffuseColor.rgb *= 1.0 - 0.18 * min(damp * 1.5, 1.0);
+            roughnessFactor = mix(roughnessFactor, 0.45, damp * 0.6);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25 + 0.035, bead);
+            totalEmissiveRadiance += vec3(0.85, 0.92, 0.95) * wetLight * bead * smoothstep(0.62, 0.1, length(from - vec3(-0.25, 0.45, 0.25)));
+          }
+        }`;
+
 /** Gives everything in the jar the weather and the light of a landscape. */
 export function dressItems(look: Pick<Landscape, "dusting" | "fill" | "water" | "wind" | "paper"> & Partial<Pick<InSeason, "leaves">>, vessel: Vessel): void {
   const { dusting: dust, fill, wind: breeze, paper, leaves } = look;
@@ -151,12 +204,12 @@ function addDusting(made: THREE.Material): void {
   const before = made.onBeforeCompile;
   made.onBeforeCompile = (shader, renderer) => {
     before.call(made, shader, renderer);
-    Object.assign(shader.uniforms, dusting, { season });
+    Object.assign(shader.uniforms, dusting, wetness, { season });
     shader.vertexShader = shader.vertexShader
-      .replace("void main() {", "attribute float moss;\nattribute float turns;\nvarying float vMoss;\nvarying float vTurns;\nvarying vec3 vPlace;\nvoid main() {\n  vMoss = moss;\n  vTurns = turns;")
+      .replace("void main() {", "attribute float moss;\nattribute float turns;\nvarying float vTurns;\nvarying float vMoss;\nvarying vec3 vPlace;\nvarying vec3 vOwn;\nvoid main() {\n  vMoss = moss;\n  vTurns = turns;\n  vOwn = position;")
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvPlace = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `varying float vMoss;\nvarying float vTurns;\nvarying vec3 vPlace;\nuniform vec4 season;\n${MOSS}\n${LEAVES}\nuniform vec3 dustColor;\nuniform float dust;\nuniform vec2 underWater;\nuniform float folded;\n${RIPPLES_OF_LIGHT}\nvoid main() {`)
+      .replace("void main() {", `varying float vMoss;\nvarying float vTurns;\nuniform vec4 season;\nvarying vec3 vPlace;\nvarying vec3 vOwn;\nuniform vec2 wet;\nuniform vec4 wetPlaces[${MOST_WET}];\nuniform float wetLight;\n${MOSS}\n${LEAVES}\nuniform vec3 dustColor;\nuniform float dust;\nuniform vec2 underWater;\nuniform float folded;\n${RIPPLES_OF_LIGHT}\nvoid main() {`)
       .replace(
         "#include <normal_fragment_maps>",
         /* glsl */ `#include <normal_fragment_maps>
@@ -172,7 +225,7 @@ function addDusting(made: THREE.Material): void {
           vec3 rough = vec3(tufts, mossNoise(vPlace * 95.0 + 9.0), mossNoise(vPlace * 95.0 + 23.0)) - 0.5;
           normal = normalize(normal + rough * 0.9 * lies);
         }
-        if (vTurns > 0.5 && dot(season, season) > 0.0) diffuseColor.rgb = inSeason(diffuseColor.rgb, vTurns, vPlace);
+        if (vTurns > 0.5 && dot(season, season) > 0.0) diffuseColor.rgb = inSeason(diffuseColor.rgb, vTurns, vOwn);
         if (folded > 0.0) {
           // One flat face for each triangle, in one of a few plain colours, with a little grain.
           normal = normalize(cross(dFdx(-vViewPosition), dFdy(-vViewPosition)));
@@ -191,7 +244,8 @@ function addDusting(made: THREE.Material): void {
         if (vPlace.y < underWater.x && underWater.y > 0.0) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
           diffuseColor.rgb *= 1.0 + underWater.y * smoothstep(-0.2, 0.7, up) * (ripplesOfLight(vPlace.xz + vPlace.y * 0.3) - 0.25);
-        }`,
+        }
+        ${BEADS}`,
       );
   };
   made.customProgramCacheKey = () => `dusted ${made.type} ${before.toString().length}`;
