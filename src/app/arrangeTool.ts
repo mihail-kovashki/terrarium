@@ -13,8 +13,8 @@ import {
   type Item,
   type Placement,
 } from "../sim/items";
-import { JAR } from "../sim/jar";
 import type { JarState } from "../sim/state";
+import { FLOOR, fromCore, pullIn } from "../sim/vessel";
 import { createEdit } from "./edit";
 import type { Offer } from "./offers";
 import type { Picker } from "./pointer";
@@ -154,6 +154,7 @@ export function createArrangeTool(options: Options) {
   };
 
   /** Where the pointer meets the ground, or a level a little above it. */
+  const { vessel } = state.soil;
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
   const ground = (event: PointerEvent, near: Item, above: number) => {
     const { ray } = pick(event);
@@ -163,10 +164,8 @@ export function createArrangeTool(options: Options) {
     let spot = { x: near.x, z: near.z };
     // The ground's height depends on the spot and the other way round, so close in on it.
     for (let i = 0; i < 4; i++) {
-      const inside = Math.min(1, JAR.innerRadius / (Math.hypot(spot.x, spot.z) || 1));
-      plane.constant = -(
-        restingHeight(state.soil, { ...near, x: spot.x * inside, z: spot.z * inside }) + above
-      );
+      const [x, z] = pullIn(vessel, spot.x, spot.z, vessel.innerRadius);
+      plane.constant = -(restingHeight(state.soil, { ...near, x, z }) + above);
       if (!ray.intersectPlane(plane, point)) return undefined;
       spot = { x: point.x, z: point.z };
     }
@@ -177,7 +176,7 @@ export function createArrangeTool(options: Options) {
     if (!carried) return;
     const { item } = carried;
     const spot = event.target === canvas ? ground(event, item, 0) : undefined;
-    const near = !!spot && Math.hypot(spot.x, spot.z) < JAR.innerRadius * 1.7;
+    const near = !!spot && fromCore(vessel, spot.x, spot.z) < vessel.innerRadius + 0.8;
     const place = near ? view.placeInHand(item, { ...placementOf(item), ...spot }) : undefined;
     if (place) Object.assign(item, place);
     // Where there is no room, it stays at the last place that had some.
@@ -421,12 +420,13 @@ export function createArrangeTool(options: Options) {
 function strike({ origin, direction }: THREE.Ray, ground: Ground, above: number) {
   if (!ground.lift || direction.y >= 0) return undefined;
   const STEP = 0.015;
-  const lowest = JAR.floor + above;
-  let t = Math.max((JAR.rim + above - origin.y) / direction.y, 0);
+  const { vessel } = ground.soil;
+  const lowest = FLOOR + above;
+  let t = Math.max((vessel.rim + above - origin.y) / direction.y, 0);
   for (; origin.y + direction.y * t > lowest; t += STEP) {
     const x = origin.x + direction.x * t;
     const z = origin.z + direction.z * t;
-    if (Math.hypot(x, z) > JAR.innerRadius) continue;
+    if (fromCore(vessel, x, z) > vessel.innerRadius) continue;
     if (origin.y + direction.y * t <= groundHeight(ground, x, z) + above) return { x, z };
   }
   return undefined;

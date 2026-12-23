@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { nextItem } from "../src/sim/items";
-import { innerRadiusAt, JAR } from "../src/sim/jar";
+import { JAR } from "../src/sim/jar";
+import { innerRadiusAt } from "../src/sim/vessel";
 import { itemShape } from "../src/sim/shapes";
 import { DAY_MS, growthAt, MATURE_MS } from "../src/sim/growth";
 import { fitPlant } from "../src/sim/shapes/fit";
@@ -88,7 +89,7 @@ describe.each([...SPECIES.keys()])("%s", (kind) => {
         const x = item.x + positions[v]!;
         const y = foot + positions[v + 1]!;
         const z = item.z + positions[v + 2]!;
-        if (y < JAR.rim) closest = Math.min(closest, innerRadiusAt(y) - Math.hypot(x, z));
+        if (y < JAR.rim) closest = Math.min(closest, innerRadiusAt(JAR, y) - Math.hypot(x, z));
         deepest = Math.min(deepest, y - soilHeight(state.soil, x, z));
       }
       expect(closest).toBeGreaterThan(0);

@@ -12,10 +12,10 @@ const shaped = pullSoil(pullSoil(createSoil(4), -0.4, 0, -0.3), 0.5, 0, 0.3);
 
 describe("the level of the water", () => {
   it("is the landscape's until the player sets one, and they can also choose none", () => {
-    expect(standingWater(null, undefined)).toBeUndefined();
-    expect(standingWater(null, 0.6)).toBe(0.6);
-    expect(standingWater(0.5, 0.6)).toBe(0.5);
-    expect(standingWater(DRY, 0.6)).toBeUndefined();
+    expect(standingWater(shaped, null, undefined)).toBeUndefined();
+    expect(standingWater(shaped, null, 0.6)).toBe(0.6);
+    expect(standingWater(shaped, 0.5, 0.6)).toBe(0.5);
+    expect(standingWater(shaped, DRY, 0.6)).toBeUndefined();
   });
 
   it("goes from none to just under the highest ground", () => {
@@ -28,7 +28,7 @@ describe("the level of the water", () => {
   });
 
   it("still fills a jar with a level bed", () => {
-    const flat = shaped.map(() => 0.5);
+    const flat = { ...shaped, heights: shaped.heights.map(() => 0.5) };
     expect(levelAt(flat, 1)).toBeGreaterThan(0.6);
   });
 

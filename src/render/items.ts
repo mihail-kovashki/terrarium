@@ -19,6 +19,7 @@ import { itemShape } from "../sim/shapes";
 import { fitPlant } from "../sim/shapes/fit";
 import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
+import type { Vessel } from "../sim/vessel";
 import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
 import { reachWater } from "../sim/water";
@@ -114,7 +115,10 @@ export class ItemsView {
   /** Where the next round of reshaping starts. */
   private turn = 0;
 
+  private readonly vessel: Vessel;
+
   constructor(state: JarState) {
+    this.vessel = state.soil.vessel;
     this.layout = layOut(state.soil, []);
     this.shown = this.layout.ground;
     this.sync(state);
@@ -308,13 +312,13 @@ export class ItemsView {
 
   /** Where something in hand would go when it is put down on top of the rest. Undefined when there is no room for it. */
   placeInHand(item: Item, wanted: Placement): Placement | undefined {
-    if (isPlant(item.kind)) return fitPlacement(item.kind, wanted);
+    if (isPlant(item.kind)) return fitPlacement(this.vessel, item.kind, wanted);
     return placeOnTop(this.layoutWithout(item.id).tops, this.thing(item), wanted);
   }
 
   /** The same for turning or resizing something where it lies, with others perhaps on top of it. */
   placeInJar(item: Item, wanted: Placement): Placement | undefined {
-    if (isPlant(item.kind)) return fitPlacement(item.kind, wanted);
+    if (isPlant(item.kind)) return fitPlacement(this.vessel, item.kind, wanted);
     const found = placeAmong(this.layout, this.stiff, item.id, wanted);
     if (!found) return undefined;
     [this.stiff, this.layout] = [found.things, found.layout];
@@ -334,7 +338,7 @@ export class ItemsView {
       for (const { id, kind, model } of items) {
         const place = wanted.get(id)!;
         const moved = { ...place, x: place.x + shift.x, z: place.z + shift.z };
-        const fitted = fitPlacement(kind, moved, model);
+        const fitted = fitPlacement(this.vessel, kind, moved, model);
         const [dx, dz] = [fitted.x - moved.x, fitted.z - moved.z];
         if (Math.hypot(dx, dz) > furthest) {
           furthest = Math.hypot(dx, dz);
@@ -360,7 +364,7 @@ export class ItemsView {
   /** Whether new things fit where they are: inside the glass, on top of what is there. */
   hasRoom(items: readonly Item[]): boolean {
     for (const item of items) {
-      const fitted = fitPlacement(item.kind, item, item.model);
+      const fitted = fitPlacement(this.vessel, item.kind, item, item.model);
       if (Math.hypot(fitted.x - item.x, fitted.z - item.z) > 1e-3) return false;
     }
     const things = items.filter(({ kind }) => !isPlant(kind)).map((item) => this.thing(item));

@@ -1,13 +1,13 @@
 import { groundHeight, type Ground } from "./ground";
 import { growthAt, looksAge } from "./growth";
 import { isPlant, type Item } from "./items";
-import { JAR } from "./jar";
 import { createRandom, deriveSeed, type Random } from "./random";
 import { itemShape } from "./shapes";
 import { fitPlant } from "./shapes/fit";
 import { between, clamp, ease, scale } from "./shapes/kit";
 import type { Vec3 } from "./shapes/shape";
 import { SPECIES } from "./species";
+import { fromCore } from "./vessel";
 import type { JarState } from "./state";
 import { groundOf, isCover, layOutItems, openness, surfaceOf, type Surface } from "./surface";
 import { detour, evenly, insideAt, lay, onCushion, timeWalk, type Foot, type Pace, type Spot, type Walk } from "./walk";
@@ -131,8 +131,8 @@ function snailWalk(surface: Surface, feet: readonly Foot[], open: Open, random: 
       const radius = size * (1 + waves.reduce((sum, { times, by, phase }) => sum + by * Math.sin(times * angle + phase), 0));
       return [Math.cos(middle) * wide + Math.cos(angle) * radius, Math.sin(middle) * wide + Math.sin(angle) * radius];
     });
-    const loop = evenly(detour(curve, feet), GAP);
-    const way = lay(surface, detour(loop, feet));
+    const loop = evenly(detour(surface.soil.vessel, curve, feet), GAP);
+    const way = lay(surface, detour(surface.soil.vessel, loop, feet));
     let score = 0;
     way.forEach(([x, y, z], i) => {
       const climb = Math.abs(way[(i + 1) % way.length]![1] - y) / GAP;
@@ -149,7 +149,7 @@ function beetleWalk(surface: Surface, feet: readonly Foot[], homes: readonly Ite
   let best: { score: number; loop: Spot[]; way: Vec3[] } | undefined;
   for (const home of homes) {
     const loop = ridgeOf(surface, home);
-    const way = lay(surface, detour(loop, feet));
+    const way = lay(surface, detour(surface.soil.vessel, loop, feet));
     const seen = way.reduce((sum, [x, , z]) => sum + open(x, z), 0) / way.length;
     const score = seen + (home.kind === "wood" ? 0.25 : 0) + random() * 0.3;
     if (!best || score > best.score) best = { score, loop, way };
@@ -221,6 +221,7 @@ export interface Perch {
 /** A leaf near the top of a plant for something to sit on, the same one for the same seed however the plant grows. */
 export function perchOn(item: Item, around: Ground, seed: number): Perch | undefined {
   const ground = groundOf(item, around);
+  const { vessel } = ground.soil;
   const shape = itemShape(item.kind, item.seed, looksAge(item));
   const { positions, normals } = fitPlant(shape, item, ground);
   const foot = groundHeight(ground, item.x, item.z);
@@ -232,8 +233,8 @@ export function perchOn(item: Item, around: Ground, seed: number): Perch | undef
   for (let i = 0; i < positions.length; i += 3) {
     const [px, py, pz] = [positions[i]!, positions[i + 1]!, positions[i + 2]!];
     const level = Math.abs(normals[i + 1]!) / (Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!) || 1);
-    if (level < 0.35 || py < 0.05 || foot + py > JAR.rim - 0.15) continue;
-    if (Math.hypot(item.x + px, item.z + pz) > insideAt(foot + py) - 0.1) continue;
+    if (level < 0.35 || py < 0.05 || foot + py > vessel.rim - 0.15) continue;
+    if (fromCore(vessel, item.x + px, item.z + pz) > insideAt(vessel, foot + py) - 0.1) continue;
     const out = Math.hypot(px, pz) || 1;
     const score = level * 0.5 - Math.abs(py / height - 0.9) * 1.5 + ((px * dx + pz * dz) / out) * 0.35;
     found.push({ score, i });

@@ -8,6 +8,7 @@ export interface JarState {
   seed: number;
   /** The name of its landscape, which decides how the jar looks and never what is in it. */
   landscape: string;
+  /** Its shape, along with the vessel it is in. */
   soil: Soil;
   /** The level the player gave the water, or null while they leave it to the landscape. */
   water: WaterLevel;
@@ -30,13 +31,6 @@ export interface View {
   at: { x: number; y: number; z: number };
 }
 
-export const DEFAULT_VIEW: Readonly<View> = {
-  azimuth: 0.45,
-  polar: 1.14,
-  distance: 7.6,
-  at: { x: 0, y: 1.15, z: 0 },
-};
-
 /** The seed and the time come from outside, so that the simulation holds no chance or clock of its own. */
 export function createJar(
   seed: number,
@@ -52,6 +46,6 @@ export function createJar(
     items: [],
     nextId: 1,
     lastSeen: now,
-    view: { ...DEFAULT_VIEW },
+    view: { ...soil.vessel.view },
   };
 }

@@ -1,12 +1,15 @@
 import { JAR } from "./jar";
 import { createRandom } from "./random";
+import { CELL, type Vessel } from "./vessel";
 
-/** Soil heights on a square grid laid over the jar, row by row from the back left. */
-export type Soil = readonly number[];
+/** The soil in a vessel. It never changes; shaping it makes a new one. */
+export interface Soil {
+  readonly vessel: Vessel;
+  /** Heights on the vessel's grid, row by row from the back left. */
+  readonly heights: readonly number[];
+}
 
 export const SOIL = {
-  /** Grid points along each side. */
-  size: 49,
   lowest: 0.3,
   highest: 1.05,
   start: 0.52,
@@ -14,8 +17,6 @@ export const SOIL = {
   reach: 0.62,
 } as const;
 
-const HALF = JAR.innerRadius;
-const CELL = (2 * HALF) / (SOIL.size - 1);
 const STEEPEST = 1.15;
 /** The side of a terrace stands up a little steeper. */
 export const STEEPEST_CUT = 2.6;
@@ -25,13 +26,11 @@ export const SOIL_PRECISION = 1e4;
 const round = (height: number) =>
   Math.round(height * SOIL_PRECISION) / SOIL_PRECISION;
 
-const at = (column: number, row: number) => row * SOIL.size + column;
-const position = (index: number) => index * CELL - HALF;
 const limit = (value: number, low: number, high: number) =>
   Math.min(Math.max(value, low), high);
 
 /** A nearly level bed, with a little unevenness so that it looks poured. */
-export function createSoil(seed: number): Soil {
+export function createSoil(seed: number, vessel: Vessel = JAR): Soil {
   const random = createRandom(seed);
   const waves = Array.from({ length: 5 }, () => {
     const angle = random() * Math.PI * 2;
@@ -43,7 +42,7 @@ export function createSoil(seed: number): Soil {
       height: 0.02 / frequency,
     };
   });
-  return grid((x, z) =>
+  return grid(vessel, (x, z) =>
     waves.reduce<number>(
       (sum, wave) =>
         sum + wave.height * Math.sin(wave.x * x + wave.z * z + wave.phase),
@@ -58,34 +57,34 @@ export function shapeSoil(
   height: (x: number, z: number, height: number) => number,
   steepest: number = STEEPEST,
 ): Soil {
-  const shaped = grid((x, z, index) => limit(height(x, z, soil[index]!), SOIL.lowest, SOIL.highest));
-  return settle(shaped, soil, steepest);
+  const shaped = grid(soil.vessel, (x, z, index) => limit(height(x, z, soil.heights[index]!), SOIL.lowest, SOIL.highest));
+  return settle(shaped.heights, soil, steepest);
 }
 
-function grid(height: (x: number, z: number, index: number) => number): number[] {
+function grid(vessel: Vessel, height: (x: number, z: number, index: number) => number): { vessel: Vessel; heights: number[] } {
+  const { grid, half } = vessel;
   const heights: number[] = [];
-  for (let row = 0; row < SOIL.size; row++) {
-    for (let column = 0; column < SOIL.size; column++) {
-      heights.push(
-        round(height(position(column), position(row), at(column, row))),
-      );
+  for (let row = 0; row < grid.rows; row++) {
+    for (let column = 0; column < grid.columns; column++) {
+      heights.push(round(height(column * CELL - half.x, row * CELL - half.z, heights.length)));
     }
   }
-  return heights;
+  return { vessel, heights };
 }
 
-/** The height of the soil anywhere in the jar. */
-export function soilHeight(soil: Soil, x: number, z: number): number {
-  const last = SOIL.size - 1.001;
-  const column = limit((x + HALF) / CELL, 0, last);
-  const row = limit((z + HALF) / CELL, 0, last);
+/** The height of the soil anywhere in its vessel. */
+export function soilHeight({ vessel: { grid, half }, heights }: Soil, x: number, z: number): number {
+  const column = limit((x + half.x) / CELL, 0, grid.columns - 1.001);
+  const row = limit((z + half.z) / CELL, 0, grid.rows - 1.001);
   const c = Math.floor(column);
   const r = Math.floor(row);
   const u = column - c;
   const v = row - r;
+  const at = r * grid.columns + c;
+  const next = at + grid.columns;
   return (
-    (soil[at(c, r)]! * (1 - u) + soil[at(c + 1, r)]! * u) * (1 - v) +
-    (soil[at(c, r + 1)]! * (1 - u) + soil[at(c + 1, r + 1)]! * u) * v
+    (heights[at]! * (1 - u) + heights[at + 1]! * u) * (1 - v) +
+    (heights[next]! * (1 - u) + heights[next + 1]! * u) * v
   );
 }
 
@@ -113,7 +112,8 @@ export function easeSoil(height: number, change: number): number {
  * Lets soil slide from anywhere steeper than soil would stand. Steps that were
  * already cut into it keep their edges.
  */
-function settle(heights: number[], before: Soil, steepest: number): Soil {
+function settle(heights: number[], { vessel, heights: before }: Soil, steepest: number): Soil {
+  const { columns, rows } = vessel.grid;
   const most = steepest * CELL;
   const cut = STEEPEST_CUT * CELL;
   const slide = (a: number, b: number) => {
@@ -129,13 +129,13 @@ function settle(heights: number[], before: Soil, steepest: number): Soil {
   };
   for (let pass = 0, moved = true; moved && pass < 60; pass++) {
     moved = false;
-    for (let row = 0; row < SOIL.size; row++) {
-      for (let column = 0; column < SOIL.size; column++) {
-        const here = at(column, row);
-        if (column + 1 < SOIL.size && slide(here, at(column + 1, row))) moved = true;
-        if (row + 1 < SOIL.size && slide(here, at(column, row + 1))) moved = true;
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const here = row * columns + column;
+        if (column + 1 < columns && slide(here, here + 1)) moved = true;
+        if (row + 1 < rows && slide(here, here + columns)) moved = true;
       }
     }
   }
-  return heights.map((height) => round(limit(height, SOIL.lowest, SOIL.highest)));
+  return { vessel, heights: heights.map((height) => round(limit(height, SOIL.lowest, SOIL.highest))) };
 }

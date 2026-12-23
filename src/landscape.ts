@@ -1,7 +1,7 @@
-import { JAR } from "./sim/jar";
 import type { Feature } from "./sim/terrain";
 import { layTerrain } from "./sim/terrain";
 import { createJar, type JarState } from "./sim/state";
+import { FLOOR, type Vessel } from "./sim/vessel";
 
 /** In the order they are listed. */
 export const LANDSCAPE_GROUPS = [
@@ -158,8 +158,21 @@ export const landscapeOf = (name: string): Landscape =>
 export const isWinter = ({ ground }: Landscape): boolean => ground.sound === "snow";
 
 /** A new, empty jar, with the ground of its landscape. */
-export const newJar = (name: string, seed: number, now: number): JarState =>
-  createJar(seed, now, name, layTerrain(seed, landscapeOf(name).terrain));
+export const newJar = (name: string, seed: number, now: number, vessel?: Vessel): JarState =>
+  createJar(seed, now, name, layTerrain(seed, landscapeOf(name).terrain, vessel));
+
+/** Water where the landscape says nothing about it: a dark, still pool. */
+const POOL = { shallow: "#3f4537", deep: "#0d1a18", clear: 0.11 };
+/** The same for an aquarium, which is there to be looked into. */
+const AQUARIUM = { shallow: "#cfe6df", deep: "#4f9a9b", clear: 5, ripples: 0.5 };
+/** Whatever its landscape, one can see at least this far into an aquarium. */
+const LEAST_CLEAR = 2;
+
+/** How water looks in a vessel, wherever it stands. */
+export function waterLook({ water }: Pick<Landscape, "water">, vessel: Vessel): Omit<Water, "level"> {
+  if (vessel.water === undefined) return water ?? POOL;
+  return water ? { ...water, clear: Math.max(water.clear, LEAST_CLEAR) } : AQUARIUM;
+}
 
 /** The level a landscape gives its water, in jar units as the simulation counts them. */
-export const waterOf = ({ water }: Landscape): number | undefined => water && JAR.floor + water.level;
+export const waterOf = ({ water }: Landscape): number | undefined => water && FLOOR + water.level;

@@ -1,11 +1,11 @@
-import { footing, groundHeight, layOut, LIFT_SIZE, raise, type Ground, type Layout } from "./ground";
+import { emptyLift, fineAt, footing, groundHeight, layOut, raise, type Ground, type Layout } from "./ground";
 import { looksAge } from "./growth";
 import { isPlant, type Item } from "./items";
-import { JAR } from "./jar";
 import { itemShape } from "./shapes";
 import { fitPlant } from "./shapes/fit";
 import { soilHeight, type Soil } from "./soil";
 import { SPECIES } from "./species";
+import { fromCore } from "./vessel";
 
 /** What a small creature walks on: soil, rocks, wood and the cushions that cover them. */
 export interface Surface extends Ground {
@@ -50,7 +50,7 @@ function raisePlants(lift: Float32Array, ground: Ground, plants: readonly Item[]
 export function surfaceOf({ ground, tops }: Layout, items: readonly Item[]): Surface {
   const covers = items.filter(isCover);
   if (covers.length === 0) return tops;
-  const bare = tops.lift ?? new Float32Array(LIFT_SIZE ** 2);
+  const bare = tops.lift ?? emptyLift(tops.soil.vessel);
   const lift = bare.slice();
   raisePlants(lift, ground, covers);
   const cushions = Uint8Array.from(lift, (height, i) => (height > bare[i]! + 0.004 ? 1 : 0));
@@ -64,11 +64,11 @@ export function surfaceOf({ ground, tops }: Layout, items: readonly Item[]): Sur
  * taller stands close by.
  */
 export function openness({ ground }: Layout, surface: Surface, items: readonly Item[]): (x: number, z: number) => number {
-  const walked = surface.lift ?? new Float32Array(LIFT_SIZE ** 2);
+  const { vessel } = surface.soil;
+  const walked = surface.lift ?? emptyLift(vessel);
   const crown = walked.slice();
   raisePlants(crown, ground, items.filter((item) => isPlant(item.kind) && !isCover(item)));
-  const cell = (value: number) => Math.min(Math.max(Math.round(((value + JAR.innerRadius) / (2 * JAR.innerRadius)) * (LIFT_SIZE - 1)), 0), LIFT_SIZE - 1);
-  const at = (x: number, z: number) => cell(z) * LIFT_SIZE + cell(x);
+  const at = (x: number, z: number) => fineAt(vessel, x, z);
   return (x, z) => {
     const here = at(x, z);
     if (crown[here]! > walked[here]! + 0.03) return 0;
@@ -78,7 +78,7 @@ export function openness({ ground }: Layout, surface: Surface, items: readonly I
       const angle = (i / 8) * Math.PI * 2;
       const clear = [0.08, 0.16, 0.26, 0.38].every((far) => {
         const [px, pz] = [x + Math.cos(angle) * far, z + Math.sin(angle) * far];
-        if (Math.hypot(px, pz) > JAR.innerRadius) return true;
+        if (fromCore(vessel, px, pz) > vessel.innerRadius) return true;
         // The player looks down at about this slope.
         return crown[at(px, pz)]! + soilHeight(surface.soil, px, pz) < height + far * 0.45;
       });

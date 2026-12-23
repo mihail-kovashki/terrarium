@@ -84,7 +84,7 @@ it("keeps walkers on the ground, inside the glass and slow", () => {
     for (const visitor of visitorsOf(state, day, 0)) {
       if ("rests" in visitor) continue;
       found.add(visitor.kind);
-      const way = lay(surface, detour(visitor.walk.loop, feetOf(state.items)));
+      const way = lay(surface, detour(JAR, visitor.walk.loop, feetOf(state.items)));
       expect(way).toHaveLength(visitor.walk.loop.length);
       const stands: { at: Vec3; walking: boolean }[] = [];
       for (let time = 0; time < 3000; time += 1) {
@@ -109,13 +109,13 @@ it("keeps walkers on the ground, inside the glass and slow", () => {
 it("goes around plants' feet and gets out of the hand's way", () => {
   const loop = Array.from({ length: 200 }, (_, i) => [Math.cos(i / 31.83) * 0.7, Math.sin(i / 31.83) * 0.7] as const);
   const foot = { x: 0.68, z: 0.02, radius: 0.12 };
-  const bent = detour(loop, [foot]);
+  const bent = detour(JAR, loop, [foot]);
   for (const [x, z] of bent) expect(Math.hypot(x - foot.x, z - foot.z)).toBeGreaterThan(foot.radius * 0.8);
   const gaps = bent.map(([x, z], i) => Math.hypot(x - bent[(i + 1) % 200]![0], z - bent[(i + 1) % 200]![1]));
   expect(Math.max(...gaps)).toBeLessThan(0.08);
 
   for (const hand of [{ x: 0, z: 0, radius: 0.4 }, { x: 0.9, z: 0, radius: 0.35 }]) {
-    const [x, z] = stepAside([0.95 * Math.sign(hand.x), 0.01], hand);
+    const [x, z] = stepAside(JAR, [0.95 * Math.sign(hand.x), 0.01], hand);
     expect(Math.hypot(x - hand.x, z - hand.z)).toBeGreaterThan(hand.radius * 0.95);
     expect(Math.hypot(x, z)).toBeLessThan(JAR.innerRadius);
   }

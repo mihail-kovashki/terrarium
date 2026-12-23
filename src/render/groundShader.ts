@@ -1,7 +1,6 @@
 import * as THREE from "three";
-import type { Ground, Landscape } from "../landscape";
-import { JAR } from "../sim/jar";
-import { FRONT } from "../sim/terrain";
+import { waterLook, type Ground, type Landscape } from "../landscape";
+import { FLOOR, type Vessel } from "../sim/vessel";
 
 const LAYERS = 5;
 const PATCHES = 3;
@@ -43,6 +42,8 @@ export function createGroundUniforms() {
     /** Top, waviness, size of its stones, whether it has streaks. */
     layerShape: vectors(LAYERS),
     /** The height of the water, or 0. */
+    /** The way around the glass. */
+    wayAround: { value: 1 },
     waterLevel: { value: 0 },
     waterRipples: { value: 0 },
   };
@@ -66,13 +67,15 @@ export const RIPPLES_OF_LIGHT = /* glsl */ `
 
 export type GroundUniforms = ReturnType<typeof createGroundUniforms>;
 
-export function setGround(uniforms: GroundUniforms, { ground, water }: Landscape): void {
+export function setGround(uniforms: GroundUniforms, landscape: Landscape, vessel: Vessel): void {
+  const { ground } = landscape;
+  const { front } = vessel;
   uniforms.crumbColor.value.set(ground.crumbs);
   uniforms.grain.value.set(ground.crumbsShow, ground.fine ?? 1, ground.gloss ?? 0);
   for (let i = 0; i < PATCHES; i++) setPatch(uniforms, i, ground.patches?.[i]);
   const { ripples, raked, litter, cracks, pebbles } = ground;
-  setLines(uniforms.ripples.value, ripples);
-  setLines(uniforms.raked.value, raked);
+  setLines(uniforms.ripples.value, ripples, front);
+  setLines(uniforms.raked.value, raked, front);
   uniforms.litter.value.set(litter?.amount ?? 0, litter?.size ?? 1, litter?.narrow ?? 0.5);
   litter?.colors.forEach((color, i) => uniforms.litterColor.value[i]!.set(color));
   uniforms.crackColor.value.set(cracks?.color ?? "#000000");
@@ -87,17 +90,17 @@ export function setGround(uniforms: GroundUniforms, { ground, water }: Landscape
     uniforms.layerDark.value[i]!.set(layer?.stones?.dark ?? "#000000");
     uniforms.layerLight.value[i]!.set(layer?.stones?.light ?? "#000000");
     uniforms.layerShape.value[i]!.set(
-      layer ? JAR.floor + layer.to : 0,
+      layer ? FLOOR + layer.to : 0,
       layer?.wavy ?? 0.012,
       layer?.stones?.size ?? 0,
       layer?.streaks ? 1 : 0,
     );
   }
-  uniforms.waterRipples.value = water?.ripples ?? 0;
+  uniforms.waterRipples.value = waterLook(landscape, vessel).ripples ?? 0;
 }
 
-function setLines(uniform: THREE.Vector4, lines: Ground["ripples"]): void {
-  const across = ((lines?.towards ?? 0) * Math.PI) / 180 + FRONT;
+function setLines(uniform: THREE.Vector4, lines: Ground["ripples"], front: number): void {
+  const across = ((lines?.towards ?? 0) * Math.PI) / 180 + front;
   uniform.set(Math.cos(across), -Math.sin(across), lines?.size ?? 1, lines?.depth ?? 0);
 }
 
@@ -105,7 +108,7 @@ function setPatch(uniforms: GroundUniforms, i: number, patch: NonNullable<Ground
   uniforms.patchColor.value[i]!.set(patch?.color ?? "#000000");
   uniforms.patchShape.value[i]!.set(patch?.amount ?? 0, patch?.size ?? 1, patch?.level ? 1 : 0, patch?.fuzzy ? 1 : 0);
   const [low, high] = patch?.between ?? [-1, 9];
-  uniforms.patchRange.value[i]!.set(JAR.floor + low, JAR.floor + high, 0, 0);
+  uniforms.patchRange.value[i]!.set(FLOOR + low, FLOOR + high, 0, 0);
 }
 
 /** Everything the ground's fragments need before `main`. */
@@ -136,6 +139,8 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   uniform vec3 layerLight[${LAYERS}];
   uniform vec4 layerShape[${LAYERS}];
   uniform float waterLevel;
+  uniform float wayAround;
+  varying float soilTurn;
 
   /** What the ground adds to the normal, and the light it gives off. Filled in along with the colour. */
   vec3 groundTilt = vec3(0.0);
@@ -315,8 +320,9 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       return surfaceColor(base);
     }
     vec3 color = grainOf(base, crumbColor, grain.x);
-    float turn = atan(soilPoint.x, soilPoint.z);
-    vec2 outwards = normalize(soilPoint.xz);
+    // How far around the glass, as an angle.
+    float turn = soilTurn;
+    vec2 outwards = vec2(sin(turn), cos(turn));
     float below = 0.0;
     for (int i = 0; i < ${LAYERS}; i++) {
       vec4 shape = layerShape[i];
@@ -336,7 +342,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
         color = grainOf(inside, inside * 1.35, 0.4);
       }
       if (shape.z > 0.0) {
-        float around = floor(6.2831853 * 1.18 / shape.z);
+        float around = floor(wayAround / shape.z);
         vec2 p = vec2((turn / 6.2831853 + 0.5) * around, soilPoint.y / shape.z * 1.2);
         Cell cell = cellAt(p, around);
         float height = cell.middle.y * shape.z / 1.2;
