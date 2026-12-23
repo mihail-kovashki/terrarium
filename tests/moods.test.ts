@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { aFew, inMood, MOODS, surprise } from "../src/app/moods";
-import { LANDSCAPES } from "../src/landscape";
+import { inMood, MOODS, START_HERE, surprise } from "../src/app/moods";
+import { LANDSCAPES, vesselOf } from "../src/landscape";
 import { createRandom } from "../src/sim/random";
 
 describe("moods", () => {
@@ -19,12 +19,11 @@ describe("moods", () => {
     expect(inMood(MOODS.find(({ label }) => label === "Warm and dry")!)).toContain("succulent-mosaic");
   });
 
-  it("begins with landscapes from different groups", () => {
-    for (let seed = 0; seed < 20; seed++) {
-      const names = aFew(8, createRandom(seed));
-      expect(new Set(names).size).toBe(8);
-      expect(new Set(names.map((name) => LANDSCAPES.get(name)!.group)).size).toBe(8);
-    }
+  it("begins with twelve different landscapes in different vessels", () => {
+    expect(new Set(START_HERE).size).toBe(12);
+    expect(START_HERE.every((name) => LANDSCAPES.has(name))).toBe(true);
+    expect(new Set(START_HERE.map((name) => vesselOf(name).name)).size).toBeGreaterThanOrEqual(5);
+    expect(START_HERE[0]).toBe("forest");
   });
 
   it("surprises with another landscape than the present one", () => {

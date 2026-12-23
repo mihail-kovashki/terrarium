@@ -204,7 +204,7 @@ it("names a copy after the day", () => {
 describe("a jar nothing was done to", () => {
   const swapFor = (change: (state: JarState) => void) => {
     const { store } = memoryStore();
-    const jar = openJar(() => store, 0, 7);
+    const jar = openJar(() => store, 0, 6);
     change(jar.state);
     jar.save(jar.state);
     expect(jar.open(serialize(newJar("dry-sands", 8, 0)), jar.state, 0)).toBe("opened");
@@ -215,9 +215,13 @@ describe("a jar nothing was done to", () => {
     expect(swapFor((state) => void (state.view.distance = 5))).toEqual([]);
   });
 
+  it("is not kept either when it comes from before, with a ground made from its own seed", () => {
+    expect(swapFor((state) => void (state.soil = newJar("forest", 6, 0, undefined, false, state.seed).soil))).toEqual([]);
+  });
+
   it("is kept once anything was done to it", () => {
-    expect(swapFor((state) => void (state.soil = pullSoil(state.soil, 0, 0, 0.1)))).toEqual([7]);
-    expect(swapFor((state) => placeItem(state, nextItem(state, "moss")))).toEqual([7]);
+    expect(swapFor((state) => void (state.soil = pullSoil(state.soil, 0, 0, 0.1)))).toEqual([6]);
+    expect(swapFor((state) => placeItem(state, nextItem(state, "moss")))).toEqual([6]);
   });
 });
 
