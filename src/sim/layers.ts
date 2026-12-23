@@ -1,6 +1,7 @@
 import { dabSoil, type Dab, type HeldBrush } from "./brushes";
 import type { Piece } from "./scatter";
-import { easeSoil, SOIL_PRECISION, soilPoint, shapeSoil, type Soil } from "./soil";
+import type { Line } from "./lines";
+import { easeSoil, SOIL, SOIL_PRECISION, soilPoint, shapeSoil, type Soil } from "./soil";
 
 /**
  * Something the player laid on the jar's own ground. Its thickness is given on
@@ -18,6 +19,8 @@ export interface Bed {
   soil: Soil;
   layers: readonly Layer[];
   scatter: readonly Piece[];
+  /** Lines drawn through the layers at the glass, oldest first. */
+  lines: readonly Line[];
 }
 
 /** Drawing the ground takes longer with every layer. */
@@ -92,6 +95,26 @@ export function pour(bed: Bed, material: string, dab: Dab): Bed {
     soil: after,
     layers: withOnTop({ soil, layers: dug(layers, soil, after) }, material, (at) => after.heights[at]! - soil.heights[at]!),
   };
+}
+
+/**
+ * Lays a material over the whole ground at once. More of it runs into the
+ * hollows, so that what is laid next lies flatter.
+ */
+export function spread(bed: Bed, material: string, amount: number): Bed {
+  const { soil, layers } = bed;
+  const mean = soil.heights.reduce((sum, height) => sum + height, 0) / soil.heights.length;
+  const after = shapeSoil(soil, (_x, _z, height) => easeSoil(height, amount * Math.min(Math.max(1 + (mean - height) * 4, 0.35), 2.5)));
+  return {
+    ...bed,
+    soil: after,
+    layers: withOnTop({ soil, layers: dug(layers, soil, after) }, material, (at) => after.heights[at]! - soil.heights[at]!),
+  };
+}
+
+/** Takes out everything that can be dug, for a new start from the bottom. */
+export function digOut(bed: Bed): Bed {
+  return { ...bed, soil: shapeSoil(bed.soil, () => SOIL.lowest), layers: [], lines: [] };
 }
 
 /** Changes what the surface is made of around a point, and leaves its height alone. */

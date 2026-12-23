@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Bed } from "./sim/layers";
 import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
@@ -20,6 +21,8 @@ import { createPhotoMode } from "./app/photoMode";
 import { createPace } from "./app/pace";
 import { createPicker } from "./app/pointer";
 import { createShelf } from "./app/shelf";
+import { createLayerBar } from "./app/layerBar";
+import { createLayerTool } from "./app/layerTool";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { pictured, plantAsPictured } from "./app/planting";
@@ -86,7 +89,7 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 const stage = createStage(renderer, vessel.base);
 const { scene } = stage;
 const soilView = createSoilView(state.soil);
-soilView.lay(state.layers);
+soilView.lay(state.layers, state.lines);
 const itemsView = new ItemsView(state);
 const air = createAir(state.soil);
 const scatterView = createScatterView();
@@ -166,25 +169,44 @@ const exactPanel = createExactPanel(arrange, precise.sizeOf);
 const handles = createHandles(arrange, itemsView, orbit.camera, precise.snapTurn);
 const arrangeKey = createArrangeKeys(arrange, orbit.camera, precise.toggle);
 
-const soilTool = createSoilTool({
+/** The ground, for the tools that work on it. */
+const bedNow = (): Bed => ({ soil: state.soil, layers: state.layers, scatter: state.scatter, lines: state.lines });
+const onGround = {
   canvas,
-  camera: orbit.camera,
   view: soilView,
   pick,
-  bed: () => ({ soil: state.soil, layers: state.layers, scatter: state.scatter }),
-  allows: (soil) => itemsView.allows(soil),
-  change({ soil, layers, scatter }) {
+  bed: bedNow,
+  allows: (soil: Bed["soil"]) => itemsView.allows(soil),
+  change({ soil, layers, scatter, lines }: Bed) {
     if (soil !== state.soil) {
       soilView.update(soil);
       air.update(soil);
       dew?.cover(soil, itemsView.water);
     }
-    Object.assign(state, { soil, layers, scatter });
-    soilView.lay(layers);
+    Object.assign(state, { soil, layers, scatter, lines });
+    soilView.lay(layers, lines);
   },
   moved: sounds.soil,
-  finish: (before, what) => record(groundChange(before, { soil: state.soil, layers: state.layers, scatter: state.scatter }), what),
-});
+  finish: (before: Bed, what: string) => record(groundChange(before, bedNow()), what),
+};
+const soilTool = createSoilTool({ ...onGround, camera: orbit.camera });
+/** Only with the experiment "layers": layers poured at the glass, and a stick to draw in them. */
+const layerTool = createLayerTool(onGround);
+const layerBar = createLayerBar(layerTool, orbit.raise);
+const layersButton = document.querySelector<HTMLButtonElement>("#pour-layers")!;
+layersButton.hidden = !tryouts.on("layers");
+layersButton.addEventListener("click", () => pourLayers(!layerTool.active));
+
+/** Shows the layers from the side to pour and draw in them, or puts everything back. */
+function pourLayers(on: boolean) {
+  if (layersButton.hidden) return;
+  shapeSoil(false);
+  if (!on) return;
+  layerTool.active = true;
+  // From above, there is little of them to see.
+  if (orbit.view().polar < 1.25) orbit.travel({ polar: 1.38 });
+  refreshBar();
+}
 
 const groundBar = createGroundBar(soilTool, orbit.raise);
 
@@ -222,7 +244,7 @@ const views = createViews({
   items: itemsView,
   selected: () => arrange.selected,
   under,
-  free: () => !photoMode.open && !soilTool.active && !mister?.active && !arrange.carrying,
+  free: () => !photoMode.open && !soilTool.active && !layerTool.active && !mister?.active && !arrange.carrying,
 });
 createKeptViews(orbit, state);
 const photoMode = createPhotoMode({
@@ -373,17 +395,20 @@ showLandscape();
 
 function refreshBar() {
   shapeButton.setAttribute("aria-pressed", String(soilTool.active));
+  layersButton.setAttribute("aria-pressed", String(layerTool.active));
   groundBar.refresh();
+  layerBar.refresh();
   waterControl?.refresh();
   itemBar.refresh();
   steps.refresh();
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
-  hint.hidden = state.items.length > 0 || arrange.carrying !== undefined || soilTool.active;
+  hint.hidden = state.items.length > 0 || arrange.carrying !== undefined || soilTool.active || layerTool.active;
 }
 
 /** Ends whatever is being dragged, so that a key pressed meanwhile starts from a finished step. */
 function settle() {
   soilTool.settle();
+  layerTool.settle();
   waterControl?.settle();
   arrange.settle();
 }
@@ -391,6 +416,7 @@ function settle() {
 function shapeSoil(on: boolean) {
   settle();
   mist(false);
+  layerTool.active = false;
   soilTool.active = on;
   arrange.letGo();
 }
@@ -402,7 +428,7 @@ const steps = createSteps(history, (position) => {
   if (state.landscape !== landscape) showLandscape();
   else showWater();
   soilView.update(state.soil);
-  soilView.lay(state.layers);
+  soilView.lay(state.layers, state.lines);
   air.update(state.soil);
   arrange.refresh();
 });
@@ -428,6 +454,7 @@ const gestures = createGestures({
   orbit,
   interrupt() {
     soilTool.cancel();
+    layerTool.cancel();
     arrange.cancel();
   },
 });
@@ -451,7 +478,7 @@ canvas.addEventListener(
   "pointerdown",
   (event) => {
     if (event.button !== 0 || gestures.active) return;
-    const taken = precise.press(event) || mister?.press(event) || (soilTool.active ? soilTool.press(event) : arrange.press(event));
+    const taken = precise.press(event) || mister?.press(event) || (layerTool.active ? layerTool.press(event) : soilTool.active ? soilTool.press(event) : arrange.press(event));
     if (!taken) return;
     orbit.controls.enabled = false;
     canvas.setPointerCapture(event.pointerId);
@@ -462,6 +489,7 @@ window.addEventListener("pointermove", (event) => {
   if (gestures.active) return;
   precise.move(event);
   if (mister?.active) return mister.move(event);
+  if (layerTool.active) return layerTool.move(event);
   if (soilTool.active) soilTool.move(event);
   else arrange.move(event);
 });
@@ -470,7 +498,8 @@ for (const end of ["pointerup", "pointercancel"] as const) {
     if (gestures.active) return;
     precise.release(event);
     mister?.release(event);
-    if (soilTool.active) soilTool.release(event);
+    if (layerTool.active) layerTool.release(event);
+    else if (soilTool.active) soilTool.release(event);
     else arrange.release(event);
     orbit.controls.enabled = true;
   });
@@ -541,7 +570,7 @@ window.addEventListener("keydown", (event) => {
     event.preventDefault();
     return;
   }
-  if (!soilTool.active && arrangeKey(event)) {
+  if (!soilTool.active && !layerTool.active && arrangeKey(event)) {
     event.preventDefault();
   } else if (event.metaKey || event.ctrlKey) {
     if (event.key.toLowerCase() !== "z") return;
@@ -554,6 +583,7 @@ window.addEventListener("keydown", (event) => {
   } else if (soilTool.active && groundBar.key(event)) return;
   else if (views.key(event)) return;
   else if (event.key === "s") shapeSoil(!soilTool.active);
+  else if (event.key === "b") pourLayers(!layerTool.active);
   else if (event.key === "w") mist(!mister?.active);
   else if (event.key === "m") toggleSound();
   else if (event.key === "?") help.showModal();
@@ -637,7 +667,7 @@ renderer.setAnimationLoop((now) => {
   if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
-  const shaping = soilTool.step(seconds);
+  const shaping = layerTool.step(seconds) || soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
   const turningYear = seasons?.step(seconds) ?? false;
   if (turningYear) showSeason();

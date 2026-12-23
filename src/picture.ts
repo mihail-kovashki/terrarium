@@ -61,7 +61,7 @@ const day = hour === null ? undefined : atHour(landscape, Number(hour));
 if (day) stage.light(day);
 else stage.dress(landscape);
 const soil = createSoilView(state.soil);
-soil.lay(state.layers);
+soil.lay(state.layers, state.lines);
 soil.dress(landscape);
 const air = createAir(state.soil);
 air.dress(day?.look ?? landscape);
