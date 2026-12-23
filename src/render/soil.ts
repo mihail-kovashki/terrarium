@@ -11,6 +11,7 @@ import {
 import { SHADE, SHADE_AT } from "./shade";
 import { createPouredUniforms, POURED_COLOR, POURED_FUNCTIONS } from "./pouredShader";
 import type { Layer } from "../sim/layers";
+import type { Line, LinePoint } from "../sim/lines";
 import { FLOOR, innerRadiusAt } from "../sim/vessel";
 import { goAround, spread, wayAround } from "./around";
 import { SOIL, soilHeight, type Soil } from "../sim/soil";
@@ -27,7 +28,9 @@ export interface SoilView {
   dispose(): void;
   update(soil: Soil): void;
   /** Shows what was poured or painted on the ground. */
-  lay(layers: readonly Layer[]): void;
+  lay(layers: readonly Layer[], lines: readonly Line[]): void;
+  /** The place at the glass that a ray met, or undefined where it met the ground elsewhere. */
+  atGlass(hit: THREE.Intersection): LinePoint | undefined;
   /** Gives the ground the look of a landscape, without changing its shape. */
   dress(look: Landscape): void;
   /** How high the water stands, which leaves the ground wet, or undefined for none. */
@@ -131,7 +134,20 @@ export function createSoilView(soil: Soil): SoilView {
       poured.dispose();
     },
     update,
-    lay: poured.lay,
+    lay(layers, lines) {
+      poured.lay(layers);
+      poured.draw(lines);
+    },
+    atGlass({ face, point }) {
+      // The rows after the last ring are the side.
+      const side = (RINGS + 1) * columns;
+      if (!face || Math.min(face.a, face.b, face.c) < side) return undefined;
+      const corners = [face.a, face.b, face.c].map((i) => new THREE.Vector3().fromArray(positions, i * 3)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
+      const parts = THREE.Triangle.getBarycoord(point, ...corners, new THREE.Vector3());
+      if (!parts) return undefined;
+      const between = (values: Float32Array) => parts.x * values[face.a]! + parts.y * values[face.b]! + parts.z * values[face.c]!;
+      return { along: between(turns) / (Math.PI * 2), y: point.y, top: between(surface) };
+    },
     dress(look) {
       mesh.material.color.set(look.ground.color);
       setGround(ground, look, vessel);
@@ -170,10 +186,12 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
       varying vec3 soilPoint;
       varying float soilUp;
       varying float soilTop;
+      varying vec2 soilOut;
       void main() {
         soilPoint = position;
         soilUp = normal.y;
         soilTop = surface;
+        soilOut = normal.xz;
         soilTurn = turn;`,
     );
     shader.fragmentShader = shader.fragmentShader

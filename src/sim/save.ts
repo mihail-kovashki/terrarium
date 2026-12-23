@@ -1,5 +1,6 @@
 import { isItemKind, type Item } from "./items";
 import type { Layer } from "./layers";
+import { LINE_PRECISION, type Line } from "./lines";
 import { PLACE_PRECISION, type Piece } from "./scatter";
 import { createSoil, SOIL_PRECISION, type Soil } from "./soil";
 import { CUT_FORMS } from "./shapes/cut";
@@ -10,7 +11,7 @@ import { VESSELS } from "./vessels";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 type Json = Record<string, unknown>;
 
@@ -52,6 +53,7 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
     ...save,
     items: list(save.items, "items").map((item) => ({ ...object(item, "item"), moss: 0 })),
   }),
+  16: (save) => ({ ...save, lines: [] }),
 };
 
 export type LoadResult =
@@ -59,7 +61,7 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, landscape, soil, layers, scatter, water, items, nextId, lastSeen, view } = state;
+  const { seed, landscape, soil, layers, scatter, lines, water, items, nextId, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
@@ -68,6 +70,7 @@ export function serialize(state: JarState): string {
     soil: writeSoil(soil),
     layers: layers.map(({ material, thickness }) => ({ material, thickness: writeThickness(thickness) })),
     scatter: writeScatter(scatter),
+    lines: lines.map((line) => line.map((value) => Math.round(value * LINE_PRECISION))),
     water,
     items,
     nextId,
@@ -98,6 +101,7 @@ export function deserialize(json: string, now: number): LoadResult {
         soil,
         layers: list(save.layers, "layers").map((layer) => readLayer(layer, soil.heights.length)),
         scatter: readScatter(save.scatter),
+        lines: list(save.lines, "lines").map(readLine),
         water: save.water === null ? null : number(save.water, "water"),
         items: list(save.items, "items").map(readItem),
         nextId: number(save.nextId, "nextId"),
@@ -151,6 +155,11 @@ function readLayer(value: unknown, points: number): Layer {
   }
   if (thickness.length !== points) throw new Error("layer has the wrong size");
   return { material: text(layer.material, "layer.material"), thickness };
+}
+
+function readLine(value: unknown): Line {
+  const line = list(value, "line").map((entry) => number(entry, "line") / LINE_PRECISION);
+  return line.slice(0, line.length - (line.length % 3));
 }
 
 /** Four numbers for each piece: which kind it is, where it lies, and its seed. */

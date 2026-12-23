@@ -211,7 +211,7 @@ def assemble(parts, draft, soft=0.003, fine=0.0034, moss=0.0, stain=0.5, shift=N
     corners = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)])
     around = np.vstack([part.by + (part.middle + corners * part.reach) @ part.turn.T for part in parts])
     around *= size
-    low, high = np.maximum(around.min(0) - 0.01, (-0.415, -0.415, -0.06)), np.minimum(around.max(0) + 0.01, (0.415, 0.415, 0.965))
+    low, high = np.maximum(around.min(0) - 0.01, (-0.42, -0.42, -0.06)), np.minimum(around.max(0) + 0.01, (0.42, 0.42, 1.0))
     obj, p, out = carve(whole, low, high, fine, 1, draft)
     at = warp(p)
 
@@ -1356,4 +1356,5 @@ def detailed(look, shape, draft):
 
 
 AWAY = {"arch": 3.0, "wall": 2.4, "column": 2.9, "step": 0.9, "block": 1.0, "pot": 1.15, "gate": 2.8, "bridge": 2.2, "cottage": 2.1, "well": 2.2, "boat": 2.2}
-run(FAMILIES, detailed, away=next((far for look, far in AWAY.items() if look in sys.argv), 1.9))
+if __name__ == "__main__":
+    run(FAMILIES, detailed, away=next((far for look, far in AWAY.items() if look in sys.argv), 1.9))
