@@ -20,7 +20,7 @@ describe("the room a model takes", () => {
     for (const name of measured) {
       const kind = name.split("-")[0]!;
       for (let turn = 0; turn < 6; turn += 0.7) {
-        const { x, z, scale } = fitPlacement(kind, { x: 3, z: 1, turn, scale: 1.2 }, name);
+        const { x, z, scale } = fitPlacement(kind, { x: 3, z: 1, turn, scale: 1.2, tilt: null, lift: 0 }, name);
         for (const [px, pz] of footprintOf(name)!.outline) {
           const [ox, oz] = [px * scale, pz * scale];
           const far = Math.hypot(x + ox * Math.cos(turn) + oz * Math.sin(turn), z - ox * Math.sin(turn) + oz * Math.cos(turn));

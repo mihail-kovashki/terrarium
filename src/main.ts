@@ -1,6 +1,8 @@
 import * as THREE from "three";
+import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
+import { createExactPanel } from "./app/exactPanel";
 import { createHandles } from "./app/handles";
 import { createGroundBar } from "./app/groundBar";
 import { createItemBar } from "./app/itemBar";
@@ -24,7 +26,7 @@ import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
-import { loadModels, dressItems } from "./render/shape";
+import { loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
 import { History, setLandscape, soilChange, type Change } from "./sim/history";
 import { findItem, reachOf, rocksIn } from "./sim/items";
@@ -91,6 +93,7 @@ function record(change: Change) {
 
 const arrange = createArrangeTool({
   canvas,
+  camera: orbit.camera,
   state,
   view: itemsView,
   pick,
@@ -103,7 +106,9 @@ const arrange = createArrangeTool({
     autosave.changed();
   },
 });
-const handles = createHandles(arrange, itemsView, state, record);
+const exactPanel = createExactPanel(arrange);
+const handles = createHandles(arrange, itemsView, orbit.camera, exactPanel.toggle);
+const arrangeKey = createArrangeKeys(arrange, orbit.camera, exactPanel.toggle);
 
 const soilTool = createSoilTool({
   canvas,
@@ -130,6 +135,7 @@ function showWater() {
   itemsView.water = level;
   air.setLevel(level);
   soilView.setWater(level);
+  setItemsWater(level);
   waterControl?.refresh();
 }
 const waterControl = tryouts.on("water")
@@ -195,7 +201,6 @@ function settle() {
   soilTool.settle();
   waterControl?.settle();
   arrange.settle();
-  handles.settle();
 }
 
 function shapeSoil(on: boolean) {
@@ -252,7 +257,15 @@ function toggleSound() {
 soundButton.addEventListener("click", toggleSound);
 
 window.addEventListener("keydown", (event) => {
-  if (event.metaKey || event.ctrlKey) {
+  // Typing a number should do nothing else.
+  if (event.target instanceof HTMLInputElement && event.target.type === "number") {
+    if (event.key === "Escape") event.target.blur();
+    return;
+  }
+  if (event.defaultPrevented) return;
+  if (!soilTool.active && arrangeKey(event)) {
+    event.preventDefault();
+  } else if (event.metaKey || event.ctrlKey) {
     if (event.key.toLowerCase() !== "z") return;
     event.preventDefault();
     stepHistory(event.shiftKey ? "redo" : "undo");
@@ -334,7 +347,8 @@ renderer.setAnimationLoop((now) => {
   const spreading = ripple.step(seconds);
   if (!turning && !shaping && !moving && !spreading && !visiting && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
   drawn = now;
-  handles.follow(orbit.camera);
+  handles.follow();
+  exactPanel.refresh();
   renderer.render(scene, orbit.camera);
 });
 

@@ -13,7 +13,7 @@ import { landscapeOf, newJar, waterOf } from "./landscape";
 import { createAir } from "./render/air";
 import { createGlass, loadGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
-import { loadModels, dressItems } from "./render/shape";
+import { loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
 import { VisitorsView } from "./render/visitors";
@@ -74,6 +74,7 @@ const level = standingWater(params.has("water") ? Number(params.get("water")) : 
 items.water = level;
 air.setLevel(level);
 soil.setWater(level);
+setItemsWater(level);
 const glass = createGlass();
 air.leaveOut([glass]);
 stage.scene.add(soil.mesh, items.group, air.group, glass);

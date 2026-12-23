@@ -10,9 +10,9 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Water | A level, set with a slider beside the brushes. Behind the switch `water` | Trying out |
 | Layers | Pour sand, gravel, soil and moss, and dig down to what lies below | Planned |
 | Views | The whole jar, front, above and close-up, a double click to look closer, and taking a picture | Built |
-| Pose | Tilt freely, bury and lift | Planned |
-| Exactness | Nudge with the arrow keys, and numbers for place, turn, tilt, height and size | Planned |
-| Several at once | Choose several things, copy them, and keep them together as a group | Planned |
+| Pose | Tilt freely, bury and lift | Built |
+| Exactness | Nudge with the arrow keys, and numbers for place, turn, tilt, height and size | Built |
+| Several at once | Choose several things, copy them, and keep them together as a group | Built |
 | Scatter | Pebbles, leaves and twigs with a brush | Planned |
 | Plants | Lean them, and cut them to a shape | Planned |
 | History | Redo, and a list of steps to go back to | Planned |
@@ -26,3 +26,13 @@ With the experiment on, Water sets how high the water stands. Pressing the groun
 ## Views
 
 `H` shows the whole jar, `V` the front, `T` from above and `F` goes closer to what is chosen. A double click looks closer at that spot, and beside the jar it goes back to the whole. Dragging with the right button moves sideways. `P` saves a picture.
+
+## Things in the jar
+
+The bar above a chosen thing has turn, tilt, bury or lift, size and trim. Drag a button, or click it for sliders. Tilting follows the screen: to the right tips it to the right, and down tips it towards you. "Let it rest" in the numbers panel undoes tilting and lifting.
+
+- **Several:** Shift and a click adds one, Shift and a drag draws a frame, and `⌘A` chooses everything. They then move, turn, tilt and grow together
+- **Copies:** `⌘D`, or drag with Alt. A copy looks and grows the same
+- **Groups:** `G` keeps things together or takes them apart. `⌘` and a click picks one out of its group
+- **Nudging:** the arrow keys move 2 mm, with Shift 1 cm and with Alt half a millimetre. Page Up and Page Down lift and bury, `,` and `.` turn, `<` and `>` tip, `-` and `=` change the size
+- **Numbers:** `E` opens them. One unit of the jar is 10 cm

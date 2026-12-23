@@ -9,6 +9,11 @@ export default {
     { kind: "dunes", towards: 60, height: 0.34, length: 0.86 },
   ],
   backdrop: { top: "#141d33", bottom: "#3d4f73" },
+  sky: {
+    moon: { x: 0.62, y: 0.8, size: 0.05, color: "#f3f0df", halo: 0.13 },
+    stars: 0.55,
+    horizon: { shape: "dunes", color: "#1a2440", height: 0.1, from: 0.4 },
+  },
   light: { color: "#b9cdfa", strength: 2.6, from: [4.6, 2.9, -2.6] },
   fill: 0.24,
   tint: { sky: "#5e78b5", ground: "#2b3350", strength: 0.75 },

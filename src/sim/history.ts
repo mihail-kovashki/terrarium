@@ -1,4 +1,4 @@
-import { findItem, type Item, type Placement } from "./items";
+import { findItem, placementOf, samePlacement, type Item, type Placement } from "./items";
 import type { JarState } from "./state";
 
 /**
@@ -112,6 +112,36 @@ export function trimmedChange(id: number, before: Item["trim"], after: Item["tri
     undo: (state) => set(state, before),
     redo: (state) => set(state, after),
   };
+}
+
+/** Several changes made at once, as a single step. */
+export function together(changes: readonly Change[]): Change {
+  return {
+    undo: (state) => [...changes].reverse().forEach((change) => change.undo(state)),
+    redo: (state) => changes.forEach((change) => change.redo(state)),
+  };
+}
+
+/** Everything the player decides about some items, to compare with later. */
+export type Arrangement = ReadonlyMap<number, { place: Placement; trim: Item["trim"]; group: Item["group"] }>;
+
+export const arrangementOf = (items: readonly Item[]): Arrangement =>
+  new Map(items.map((item) => [item.id, { place: placementOf(item), trim: item.trim, group: item.group }]));
+
+/** The step from one arrangement to another of the same items, or nothing if they are alike. */
+export function arrangedChange(before: Arrangement, after: Arrangement): Change | undefined {
+  const same = [...before].every(([id, was]) => {
+    const is = after.get(id);
+    return is && samePlacement(was.place, is.place) && was.trim === is.trim && was.group === is.group;
+  });
+  if (same) return undefined;
+  const set = (state: JarState, arrangement: Arrangement) => {
+    for (const [id, { place, trim, group }] of arrangement) {
+      const item = findItem(state, id);
+      if (item) Object.assign(item, place, { trim, group });
+    }
+  };
+  return { undo: (state) => set(state, before), redo: (state) => set(state, after) };
 }
 
 interface Raised {

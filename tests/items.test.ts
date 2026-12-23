@@ -18,7 +18,7 @@ function jarWithItems() {
   const state = createJar(9, 0);
   const kinds: ItemKind[] = ["rock", "wood", "rock", "wood", "rock"];
   for (const [i, kind] of kinds.entries()) {
-    const wanted = { x: Math.sin(i * 2) * 0.6, z: Math.cos(i * 2) * 0.6, turn: i * 1.1, scale: 0.8 + i * 0.1 };
+    const wanted = { x: Math.sin(i * 2) * 0.6, z: Math.cos(i * 2) * 0.6, turn: i * 1.1, scale: 0.8 + i * 0.1, tilt: null, lift: 0 };
     placeItem(state, nextItem(state, kind, wanted));
   }
   return state;
@@ -26,13 +26,13 @@ function jarWithItems() {
 
 describe("placing", () => {
   it("leaves a placement alone when it already fits", () => {
-    const wanted = { x: 0.1, z: -0.2, turn: 2, scale: 1.1 };
+    const wanted = { x: 0.1, z: -0.2, turn: 2, scale: 1.1, tilt: null, lift: 0 };
     expect(fitPlacement("rock", wanted)).toEqual(wanted);
   });
 
   it("keeps everything inside the glass and within size limits", () => {
     for (let i = 0; i < 200; i++) {
-      const wanted = { x: Math.cos(i) * 9, z: Math.sin(i * 1.7) * 9, turn: i, scale: (i % 5) * 0.6 };
+      const wanted = { x: Math.cos(i) * 9, z: Math.sin(i * 1.7) * 9, turn: i, scale: (i % 5) * 0.6, tilt: null, lift: 0 };
       const { x, z, turn, scale } = fitPlacement("wood", wanted);
       expect(turn).toBe(wanted.turn);
       expect(scale).toBeGreaterThanOrEqual(SCALE.smallest);
@@ -76,7 +76,7 @@ describe("undo", () => {
     step(placedChange(item.id));
 
     const before = placementOf(item);
-    const after = fitPlacement("rock", { x: 0.4, z: 0.1, turn: 1.5, scale: 1.3 });
+    const after = fitPlacement("rock", { x: 0.4, z: 0.1, turn: 1.5, scale: 1.3, tilt: null, lift: 0 });
     Object.assign(item, after);
     step(movedChange(item.id, before, after));
 
