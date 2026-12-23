@@ -38,13 +38,16 @@ import { createCarpetView } from "./render/carpet";
 import { atHour } from "./render/daylight";
 import { createFireflies } from "./render/fireflies";
 import { createFish } from "./render/fish";
+import { createDewView } from "./render/dew";
+import { createMister } from "./app/mister";
+import { createDew, dampnessOf, dewAtHour } from "./sim/dew";
 import { createGlass, setRain, stepRain } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
-import { blow, loadModels, dressItems, setItemsWater } from "./render/shape";
+import { blow, dressItems, dryItems, loadModels, setItemsWater, wetItems } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, needsLightWords } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
@@ -170,6 +173,7 @@ const soilTool = createSoilTool({
     if (soil !== state.soil) {
       soilView.update(soil);
       air.update(soil);
+      dew?.cover(soil, itemsView.water);
     }
     Object.assign(state, { soil, layers, scatter });
     soilView.lay(layers);
@@ -192,6 +196,7 @@ function showWater() {
   air.setLevel(level);
   soilView.setWater(level);
   setItemsWater(level);
+  dew?.cover(state.soil, level);
   waterControl?.refresh();
 }
 const waterControl = hasWater
@@ -232,6 +237,47 @@ const itemBar = createItemBar({
   drop: arrange.drop,
   fetch: ({ models }) => loadModels(models),
 });
+
+/** Only with the experiment "dew": a breath of water on the glass, and a mister. */
+const dew = tryouts.on("dew") ? createDew(vessel, state.seed) : undefined;
+const dewView = dew && createDewView(vessel, dew);
+const mister =
+  dew &&
+  createMister({
+    canvas,
+    camera: orbit.camera,
+    vessel,
+    glass,
+    items: itemsView,
+    dew,
+    pick,
+    wet: (place, seconds) => wetItems(place, seconds * 1.6),
+    sprays: sounds.spray,
+  });
+if (mister) scene.add(mister.points);
+const mistButton = document.querySelector<HTMLButtonElement>("#mist")!;
+mistButton.hidden = !mister;
+mistButton.addEventListener("click", () => mist(!mister?.active));
+
+/** Takes the mister in hand, or puts it back. */
+function mist(on: boolean) {
+  if (!mister) return;
+  if (on) shapeSoil(false);
+  mister.active = on;
+}
+
+/** Dew follows the hour and what is in the jar. Places where it is always dry have none, and neither does a jar under water. */
+let onLeaves = 0;
+function gatherDew() {
+  if (!dew) return;
+  const { group } = landscapeOf(state.landscape);
+  const now = new Date();
+  const hour = hours?.hour() ?? now.getHours() + now.getMinutes() / 60;
+  // An aquarium is full of water nearly to its rim.
+  const amount = vessel.water !== undefined || group === "Dry places" || group === "Far places" ? 0 : dewAtHour(hour) * dampnessOf(state, itemsView.water);
+  dew.settle(amount);
+  onLeaves = amount * 0.5;
+}
 
 /** Raked lines flow around the rocks, wherever they are by now. */
 function rake() {
@@ -292,6 +338,7 @@ function showLight() {
   air.dress(look);
   dressItems(look, vessel);
   lamps.dress(look);
+  gatherDew();
   dark = day?.fireflies ?? 0;
   speckLight = day && own.specks?.glow ? Math.max(day.night, 0.2) : 1;
   // Words stand at the top of the screen, and the hint at the bottom.
@@ -319,6 +366,7 @@ function settle() {
 
 function shapeSoil(on: boolean) {
   settle();
+  mist(false);
   soilTool.active = on;
   arrange.letGo();
 }
@@ -382,7 +430,7 @@ canvas.addEventListener(
   "pointerdown",
   (event) => {
     if (event.button !== 0 || gestures.active) return;
-    const taken = precise.press(event) || (soilTool.active ? soilTool.press(event) : arrange.press(event));
+    const taken = precise.press(event) || mister?.press(event) || (soilTool.active ? soilTool.press(event) : arrange.press(event));
     if (!taken) return;
     orbit.controls.enabled = false;
     canvas.setPointerCapture(event.pointerId);
@@ -392,6 +440,7 @@ canvas.addEventListener(
 window.addEventListener("pointermove", (event) => {
   if (gestures.active) return;
   precise.move(event);
+  if (mister?.active) return mister.move(event);
   if (soilTool.active) soilTool.move(event);
   else arrange.move(event);
 });
@@ -399,6 +448,7 @@ for (const end of ["pointerup", "pointercancel"] as const) {
   window.addEventListener(end, (event) => {
     if (gestures.active) return;
     precise.release(event);
+    mister?.release(event);
     if (soilTool.active) soilTool.release(event);
     else arrange.release(event);
     orbit.controls.enabled = true;
@@ -479,6 +529,7 @@ window.addEventListener("keydown", (event) => {
   } else if (soilTool.active && groundBar.key(event)) return;
   else if (views.key(event)) return;
   else if (event.key === "s") shapeSoil(!soilTool.active);
+  else if (event.key === "w") mist(!mister?.active);
   else if (event.key === "m") toggleSound();
   else if (event.key === "?") help.showModal();
   else if (event.key === "Delete" || event.key === "Backspace") {
@@ -546,6 +597,9 @@ for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", 
 
 let drift = 0;
 let swum = 0;
+let gathered = -Infinity;
+let sinceDew = 0;
+let dried = performance.now();
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   // After a long pause, such as a hidden tab, carry on as if no time had passed.
@@ -573,9 +627,22 @@ renderer.setAnimationLoop((now) => {
   stepRain(drift);
   blow(drift);
   const spreading = ripple.step(seconds);
+  const misting = mister?.step(seconds) ?? false;
+  if (dew && now - gathered >= STILL_MS) {
+    gathered = now;
+    gatherDew();
+    dryItems((now - dried) / 1000, onLeaves);
+    dried = now;
+  }
+  sinceDew += seconds;
+  if (dew && (sinceDew >= LIVELY_FRAME_MS / 1000 || misting)) {
+    dewView?.show(dew.step(sinceDew, awake > 0));
+    sinceDew = 0;
+  }
+  const dropping = !!dew && dew.runs.length > 0 && awake > 0 && now - drawn >= LIVELY_FRAME_MS;
   const quiet = now - touched;
   const rest = !fireflies?.out ? STILL_MS : quiet > UNWATCHED.after ? UNWATCHED.every : FIREFLIES_MS;
-  if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && quiet > AFTER_INPUT_MS && now - drawn < rest) return;
+  if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && !misting && !dropping && quiet > AFTER_INPUT_MS && now - drawn < rest) return;
   if (hours && now - lit >= STILL_MS) {
     lit = now;
     showLight();

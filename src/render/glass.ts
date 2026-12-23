@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Vessel } from "../sim/vessel";
 import { goAround } from "./around";
+import { DEW_FUNCTIONS, DEW_ON_GLASS, dewUniforms } from "./dew";
 
 const TINT = new THREE.Color("#5f7a70");
 /** What the edges of the glass look like now. Darker at night, when there is little light to catch. */
@@ -10,6 +11,7 @@ const tint = { value: TINT.clone() };
 /** Makes the edges of the glass darker, for a light other than that of the day. */
 export function shadeGlass(light: THREE.ColorRepresentation): void {
   tint.value.set(light).multiply(TINT);
+  dewUniforms.dewLight.value.set(light);
 }
 
 interface Made {
@@ -193,9 +195,10 @@ function createMaterial(side: THREE.Side): THREE.Material {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.tint = tint;
     shader.uniforms.rain = rain;
+    Object.assign(shader.uniforms, dewUniforms);
     shader.vertexShader = shader.vertexShader.replace("void main() {", "varying vec3 onGlass;\nvoid main() {\n  onGlass = position;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `uniform vec3 tint;\n${DROPS}\nvoid main() {`)
+      .replace("void main() {", `uniform vec3 tint;\n${DROPS}\n${side === THREE.FrontSide ? DEW_FUNCTIONS : ""}\nvoid main() {`)
       .replace(
         "#include <opaque_fragment>",
         /* glsl */ `
@@ -208,7 +211,7 @@ function createMaterial(side: THREE.Side): THREE.Material {
         float cover = density + shine * (1.0 - density);
         vec3 glint = totalSpecular / max(strength, 1e-4);
         gl_FragColor = vec4(mix(tint, glint, shine / cover), cover);
-        ${side === THREE.FrontSide ? RAIN : ""}
+        ${side === THREE.FrontSide ? DEW_ON_GLASS + RAIN : ""}
         `,
       );
   };
