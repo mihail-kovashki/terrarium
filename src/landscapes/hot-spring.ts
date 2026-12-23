@@ -33,6 +33,7 @@ export default {
     ],
   },
   water: { level: 0.45, shallow: "#a9e0dc", deep: "#2f97ad", clear: 0.2 },
+  sounds: ["stream"],
   first: ["grass", "moss", "lichen", "dry-grass", "rock-layered", "rock-river"],
   sample: [
     ["rock-layered", -0.78, -0.42, 0.9],

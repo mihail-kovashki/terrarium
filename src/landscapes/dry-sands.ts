@@ -29,6 +29,7 @@ export default {
       { to: 0.28, color: "#a5714c", wavy: 0.03 },
     ],
   },
+  sounds: ["wind"],
   first: ["succulent", "cactus", "dry-grass", "agave", "rock-layered", "wood-driftwood"],
   sample: [
     ["rock-layered", -0.45, -0.38, 1.6, 0.5],

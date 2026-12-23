@@ -25,7 +25,7 @@ import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
 import { atHour } from "./render/daylight";
 import { createFireflies } from "./render/fireflies";
-import { createGlass } from "./render/glass";
+import { createGlass, setRain, stepRain } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
@@ -195,11 +195,16 @@ let night = 0;
 /** Glowing specks of the landscape's own fade by day. */
 let speckLight = 1;
 
+let raining = false;
+
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
   const look = landscapeOf(state.landscape);
   soilView.dress(look);
   sounds.setGround(look.ground.sound);
+  sounds.setPlace(look.sounds);
+  setRain(look.rain ?? 0);
+  raining = !!look.rain;
   rake();
   showLight();
   showWater();
@@ -387,9 +392,10 @@ renderer.setAnimationLoop((now) => {
   // The jar of long ago had none of today's visitors.
   if (visitors) visitors.group.visible = !watching;
   const visiting = !watching && (visitors?.step(Date.now(), shaping || moving) ?? false);
-  const floating = air.lively && !calm.matches && now - touched < LIVELY_MS && now - drawn >= LIVELY_FRAME_MS;
+  const floating = (air.lively || raining) && !calm.matches && now - touched < LIVELY_MS && now - drawn >= LIVELY_FRAME_MS;
   drift += seconds;
   air.step(drift, speckLight);
+  stepRain(drift);
   const spreading = ripple.step(seconds);
   const rest = fireflies?.out ? FIREFLIES_MS : STILL_MS;
   if (!turning && !shaping && !moving && !spreading && !visiting && !floating && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;

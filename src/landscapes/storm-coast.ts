@@ -27,6 +27,7 @@ export default {
     ],
   },
   water: { level: 0.3, shallow: "#7d8d86", deep: "#2b3c42", clear: 0.16 },
+  sounds: ["wind", "waves"],
   first: ["feather-grass", "dry-grass", "thrift", "rock-craggy", "wood-driftwood"],
   sample: [
     ["feather-grass", -0.62, -0.32, 1.35],

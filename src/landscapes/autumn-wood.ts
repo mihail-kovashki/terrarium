@@ -26,6 +26,7 @@ export default {
       { to: 0.265, color: "#8a4a22", streaks: "#c0823a", wavy: 0.02 },
     ],
   },
+  sounds: ["leaves"],
   first: ["maple", "toadstool", "brown-mushroom", "fern", "moss", "rock-river", "wood-forest"],
   sample: [
     ["maple", -0.22, -0.28, 1.35],

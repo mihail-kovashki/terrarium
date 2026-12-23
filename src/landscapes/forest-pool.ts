@@ -23,6 +23,7 @@ export default {
     litter: { colors: ["#7a5a38", "#8c7443", "#5c4630"], amount: 0.08, size: 0.05, narrow: 0.45 },
   },
   water: { level: 0.4, shallow: "#3f4537", deep: "#0d1a18", clear: 0.11 },
+  sounds: ["birds"],
   first: ["water-lily", "fern", "moss", "rock-river", "wood-forest", "vine"],
   sample: [
     ["wood-forest", -0.42, 0.02, 1.3, 0.5],

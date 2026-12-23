@@ -27,6 +27,7 @@ export default {
       { to: 0.26, color: "#2b231e", streaks: "#4a3b2d", wavy: 0.03 },
     ],
   },
+  sounds: ["wind"],
   first: ["heather", "grass", "moss", "thrift", "rock-craggy", "wood-root"],
   sample: [
     ["rock-craggy", -0.4, -0.5, 1.7, 0.6],
