@@ -24,6 +24,7 @@ import { landscapeOf } from "./landscape";
 import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
+import { createCarpetView } from "./render/carpet";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createScatterView } from "./render/scatter";
@@ -61,7 +62,8 @@ const itemsView = new ItemsView(state);
 itemsView.onLand = (item) => sounds.land(item.kind, item.scale);
 const air = createAir(state.soil);
 const scatterView = createScatterView();
-scene.add(soilView.mesh, scatterView.group, itemsView.group, air.group, createGlass());
+const carpet = createCarpetView();
+scene.add(carpet.mesh, soilView.mesh, scatterView.group, itemsView.group, air.group, createGlass());
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -322,6 +324,7 @@ renderer.setAnimationLoop((now) => {
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
   const falling = scatterView.step(state.scatter, itemsView.lying.tops);
+  carpet.step(state.layers, itemsView.lying.tops);
   // The jar of long ago had none of today's visitors.
   if (visitors) visitors.group.visible = !watching;
   const visiting = !watching && (visitors?.step(Date.now(), shaping || moving) ?? false);

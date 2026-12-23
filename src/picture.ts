@@ -14,6 +14,7 @@ import { createAir } from "./render/air";
 import { createGlass, loadGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { loadModels, dressItems } from "./render/shape";
+import { createCarpetView } from "./render/carpet";
 import { createScatterView } from "./render/scatter";
 import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
@@ -74,7 +75,9 @@ stage.scene.add(soil.mesh, items.group, air.group, createGlass());
 for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
 const scatter = createScatterView();
 scatter.step(state.scatter, items.lying.tops);
-stage.scene.add(scatter.group);
+const carpet = createCarpetView();
+carpet.step(state.layers, items.lying.tops);
+stage.scene.add(scatter.group, carpet.mesh);
 
 const close = params.has("close");
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);
