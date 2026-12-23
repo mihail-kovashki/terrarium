@@ -109,7 +109,7 @@ try {
     mkdirSync("public/landscapes", { recursive: true });
     await each(names, async (name) => {
       const page = await browser.newPage({ viewport: { width: 300, height: 300 }, deviceScaleFactor: 1 });
-      await page.goto(`${address}/picture.html?landscape=${name}&zoom=1.14`);
+      await page.goto(`${address}/picture.html?landscape=${name}&zoom=1.14&whole`);
       await page.waitForFunction(() => document.body.dataset.ready, undefined, { timeout: 30_000 });
       await page.waitForTimeout(150);
       const png = (await page.screenshot({ type: "png" })).toString("base64");

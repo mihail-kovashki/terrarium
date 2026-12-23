@@ -7,6 +7,7 @@
  *
  * /picture.html?landscape=forest&empty&close&polar=1.2&azimuth=0.45&distance=6.4
  * &zoom=1.1 comes closer, whatever the vessel.
+ * &whole steps back until nothing sticks out at the top.
  * &season=2 shows it in autumn: 0 is spring, 1 is summer and 3 is winter.
  * &hour=23 shows it at that hour, as the experiment with day and night does.
  */
@@ -130,6 +131,16 @@ camera.position
   )
   .add(target);
 camera.lookAt(target);
+if (params.has("whole")) {
+  const tallest = new THREE.Vector3(0, new THREE.Box3().setFromObject(items.group).max.y, 0);
+  camera.updateMatrixWorld();
+  for (let i = 0; i < 40 && tallest.clone().project(camera).y > 0.92; i++) {
+    camera.position.sub(target).multiplyScalar(1.01);
+    target.y += 0.012;
+    camera.position.add(target);
+    camera.updateMatrixWorld();
+  }
+}
 if (params.has("visitors")) {
   const visitors = new VisitorsView();
   const guests = visitorsOf(state, Number(params.get("visitors")), 0, isWinter(landscape), level);
