@@ -78,7 +78,7 @@ Assume the default until told otherwise.
  
 | Question | Default |
 |---|---|
-| Art style | Soft, stylised low-poly, not realistic |
+| Art style | Soft, stylised, no need to be super realistic for a start, but maybe aiming for more realism once we start iterating with blender|
 | Growth speed | Noticeable after a day, mature in about two weeks |
 | Trimming plants | After Milestone 1 |
 | Main device | Desktop browser first, phone later |
