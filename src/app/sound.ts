@@ -1,4 +1,5 @@
 import type { ItemKind } from "../sim/items";
+import { SPECIES } from "../sim/species";
 import type { Store } from "./storage";
 
 export const MUTE_KEY = "terrarium.muted";
@@ -170,7 +171,21 @@ export function playLanding(
   const start = context.currentTime + after;
   const pitch = about(scale ** -0.5, 0.06);
 
-  if (kind === "rock") {
+  const leaves = SPECIES.get(kind)?.rustle;
+  if (leaves) {
+    const { brushes, spread, frequency, fade, level } = leaves;
+    for (let i = 0; i < brushes; i++) {
+      voice.noise({
+        start: start + (i / brushes) * spread * about(1, 0.35),
+        type: "bandpass",
+        frequency: about(frequency * pitch, 0.25),
+        q: 0.8,
+        attack: about(0.018, 0.4),
+        fade: about(fade, 0.3),
+        level: about(level, 0.3) * (1 - (i / brushes) * 0.6),
+      });
+    }
+  } else if (kind === "rock") {
     // A dull body that sinks in pitch, and the soil giving way under it.
     voice.tone({ start, from: 165 * pitch, to: 82 * pitch, attack: 0.006, fade: 0.075, level: 0.26 });
     voice.noise({ start, type: "lowpass", frequency: 420 * pitch, q: 0.5, attack: 0.005, fade: 0.045, level: 0.3 });
@@ -184,28 +199,13 @@ export function playLanding(
       voice.noise({ start: at, type: "bandpass", frequency: base * 3, q: 1.2, attack: 0.001, fade: 0.012, level: level * 0.9 });
     }
   } else {
-    // A few overlapping brushes, each a leaf or two moving.
-    const { brushes, spread, frequency, fade, level } = LEAVES[kind];
-    for (let i = 0; i < brushes; i++) {
-      voice.noise({
-        start: start + (i / brushes) * spread * about(1, 0.35),
-        type: "bandpass",
-        frequency: about(frequency * pitch, 0.25),
-        q: 0.8,
-        attack: about(0.018, 0.4),
-        fade: about(fade, 0.3),
-        level: about(level, 0.3) * (1 - (i / brushes) * 0.6),
-      });
-    }
+    // Something small and hard, set down with care.
+    const base = 620 * pitch;
+    voice.tone({ start, from: base * 1.03, to: base, attack: 0.002, fade: 0.06, level: 0.09 });
+    voice.tone({ start, from: base * about(2.7, 0.04), attack: 0.002, fade: 0.03, level: 0.04 });
+    voice.noise({ start, type: "lowpass", frequency: 700 * pitch, q: 0.5, attack: 0.004, fade: 0.03, level: 0.14 });
   }
 }
-
-/** Moss is a soft pat, a fern many light fronds, and a vine a slower trail of leaves. */
-const LEAVES = {
-  moss: { brushes: 2, spread: 0.07, frequency: 900, fade: 0.06, level: 0.16 },
-  fern: { brushes: 7, spread: 0.26, frequency: 3000, fade: 0.032, level: 0.12 },
-  vine: { brushes: 5, spread: 0.42, frequency: 1900, fade: 0.05, level: 0.12 },
-} as const;
 
 interface Envelope {
   start: number;

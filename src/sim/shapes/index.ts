@@ -1,18 +1,15 @@
 import { growthAt } from "../growth";
-import type { ItemKind } from "../items";
-import { fern } from "./fern";
-import { moss } from "./moss";
+import type { ItemKind, StiffKind } from "../items";
+import { SPECIES } from "../species";
 import { rock } from "./rock";
 import type { Shape } from "./shape";
-import { vine } from "./vine";
 import { wood } from "./wood";
 
-const makers: Record<ItemKind, (seed: number, growth: number) => Shape> = {
-  moss,
-  fern,
-  vine,
+/** Stand-ins for stiff things whose model could not be loaded, and for those from before there were models. */
+const makers: Record<StiffKind, (seed: number, growth: number) => Shape> = {
   rock,
   wood,
+  ornament: rock,
 };
 
 const models = new Map<string, Shape>();
@@ -32,5 +29,6 @@ export function itemShape(
   ageMs: number,
   model: string | null = null,
 ): Shape {
-  return (model !== null && models.get(model)) || makers[kind](seed, growthAt(ageMs));
+  const make = SPECIES.get(kind)?.grow ?? makers[kind as StiffKind];
+  return (model !== null && models.get(model)) || make(seed, growthAt(ageMs));
 }

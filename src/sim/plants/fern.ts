@@ -1,5 +1,14 @@
 import { createRandom, deriveSeed } from "../random";
-import { linear, ShapeBuilder, type Shape, type Vec3 } from "./shape";
+import { linear, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
+import type { Species } from "../species";
+
+export default {
+  label: "Fern",
+  group: "ferns and leaves",
+  foot: 0.13,
+  rustle: { brushes: 7, spread: 0.26, frequency: 3000, fade: 0.032, level: 0.12 },
+  grow: fern,
+} satisfies Species;
 
 /** Fronds already up when the fern is planted. They stay the smallest. */
 const FIRST_FRONDS = 5;
@@ -42,7 +51,7 @@ interface Habit {
   tint: number;
 }
 
-export function fern(seed: number, growth: number): Shape {
+function fern(seed: number, growth: number): Shape {
   const shape = new ShapeBuilder();
   const random = createRandom(deriveSeed(seed, 0));
   const habit: Habit = {

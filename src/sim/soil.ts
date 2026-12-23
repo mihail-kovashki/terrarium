@@ -50,22 +50,10 @@ export function createSoil(seed: number): Soil {
   );
 }
 
-interface Mound {
-  x: number;
-  z: number;
-  height: number;
-  /** How far out it has sunk to about a third of its height. */
-  width: number;
-}
-
-/** Adds soft mounds to a bed of soil. */
-export function heapSoil(soil: Soil, mounds: readonly Mound[]): Soil {
-  return grid((x, z, index) =>
-    mounds.reduce(
-      (sum, mound) =>
-        sum + mound.height * Math.exp(-((x - mound.x) ** 2 + (z - mound.z) ** 2) / mound.width ** 2),
-      soil[index]!,
-    ),
+/** Gives every point a new height worked out from its place and its height, and lets anything too steep slide. */
+export function shapeSoil(soil: Soil, height: (x: number, z: number, height: number) => number): Soil {
+  return settle(
+    grid((x, z, index) => limit(height(x, z, soil[index]!), SOIL.lowest, SOIL.highest)),
   );
 }
 
