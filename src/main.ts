@@ -21,6 +21,7 @@ import { createPicker } from "./app/pointer";
 import { createShelf } from "./app/shelf";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
+import { pictured, plantAsPictured } from "./app/planting";
 import { openJar } from "./app/storage";
 import { createSteps } from "./app/steps";
 import { createTimeControl } from "./app/timeControl";
@@ -42,8 +43,8 @@ import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
 import { blow, loadModels, dressItems, setItemsWater } from "./render/shape";
-import { createStage, isDark } from "./render/stage";
-import { groundChange, History, setLandscape, type Change } from "./sim/history";
+import { createStage, needsLightWords } from "./render/stage";
+import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
 import { soilHeight } from "./sim/soil";
 import { standingWater } from "./sim/water";
@@ -243,7 +244,7 @@ const fireflies =
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
 if (fireflies) scene.add(fireflies.points);
-let night = 0;
+let dark = 0;
 /** Glowing specks of the landscape's own fade by day. */
 let speckLight = 1;
 
@@ -276,10 +277,11 @@ function showLight() {
   air.dress(look);
   dressItems(look, vessel);
   lamps.dress(look);
-  // A landscape can have fireflies of its own.
-  night = own.specks?.glow ? 0 : (day?.night ?? 0);
+  dark = day?.fireflies ?? 0;
   speckLight = day && own.specks?.glow ? Math.max(day.night, 0.2) : 1;
-  document.body.dataset.tone = isDark(look) ? "dark" : "light";
+  // Words stand at the top of the screen, and the hint at the bottom.
+  document.body.dataset.tone = needsLightWords(look, "top") ? "dark" : "light";
+  document.body.dataset.foot = needsLightWords(look, "bottom") ? "dark" : "light";
 }
 showLandscape();
 
@@ -325,7 +327,7 @@ const shelf = tryouts.on("shelf")
       current: state,
       shelf: () => jar.shelf(Date.now()),
       take: jarMenu.take,
-      startNew: () => document.querySelector<HTMLButtonElement>("#new-jar")!.click(),
+      startNew: jarMenu.choose,
       opening: () => shapeSoil(false),
       closed: showLandscape,
     })
@@ -345,6 +347,20 @@ const gestures = createGestures({
     arrange.cancel();
   },
 });
+
+/** For who would rather change a planted jar than start with bare ground. It is one step, so one undo takes it out. */
+async function startPlanted() {
+  const { landscape } = state;
+  const planting = pictured(landscape);
+  await planting.load();
+  // Meanwhile the player may have begun, or gone somewhere else.
+  if (hint.hidden || state.landscape !== landscape) return;
+  const ids = plantAsPictured(state, itemsView, planting);
+  record(together(ids.map(placedChange)), "Planted as in the picture");
+  arrange.refresh();
+}
+document.querySelector("#plant-pictured")!.addEventListener("click", () => void startPlanted());
+document.querySelector("#other-landscape")!.addEventListener("click", jarMenu.choose);
 
 // Listening on the way down lets a press on the soil or an item keep the camera still.
 canvas.addEventListener(
@@ -504,6 +520,8 @@ const SETTLE_MS = 6000;
 const LIVELY_FRAME_MS = 32;
 /** Fireflies drift slowly enough for about 20 pictures a second. A little less than 50, because frames never come exactly on time. */
 const FIREFLIES_MS = 45;
+/** Once nobody has touched the page for a minute, half as many pictures will do. After ten, the fireflies go to sleep until someone is back. */
+const UNWATCHED = { after: 60_000, every: 95, asleep: 600_000 };
 let touched = performance.now();
 let drawn = -Infinity;
 let lit = performance.now();
@@ -539,13 +557,14 @@ renderer.setAnimationLoop((now) => {
   stepRain(drift);
   blow(drift);
   const spreading = ripple.step(seconds);
-  const rest = fireflies?.out ? FIREFLIES_MS : STILL_MS;
-  if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;
+  const quiet = now - touched;
+  const rest = !fireflies?.out ? STILL_MS : quiet > UNWATCHED.after ? UNWATCHED.every : FIREFLIES_MS;
+  if (!turning && !shaping && !falling && !moving && !spreading && !visiting && !floating && quiet > AFTER_INPUT_MS && now - drawn < rest) return;
   if (hours && now - lit >= STILL_MS) {
     lit = now;
     showLight();
   }
-  fireflies?.step(plantsIn(state), night, Math.min((now - drawn) / 1000, 0.2));
+  fireflies?.step(plantsIn(state), quiet > UNWATCHED.asleep ? 0 : dark, Math.min((now - drawn) / 1000, 0.2));
   if (now - drawn < 200) pace.frame(now - drawn);
   drawn = now;
   handles.follow();

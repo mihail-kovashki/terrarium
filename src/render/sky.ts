@@ -109,7 +109,7 @@ export function createSky(): Sky {
           float above = rise - fold;
           float curtain = smoothstep(-0.02, 0.02, above) * exp(-max(above, 0.0) * 5.0);
           float rays = 0.6 + 0.4 * noise(turn * 160.0 + 3.0 * sin(x * 4.0));
-          float comes = smoothstep(-0.2, 0.7, sin(x * 2.0 + 0.6)) ;
+          float comes = smoothstep(-0.2, 0.7, sin(x * 2.0 + 2.3)) ;
           color += mix(lightsLow, lightsHigh, clamp(above * 4.0, 0.0, 1.0)) * curtain * rays * comes * lights;
         }
         if (stars > 0.0) {

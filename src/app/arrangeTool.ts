@@ -74,7 +74,8 @@ interface Drag {
 function nameOf(items: readonly Item[]): string {
   const [item] = items;
   if (!item || items.length > 1) return `${items.length} things`;
-  return (SPECIES.get(item.kind)?.label ?? item.kind).toLowerCase();
+  const label = SPECIES.get(item.kind)?.label ?? item.kind;
+  return /^(Japanese|Venus)/.test(label) ? label : label.toLowerCase();
 }
 
 /** Picking up, moving and choosing the things in the jar. */

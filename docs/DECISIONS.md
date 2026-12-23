@@ -178,7 +178,11 @@ A leaf or a pebble can't be chosen or moved by itself. It is a place and a seed 
 
 This is the experiment `day`. `atHour` in `src/render/daylight.ts` takes a landscape and an hour and gives back the same landscape with its light, backdrop and fill changed. From 10:30 to 15:30 it gives back the landscape itself. The hours are the same all year, so that an evening in December is as golden as one in June. The sun hands over to the moon at dawn and dusk, when there is almost no direct light, so that the shadows are never seen to turn. At night a moon stands where the light comes from, with stars, and a landscape's own low sun is gone by then. The room that the glass reflects is drawn again only when its colour has changed a little.
 
-Fireflies are drawn apart from the specks of a landscape, because each keeps to a plant and comes and goes on its own. They light nothing around them. A landscape with glowing specks of its own gets no others. A landscape that is dark by design, such as moonlit dunes, keeps its own light all day.
+Fireflies are drawn apart from the specks of a landscape, because each keeps to a plant and comes and goes on its own. They light nothing around them. A landscape with glowing specks of its own gets no others, and none come to snow. They keep the jar drawing 20 times a second, 10 times once the page has been left alone for a minute, and not at all after ten minutes.
+
+Measured on 2026-12-23 on the owner's M1 Max in Chrome at 3024 × 1964 with 30 grown items, while the Mac was busy: with the day on and off, the frame time differs by no more than the noise (3.9 to 5.4 ms in the default view). A step of the hour slider that draws the room again takes about 20 ms. At 23:00, before drawing was slowed for an untouched page, an idle jar took 6 to 12% of one core, against 3 to 5% with the day off.
+
+A landscape that is dark by design, such as moonlit dunes, keeps its own light all day.
 
 ## The player's water level is saved, and the landscape's is not
 
@@ -243,3 +247,11 @@ This is the experiment `shelf`. `src/render/portrait.ts` draws one whole jar wit
 Snow, wind and water are shared by everything the renderer draws. The portraits dress them for each jar, so the game stands still while the shelf is open and is dressed again when it closes.
 
 Jars keep their places on the shelf. That order and their names are in this browser and not in the saves.
+
+## An empty jar offers to start planted
+
+The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.
+
+## One real jar for each save version
+
+`tests/saves/` holds a jar as the game of each version wrote it, made by running that version's own code, and `tests/savedBefore.test.ts` opens them all. When `SAVE_VERSION` goes up, first add a jar from the version before. Version 13 is missing because it was never on main.
