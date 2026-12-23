@@ -43,7 +43,7 @@ describe("the level of the water", () => {
     const state = { ...createJar(1, 0), water: 0.61 };
     expect(deserialize(serialize(state), 0)).toEqual({ ok: true, state });
     const old = JSON.parse(serialize(state));
-    old.version = 8;
+    old.version = 9;
     delete old.water;
     expect(deserialize(JSON.stringify(old), 0)).toEqual({ ok: true, state: { ...state, water: null } });
   });

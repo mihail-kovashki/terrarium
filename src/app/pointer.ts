@@ -5,7 +5,7 @@ export function createPicker(canvas: HTMLCanvasElement, camera: THREE.Camera) {
   const raycaster = new THREE.Raycaster();
   const point = new THREE.Vector2();
   return (
-    event: PointerEvent,
+    event: MouseEvent,
     [right, down]: readonly [number, number] = [0, 0],
   ): THREE.Raycaster => {
     const box = canvas.getBoundingClientRect();

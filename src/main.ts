@@ -12,16 +12,20 @@ import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { openJar } from "./app/storage";
 import { createTimeControl } from "./app/timeControl";
+import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
+import { createWaterControl } from "./app/waterControl";
 import { landscapeOf } from "./landscape";
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
+import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { loadModels } from "./render/shape";
 import { createStage } from "./render/stage";
 import { History, soilChange, type Change } from "./sim/history";
 import { findItem, reachOf } from "./sim/items";
+import { standingWater } from "./sim/water";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
@@ -32,7 +36,10 @@ const autosave = createAutosave(() => jarMenu.saved(jar.save(state)));
 const jarMenu = createJarMenu(jar, autosave.stop);
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
+const tryouts = readTryouts(() => window.localStorage, window.location.search);
 const history = new History();
+/** For players who asked their computer for less movement. */
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 const sounds = createSounds(() => window.localStorage);
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -43,8 +50,14 @@ const stage = createStage(renderer);
 const { scene } = stage;
 const soilView = createSoilView(state.soil);
 const itemsView = new ItemsView(state);
-itemsView.onLand = (item) => sounds.land(item.kind, item.scale);
-scene.add(soilView.mesh, itemsView.group, createGlass());
+const ripple = createRipple();
+itemsView.onLand = (item) => {
+  const { water } = itemsView;
+  if (water === undefined || itemsView.footOf(item) > water + 0.001) return sounds.land(item.kind, item.scale);
+  sounds.splash(item.scale);
+  if (!calm.matches) ripple.start(item.x, water, item.z, item.scale);
+};
+scene.add(soilView.mesh, itemsView.group, ripple.mesh, createGlass());
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -98,6 +111,32 @@ const soilTool = createSoilTool({
 
 const groundBar = createGroundBar(soilTool);
 
+/** Shows the water where it stands now. With the experiment off, a level the player set is kept and not used. */
+function showWater() {
+  const level = standingWater(tryouts.on("water") ? state.water : null, undefined);
+  if (level !== itemsView.water) ripple.stop();
+  itemsView.water = level;
+}
+const waterControl = tryouts.on("water")
+  ? createWaterControl({ state, level: () => itemsView.water, change: showWater, record })
+  : undefined;
+
+const views = createViews({
+  canvas,
+  orbit,
+  state,
+  items: itemsView,
+  selected: () => arrange.selected,
+  under(event) {
+    const ray = pick(event);
+    const ground = ray.intersectObject(soilView.mesh)[0];
+    const item = itemsView.pick(ray);
+    return item && (!ground || ray.ray.origin.distanceTo(item.point) < ground.distance) ? item.point : ground?.point;
+  },
+  free: () => !soilTool.active && !arrange.carrying,
+  draw: () => renderer.render(scene, orbit.camera),
+});
+
 const itemBar = createItemBar({
   carrying: () => arrange.carrying,
   take: arrange.take,
@@ -110,6 +149,7 @@ function showLandscape() {
   const look = landscapeOf(state.landscape);
   stage.dress(look);
   soilView.dress(look);
+  showWater();
   itemBar.offer(offers(state.landscape));
 }
 showLandscape();
@@ -117,6 +157,7 @@ showLandscape();
 function refreshBar() {
   shapeButton.setAttribute("aria-pressed", String(soilTool.active));
   groundBar.refresh();
+  waterControl?.refresh();
   itemBar.refresh();
   undoButton.disabled = !history.canUndo;
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
@@ -126,6 +167,7 @@ function refreshBar() {
 /** Ends whatever is being dragged, so that a key pressed meanwhile starts from a finished step. */
 function settle() {
   soilTool.settle();
+  waterControl?.settle();
   arrange.settle();
   handles.settle();
 }
@@ -141,6 +183,7 @@ function stepHistory(direction: "undo" | "redo") {
   const { landscape } = state;
   history[direction](state);
   if (state.landscape !== landscape) showLandscape();
+  else showWater();
   soilView.update(state.soil);
   arrange.refresh();
 }
@@ -190,6 +233,7 @@ window.addEventListener("keydown", (event) => {
     itemBar.close();
     shapeSoil(false);
   } else if (soilTool.active && groundBar.key(event)) return;
+  else if (views.key(event)) return;
   else if (event.key === "s") shapeSoil(!soilTool.active);
   else if (event.key === "m") toggleSound();
   else if (event.key === "Delete" || event.key === "Backspace") {
@@ -219,7 +263,6 @@ resize();
 
 const time = createTimeControl(state, () => autosave.changed());
 
-const tryouts = readTryouts(() => window.localStorage, window.location.search);
 showTryouts(tryouts, () => {
   // The address would otherwise win over the switch.
   window.history.replaceState(null, "", window.location.pathname);
@@ -242,10 +285,11 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  const turning = orbit.controls.update();
+  const turning = orbit.step(seconds);
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
-  if (!turning && !shaping && !moving && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
+  const spreading = ripple.step(seconds);
+  if (!turning && !shaping && !moving && !spreading && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
   drawn = now;
   handles.follow(orbit.camera);
   renderer.render(scene, orbit.camera);
