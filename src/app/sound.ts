@@ -36,14 +36,28 @@ export function createSounds(getStore: () => Store) {
     }, REST_MS);
   };
 
+  const prepare = () => {
+    const context = new AudioContext();
+    return { context, master: createMaster(context) };
+  };
+  // Making it takes a fifth of a second, which would show if it waited for the first
+  // click. It sleeps until then.
+  window.setTimeout(() => {
+    if (muted || audio) return;
+    try {
+      audio = prepare();
+      resting = true;
+      audio.context.suspend().catch(() => {});
+    } catch {
+      // The first touch tries again, and says so if there is no sound.
+    }
+  }, 300);
+
   /** Starts the audio, or wakes it. Browsers allow this only once the player has done something. */
   const wake = () => {
     if (muted || !touched) return;
     try {
-      if (!audio) {
-        const context = new AudioContext();
-        audio = { context, master: createMaster(context) };
-      }
+      audio ??= prepare();
       if (resting || audio.context.state !== "running") audio.context.resume().catch(() => {});
       resting = false;
       restLater();
