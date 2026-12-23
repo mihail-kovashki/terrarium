@@ -115,6 +115,26 @@ body {
   touch-action: none;
 }
 
+#sound {
+  display: grid;
+  padding: 8px 10px;
+}
+
+#sound[aria-pressed] {
+  background: transparent;
+  color: #4b4a3f;
+}
+
+#sound[aria-pressed]:hover {
+  background: #e4e0d2;
+}
+
+#sound[aria-pressed="true"] .off,
+#sound[aria-pressed="false"] .waves {
+  display: none;
+}
+
+#sound svg,
 #handles svg {
   width: 18px;
   height: 18px;

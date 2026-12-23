@@ -85,3 +85,7 @@ Opening a file first keeps the present jar in a list under `terrarium.before`, a
 ## The jar is drawn only while something moves
 
 Each frame still asks the camera and the items whether anything is moving, which costs very little. The picture is drawn only if something is, for 0.3 seconds after any input, and otherwise once a second. That slow tick covers ordinary growth and anything that nobody announced.
+
+## Sounds are made in code
+
+There are no sound files to license or load. A sound plays when a thing touches down, which is about 0.2 seconds after it is let go, and the soil's crumble follows how fast the ground really moves. Audio starts only after the player has touched the page, and rests after 15 quiet seconds, because running audio can keep a Mac awake.

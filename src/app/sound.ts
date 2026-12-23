@@ -1,0 +1,329 @@
+import type { ItemKind } from "../sim/items";
+import type { Store } from "./storage";
+
+export const MUTE_KEY = "terrarium.muted";
+
+/** More than this at once only turns to mud, so further ones are left out. */
+const MOST_VOICES = 8;
+/** A sound that could not start within this time would be out of step with what is seen. */
+const TOO_LATE_MS = 200;
+/** Audio left running keeps the computer awake, so it rests after this long without a sound. */
+const REST_MS = 15_000;
+/** The output never goes above this, whatever is played together. */
+const CEILING = 0.4;
+
+/** A number near the given one, so that no two sounds are quite the same. */
+const about = (value: number, spread = 0.1) => value * (1 + (Math.random() * 2 - 1) * spread);
+
+/**
+ * The game's sounds, all made in code. Nothing starts before the player has
+ * touched the page, and without audio everything here quietly does nothing.
+ */
+export function createSounds(getStore: () => Store) {
+  let muted = readMuted(getStore);
+  let touched = false;
+  let audio: { context: AudioContext; master: ReturnType<typeof createMaster> } | undefined;
+  let soilBed: SoilBed | undefined;
+  let voices = 0;
+  let resting = false;
+  let timer: number | undefined;
+
+  const restLater = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      resting = true;
+      audio?.context.suspend().catch(() => {});
+    }, REST_MS);
+  };
+
+  /** Starts the audio, or wakes it. Browsers allow this only once the player has done something. */
+  const wake = () => {
+    if (muted || !touched) return;
+    try {
+      if (!audio) {
+        const context = new AudioContext();
+        audio = { context, master: createMaster(context) };
+      }
+      if (resting || audio.context.state !== "running") audio.context.resume().catch(() => {});
+      resting = false;
+      restLater();
+    } catch (error) {
+      console.warn("There will be no sound.", error);
+    }
+  };
+
+  const touch = () => {
+    // A finger going down does not count yet for the browser, but lifting it does.
+    if (navigator.userActivation?.hasBeenActive === false) return;
+    touched = true;
+    wake();
+  };
+  for (const type of ["pointerdown", "pointerup", "keydown", "click"]) {
+    window.addEventListener(type, touch, { capture: true, passive: true });
+  }
+
+  /** Runs once the audio is awake, unless that takes so long that the moment has passed. */
+  const whenAwake = (play: (context: AudioContext, output: AudioNode) => void) => {
+    wake();
+    if (muted || !audio) return;
+    const { context, master } = audio;
+    if (context.state === "running") return play(context, master.input);
+    const asked = performance.now();
+    context.resume().then(
+      () => {
+        if (!muted && performance.now() - asked < TOO_LATE_MS) play(context, master.input);
+      },
+      () => {},
+    );
+  };
+
+  return {
+    /** Something came to rest on the soil. It can be asked for a little ahead, in seconds. */
+    land(kind: ItemKind, scale: number, after = 0) {
+      whenAwake((context, output) => {
+        if (voices >= MOST_VOICES) return;
+        voices++;
+        playLanding(context, output, kind, scale, after, () => voices--);
+      });
+    },
+    /** The soil moved by this much, in jar units. Call it as it moves: the sound fades when calls stop. */
+    soil(amount: number) {
+      whenAwake((context, output) => {
+        if (!soilBed?.move(amount)) {
+          soilBed = createSoilBed(context, output);
+          soilBed.move(amount);
+        }
+      });
+    },
+    get muted() {
+      return muted;
+    },
+    setMuted(on: boolean) {
+      muted = on;
+      audio?.master.setOpen(!on);
+      wake();
+      try {
+        getStore().setItem(MUTE_KEY, String(on));
+      } catch (error) {
+        console.warn("Could not remember the sound setting.", error);
+      }
+    },
+  };
+}
+
+function readMuted(getStore: () => Store): boolean {
+  try {
+    // Even asking for the storage throws when the browser blocks it.
+    return getStore().getItem(MUTE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+/** Everything goes through here, which keeps many sounds together from getting loud. */
+export function createMaster(context: BaseAudioContext) {
+  const input = context.createGain();
+  const limiter = context.createDynamicsCompressor();
+  limiter.threshold.value = -20;
+  limiter.knee.value = 10;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.003;
+  limiter.release.value = 0.2;
+  // The limiter lets the first instant through, so this bends whatever is still too high.
+  const ceiling = context.createWaveShaper();
+  ceiling.curve = Float32Array.from({ length: 2049 }, (_, i) =>
+    CEILING * Math.tanh((i / 1024 - 1) / CEILING),
+  );
+  input.connect(limiter).connect(ceiling).connect(context.destination);
+  return {
+    input,
+    setOpen(open: boolean) {
+      input.gain.setTargetAtTime(open ? 1 : 0, context.currentTime, 0.02);
+    },
+  };
+}
+
+/** Plays what a kind sounds like when it lands. Larger things sound lower and slightly fuller. */
+export function playLanding(
+  context: BaseAudioContext,
+  output: AudioNode,
+  kind: ItemKind,
+  scale: number,
+  after = 0,
+  done = () => {},
+): void {
+  const voice = createVoice(context, output, about(0.9 + scale * 0.1, 0.12), done);
+  const start = context.currentTime + after;
+  const pitch = about(scale ** -0.5, 0.06);
+
+  if (kind === "rock") {
+    // A dull body that sinks in pitch, and the soil giving way under it.
+    voice.tone({ start, from: 165 * pitch, to: 82 * pitch, attack: 0.006, fade: 0.075, level: 0.26 });
+    voice.noise({ start, type: "lowpass", frequency: 420 * pitch, q: 0.5, attack: 0.005, fade: 0.045, level: 0.3 });
+  } else if (kind === "wood") {
+    // Two ends seldom touch at once, so a second, softer knock follows.
+    const second = start + about(0.095, 0.3);
+    for (const [at, level, tune] of [[start, 0.13, 1], [second, 0.045, about(1.12, 0.05)]] as const) {
+      const base = 310 * pitch * tune;
+      voice.tone({ start: at, from: base * 1.04, to: base, attack: 0.002, fade: 0.05, level });
+      voice.tone({ start: at, from: base * about(2.42, 0.03), attack: 0.002, fade: 0.022, level: level * 0.4 });
+      voice.noise({ start: at, type: "bandpass", frequency: base * 3, q: 1.2, attack: 0.001, fade: 0.012, level: level * 0.9 });
+    }
+  } else {
+    // A few overlapping brushes, each a leaf or two moving.
+    const { brushes, spread, frequency, fade, level } = LEAVES[kind];
+    for (let i = 0; i < brushes; i++) {
+      voice.noise({
+        start: start + (i / brushes) * spread * about(1, 0.35),
+        type: "bandpass",
+        frequency: about(frequency * pitch, 0.25),
+        q: 0.8,
+        attack: about(0.018, 0.4),
+        fade: about(fade, 0.3),
+        level: about(level, 0.3) * (1 - (i / brushes) * 0.6),
+      });
+    }
+  }
+}
+
+/** Moss is a soft pat, a fern many light fronds, and a vine a slower trail of leaves. */
+const LEAVES = {
+  moss: { brushes: 2, spread: 0.07, frequency: 900, fade: 0.06, level: 0.16 },
+  fern: { brushes: 7, spread: 0.26, frequency: 3000, fade: 0.032, level: 0.12 },
+  vine: { brushes: 5, spread: 0.42, frequency: 1900, fade: 0.05, level: 0.12 },
+} as const;
+
+interface Envelope {
+  start: number;
+  attack: number;
+  /** Time in which it falls to about a third. */
+  fade: number;
+  level: number;
+}
+
+/** One sound made of several parts. It takes itself apart when the last part has ended. */
+function createVoice(context: BaseAudioContext, output: AudioNode, level: number, done: () => void) {
+  const mix = context.createGain();
+  mix.gain.value = level;
+  mix.connect(output);
+  let parts = 0;
+
+  const play = (source: AudioScheduledSourceNode, last: AudioNode, shape: Envelope) => {
+    const { start, attack, fade } = shape;
+    const envelope = context.createGain();
+    envelope.gain.value = 0;
+    envelope.gain.setValueAtTime(0, start);
+    envelope.gain.linearRampToValueAtTime(shape.level, start + attack);
+    envelope.gain.setTargetAtTime(0, start + attack, fade);
+    last.connect(envelope).connect(mix);
+    parts++;
+    source.onended = () => {
+      envelope.disconnect();
+      if (--parts > 0) return;
+      mix.disconnect();
+      done();
+    };
+    // By then it has faded to a thousandth.
+    source.stop(start + attack + fade * 7);
+  };
+
+  return {
+    tone(shape: Envelope & { from: number; to?: number }) {
+      const source = context.createOscillator();
+      source.frequency.setValueAtTime(shape.from, shape.start);
+      if (shape.to) source.frequency.setTargetAtTime(shape.to, shape.start, 0.03);
+      source.start(shape.start);
+      play(source, source, shape);
+    },
+    noise(shape: Envelope & { type: BiquadFilterType; frequency: number; q: number }) {
+      const source = context.createBufferSource();
+      source.buffer = noiseFor(context);
+      source.loop = true;
+      const filter = context.createBiquadFilter();
+      filter.type = shape.type;
+      filter.frequency.value = shape.frequency;
+      filter.Q.value = shape.q;
+      source.connect(filter);
+      source.start(shape.start, Math.random() * source.buffer.duration);
+      play(source, filter, shape);
+    },
+  };
+}
+
+/** How fast soil moves, in jar units per second, when the crumble is at about two thirds. */
+const LIVELY = 0.5;
+const SOIL_LEVEL = 0.5;
+/** Without news for this long, the soil has stopped. In seconds. */
+const SOIL_HOLD = 0.08;
+const SOIL_FADE = 0.12;
+
+export type SoilBed = ReturnType<typeof createSoilBed>;
+
+/** A crumble that lasts for as long as the soil keeps moving. */
+export function createSoilBed(context: BaseAudioContext, output: AudioNode) {
+  const source = context.createBufferSource();
+  source.buffer = crumbsFor(context);
+  source.loop = true;
+  source.playbackRate.value = about(1, 0.12);
+  const filter = context.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 1100;
+  const gain = context.createGain();
+  gain.gain.value = 0;
+  source.connect(filter).connect(gain).connect(output);
+  source.start(0, Math.random() * source.buffer.duration);
+  source.onended = () => gain.disconnect();
+
+  let last = context.currentTime - 0.1;
+  let speed = 0;
+  let end = Infinity;
+  return {
+    /** Returns false once it has faded out for good, when a new one is needed. */
+    move(amount: number): boolean {
+      const now = context.currentTime;
+      if (now >= end) return false;
+      // Pointer events come unevenly, so the speed is evened out over a few of them.
+      const seconds = Math.min(Math.max(now - last, 1 / 120), 0.1);
+      last = now;
+      speed += (Math.abs(amount) / seconds - speed) * (1 - Math.exp(-seconds / 0.04));
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(SOIL_LEVEL * (1 - Math.exp(-speed / LIVELY)), now, 0.04);
+      gain.gain.setTargetAtTime(0, now + SOIL_HOLD, SOIL_FADE);
+      end = now + SOIL_HOLD + SOIL_FADE * 7;
+      source.stop(end);
+      return true;
+    },
+  };
+}
+
+/** Makes a buffer once for each audio context and keeps it for as long as that lives. */
+function bufferMaker(seconds: number, fill: (data: Float32Array, rate: number) => void) {
+  const made = new WeakMap<BaseAudioContext, AudioBuffer>();
+  return (context: BaseAudioContext): AudioBuffer => {
+    let buffer = made.get(context);
+    if (!buffer) {
+      buffer = context.createBuffer(1, seconds * context.sampleRate, context.sampleRate);
+      fill(buffer.getChannelData(0), context.sampleRate);
+      made.set(context, buffer);
+    }
+    return buffer;
+  };
+}
+
+const noiseFor = bufferMaker(2, (data) => {
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+});
+
+/** Many tiny grains of earth, scattered so that they wrap around without a seam. */
+const crumbsFor = bufferMaker(3, (data, rate) => {
+  for (let grain = 0; grain < 600; grain++) {
+    const start = Math.floor(Math.random() * data.length);
+    const fade = (0.002 + Math.random() * 0.008) * rate;
+    const level = 0.1 + 0.5 * Math.random() ** 3;
+    for (let i = 0; i < fade * 6; i++) {
+      const at = (start + i) % data.length;
+      const rise = Math.min(i / (0.001 * rate), 1);
+      data[at]! += (Math.random() * 2 - 1) * level * rise * Math.exp(-i / fade);
+    }
+  }
+});
