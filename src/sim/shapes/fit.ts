@@ -1,5 +1,5 @@
 import { groundHeight, type Ground } from "../ground";
-import type { Placement } from "../items";
+import { tiltedUp, type Placement } from "../items";
 import { innerRadiusAt, JAR } from "../jar";
 import type { Shape } from "./shape";
 
@@ -22,10 +22,11 @@ type Fitted = Pick<Shape, "positions" | "normals">;
  * scaled and relative to the foot of the plant.
  */
 export function fitPlant(
-  { positions, normals, anchors }: Fitted & Pick<Shape, "anchors">,
-  { x, z, turn, scale }: Placement,
+  plant: Fitted & Pick<Shape, "anchors">,
+  { x, z, turn, scale, tilt, lift }: Placement,
   ground: Ground,
 ): Fitted {
+  const { positions, normals, anchors } = tilt ? leaned(plant, tiltedUp(tilt)) : plant;
   const fitted = {
     positions: new Float32Array(positions.length),
     normals: new Float32Array(normals.length),
@@ -40,7 +41,7 @@ export function fitPlant(
     return groundHeight(ground, px * onSoil, pz * onSoil);
   };
   const foot = under(x, z);
-  const lean = leanOf(positions);
+  const lean = leanOf(plant.positions);
 
   /** The leaf being fitted: where it is attached, before and after, and the way up there. */
   const leaf = { x: NaN, y: NaN, z: NaN, atX: 0, atY: 0, atZ: 0, upX: 0, upY: 1, upZ: 0 };
@@ -99,7 +100,8 @@ export function fitPlant(
     py = Math.max(py, under(px, pz) + Math.min(height, CLEAR));
 
     const distance = Math.hypot(px, pz);
-    const wall = (py < JAR.rim ? innerRadiusAt(Math.max(py, JAR.floor)) : Infinity) - GAP;
+    const high = py + lift;
+    const wall = (high < JAR.rim ? innerRadiusAt(Math.max(high, JAR.floor)) : Infinity) - GAP;
     const bendsAt = wall - BEND;
     if (distance > bendsAt) {
       const bent = bendsAt + BEND * (1 - Math.exp(-(distance - bendsAt) / BEND));
@@ -115,6 +117,25 @@ export function fitPlant(
     fitted.normals[i + 2] = nz;
   }
   return fitted;
+}
+
+/** The plant leaning over from its foot, so that its top points another way. */
+function leaned(
+  { positions, normals, anchors }: Fitted & Pick<Shape, "anchors">,
+  [ux, uy, uz]: readonly [number, number, number],
+): Fitted & Pick<Shape, "anchors"> {
+  const lean = (points: Float32Array) => {
+    const moved = new Float32Array(points.length);
+    for (let i = 0; i < points.length; i += 3) {
+      const [px, py, pz] = [points[i]!, points[i + 1]!, points[i + 2]!];
+      const across = (ux * px + uz * pz) / (1 + uy);
+      moved[i] = px + ux * (py - across);
+      moved[i + 1] = uy * py - ux * px - uz * pz;
+      moved[i + 2] = pz + uz * (py - across);
+    }
+    return moved;
+  };
+  return { positions: lean(positions), normals: lean(normals), ...(anchors && { anchors: lean(anchors) }) };
 }
 
 const leans = new WeakMap<Float32Array, number>();
