@@ -378,6 +378,14 @@ With every experiment on, the bar grew too long to read. The three now open from
 
 Peaks, flames and petals are worked out in `src/sim/patterns.ts` as lines, spaced evenly around the glass. So they save, undo and draw like lines drawn by hand. While a pattern is dragged deeper, all of it is drawn again from the ground as it was.
 
+## Starting layers are ordinary layers
+
+A landscape can say in `art` which layers a new jar starts with. They are given only with the switch `layers` on, and only to a new jar. `src/sim/sandArt.ts` raises the ground to make room and fills it from the bottom, and the surface keeps its shape. On top lies a layer called `ground`, which stands for the landscape's own ground, so its ripples, pebbles and moss still show, and follow when the landscape changes. A version that does not know that name shows soil.
+
 ## A paper boat floats
 
 `src/sim/floating.ts` lists the models that float and how deep they sit. The layout that puts everything stiff in its place now knows how high water stands. A floating thing lies level on it, and rests on the ground like anything else where the water is too shallow or gone. Nothing rests on it, and plants below it grow on the bed. The rowing boats don't float, because they are modelled lying on their side.
+
+## A jar has an age of its own
+
+A jar that starts planted has plants of about ten days, and used to say that it was ten days old at once. Now the jar keeps its own age, which grows with the plants. What it says is counted from its first plant that is still there, and never more than the age of the jar, so one that was just made says "planted today". Older jars take the age of their oldest plant, and say what they said before.

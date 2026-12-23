@@ -65,6 +65,7 @@ describe("trimming", () => {
     const old = JSON.parse(serialize(state));
     old.version = 5;
     for (const item of old.items) delete item.trim;
-    expect(deserialize(JSON.stringify(old), 0)).toEqual({ ok: true, state });
+    // The jar had no age of its own then, and takes that of its oldest plant.
+    expect(deserialize(JSON.stringify(old), 0)).toEqual({ ok: true, state: { ...state, age: DAY_MS } });
   });
 });

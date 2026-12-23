@@ -184,7 +184,9 @@ const MIRRORED = /* glsl */ `
           vec2 from = vMirror.xy / vMirror.w + swell * 0.0016;
           vec3 seen = texture2D(mirror, from).rgb;
           // Now and then a point in the picture is no colour at all and would show as a dot, so look beside it.
-          if (any(isnan(seen)) || any(lessThan(seen, vec3(0.0))) || any(greaterThan(seen, vec3(20.0)))) {
+          // Read as whole numbers, such points and those below zero are all above 20.0. Asking with isnan
+          // instead cost the hot spring 1 to 3 ms a frame on a Mac.
+          if (any(greaterThan(floatBitsToUint(seen), uvec3(floatBitsToUint(20.0))))) {
             seen = clamp(texture2D(mirror, from + 0.006).rgb, 0.0, 20.0);
           }
           float grazing = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
@@ -254,9 +256,36 @@ function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean):
   return material;
 }
 
+/** Points of the mist's noise each way. It repeats after them, further apart than any jar is wide or high. */
+const NOISE = 32;
+
+/** The random numbers of the mist's noise, kept in a texture because working them out for every sheet is dear. */
+function createNoise(): THREE.Data3DTexture {
+  const part = (x: number) => x - Math.floor(x);
+  const data = new Uint8Array(NOISE ** 3);
+  // Around the middle of the jar, half of the places are below zero.
+  const place = (i: number) => part((i < NOISE / 2 ? i : i - NOISE) * 0.1031);
+  for (let z = 0; z < NOISE; z++) {
+    for (let y = 0; y < NOISE; y++) {
+      for (let x = 0; x < NOISE; x++) {
+        const [a, b, c] = [place(x), part(y * 0.1031), place(z)];
+        const more = a * (c + 31.32) + b * (b + 31.32) + c * (a + 31.32);
+        data[x + NOISE * (y + NOISE * z)] = Math.round(255 * part((a + b + 2 * more) * (c + more)));
+      }
+    }
+  }
+  const texture = new THREE.Data3DTexture(data, NOISE, NOISE, NOISE);
+  texture.format = THREE.RedFormat;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.wrapS = texture.wrapT = texture.wrapR = THREE.RepeatWrapping;
+  texture.unpackAlignment = 1;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 function createMist(vessel: Vessel) {
   const group = new THREE.Group();
-  const uniforms = { mistColor: { value: new THREE.Color() }, amount: { value: 0 } };
+  const uniforms = { mistColor: { value: new THREE.Color() }, amount: { value: 0 }, random: { value: createNoise() } };
   const material = new THREE.ShaderMaterial({
     uniforms,
     transparent: true,
@@ -280,11 +309,11 @@ function createMist(vessel: Vessel) {
       varying vec3 place;
       varying float rim;
       varying float thick;
-      float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+      uniform highp sampler3D random;
       float noise(vec3 p) {
-        vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-                   mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+        // The texture blends between its points by itself, and this makes it do so smoothly.
+        vec3 f = fract(p);
+        return texture(random, (floor(p) + f * f * (3.0 - 2.0 * f) + 0.5) / float(${NOISE})).r;
       }
       void main() {
         float cloud = noise(place * vec3(2.3, 5.0, 2.3) + 3.0) * 0.65 + noise(place * vec3(5.5, 9.0, 5.5)) * 0.35;

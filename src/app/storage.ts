@@ -176,10 +176,12 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
   };
 }
 
-/** Whether a jar is still exactly as it started, apart from where it is looked at from. */
+/** Whether a jar is still exactly as it started, apart from its age and where it is looked at from. */
 function isUntouched(state: JarState): boolean {
-  const fresh = newJar(state.landscape, state.seed, state.lastSeen, state.soil.vessel);
-  return serialize({ ...state, view: fresh.view }) === serialize(fresh);
+  return [false, true].some((withArt) => {
+    const fresh = newJar(state.landscape, state.seed, state.lastSeen, state.soil.vessel, withArt);
+    return serialize({ ...state, view: fresh.view, age: fresh.age }) === serialize(fresh);
+  });
 }
 
 function readBefore(store: Store): string[] {
