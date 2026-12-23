@@ -8,7 +8,7 @@ export default {
   label: "Climbing rose",
   group: "flowers",
   foot: 0.1,
-  clings: true,
+  clings: "rooted",
   rustle: { brushes: 6, spread: 0.36, frequency: 2000, fade: 0.046, level: 0.11 },
   grow: rose,
 } satisfies Species;

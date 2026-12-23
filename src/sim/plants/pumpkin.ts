@@ -9,7 +9,7 @@ export default {
   label: "Pumpkin",
   group: "ground cover",
   foot: 0.12,
-  clings: true,
+  clings: "rooted",
   rustle: { brushes: 6, spread: 0.36, frequency: 1500, fade: 0.05, level: 0.13 },
   grow: pumpkin,
 } satisfies Species;

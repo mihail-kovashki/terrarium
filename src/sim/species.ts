@@ -42,8 +42,8 @@ export interface Species {
   foot: number;
   /** For a plant whose leaves lie on the water: how deep the water is that it is drawn for. Its stalks then reach to where the water really stands. */
   floats?: number;
-  /** It follows steep sides and climbs over rocks, as moss does. Other plants stand upright on their foot. */
-  clings?: boolean;
+  /** It follows steep sides and climbs over rocks, as moss does. One that is `rooted` leans up them from a foot on the ground. Other plants stand upright on their foot. */
+  clings?: boolean | "rooted";
   /** How easily it moves in the wind, from 0 to 1. Left out, it moves as its group usually does. */
   sways?: number;
   /** What its leaves do in autumn. Left out, they do as its group usually does. */

@@ -8,7 +8,7 @@ export default {
   label: "Fern",
   group: "ferns and leaves",
   foot: 0.13,
-  clings: true,
+  clings: "rooted",
   rustle: { brushes: 7, spread: 0.26, frequency: 3000, fade: 0.032, level: 0.12 },
   grow: (seed, growth) => growFern(seed, growth, { earthy: linear("#655a3c"), frond: () => GREEN }),
 } satisfies Species;
