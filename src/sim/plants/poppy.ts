@@ -1,5 +1,5 @@
 import { createRandom, deriveSeed } from "../random";
-import { flake } from "../shapes/flower";
+import { flake, swell } from "../shapes/flower";
 import { add, along, bend, between, blade, clamp, cross, ease, GOLDEN, lathe, lerp, scale, sideOf, subtract, tube, unit } from "../shapes/kit";
 import { linear, mix, noise, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
 import type { Species } from "../species";
@@ -46,7 +46,7 @@ function poppy(seed: number, growth: number): Shape {
     const born = lerp(-0.7, 0.12, rank);
     const age = ease(born, born + 0.75, growth);
     if (age <= 0) continue;
-    addLeaf(shape, random, turn + i * GOLDEN + between(random, -0.3, 0.3), lerp(0.75, 1.3, rank) + between(random, -0.1, 0.1), between(random, 0.15, 0.215) * tall, age, tint);
+    addLeaf(shape, random, turn + i * GOLDEN + between(random, -0.3, 0.3), lerp(0.75, 1.3, rank) + between(random, -0.1, 0.1), between(random, 0.15, 0.215) * tall * lerp(0.72, 1, ease(0, 0.6, growth)), age, tint);
   }
 
   for (let i = 0; i < flowers + buds + pods; i++) {
@@ -58,14 +58,16 @@ function poppy(seed: number, growth: number): Shape {
     const around = turn + 0.7 + i * GOLDEN + between(random, -0.4, 0.4);
     const out = between(random, 0.25, 1);
     const height = (head === "bud" ? between(random, 0.24, 0.36) : between(random, 0.34, 0.5)) * tall;
-    const opened = head === "bud" ? 0 : ease(0.58, 0.88, growth - between(random, 0, 0.1)) * ease(0.6, 0.95, age);
-    addStalk(shape, random, { head, around, out, length: height * lerp(0.2, 1, age), age, opened, red });
+    const opened = head === "bud" ? 0 : ease(0.56, 0.9, growth - between(random, 0, 0.1)) * ease(0.6, 0.95, age);
+    // It still stretches while its flower opens, so that the plant never gets smaller by it.
+    const length = height * swell(age, 0.2) * lerp(0.6, 1, growth) * (head === "bud" ? 1 : lerp(0.86, 1, opened));
+    addStalk(shape, random, { head, around, out, length, age, opened, red });
   }
   return shape.build();
 }
 
 function addLeaf(shape: ShapeBuilder, random: () => number, around: number, pitch: number, full: number, age: number, tint: number): void {
-  const length = full * lerp(0.4, 1, age);
+  const length = full * swell(age, 0.4);
   const from: Vec3 = [Math.cos(around) * 0.009, -0.012, Math.sin(around) * 0.009];
   const sway = between(random, -0.4, 0.4);
   const droop = between(random, 0.7, 1.2) * lerp(0.6, 1, age);
@@ -124,10 +126,11 @@ interface Stalk {
 
 function addStalk(shape: ShapeBuilder, random: () => number, { head, around, out, length, age, opened, red }: Stalk): void {
   const from: Vec3 = [Math.cos(around) * 0.02, -0.01, Math.sin(around) * 0.02];
-  const pitch = 1.5 - out * 0.42;
+  // Leaning out further makes up for the reach it loses when it straightens.
+  const pitch = 1.5 - out * lerp(0.12, 0.44, opened);
   const wave = between(random, -0.5, 0.5);
   // A bud hangs from its stalk like a crook, and lifts its head as it opens.
-  const nod = 1 - opened;
+  const nod = 1 - ease(0, 0.7, opened);
   const path = bend(
     from,
     11,

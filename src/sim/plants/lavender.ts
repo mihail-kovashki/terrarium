@@ -1,5 +1,5 @@
 import { createRandom, deriveSeed } from "../random";
-import { flake } from "../shapes/flower";
+import { flake, swell } from "../shapes/flower";
 import { add, along, bend, between, blade, clamp, cross, ease, GOLDEN, lerp, scale, sideOf, subtract, tube, unit } from "../shapes/kit";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
 import type { Species } from "../species";
@@ -45,7 +45,7 @@ function lavender(seed: number, growth: number): Shape {
     if (age <= 0) continue;
     const around = turn + i * GOLDEN + between(random, -0.3, 0.3);
     const pitch = 1.5 - out * between(random, 0.7, 1.05);
-    const length = between(random, 0.1, 0.15) * tall * lerp(0.3, 1, age);
+    const length = between(random, 0.1, 0.15) * tall * swell(age, 0.3);
     const from: Vec3 = [Math.cos(around) * out * 0.06, -0.015, Math.sin(around) * out * 0.06];
     const path = bend(from, 2, length, () => around, (t) => pitch + 0.35 * out * t);
     const shade = clamp(0.5 + tint + between(random, -0.25, 0.25));
@@ -56,7 +56,7 @@ function lavender(seed: number, growth: number): Shape {
         const at = t < 0.5 ? along(path[0]!, subtract(path[1]!, path[0]!), t * 2) : along(path[1]!, subtract(path[2]!, path[1]!), t * 2 - 1);
         const heading = around + l * 1.9 + between(random, -0.4, 0.4);
         const rise = lerp(0.6, 1.2, t) + between(random, -0.15, 0.2);
-        const reach = between(random, 0.085, 0.135) * tall * lerp(0.4, 1, age);
+        const reach = between(random, 0.085, 0.135) * tall * swell(age, 0.4);
         const leaf = bend(at, 2, reach, () => heading, (s) => rise - 0.35 * s);
         blade(shape, leaf, {
           width: (s) => 0.0058 * lerp(0.6, 1, age) * (s === 0 ? 0.55 : 1 - s * 0.3),
@@ -76,7 +76,7 @@ function lavender(seed: number, growth: number): Shape {
     if (age <= 0) continue;
     const around = turn + 1 + i * GOLDEN + between(random, -0.35, 0.35);
     const pitch = 1.53 - out * between(random, 0.35, 0.62) + lean.by * Math.cos(around - lean.towards);
-    const length = between(random, 0.33, 0.5) * tall * lerp(1, 0.86, out) * lerp(0.15, 1, age);
+    const length = between(random, 0.33, 0.5) * tall * lerp(1, 0.86, out) * swell(age, 0.15);
     const from: Vec3 = [Math.cos(around) * out * 0.045, 0.01, Math.sin(around) * out * 0.045];
     const sag = between(random, -0.35, 0.4) * out;
     const path = bend(from, 4, length, () => around, (t) => pitch - sag * t);

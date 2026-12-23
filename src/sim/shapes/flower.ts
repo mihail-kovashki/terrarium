@@ -1,7 +1,10 @@
-import { add, along, cross, dot, GOLDEN, scale, sideOf, subtract, unit } from "./kit";
+import { add, along, cross, dot, ease, GOLDEN, lerp, scale, sideOf, subtract, unit } from "./kit";
 import type { ShapeBuilder, Vec3 } from "./shape";
 
 /** Small parts that flowering plants share. They are made of very few triangles, because a plant has hundreds of them. */
+
+/** How big a part is at this age, as a share of its full size. It swells from nothing to `young` quickly, and then grows slowly. */
+export const swell = (age: number, young: number): number => lerp(young, 1, age) * ease(0, 0.2, age);
 
 /** One triangle, wound to agree with its normals whichever way its corners were given. */
 export function facet(shape: ShapeBuilder, corners: readonly [Vec3, Vec3, Vec3], indices: readonly [number, number, number], out: Vec3): void {

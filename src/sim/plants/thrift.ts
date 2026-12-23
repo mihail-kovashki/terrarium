@@ -1,5 +1,5 @@
 import { createRandom, deriveSeed } from "../random";
-import { floret, overBall } from "../shapes/flower";
+import { floret, overBall, swell } from "../shapes/flower";
 import { along, bend, between, blade, clamp, ease, GOLDEN, lathe, lerp, subtract, tube, unit } from "../shapes/kit";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
 import type { Species } from "../species";
@@ -34,7 +34,7 @@ function thrift(seed: number, growth: number): Shape {
   const stalks = Math.round(between(whole, 10, 18));
   const flower = mix(FLOWER.rose, FLOWER.pale, whole());
   const leaves = 280;
-  const cushion = lerp(0.5, 1, ease(-0.2, 0.9, growth)) * wide;
+  const cushion = lerp(0.4, 1, ease(-0.25, 0.8, growth)) * wide;
 
   // A dark body inside, so that nobody sees through the cushion.
   lathe(shape, [0, -0.015, 0], [[0.066, 0], [0.056, 0.022], [0.034, 0.04], [0, 0.048]].map(([r, h]) => [r! * cushion, h! * cushion] as const), {
@@ -51,7 +51,7 @@ function thrift(seed: number, growth: number): Shape {
     const around = turn + i * GOLDEN + between(random, -0.3, 0.3);
     const from: Vec3 = [Math.cos(around) * out * 0.05 * cushion, (0.035 * (1 - out ** 2) - 0.012) * cushion, Math.sin(around) * out * 0.05 * cushion];
     const pitch = 1.52 - out ** 1.3 * 1.2 + between(random, -0.25, 0.25);
-    const length = between(random, 0.065, 0.105) * lerp(0.4, 1, age) * lerp(0.75, 1, cushion);
+    const length = between(random, 0.065, 0.105) * swell(age, 0.4) * lerp(0.6, 1, cushion);
     const heading = around + between(random, -0.5, 0.5);
     const path = bend(from, 2, length, () => heading, (t) => pitch - 0.35 * t);
     const shade = clamp(0.5 + tint + between(random, -0.3, 0.3));
@@ -75,7 +75,7 @@ function thrift(seed: number, growth: number): Shape {
     const from: Vec3 = [Math.cos(around) * out * 0.055, 0.015, Math.sin(around) * out * 0.055];
     const pitch = 1.53 - out * between(random, 0.25, 0.6);
     const wave = between(random, -0.3, 0.3);
-    const length = between(random, 0.17, 0.29) * tall * lerp(1, 0.88, out) * lerp(0.2, 1, age);
+    const length = between(random, 0.17, 0.29) * tall * lerp(1, 0.88, out) * swell(age, 0.2);
     const path = bend(from, 5, length, (t) => around + wave * t, (t) => pitch + wave * Math.sin(t * 4) * 0.5);
     const bloom = ease(0.55, 0.92, growth - between(random, 0, 0.12));
     shape.leaf(from, () => {

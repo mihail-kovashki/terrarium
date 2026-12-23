@@ -1,5 +1,5 @@
 import { createRandom, deriveSeed } from "../random";
-import { flake } from "../shapes/flower";
+import { flake, swell } from "../shapes/flower";
 import { add, along, bend, between, blade, clamp, cross, ease, GOLDEN, lathe, lerp, scale, sideOf, subtract, tube, unit } from "../shapes/kit";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
 import type { Species } from "../species";
@@ -41,7 +41,7 @@ function edelweiss(seed: number, growth: number): Shape {
     const around = turn + i * GOLDEN + between(random, -0.3, 0.3);
     const from: Vec3 = [Math.cos(around) * out * 0.034, -0.012, Math.sin(around) * out * 0.034];
     const pitch = lerp(1.35, 0.6, out) + between(random, -0.12, 0.12);
-    const length = between(random, 0.09, 0.135) * lerp(1, 0.9, out) * lerp(0.4, 1, age);
+    const length = between(random, 0.09, 0.135) * lerp(1, 0.9, out) * swell(age, 0.4);
     const sway = between(random, -0.4, 0.4);
     const path = bend(from, 4, length, (t) => around + sway * t, (t) => pitch - 0.6 * t * t);
     const shade = clamp(0.5 + tint + between(random, -0.25, 0.25));
@@ -65,14 +65,14 @@ function edelweiss(seed: number, growth: number): Shape {
     const around = turn + 0.9 + i * GOLDEN + between(random, -0.3, 0.3);
     const from: Vec3 = [Math.cos(around) * out * 0.026, -0.01, Math.sin(around) * out * 0.026];
     const pitch = 1.52 - out * between(random, 0.4, 0.7);
-    const length = between(random, 0.13, 0.25) * tall * lerp(1.05, 0.85, out) * lerp(0.25, 1, age);
-    const path = bend(from, 4, length, () => around, (t) => pitch + 0.3 * out * t);
     const open = ease(0.52, 0.9, growth - between(random, 0, 0.1));
+    const length = between(random, 0.13, 0.25) * tall * lerp(1.05, 0.85, out) * swell(age, 0.25) * lerp(0.7, 1, growth) * lerp(0.86, 1, open);
+    const path = bend(from, 4, length, () => around, (t) => pitch + 0.3 * out * t);
     shape.leaf(from, () => {
       tube(shape, path, { sides: 3, radius: (t) => lerp(0.0048, 0.0038, t) * lerp(0.5, 1, age), color: (t) => mix(LEAF, FELT, t) });
       addStemLeaves(shape, random, path, age);
       const up = unit(add(subtract(path[4]!, path[3]!), [Math.cos(around) * 0.02 * out, 0.02, Math.sin(around) * 0.02 * out]));
-      addStar(shape, random, path[4]!, up, between(random, 0.05, 0.068) * lerp(0.35, 1, age), open, mix(WOOL, HEART, warmth * random() * 0.6));
+      addStar(shape, random, path[4]!, up, between(random, 0.05, 0.068) * swell(age, 0.35), open, mix(WOOL, HEART, warmth * random() * 0.6));
     });
   }
   return shape.build();

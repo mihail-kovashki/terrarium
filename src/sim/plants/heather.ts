@@ -1,5 +1,5 @@
 import { createRandom, deriveSeed } from "../random";
-import { flake } from "../shapes/flower";
+import { flake, swell } from "../shapes/flower";
 import { add, along, bend, between, clamp, cross, ease, GOLDEN, lerp, scale, sideOf, subtract, tube, unit } from "../shapes/kit";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
 import type { Species } from "../species";
@@ -58,7 +58,7 @@ function heather(seed: number, growth: number): Shape {
     const age = ease(born, born + 0.68, growth);
     if (age <= 0) continue;
     const around = turn + i * GOLDEN + between(random, -0.3, 0.3);
-    const length = between(random, 0.14, 0.2) * tall * lerp(1.05, 0.72, out) * lerp(0.2, 1, age);
+    const length = between(random, 0.14, 0.2) * tall * lerp(1.05, 0.72, out) * swell(age, 0.2);
     const pitch = 1.52 - out * between(random, 0.8, 1.3) * wide + lean.by * Math.cos(around - lean.towards);
     const from: Vec3 = [Math.cos(around) * out * 0.045, -0.015, Math.sin(around) * out * 0.045];
     const path = bend(from, 4, length, () => around, (t) => pitch + 0.3 * out * t * t);
@@ -78,7 +78,7 @@ function heather(seed: number, growth: number): Shape {
         const aside = around + (first ? 0 : s * GOLDEN + between(random, -0.5, 0.5));
         const tilt = first ? pitch + 0.35 * out : between(random, 0.7, 1.25);
         const reach = between(random, 0.1, 0.15) * tall * lerp(1.1, 0.88, out);
-        addSprig(shape, random, at, aside, tilt, reach * lerp(0.35, 1, age) * lerp(0.75, 1, growth), age, bush);
+        addSprig(shape, random, at, aside, tilt, reach * swell(age, 0.35) * lerp(0.75, 1, growth), age, bush);
       }
     });
   }
@@ -99,7 +99,7 @@ function addSprig(
   const shade = clamp(0.45 + tint + between(random, -0.3, 0.3));
   const own = mix(flower, PALE, random() * 0.25);
   const starts = 1 - flowering * between(random, 0.75, 1.1);
-  const size = lerp(0.5, 1, age);
+  const size = swell(age, 0.5);
   // Heather flowers from the bottom of each spike to its top, and the very tip stays green.
   const bloomAt = (t: number) =>
     ease(starts - 0.12, starts + 0.08, t) * (1 - ease(0.93, 1.05, t)) * ease(0.56, 0.82, growth - (t - starts) * 0.25) * ease(0.5, 0.9, age);
