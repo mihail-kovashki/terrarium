@@ -377,3 +377,7 @@ With every experiment on, the bar grew too long to read. The three now open from
 ## A paper boat floats
 
 `src/sim/floating.ts` lists the models that float and how deep they sit. The layout that puts everything stiff in its place now knows how high water stands. A floating thing lies level on it, and rests on the ground like anything else where the water is too shallow or gone. Nothing rests on it, and plants below it grow on the bed. The rowing boats don't float, because they are modelled lying on their side.
+
+## A vessel stands on the table
+
+The table has no surface of its own, so the jar seemed to hover. `src/render/table.ts` paints one flat piece around the foot of the vessel: a contact shadow, and on the side away from the light a faint band, as behind a drinking glass. A wooden base gathers no light. The backdrop has a soft pool of light behind the jar. `FILL` and `KEY` in `stage.ts` turn every landscape a little towards more contrast, so no landscape had to be tuned again. A second light from behind was tried and left out: it cost light on every surface and barely showed.

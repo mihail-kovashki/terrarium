@@ -138,6 +138,10 @@ export function createSky(): Sky {
             color = mix(color, horizonColor, solid * horizon.z * (1.0 - 0.62 * far) * (0.25 + 0.75 * haze));
           }
         }
+        // A pool of light behind the jar, and a little less towards the corners.
+        vec2 middle = vec2((place.x - 0.5) * min(view.x, 1.6), place.y - 0.52);
+        float pool = exp(-dot(middle, middle) * 7.0);
+        color *= 0.86 + 0.24 * pool;
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
         // A wide, slow fade would otherwise show its steps.
