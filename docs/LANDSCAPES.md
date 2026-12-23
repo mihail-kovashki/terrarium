@@ -117,7 +117,7 @@ Traces of people, never people themselves. Each ornament sits still and lets pla
 | 41 | [Orchard corner](#41-orchard-corner) | `orchard-corner` | Built |
 | 42 | [Topiary court](#42-topiary-court) | `topiary-court` | Built |
 | 43 | [Forgotten greenhouse](#43-forgotten-greenhouse) | `forgotten-greenhouse` | Idea |
-| 44 | [Rice steps](#44-rice-steps) | `terraced-rice` | Idea |
+| 44 | [Rice steps](#44-rice-steps) | `terraced-rice` | Built |
 | 45 | [Vegetable patch](#45-vegetable-patch) | `vegetable-patch` | Built |
 | 46 | [Forgotten railway](#46-forgotten-railway) | `forgotten-railway` | Idea |
 | 47 | [Tulip rows](#47-tulip-rows) | `tulip-rows` | Built |
@@ -185,7 +185,7 @@ Plants with shapes seen nowhere else in the list. Each needs one new generator, 
 | 82 | [Petrified plain](#82-petrified-plain) | `petrified-plain` | Idea |
 | 83 | [Iceberg bay](#83-iceberg-bay) | `iceberg-bay` | Built |
 | 84 | [Steppe](#84-steppe) | `steppe-wind` | Built |
-| 85 | [Cinder vineyard](#85-cinder-vineyard) | `cinder-vineyard` | Idea |
+| 85 | [Cinder vineyard](#85-cinder-vineyard) | `cinder-vineyard` | Built |
 | 86 | [Cenote](#86-cenote) | `cenote` | Built |
 
 ### Wave 7: Imagined places

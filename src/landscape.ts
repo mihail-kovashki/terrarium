@@ -135,6 +135,8 @@ export interface Patch {
   level?: boolean;
   /** Soft and deep like moss, rather than flat like a stain. */
   fuzzy?: boolean;
+  /** Shallow water: flat, and it shines as much as `gloss` says. */
+  wet?: boolean;
 }
 
 export interface Stones {
