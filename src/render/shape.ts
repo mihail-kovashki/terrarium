@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { addModel } from "../sim/shapes";
 import type { Shape } from "../sim/shapes/shape";
 
 export function shapeGeometry(shape: Shape): THREE.BufferGeometry {
@@ -27,6 +29,7 @@ export function setShape(geometry: THREE.BufferGeometry, shape: Shape): void {
     geometry.setAttribute("position", new THREE.BufferAttribute(positions.slice(), 3));
     geometry.setAttribute("normal", new THREE.BufferAttribute(normals.slice(), 3));
     geometry.setAttribute("color", new THREE.BufferAttribute(colors.slice(), 3));
+    if (shape.uvs) geometry.setAttribute("uv", new THREE.BufferAttribute(shape.uvs, 2));
     geometry.setIndex(new THREE.BufferAttribute(indices.slice(), 1));
   }
   geometry.computeBoundingBox();
@@ -46,9 +49,55 @@ const material = (brightness: number) =>
     side: THREE.DoubleSide,
   });
 
-/** Everything in the jar is coloured by its vertices, so these three cover it all. */
-export const MATERIALS = {
+export type Materials = Record<"plain" | "hovered" | "selected", THREE.Material>;
+
+/** Everything made in code is coloured by its vertices, so these three cover it all. */
+export const MATERIALS: Materials = {
   plain: material(1),
   hovered: material(1.14),
   selected: material(1.2),
 };
+
+/** Models made in Blender bring their own pictures. */
+const modelled = new WeakMap<Shape, Materials>();
+
+export const materialsFor = (shape: Shape): Materials => modelled.get(shape) ?? MATERIALS;
+
+/** Loads models by name. One that fails is left out, and its items are drawn as if made in code. */
+export async function loadModels(names: readonly string[]): Promise<void> {
+  const loader = new GLTFLoader();
+  await Promise.all(
+    names.map(async (name) => {
+      try {
+        addModel(name, await loadModel(loader, `models/${name}.glb`));
+      } catch (error) {
+        console.warn(`The model ${name} could not be loaded`, error);
+      }
+    }),
+  );
+}
+
+async function loadModel(loader: GLTFLoader, url: string): Promise<Shape> {
+  const { scene } = await loader.loadAsync(url);
+  const mesh = scene.getObjectByProperty("type", "Mesh") as THREE.Mesh<
+    THREE.BufferGeometry,
+    THREE.MeshStandardMaterial
+  >;
+  const values = (name: string) => new Float32Array(mesh.geometry.getAttribute(name).array);
+  const positions = values("position");
+  const shape: Shape = {
+    positions,
+    normals: values("normal"),
+    colors: new Float32Array(positions.length).fill(1),
+    uvs: values("uv"),
+    indices: new Uint32Array(mesh.geometry.index!.array),
+  };
+  if (mesh.material.map) mesh.material.map.anisotropy = 8;
+  const lit = (brightness: number) => {
+    const copy = mesh.material.clone();
+    copy.color.setScalar(brightness);
+    return copy;
+  };
+  modelled.set(shape, { plain: lit(1), hovered: lit(1.14), selected: lit(1.2) });
+  return shape;
+}

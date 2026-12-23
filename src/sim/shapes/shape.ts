@@ -8,6 +8,8 @@ export interface Shape {
   /** Linear RGB, one colour for each vertex. */
   colors: Float32Array;
   indices: Uint32Array;
+  /** Where each vertex is on its model's pictures, for shapes made in Blender. */
+  uvs?: Float32Array;
   /**
    * For each vertex of a leaf, the point where the leaf is attached, and
    * otherwise NaN. A leaf tilts as a whole on uneven ground, and never stretches.

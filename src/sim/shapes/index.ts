@@ -15,7 +15,22 @@ const makers: Record<ItemKind, (seed: number, growth: number) => Shape> = {
   wood,
 };
 
-/** The same kind, seed and age always give the same shape. */
-export function itemShape(kind: ItemKind, seed: number, ageMs: number): Shape {
-  return makers[kind](seed, growthAt(ageMs));
+const models = new Map<string, Shape>();
+
+/** Makes a ready-made model known by its name. */
+export function addModel(name: string, shape: Shape): void {
+  models.set(name, shape);
+}
+
+/**
+ * The same kind, seed and age always give the same shape. An item with a model
+ * has that shape instead, unless the model could not be loaded.
+ */
+export function itemShape(
+  kind: ItemKind,
+  seed: number,
+  ageMs: number,
+  model: string | null = null,
+): Shape {
+  return (model !== null && models.get(model)) || makers[kind](seed, growthAt(ageMs));
 }
