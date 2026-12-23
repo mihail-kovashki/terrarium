@@ -30,6 +30,7 @@ export default {
     ],
   },
   water: { level: 0.34, shallow: "#7fcbc0", deep: "#1f7f8c", clear: 0.22, ripples: 0.5 },
+  sounds: ["leaves"],
   first: ["palm", "reed", "dry-grass", "agave", "water-lily", "rock-layered"],
   sample: [
     ["palm", -0.42, -0.24, 1.9],

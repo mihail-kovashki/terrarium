@@ -24,6 +24,7 @@ export default {
       { to: 0.3, color: "#2c231c", streaks: "#40342a", wavy: 0.03 },
     ],
   },
+  sounds: ["stream"],
   first: ["moss", "maple", "fern", "bamboo", "rock-river", "ornament-lantern"],
   sample: [
     ["ornament-lantern-tall", 0.3, -0.42, 1.25, 0.4],
