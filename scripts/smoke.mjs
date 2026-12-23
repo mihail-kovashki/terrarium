@@ -1,0 +1,79 @@
+/**
+ * Plays the built game for a moment in a real browser: it starts without errors,
+ * the bar shows, a thing can be put down, and it is still there after a reload.
+ *
+ *   npm run build && npm run smoke
+ *
+ * It needs Playwright, installed for the project or globally, and uses its
+ * Chromium or else the computer's own Chrome.
+ */
+import { preview } from "vite";
+import { findPlaywright } from "./playwright.mjs";
+
+const server = await preview({ preview: { port: 0, open: false }, logLevel: "error" });
+const address = server.resolvedUrls.local[0];
+const { chromium } = findPlaywright();
+const args = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, channel: "chrome" }));
+const page = await browser.newPage({ viewport: { width: 900, height: 675 } });
+
+const problems = [];
+const check = (name, fine) => {
+  console.log(`${fine ? "ok  " : "FAIL"} ${name}`);
+  if (!fine) problems.push(name);
+};
+page.on("pageerror", (error) => problems.push(String(error)));
+page.on("console", (message) => {
+  if (message.type() === "error") problems.push(message.text());
+});
+
+// Without a graphics card each frame takes long, so frames are asked for one by one.
+await page.addInitScript(() => {
+  let waiting = [];
+  let now = 10_000;
+  window.requestAnimationFrame = (run) => waiting.push(run);
+  window.frames = (count) => {
+    for (let i = 0; i < count; i++) {
+      now += 50;
+      const due = waiting;
+      waiting = [];
+      for (const run of due) run(now);
+    }
+  };
+});
+
+const open = async () => {
+  await page.goto(address);
+  await page.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
+  await page.evaluate(() => window.frames(2));
+};
+const placed = () =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("terrarium.save") ?? "{}").items?.length ?? 0);
+
+try {
+  await open();
+  const hidden = await page.evaluate(() =>
+    [...document.querySelectorAll("#items > button, #more, #shape, #undo, #sound")]
+      .filter((button) => button.offsetWidth === 0)
+      .map((button) => button.textContent.trim() || button.id),
+  );
+  check(`the bar's buttons show${hidden.length ? `, but not ${hidden.join(", ")}` : ""}`, hidden.length === 0);
+
+  await page.locator("#items button").first().click({ timeout: 5_000 });
+  await page.mouse.move(450, 440);
+  await page.evaluate(() => window.frames(1));
+  await page.mouse.click(450, 440);
+  await page.evaluate(() => window.frames(2));
+  await page.waitForTimeout(700);
+  check("something can be put in the jar", (await placed()) === 1);
+
+  await open();
+  check("it is still there after a reload", (await placed()) === 1);
+} catch (error) {
+  problems.push(String(error));
+} finally {
+  await browser.close();
+  await server.close();
+}
+if (problems.length) console.error(problems.join("\n"));
+process.exit(problems.length ? 1 : 0);

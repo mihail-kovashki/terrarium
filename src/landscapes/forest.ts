@@ -14,7 +14,7 @@ export default {
     color: "#43322a",
     crumbs: "#7c654b",
     crumbsShow: 0.34,
-    stones: { dark: "#4f5049", light: "#a09c8f" },
+    layers: [{ to: 0.21, color: "#2b1f19", wavy: 0.03, stones: { size: 0.075, dark: "#4f5049", light: "#a09c8f" } }],
   },
   first: ["moss", "fern", "vine", "rock-river", "wood-forest"],
   sample: [
