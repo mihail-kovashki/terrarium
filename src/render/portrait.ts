@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { Reflector } from "three/addons/objects/Reflector.js";
 import { landscapeOf, waterOf } from "../landscape";
 import { rocksIn } from "../sim/items";
 import type { JarState } from "../sim/state";
@@ -118,8 +119,11 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       for (const part of parts) {
         part.traverse((one) => {
           if (one instanceof THREE.Mesh || one instanceof THREE.Points) (one.geometry as THREE.BufferGeometry).dispose();
+          // Tufts and small stones keep their places on the graphics card, and water its reflection.
+          if (one instanceof THREE.InstancedMesh || one instanceof Reflector) one.dispose();
         });
       }
+      soil.dispose();
 
       const canvas = Object.assign(document.createElement("canvas"), { width, height });
       const image = new ImageData(width, height);
@@ -132,7 +136,9 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
     rest(): void {
       target.dispose();
       result.dispose();
-      stage?.scene.environment?.dispose();
+      quad.geometry.dispose();
+      copy.dispose();
+      stage?.dispose();
       stage = undefined;
     },
   };

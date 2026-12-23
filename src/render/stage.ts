@@ -12,6 +12,8 @@ export interface Stage {
   dress(look: Landscape): void;
   /** The same at one hour of the day. Cheap enough to call for every picture. */
   light(day: Daylight): void;
+  /** Frees what it keeps on the graphics card, for one that is not shown again. */
+  dispose(): void;
 }
 
 /** The room in the reflections is drawn again once its light has changed by this much, which nobody can see. */
@@ -89,6 +91,14 @@ export function createStage(renderer: THREE.WebGLRenderer, base = 0): Stage {
       scene.environment = room.texture;
       before.dispose();
     },
+    dispose() {
+      room.dispose();
+      key.shadow.dispose();
+      for (const { geometry, material } of [behind.mesh, table, ...studio.meshes]) {
+        geometry.dispose();
+        for (const one of [material].flat()) one.dispose();
+      }
+    },
   };
 }
 
@@ -116,9 +126,11 @@ export const needsLightWords = (look: Landscape, end: "top" | "bottom"): boolean
  */
 function createStudio() {
   const studio = new THREE.Scene();
+  const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
   const colors: { material: THREE.MeshBasicMaterial; plain: THREE.Color }[] = [];
   const add = (mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>) => {
     colors.push({ material: mesh.material, plain: mesh.material.color.clone() });
+    meshes.push(mesh);
     studio.add(mesh);
   };
   const panel = (
@@ -151,6 +163,7 @@ function createStudio() {
   panel("#ffffff", 4, [8, 8], [0, 12, 0]);
   return {
     scene: studio,
+    meshes,
     /** Colours the large window, and everything else. White leaves them as they are. */
     tint(window: THREE.Color, walls: THREE.Color) {
       for (const [i, { material, plain }] of colors.entries()) {
