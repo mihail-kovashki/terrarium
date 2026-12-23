@@ -55,3 +55,34 @@ export function overBall(count: number, up: Vec3, lowest: number, visit: (out: V
     visit(out, height, i);
   }
 }
+
+interface FloretOptions {
+  size: number;
+  petals?: number;
+  /** How far its petals reach forward, as a share of its size. 0 is flat. */
+  cup?: number;
+  spin: number;
+  eye: Vec3;
+  rim: Vec3;
+  soften?: Vec3;
+}
+
+/** A tiny open flower facing `out`, with one triangle for each petal. */
+export function floret(shape: ShapeBuilder, at: Vec3, out: Vec3, options: FloretOptions): void {
+  const { size, petals = 5, cup = 0.35, spin, eye, rim, soften = [0, 0, 0] } = options;
+  const right = sideOf(out);
+  const front = cross(right, out);
+  const middle = shape.vertex(at, add(out, soften), eye);
+  const point = (angle: number): readonly [Vec3, number] => {
+    const level = add(scale(right, Math.cos(angle)), scale(front, Math.sin(angle)));
+    const place = along(along(at, level, size), out, size * cup);
+    return [place, shape.vertex(place, add(along(out, level, -cup * 0.6), soften), rim)];
+  };
+  for (let p = 0; p < petals; p++) {
+    const angle = spin + (p / petals) * Math.PI * 2;
+    // A narrow gap is left on both sides, so that the petals can be told apart.
+    const [left, l] = point(angle - (0.82 * Math.PI) / petals);
+    const [far, f] = point(angle + (0.82 * Math.PI) / petals);
+    facet(shape, [at, left, far], [middle, l, f], out);
+  }
+}
