@@ -17,6 +17,7 @@ export default {
   fill: 0.78,
   tint: { sky: "#dfe2cf", ground: "#8d8159", strength: 0.4 },
   mist: { color: "#f3ecd2", amount: 0.2, from: 0.36, to: 0.7 },
+  wind: { strength: 0.8 },
   ground: {
     color: "#3a342c",
     crumbs: "#5b5344",
@@ -29,6 +30,7 @@ export default {
     ],
   },
   water: { level: 0.36, shallow: "#7c8468", deep: "#2f3a33", clear: 0.14 },
+  sounds: ["birds"],
   first: ["reed", "grass", "moss", "water-lily", "sundew", "wood-root"],
   sample: [
     ["wood-root", 0.18, 0.16, 1.05, 0.5],

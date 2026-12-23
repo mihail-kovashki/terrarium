@@ -13,6 +13,7 @@ export default {
   light: { color: "#fdf6ea", strength: 1.8, from: [-3, 5, 2.4] },
   fill: 0.95,
   tint: { sky: "#d4e0e8", ground: "#b9b7ac", strength: 0.4 },
+  wind: { strength: 0.9 },
   ground: {
     sound: "pebbles",
     color: "#8b8d8a",
@@ -27,6 +28,7 @@ export default {
     ],
   },
   water: { level: 0.29, shallow: "#a9c0bf", deep: "#557377", clear: 0.3, ripples: 0.4 },
+  sounds: ["waves"],
   first: ["rock-river", "wood-driftwood", "dry-grass", "thrift", "lichen"],
   sample: [
     ["wood-driftwood", 0.1, -0.12, 1.6, 0.25],

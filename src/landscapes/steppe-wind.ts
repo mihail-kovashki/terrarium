@@ -12,6 +12,7 @@ export default {
   sky: { horizon: { shape: "hills", color: "#c4bd95", height: 0.03, shows: 0.7, from: 0.42 } },
   light: { color: "#fff2d2", strength: 2.7, from: [-4.4, 3.8, -1] },
   fill: 0.8,
+  wind: { strength: 1.6 },
   ground: {
     color: "#2f2722",
     crumbs: "#51453b",
@@ -19,6 +20,7 @@ export default {
     patches: [{ color: "#a19d6e", amount: 0.95, size: 0.5, fuzzy: true }],
     layers: [{ to: 0.36, color: "#1f1916", streaks: "#352b25", wavy: 0.03 }],
   },
+  sounds: ["wind"],
   first: ["feather-grass", "poppy", "dry-grass", "cornflower", "rock-craggy"],
   sample: [
     ["rock-craggy", 0.44, -0.1, 0.95],

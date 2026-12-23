@@ -26,6 +26,7 @@ export default {
       { to: 0.4, color: "#eee5cf", streaks: "#dccdaa", wavy: 0.012 },
     ],
   },
+  sounds: ["crickets"],
   first: ["lavender", "dry-grass", "thrift", "agave", "rock-layered", "wood-root"],
   sample: [
     ["lavender", -0.36, -0.74, 1.05],

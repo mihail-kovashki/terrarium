@@ -28,6 +28,7 @@ export default {
       { to: 0.3, color: "#5b4634", streaks: "#745b44", wavy: 0.03 },
     ],
   },
+  sounds: ["drips"],
   first: ["crocus", "birch", "grass", "moss", "rock-river", "wood-forest"],
   sample: [
     ["birch", -0.42, -0.42, 1.4],
