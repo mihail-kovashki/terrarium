@@ -20,7 +20,7 @@ import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createSoilView } from "./render/soil";
-import { loadModels, setDusting } from "./render/shape";
+import { loadModels, dressItems } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
 import { History, setLandscape, soilChange, type Change } from "./sim/history";
 import { findItem, reachOf, rocksIn } from "./sim/items";
@@ -142,7 +142,7 @@ function showLandscape() {
   stage.dress(look);
   soilView.dress(look);
   air.dress(look);
-  setDusting(look.dusting);
+  dressItems(look);
   sounds.setGround(look.ground.sound);
   rake();
   document.body.dataset.tone = isDark(look) ? "dark" : "light";
