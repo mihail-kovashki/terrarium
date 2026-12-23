@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "types": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json",
+    "pictures": "node scripts/pictures.mjs",
     "check": "npm run types && npm test && npm run build"
   },
   "dependencies": {
