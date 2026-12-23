@@ -75,8 +75,10 @@ export function showTryouts(
 ): void {
   const group = document.querySelector<HTMLElement>("#try")!;
   group.hidden = list.length === 0;
+  let switched: string | null = null;
   try {
-    if (window.sessionStorage.getItem(SWITCHED)) group.closest("details")!.open = true;
+    switched = window.sessionStorage.getItem(SWITCHED);
+    if (switched) group.closest("details")!.open = true;
     window.sessionStorage.removeItem(SWITCHED);
   } catch {
     // The panel stays closed, as on any other visit.
@@ -85,6 +87,7 @@ export function showTryouts(
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = label;
+    button.title = where;
     button.setAttribute("aria-pressed", String(tryouts.on(name)));
     button.addEventListener("click", () => {
       tryouts.set(name, !tryouts.on(name));
@@ -96,9 +99,11 @@ export function showTryouts(
       reload();
     });
     group.append(button);
-    if (!tryouts.on(name)) continue;
-    const line = document.createElement("small");
-    line.textContent = where;
-    group.append(line);
   }
+  // Only the newest is explained, because with a line for each the panel was taller than the window.
+  const newest = list.find(({ name }) => name === switched && tryouts.on(name));
+  if (!newest) return;
+  const line = document.createElement("small");
+  line.textContent = `${newest.label}: ${newest.where[0]!.toLowerCase()}${newest.where.slice(1)}`;
+  group.append(line);
 }
