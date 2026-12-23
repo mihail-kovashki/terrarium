@@ -6,9 +6,9 @@ export default {
   feel: "Hidden and alive",
   terrain: [
     { kind: "level", height: -0.12 },
-    { kind: "bowl", height: 0.55, width: 0.62 },
-    { kind: "mound", x: 0.2, z: 0.95, height: -0.42, width: 0.5 },
-    { kind: "rough", height: 0.04, size: 0.3 },
+    { kind: "bowl", height: 0.42, width: 0.52 },
+    { kind: "mound", x: 0.2, z: 0.95, height: -0.32, width: 0.45 },
+    { kind: "rough", height: 0.03, size: 0.36 },
   ],
   backdrop: { top: "#0b1016", bottom: "#141f29" },
   light: { color: "#7fb7d6", strength: 1.4, from: [0.4, 7, -0.4] },

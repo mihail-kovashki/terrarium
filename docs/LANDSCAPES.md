@@ -119,19 +119,19 @@ Starts with the still pool experiment. Water is a level the ground can rise abov
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
 | 48 | [Forest pool](#48-forest-pool) | `forest-pool` | Idea |
-| 49 | [Lily pond](#49-lily-pond) | `lily-pond` | Idea |
-| 50 | [Tide pools](#50-tide-pools) | `tide-pools` | Idea |
-| 51 | [White atoll](#51-white-atoll) | `white-atoll` | Idea |
-| 52 | [Mountain stream](#52-mountain-stream) | `mountain-stream` | Idea |
-| 53 | [Mangrove edge](#53-mangrove-edge) | `mangrove-edge` | Idea |
-| 54 | [Frozen lake](#54-frozen-lake) | `frozen-lake` | Idea |
-| 55 | [Hot spring](#55-hot-spring) | `hot-spring` | Idea |
+| 49 | [Lily pond](#49-lily-pond) | `lily-pond` | Built |
+| 50 | [Tide pools](#50-tide-pools) | `tide-pools` | Built |
+| 51 | [White atoll](#51-white-atoll) | `white-atoll` | Built |
+| 52 | [Mountain stream](#52-mountain-stream) | `mountain-stream` | Built |
+| 53 | [Mangrove edge](#53-mangrove-edge) | `mangrove-edge` | Built |
+| 54 | [Frozen lake](#54-frozen-lake) | `frozen-lake` | Built |
+| 55 | [Hot spring](#55-hot-spring) | `hot-spring` | Built |
 | 56 | [Waterfall gorge](#56-waterfall-gorge) | `waterfall-gorge` | Idea |
-| 57 | [Sunken reef](#57-sunken-reef) | `sunken-reef` | Idea |
-| 58 | [Kelp forest](#58-kelp-forest) | `kelp-forest` | Idea |
-| 59 | [Planted river](#59-planted-river) | `river-aquarium` | Idea |
+| 57 | [Sunken reef](#57-sunken-reef) | `sunken-reef` | Built |
+| 58 | [Kelp forest](#58-kelp-forest) | `kelp-forest` | Built |
+| 59 | [Planted river](#59-planted-river) | `river-aquarium` | Built |
 | 60 | [Sunken temple](#60-sunken-temple) | `sunken-temple` | Idea |
-| 61 | [Salt mirror](#61-salt-mirror) | `salt-mirror` | Idea |
+| 61 | [Salt mirror](#61-salt-mirror) | `salt-mirror` | Built |
 | 62 | [Beaver dam](#62-beaver-dam) | `beaver-dam` | Idea |
 
 ### Wave 5: Night, weather and light
@@ -142,16 +142,16 @@ The same jar at another hour. Needs the day and night experiment, then particles
 
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
-| 63 | [Firefly glade](#63-firefly-glade) | `firefly-glade` | Idea |
+| 63 | [Firefly glade](#63-firefly-glade) | `firefly-glade` | Built |
 | 64 | [Rain on the glass](#64-rain-on-the-glass) | `rainy-window` | Idea |
-| 65 | [Northern lights](#65-northern-lights) | `aurora-snow` | Idea |
-| 66 | [Fog forest](#66-fog-forest) | `fog-forest` | Idea |
-| 67 | [Glow cave](#67-glow-cave) | `glow-cave` | Idea |
-| 68 | [Coming storm](#68-coming-storm) | `storm-coast` | Idea |
-| 69 | [First snow](#69-first-snow) | `first-snow` | Idea |
-| 70 | [Dawn in the valley](#70-dawn-in-the-valley) | `dawn-valley` | Idea |
-| 71 | [Star desert](#71-star-desert) | `star-desert` | Idea |
-| 72 | [After the monsoon](#72-after-the-monsoon) | `monsoon-green` | Idea |
+| 65 | [Northern lights](#65-northern-lights) | `aurora-snow` | Built |
+| 66 | [Fog forest](#66-fog-forest) | `fog-forest` | Built |
+| 67 | [Glow cave](#67-glow-cave) | `glow-cave` | Built |
+| 68 | [Coming storm](#68-coming-storm) | `storm-coast` | Built |
+| 69 | [First snow](#69-first-snow) | `first-snow` | Built |
+| 70 | [Dawn in the valley](#70-dawn-in-the-valley) | `dawn-valley` | Built |
+| 71 | [Star desert](#71-star-desert) | `star-desert` | Built |
+| 72 | [After the monsoon](#72-after-the-monsoon) | `monsoon-green` | Built |
 | 73 | [Harvest moon](#73-harvest-moon) | `harvest-moon` | Idea |
 | 74 | [Candle grotto](#74-candle-grotto) | `candle-grotto` | Idea |
 
@@ -188,15 +188,15 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 | 88 | [Floating islands](#88-floating-islands) | `floating-islands` | Idea |
 | 89 | [Lighthouse rock](#89-lighthouse-rock) | `lighthouse-rock` | Idea |
 | 90 | [Old bones](#90-old-bones) | `whale-fall` | Idea |
-| 91 | [Above the clouds](#91-above-the-clouds) | `cloud-tops` | Idea |
+| 91 | [Above the clouds](#91-above-the-clouds) | `cloud-tops` | Built |
 | 92 | [Paper garden](#92-paper-garden) | `paper-garden` | Idea |
 | 93 | [Ink landscape](#93-ink-landscape) | `ink-landscape` | Idea |
-| 94 | [Sugar hills](#94-sugar-hills) | `candy-hills` | Idea |
-| 95 | [Moon garden](#95-moon-garden) | `moon-garden` | Idea |
+| 94 | [Sugar hills](#94-sugar-hills) | `candy-hills` | Built |
+| 95 | [Moon garden](#95-moon-garden) | `moon-garden` | Built |
 | 96 | [Sunken machine](#96-sunken-machine) | `clockwork-moss` | Idea |
 | 97 | [Village at dusk](#97-village-at-dusk) | `tiny-village` | Idea |
 | 98 | [Paper boat](#98-paper-boat) | `paper-boat` | Idea |
-| 99 | [The empty jar](#99-the-empty-jar) | `seed-of-everything` | Idea |
+| 99 | [The empty jar](#99-the-empty-jar) | `seed-of-everything` | Built |
 | 100 | [Fossil dig](#100-fossil-dig) | `fossil-dig` | Idea |
 
 ## The landscapes
