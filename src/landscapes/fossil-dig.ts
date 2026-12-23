@@ -4,6 +4,7 @@ export default {
   label: "Fossil dig",
   group: "Imagined",
   feel: "Careful curiosity",
+  vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.4 },
     { kind: "table", x: 0.08, z: 0, height: -0.2, width: 0.78 },

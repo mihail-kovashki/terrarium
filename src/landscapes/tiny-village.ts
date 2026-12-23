@@ -4,6 +4,7 @@ export default {
   label: "Village at dusk",
   group: "Night",
   feel: "Coming home",
+  vessel: "globe",
   terrain: [
     { kind: "level", height: 0.02 },
     { kind: "terraces", towards: 90, steps: 3, height: 0.42 },
