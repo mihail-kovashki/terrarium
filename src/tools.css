@@ -769,3 +769,22 @@ body:has(#catalogue:not([hidden])) #handles {
   color: #4b4a3f;
   font: 500 14px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
 }
+
+#views-fold {
+  display: none !important;
+}
+
+@media (max-width: 600px) {
+  #views-fold {
+    display: grid !important;
+  }
+
+  #views:not(.open) > :not(#views-fold) {
+    display: none !important;
+  }
+
+  #views {
+    top: 76px;
+    translate: none;
+  }
+}
