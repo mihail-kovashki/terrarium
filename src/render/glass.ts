@@ -125,6 +125,19 @@ const DROPS = /* glsl */ `
   }
 `;
 
+/** Only for the near wall, because drops on the far one hardly show. */
+const RAIN = /* glsl */ `
+  if (rain.x > 0.0) {
+    vec3 drop = dropsAt(onGlass);
+    // A drop shows the bright sky upside down: light at its foot and dark at its top.
+    float light = smoothstep(-0.75, 0.75, -drop.y);
+    vec3 seen = mix(vec3(0.24, 0.28, 0.3), vec3(0.86, 0.9, 0.92), light);
+    float spark = smoothstep(0.3, 0.0, length(drop.xy - vec2(-0.32, 0.42)));
+    seen = mix(seen, vec3(1.0), spark);
+    gl_FragColor = mix(gl_FragColor, vec4(seen, 0.62), drop.z * 0.9);
+  }
+`;
+
 function createMaterial(side: THREE.Side): THREE.Material {
   const material = new THREE.MeshStandardMaterial({
     color: "#000000",
@@ -152,15 +165,7 @@ function createMaterial(side: THREE.Side): THREE.Material {
         float cover = density + shine * (1.0 - density);
         vec3 glint = totalSpecular / max(strength, 1e-4);
         gl_FragColor = vec4(mix(tint, glint, shine / cover), cover);
-        if (rain.x > 0.0) {
-          vec3 drop = dropsAt(onGlass);
-          // A drop shows the bright sky upside down: light at its foot and dark at its top.
-          float light = smoothstep(-0.75, 0.75, -drop.y);
-          vec3 seen = mix(vec3(0.24, 0.28, 0.3), vec3(0.86, 0.9, 0.92), light);
-          float spark = smoothstep(0.3, 0.0, length(drop.xy - vec2(-0.32, 0.42)));
-          seen = mix(seen, vec3(1.0), spark);
-          gl_FragColor = mix(gl_FragColor, vec4(seen, 0.62), drop.z * ${side === THREE.FrontSide ? "0.9" : "0.35"});
-        }
+        ${side === THREE.FrontSide ? RAIN : ""}
         `,
       );
   };

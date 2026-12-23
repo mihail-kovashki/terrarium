@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Landscape } from "../landscape";
+import { createBrook } from "./brook";
 import { innerRadiusAt, JAR } from "../sim/jar";
 import { soilHeight, type Soil } from "../sim/soil";
 import { createMirror } from "./mirror";
@@ -36,7 +37,8 @@ export function createAir(soil: Soil): Air {
   const water = createWater();
   const mist = createMist();
   const specks = createSpecks();
-  group.add(water.group, mist.group, specks.points);
+  const brook = createBrook(soil);
+  group.add(water.group, brook.mesh, mist.group, specks.points);
   let ground = soil;
   let level = 0;
   water.leaveOut([group]);
@@ -45,6 +47,7 @@ export function createAir(soil: Soil): Air {
     group,
     dress(look) {
       water.dress(look);
+      brook.dress(look);
       mist.dress(look.mist);
       specks.dress(look.specks);
     },
@@ -57,10 +60,14 @@ export function createAir(soil: Soil): Air {
     update(next) {
       ground = next;
       water.update(ground, level);
+      brook.update(ground);
     },
-    step: specks.step,
+    step(time, brightness) {
+      specks.step(time, brightness);
+      brook.step(time);
+    },
     get lively() {
-      return specks.points.visible;
+      return specks.points.visible || brook.mesh.visible;
     },
   };
 }

@@ -20,6 +20,18 @@ interface Options {
 
 const CLOSE = 2.3;
 
+/** The picture as it looks on the page. A filter over it, as an ink landscape has, is otherwise left out. */
+function withFilter(canvas: HTMLCanvasElement): HTMLCanvasElement {
+  const { filter } = canvas.style;
+  if (!filter) return canvas;
+  const copy = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height });
+  const context = copy.getContext("2d")!;
+  // Safari has no filter here, and keeps the picture in colour.
+  context.filter = filter;
+  context.drawImage(canvas, 0, 0);
+  return copy;
+}
+
 /** The small column of ways to look at the jar. */
 export function createViews(options: Options) {
   const { canvas, orbit, state, items } = options;
@@ -47,7 +59,7 @@ export function createViews(options: Options) {
     closer,
     picture: () => {
       options.draw();
-      canvas.toBlob((blob) => {
+      withFilter(canvas).toBlob((blob) => {
         if (!blob) return;
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
