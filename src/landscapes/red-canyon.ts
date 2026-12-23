@@ -1,0 +1,45 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Red canyon",
+  group: "Dry places",
+  feel: "Vast, hot and ancient",
+  terrain: [
+    { kind: "level", height: 0.36 },
+    { kind: "ridge", x: 0.08, z: 0, angle: 78, height: -0.34, width: 0.34, winding: 0.13 },
+    { kind: "ridge", x: 0.08, z: 0, angle: 78, height: -0.24, width: 0.17, winding: 0.13 },
+  ],
+  backdrop: { top: "#dcc3a9", bottom: "#eed9bf" },
+  light: { color: "#ffe3bd", strength: 3.3, from: [3.2, 5.6, 2.6] },
+  fill: 0.5,
+  tint: { sky: "#cfdcec", ground: "#c98a62", strength: 0.5 },
+  ground: {
+    sound: "grit",
+    color: "#a0604a",
+    crumbs: "#d08a62",
+    crumbsShow: 0.35,
+    fine: 1.8,
+    patches: [{ color: "#bf8f6e", amount: 0.55, size: 0.3, between: [0, 0.36] }],
+    pebbles: { size: 0.06, amount: 0.14, dark: "#7d3a28", light: "#bd7350" },
+    layers: [
+      { to: 0.12, color: "#6b3040", wavy: 0.01 },
+      { to: 0.24, color: "#a2492f", streaks: "#bb6440", wavy: 0.014 },
+      { to: 0.32, color: "#dcb58a", wavy: 0.012 },
+      { to: 0.46, color: "#8c3a2a", streaks: "#a95a3c", wavy: 0.014 },
+      { to: 0.54, color: "#c9875c", wavy: 0.012 },
+    ],
+  },
+  first: ["saguaro", "cactus", "dry-grass", "agave", "rock-layered", "wood-driftwood"],
+  sample: [
+    ["rock-layered", -0.62, -0.32, 1.5, 0.3],
+    ["rock-layered", 0.66, -0.36, 1.3, 1.2],
+    ["rock-layered", 0.72, 0.3, 0.7],
+    ["saguaro", 0.52, -0.68, 1.35],
+    ["saguaro", -0.72, 0.2, 0.9],
+    ["cactus", 0.7, 0.02, 0.8],
+    ["agave", -0.52, 0.44, 0.75],
+    ["dry-grass", -0.36, 0.7, 0.7],
+    ["dry-grass", 0.52, 0.62, 0.7],
+    ["wood-driftwood", 0.12, 0.35, 0.7, 1.3],
+  ],
+} satisfies Landscape;

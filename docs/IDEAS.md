@@ -14,7 +14,7 @@ The jar follows the player's own clock. Morning is pale and low, noon is clear, 
 
 Water has a level, and the ground can rise above it. Pulling the soil down makes a pond, and leaving a hill makes an island. The shaping tool gets a second meaning without a new rule. About 25 of the hundred landscapes need water.
 
-### 3. Visitors
+### 3. Visitors (being tried, `?try=visitors`)
 
 Small creatures move in quietly. A snail crosses the moss, a beetle rests on a log, a moth comes at night. What visits depends on what is planted. They are never fed, never leave because of the player and never touch the arrangement. The best moment is noticing one that was not there before.
 

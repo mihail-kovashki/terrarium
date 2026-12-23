@@ -147,14 +147,16 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     vec2 base = floor(p);
     for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
       vec2 at = base + vec2(i, j);
-      vec3 key = vec3(mod(at.x, around), at.y, 4.7);
+      // Half a step in, because dividing can come out a hair too low where the cells meet.
+      vec2 own = vec2(floor(mod(at.x + 0.5, around)), at.y);
+      vec3 key = vec3(own, 4.7);
       vec2 middle = at + 0.12 + 0.76 * vec2(soilHash(key), soilHash(key + 17.3));
       float away = distance(p, middle);
       if (away < found.nearest) {
         found.second = found.nearest;
         found.nearest = away;
         found.middle = middle;
-        found.own = vec2(mod(at.x, around), at.y);
+        found.own = own;
       } else found.second = min(found.second, away);
     }
     found.from = p - found.middle;
@@ -279,6 +281,10 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     return color;
   }
 
+  float layerWave(float turn, float i) {
+    return sin(turn * 2.0 + i * 2.1) * 0.5 + sin(turn * 5.0 + i * 4.7) * 0.3 + sin(turn * 11.0 + i) * 0.2;
+  }
+
   /** What shows through the glass. */
   vec3 sideColor(vec3 base) {
     // The surface has some thickness, so that moss or snow shows from the side too.
@@ -294,7 +300,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       vec4 shape = layerShape[i];
       if (shape.x <= 0.0) break;
       // Several waves around the jar, meeting where they began.
-      float wave = sin(turn * 2.0 + float(i) * 2.1) * 0.5 + sin(turn * 5.0 + float(i) * 4.7) * 0.3 + sin(turn * 11.0 + float(i)) * 0.2;
+      float wave = layerWave(turn, float(i));
       // Every layer stays under the surface, and under the ones above it.
       float under = 0.05 + 0.035 * float(${LAYERS - 1} - i);
       float top = min(shape.x + wave * shape.y, soilTop - under);
@@ -312,7 +318,9 @@ export const GROUND_FUNCTIONS = /* glsl */ `
         vec2 p = vec2((turn / 6.2831853 + 0.5) * around, soilPoint.y / shape.z * 1.2);
         Cell cell = cellAt(p, around);
         float height = cell.middle.y * shape.z / 1.2;
-        float there = step(below, height) * step(height, top + shape.z * 0.7 * (soilHash(vec3(cell.own, 2.0)) - 0.5));
+        // Judged by the stone's own middle, so that it is there as a whole or not at all.
+        float ownTop = min(shape.x + layerWave((cell.middle.x / around - 0.5) * 6.2831853, float(i)) * shape.y, soilTop - under);
+        float there = step(below, height) * step(height, ownTop + shape.z * 0.7 * (soilHash(vec3(cell.own, 2.0)) - 0.5));
         float shown = layStone(color, cell, insideStone(cell) * there, layerDark[i], layerLight[i]);
         groundTilt = mix(groundTilt, (cell.from.x * vec3(outwards.y, 0.0, -outwards.x) + cell.from.y * vec3(0.0, 1.0, 0.0)) * 1.1, shown);
       }

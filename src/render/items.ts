@@ -276,9 +276,14 @@ export class ItemsView {
     return true;
   }
 
-  /** The soil and the bare tops of everything stiff that lies on it. */
-  get tops(): Ground {
-    return this.layout.tops;
+  /** How everything stiff lies, apart from what is in hand. */
+  get lying(): Layout {
+    return this.layout;
+  }
+
+  /** What the player is holding over the jar. */
+  get inHand(): Item | undefined {
+    return this.attention.held === undefined ? undefined : this.nodes.get(this.attention.held)?.item;
   }
 
   /** The ground under something, as if it were not there itself. */
