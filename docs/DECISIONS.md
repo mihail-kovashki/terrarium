@@ -309,3 +309,12 @@ Plants and landscapes stay in the first download. All of them together are about
 With the switch `dew`, fine drops gather inside the glass in the cool morning and are gone by midday. There is more near water and in a well planted jar, and none in dry or far places. The simulation keeps a map of 384 × 128 cells around the glass that says how wet each is (`src/sim/dew.ts`), and the glass draws a drop wherever a place is wet enough for one. So there is no geometry for them, and a drop that runs down leaves a clear track by wiping its cells. At most six run at once, and only while the jar is awake: they rest with the wind after a minute, and never run for someone who prefers less motion.
 
 The mister wets the same map, or the leaves around a place, for a minute or two. It does nothing for the plants, because nothing here needs care. None of it is saved: the hour brings the dew back, and what was sprayed would have dried by then. The aquarium has no dew. It is under water nearly to its rim, and close up it is already the slowest view.
+
+Measured on the Mac in a forest jar with 30 grown items at seven in the morning (3024 × 1964, builds drawn turn by turn), before two small savings in the shaders:
+
+| | Without dew | With dew |
+|---|---|---|
+| Default view | 9.0 ms | 10.0 ms |
+| Close up | 10.8 ms | 12.9 ms |
+
+Running drops, misting and the heaviest landscapes are not measured. The hot spring takes 12.4 ms close up without dew, so measure it before dew is switched on for everyone.

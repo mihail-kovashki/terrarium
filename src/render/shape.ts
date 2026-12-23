@@ -64,7 +64,7 @@ const dusting = {
 /** Beads of water on leaves, wood and stones. */
 const MOST_WET = 8;
 const wetness = {
-  /** Whether there are any, and how much dew lies on everything. */
+  /** 0 for none, 1 for dew, 2 when places were sprayed too, and then how much dew lies on everything. */
   wet: { value: new THREE.Vector2() },
   /** Places that were sprayed, and how wet they still are. */
   wetPlaces: { value: Array.from({ length: MOST_WET }, () => new THREE.Vector4()) },
@@ -80,7 +80,7 @@ export function wetItems({ x, y, z }: THREE.Vector3, amount: number): void {
   if (near) near.w = Math.min(near.w + amount, 1);
   // The driest makes room.
   else places.reduce((least, place) => (place.w < least.w ? place : least)).set(x, y, z, Math.min(amount, 1));
-  wetness.wet.value.x = 1;
+  wetness.wet.value.x = 2;
 }
 
 /** Lets the leaves dry, and says how much dew lies on them by itself. Returns whether any sprayed place is still wet. */
@@ -90,7 +90,7 @@ export function dryItems(seconds: number, dew: number): boolean {
     place.w = Math.max(place.w * Math.exp(-seconds / LEAVES_DRY) - seconds * 0.002, 0);
     any ||= place.w > 0;
   }
-  wetness.wet.value.set(any || dew > 0 ? 1 : 0, dew);
+  wetness.wet.value.set(any ? 2 : dew > 0 ? 1 : 0, dew);
   return any;
 }
 
@@ -98,7 +98,8 @@ const BEADS = /* glsl */ `
         if (wet.x > 0.0 && vPlace.y > underWater.x) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
           float damp = wet.y * smoothstep(0.0, 0.8, up);
-          for (int i = 0; i < ${MOST_WET}; i++) damp = max(damp, wetPlaces[i].w * smoothstep(0.42, 0.1, distance(vPlace, wetPlaces[i].xyz)));
+          // Most mornings nothing was sprayed, and plants cover each other many times over.
+          if (wet.x > 1.0) for (int i = 0; i < ${MOST_WET}; i++) damp = max(damp, wetPlaces[i].w * smoothstep(0.42, 0.1, distance(vPlace, wetPlaces[i].xyz)));
           if (damp > 0.01) {
             // They stay on their leaf as it moves, so they are placed on the plant and not in the jar.
             vec3 cell = floor(vOwn * 27.0);

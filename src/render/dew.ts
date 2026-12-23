@@ -61,6 +61,8 @@ export const DEW_FUNCTIONS = /* glsl */ `
     vec2 p = vec2(at.x * columns, at.y * finer);
     vec2 cell = floor(p);
     float own = dewHash(cell + finer);
+    // Most cells have no drop, so this comes before the rest of the work.
+    if (own >= share) return vec3(0.0);
     float size = largest * (0.45 + 0.55 * dewHash(cell + 3.1)) * smoothstep(0.0, 0.3, share - own);
     if (size < 0.03) return vec3(0.0);
     vec2 from = fract(p) - mix(vec2(size), vec2(1.0 - size), vec2(dewHash(cell + 5.7), dewHash(cell + 9.2)));
