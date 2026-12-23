@@ -1,9 +1,13 @@
 import * as THREE from "three";
 import { createAutosave } from "./app/autosave";
 import { openJar } from "./app/storage";
+import { createPicker } from "./app/pointer";
+import { createSoilTool } from "./app/soilTool";
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
+import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
+import { History, soilChange } from "./sim/history";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
@@ -17,6 +21,8 @@ renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
 
 const scene = createStage(renderer);
+const soilView = createSoilView(state.soil);
+scene.add(soilView.mesh);
 scene.add(createGlass());
 
 const orbit = createOrbitCamera(canvas, state.view);
@@ -24,6 +30,75 @@ orbit.controls.addEventListener("change", () => {
   state.view = orbit.view();
   autosave.changed();
 });
+
+const history = new History();
+const shapeButton = document.querySelector<HTMLButtonElement>("#shape")!;
+const undoButton = document.querySelector<HTMLButtonElement>("#undo")!;
+
+/** Call after any change to the jar, so that the screen and the save follow. */
+function changed() {
+  soilView.update(state.soil);
+  undoButton.disabled = !history.canUndo;
+  autosave.changed();
+}
+
+const soilTool = createSoilTool({
+  canvas,
+  camera: orbit.camera,
+  view: soilView,
+  pick: createPicker(canvas, orbit.camera),
+  soil: () => state.soil,
+  change(soil) {
+    state.soil = soil;
+    changed();
+  },
+  finish(before) {
+    history.record(soilChange(before, state.soil));
+    changed();
+  },
+});
+
+function shapeSoil(on: boolean) {
+  soilTool.active = on;
+  shapeButton.setAttribute("aria-pressed", String(on));
+}
+
+// Listening on the way down lets a press on the soil keep the camera still.
+canvas.addEventListener(
+  "pointerdown",
+  (event) => {
+    if (event.button !== 0 || !soilTool.press(event)) return;
+    orbit.controls.enabled = false;
+    canvas.setPointerCapture(event.pointerId);
+  },
+  { capture: true },
+);
+canvas.addEventListener("pointermove", (event) => soilTool.move(event));
+for (const end of ["pointerup", "pointercancel"] as const) {
+  canvas.addEventListener(end, (event) => {
+    soilTool.release(event);
+    orbit.controls.enabled = true;
+  });
+}
+
+function undo() {
+  history.undo(state);
+  changed();
+}
+shapeButton.addEventListener("click", () => shapeSoil(!soilTool.active));
+undoButton.addEventListener("click", undo);
+window.addEventListener("keydown", (event) => {
+  const command = event.metaKey || event.ctrlKey;
+  if (command && event.key.toLowerCase() === "z") {
+    event.preventDefault();
+    if (event.shiftKey) {
+      history.redo(state);
+      changed();
+    } else undo();
+  } else if (event.key === "s" && !command) shapeSoil(!soilTool.active);
+  else if (event.key === "Escape") shapeSoil(false);
+});
+changed();
 
 function resize() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -40,5 +115,7 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  Object.assign(window, { terrarium: { renderer, scene, orbit } });
+const soilView = createSoilView(state.soil);
+scene.add(soilView.mesh);
+scene.add(createGlass());
 }

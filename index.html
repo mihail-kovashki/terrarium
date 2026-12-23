@@ -9,6 +9,11 @@
   </head>
   <body>
     <canvas id="scene" aria-label="A glass jar on a table"></canvas>
+    <div class="bar" role="toolbar" aria-label="Tools">
+      <button id="shape" type="button" aria-pressed="false" title="Shape the soil (S)">Shape soil</button>
+      <span class="divider"></span>
+      <button id="undo" type="button" title="Undo (⌘Z)">Undo</button>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

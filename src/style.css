@@ -17,3 +17,58 @@ body {
 #scene:active {
   cursor: grabbing;
 }
+
+.bar {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 999px;
+  background: #f4f1e8e0;
+  box-shadow: 0 6px 24px #4a403024;
+  user-select: none;
+}
+
+.bar button {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #4b4a3f;
+  font: 500 14px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  cursor: pointer;
+  transition:
+    background 160ms,
+    color 160ms,
+    opacity 160ms;
+}
+
+.bar button:hover:not(:disabled) {
+  background: #e4e0d2;
+}
+
+.bar button[aria-pressed="true"] {
+  background: #6c7f58;
+  color: #fbfaf4;
+}
+
+.bar button:focus-visible {
+  outline: 2px solid #6c7f58;
+  outline-offset: 2px;
+}
+
+.bar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: #cfcabb;
+}

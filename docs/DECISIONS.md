@@ -25,3 +25,11 @@ Chosen by the owner on 2026-12-23, after seeing both on the same jar with thirty
 | Close up | 11.1 ms | 3.1 ms |
 
 Time for a whole frame on an M1 Max at 3024 × 1964 in Chrome, median of five runs of 150 frames. 60 fps allows 16.7 ms. Real refraction also draws everything behind the glass a second time, so its cost grows with the contents.
+
+## Shaping the soil is a tool you switch on
+
+With it off, dragging anywhere turns the camera. With it on, dragging on the soil shapes it and dragging anywhere else still turns the camera. A drag moves the ground with the pointer, and slopes are kept gentle enough that the soil never forms spikes.
+
+## Undo steps record only what they changed
+
+Each step knows how to take back its own change, instead of restoring a copy of the whole jar. Growth that happened in between is therefore kept.
