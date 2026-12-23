@@ -14,8 +14,9 @@ import { isWinter, landscapeOf, newJar, waterOf } from "./landscape";
 import { createAir } from "./render/air";
 import { atHour } from "./render/daylight";
 import { createFireflies } from "./render/fireflies";
-import { createGlass, loadGlass } from "./render/glass";
+import { createGlass, loadGlass, setRain, stepRain } from "./render/glass";
 import { ItemsView } from "./render/items";
+import { createLamps } from "./render/lamps";
 import { loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
@@ -77,6 +78,8 @@ soil.dress(landscape);
 const air = createAir(state.soil);
 air.dress(day?.look ?? landscape);
 dressItems(landscape, vessel);
+setRain(landscape.rain ?? 0);
+stepRain(7);
 soil.rakeAround(rocksIn(state));
 // &water=0.55 sets a level as the player would.
 const level = standingWater(state.soil, params.has("water") ? Number(params.get("water")) : null, waterOf(landscape));
@@ -88,6 +91,11 @@ const glass = createGlass(vessel);
 air.leaveOut([glass]);
 stage.scene.add(soil.mesh, items.group, air.group, glass);
 for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
+const lamps = createLamps();
+lamps.dress(landscape);
+items.group.updateMatrixWorld(true);
+lamps.follow(items.group, state);
+stage.scene.add(lamps.group);
 
 if (day) {
   const fireflies = createFireflies(vessel, state.seed, {
@@ -111,11 +119,11 @@ camera.position
 camera.lookAt(target);
 if (params.has("visitors")) {
   const visitors = new VisitorsView();
-  const guests = visitorsOf(state, Number(params.get("visitors")), 0, isWinter(landscape));
+  const guests = visitorsOf(state, Number(params.get("visitors")), 0, isWinter(landscape), level);
   const at = Number(params.get("at") ?? 600);
   visitors.show(guests);
   stage.scene.add(visitors.group);
-  visitors.step(state, items.lying, undefined, at, true);
+  visitors.step(state, items.lying, undefined, at, true, level);
   console.info(guests.map(({ kind }) => kind).join(", ") || "nobody", `on day ${params.get("visitors")}`);
   const near = visitors.group.children[Number(params.get("near") ?? NaN)];
   if (near) {
@@ -124,7 +132,7 @@ if (params.has("visitors")) {
     camera.updateProjectionMatrix();
     camera.lookAt(near.position);
   }
-  Object.assign(window, { visitors: (time: number) => visitors.step(state, items.lying, undefined, time, true) });
+  Object.assign(window, { visitors: (time: number) => visitors.step(state, items.lying, undefined, time, true, level) });
 }
 renderer.setAnimationLoop(() => {
   renderer.render(stage.scene, camera);

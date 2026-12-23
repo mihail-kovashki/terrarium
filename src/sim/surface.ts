@@ -3,9 +3,11 @@ import { looksAge } from "./growth";
 import { isPlant, type Item } from "./items";
 import { itemShape } from "./shapes";
 import { fitPlant } from "./shapes/fit";
+import type { Shape } from "./shapes/shape";
 import { soilHeight, type Soil } from "./soil";
 import { SPECIES } from "./species";
 import { fromCore } from "./vessel";
+import { reachWater } from "./water";
 
 /** What a small creature walks on: soil, rocks, wood and the cushions that cover them. */
 export interface Surface extends Ground {
@@ -16,6 +18,13 @@ export interface Surface extends Ground {
 /** The ground a plant is shaped to. Plants that cling follow every slope, and the others stand on their foot. */
 export const groundOf = (item: Item, ground: Ground): Ground =>
   SPECIES.get(item.kind)?.clings ? ground : footing(ground, item);
+
+/** A plant with floating leaves, drawn for where the water really stands. Any other is left as it is. */
+export function onWater(shape: Shape, item: Item, under: Ground, water: number | undefined): Shape {
+  const floats = SPECIES.get(item.kind)?.floats;
+  if (floats === undefined || water === undefined) return shape;
+  return reachWater(shape, floats, (water - groundHeight(under, item.x, item.z)) / item.scale);
+}
 
 export const isCover = (item: Item): boolean => SPECIES.get(item.kind)?.group === "ground cover";
 
@@ -32,27 +41,38 @@ export const layOutItems = (soil: Soil, items: readonly Item[]): Layout =>
 const SPRINGY = 0.016;
 
 /** Raises a grid to the tops of these plants, as they stand in the jar. */
-function raisePlants(lift: Float32Array, ground: Ground, plants: readonly Item[]): void {
+function* raisePlants(lift: Float32Array, ground: Ground, plants: readonly Item[]): Generator<void> {
   for (const item of plants) {
     const shape = itemShape(item.kind, item.seed, looksAge(item));
     const own = groundOf(item, ground);
     const { positions } = fitPlant(shape, item, own);
-    const foot = groundHeight(own, item.x, item.z);
+    const foot = groundHeight(own, item.x, item.z) + item.lift;
     for (let i = 0; i < positions.length; i += 3) {
       positions[i]! += item.x;
       positions[i + 1]! += foot;
       positions[i + 2]! += item.z;
     }
     raise(lift, ground.soil, positions, shape.indices);
+    yield;
   }
 }
 
-export function surfaceOf({ ground, tops }: Layout, items: readonly Item[]): Surface {
+/** Does something that stops along the way all at once. */
+export function finish<T>(work: Generator<void, T>): T {
+  let step = work.next();
+  while (!step.done) step = work.next();
+  return step.value;
+}
+
+export const surfaceOf = (layout: Layout, items: readonly Item[]): Surface => finish(layingSurface(layout, items));
+
+/** The same, stopping after every plant so that it can be spread over several frames. */
+export function* layingSurface({ ground, tops }: Layout, items: readonly Item[]): Generator<void, Surface> {
   const covers = items.filter(isCover);
   if (covers.length === 0) return tops;
   const bare = tops.lift ?? emptyLift(tops.soil.vessel);
   const lift = bare.slice();
-  raisePlants(lift, ground, covers);
+  yield* raisePlants(lift, ground, covers);
   const cushions = Uint8Array.from(lift, (height, i) => (height > bare[i]! + 0.004 ? 1 : 0));
   cushions.forEach((cushion, i) => (lift[i]! += cushion * SPRINGY));
   return { soil: tops.soil, lift, cushions };
@@ -63,11 +83,15 @@ export function surfaceOf({ ground, tops }: Layout, items: readonly Item[]): Sur
  * nothing if leaves hang over it, and less for every side on which something
  * taller stands close by.
  */
-export function openness({ ground }: Layout, surface: Surface, items: readonly Item[]): (x: number, z: number) => number {
+export function* findingOpenness(
+  { ground }: Layout,
+  surface: Surface,
+  items: readonly Item[],
+): Generator<void, (x: number, z: number) => number> {
   const { vessel } = surface.soil;
   const walked = surface.lift ?? emptyLift(vessel);
   const crown = walked.slice();
-  raisePlants(crown, ground, items.filter((item) => isPlant(item.kind) && !isCover(item)));
+  yield* raisePlants(crown, ground, items.filter((item) => isPlant(item.kind) && !isCover(item)));
   const at = (x: number, z: number) => fineAt(vessel, x, z);
   return (x, z) => {
     const here = at(x, z);

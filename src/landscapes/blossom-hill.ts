@@ -13,7 +13,7 @@ export default {
   light: { color: "#ffe9df", strength: 2.5, from: [-4, 4.6, 2.4] },
   fill: 0.72,
   tint: { sky: "#f2dfe8", ground: "#8f9c62", strength: 0.5 },
-  specks: { color: "#f6cdd6", count: 16, size: 0.018, from: 0.8, to: 1.9 },
+  specks: { color: "#f6cdd6", count: 16, size: 0.026, from: 0.45, to: 1.8, moves: -0.08, sways: 0.12 },
   ground: {
     color: "#4b3a2b",
     crumbs: "#77614a",
@@ -28,6 +28,7 @@ export default {
       { to: 0.3, color: "#51402f", streaks: "#6d563e", wavy: 0.03 },
     ],
   },
+  sounds: ["birds"],
   first: ["cherry", "clover", "grass", "meadow-daisy", "moss", "rock-river"],
   sample: [
     ["cherry", 0, -0.1, 1.65],

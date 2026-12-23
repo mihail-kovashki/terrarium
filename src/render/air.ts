@@ -25,6 +25,8 @@ export interface Air {
   update(soil: Soil): void;
   /** Moves the specks on to this time, in seconds, and sets how bright they are. */
   step(time: number, brightness?: number): void;
+  /** Whether something in the air is moving, such as snow or fireflies. */
+  readonly lively: boolean;
 }
 
 export function createAir(soil: Soil): Air {
@@ -55,6 +57,9 @@ export function createAir(soil: Soil): Air {
       water.update(ground, level);
     },
     step: specks.step,
+    get lively() {
+      return specks.points.visible;
+    },
   };
 }
 
@@ -312,6 +317,8 @@ function createSpecks(vessel: Vessel) {
     glow: { value: 0 },
     time: { value: 0 },
     brightness: { value: 1 },
+    /** The lowest place, the height they move through, how fast, and how far they sway. */
+    travel: { value: new THREE.Vector4(0, 1, 0, 0) },
   };
   let scattered = "";
   const material = new THREE.ShaderMaterial({
@@ -324,14 +331,23 @@ function createSpecks(vessel: Vessel) {
       uniform float glow;
       uniform float time;
       uniform float brightness;
+      uniform vec4 travel;
       varying float bright;
       void main() {
         float own = chance * 40.0;
         // Each wanders around its own place, and the glowing ones come and go.
         vec3 place = position + 0.05 * vec3(sin(time * 0.31 + own), sin(time * 0.43 + own * 1.7), cos(time * 0.27 + own * 2.3));
+        float ends = 1.0;
+        if (travel.z != 0.0) {
+          // Some are quicker than others. At one end they fade away, and start again at the other.
+          float along = mod(position.y - travel.x + time * travel.z * (0.7 + 0.6 * fract(chance * 5.0)), travel.y);
+          place.y = travel.x + along;
+          place.xz += travel.w * vec2(sin(time * 0.9 + own * 1.3 + along * 5.0), cos(time * 0.7 + own + along * 4.0));
+          ends = smoothstep(0.0, 0.08, along) * smoothstep(travel.y, travel.y - 0.12, along);
+        }
         vec4 seen = viewMatrix * vec4(place, 1.0);
         float pulse = smoothstep(-0.5, 0.7, sin(time * (0.5 + 0.4 * chance) + own * 3.0));
-        bright = (0.45 + 0.55 * chance) * mix(1.0, pulse, glow) * brightness;
+        bright = (0.45 + 0.55 * chance) * mix(1.0, pulse, glow) * brightness * ends;
         gl_Position = projectionMatrix * seen;
         gl_PointSize = size * (0.6 + 0.8 * fract(chance * 7.0)) * projectionMatrix[1][1] / -seen.z;
       }`,
@@ -359,7 +375,8 @@ function createSpecks(vessel: Vessel) {
       uniforms.speckColor.value.set(look.color);
       uniforms.glow.value = look.glow ?? 0;
       uniforms.size.value = look.size * window.innerHeight * Math.min(window.devicePixelRatio, 2) * 0.5;
-      const scatter = [look.count, look.from, look.to].join();
+      uniforms.travel.value.set(FLOOR + look.from, look.to - look.from, look.moves ?? 0, look.sways ?? 0);
+      const scatter = [look.count, look.from, look.to, !!look.moves].join();
       if (scatter === scattered) return;
       scattered = scatter;
       const positions = new Float32Array(look.count * 3);
@@ -368,7 +385,9 @@ function createSpecks(vessel: Vessel) {
         // The same scattering every time, so that pictures can be compared.
         const [a, b, c] = [0.7548777, 0.5698403, 0.3819660].map((step) => (0.5 + step * (i + 1)) % 1) as [number, number, number];
         const y = FLOOR + look.from + (look.to - look.from) * c;
-        const [x, z] = scatterIn(vessel, a, b, y, 0.06);
+        // Those that travel have to fit everywhere on their way.
+        const wide = look.moves ? innerRadiusAt(vessel, FLOOR + look.to) - (look.sways ?? 0) : innerRadiusAt(vessel, y);
+        const [x, z] = scatterIn(vessel, a, b, wide - 0.06);
         positions.set([x, y, z], i * 3);
         chances[i] = (a * 13.7 + b * 5.1) % 1;
       }

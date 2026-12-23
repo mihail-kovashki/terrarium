@@ -106,6 +106,30 @@ it("keeps walkers on the ground, inside the glass and slow", () => {
   expect(found.size).toBeGreaterThan(1);
 }, 30_000);
 
+it("keeps walkers out of the water, and lets a damselfly sit on a floating leaf", () => {
+  const state = planted(5);
+  placeItem(state, nextItem(state, "water-lily", { x: 0.35, z: -0.1 }));
+  const lily = state.items.at(-1)!;
+  lily.age = MATURE_MS;
+  const layout = layOutItems(state.soil, state.items);
+  const surface = surfaceOf(layout, state.items);
+  const heights = [...state.soil.heights].sort((a, b) => a - b);
+  const water = heights[Math.floor(heights.length * 0.7)]!;
+  let walkers = 0;
+  for (let day = 0; day < 10; day++) {
+    for (const visitor of visitorsOf(state, day, 0, false, water)) {
+      if ("rests" in visitor) continue;
+      walkers++;
+      const way = lay(surface, detour(JAR, visitor.walk.loop, feetOf(state.items)));
+      expect(Math.min(...way.map(([, y]) => y))).toBeGreaterThan(water);
+    }
+  }
+  expect(walkers).toBeGreaterThan(0);
+  for (const level of [water, water + 0.15]) {
+    expect(perchOn(lily, layout.ground, 1, level)!.at[1]).toBeGreaterThan(level - 0.01);
+  }
+}, 30_000);
+
 it("goes around plants' feet and gets out of the hand's way", () => {
   const loop = Array.from({ length: 200 }, (_, i) => [Math.cos(i / 31.83) * 0.7, Math.sin(i / 31.83) * 0.7] as const);
   const foot = { x: 0.68, z: 0.02, radius: 0.12 };
@@ -119,6 +143,15 @@ it("goes around plants' feet and gets out of the hand's way", () => {
     expect(Math.hypot(x - hand.x, z - hand.z)).toBeGreaterThan(hand.radius * 0.95);
     expect(Math.hypot(x, z)).toBeLessThan(JAR.innerRadius);
   }
+});
+
+it("lifts a moth along with its plant", () => {
+  const state = planted(5);
+  const { ground } = layOutItems(state.soil, state.items);
+  const fern = state.items.find(({ kind }) => kind === "fern")!;
+  const low = perchOn(fern, ground, 1)!;
+  const high = perchOn({ ...fern, lift: 0.1 }, ground, 1)!;
+  expect(high.at[1] - low.at[1]).toBeCloseTo(0.1, 1);
 });
 
 it("gives a moth a leaf inside the jar, on plants that are there", () => {

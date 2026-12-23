@@ -1,4 +1,4 @@
-import { innerRadiusAt, type Vessel } from "../sim/vessel";
+import type { Vessel } from "../sim/vessel";
 
 /** One of many steps around a vessel, from the middle of its front and back to there. */
 export interface Step {
@@ -67,10 +67,8 @@ export function spread({ innerRadius, half }: Vessel, amount: number): { x: numb
   return { x: 1 + wider / half.x, z: 1 + wider / half.z };
 }
 
-/** A spot at a height, scattered evenly by two numbers from 0 to 1. */
-export function scatterIn(vessel: Vessel, a: number, b: number, height: number, margin: number): [x: number, z: number] {
-  const { core } = vessel;
-  const radius = innerRadiusAt(vessel, height) - margin;
+/** A spot no further from the core than the radius, scattered evenly by two numbers from 0 to 1. */
+export function scatterIn({ core }: Vessel, a: number, b: number, radius: number): [x: number, z: number] {
   if (core.x === 0 && core.z === 0) {
     return [Math.cos(b * Math.PI * 2) * Math.sqrt(a) * radius, Math.sin(b * Math.PI * 2) * Math.sqrt(a) * radius];
   }

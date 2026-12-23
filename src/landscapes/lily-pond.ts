@@ -25,6 +25,7 @@ export default {
     ],
   },
   water: { level: 0.41, shallow: "#8aa07a", deep: "#2c4436", clear: 0.3 },
+  sounds: ["birds"],
   first: ["water-lily", "lotus", "reed", "grass", "moss", "rock-river"],
   sample: [
     ["water-lily", 0.1, 0.18, 1],
