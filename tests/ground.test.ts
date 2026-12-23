@@ -141,7 +141,7 @@ describe("plants that stand on their own foot", () => {
 
 describe("plants under an arch", () => {
   /** Two feet and a beam across them, with its underside this high. */
-  const gate = (high: number): Thing => {
+  const gate = (high: number, model = "ornament-gate-red"): Thing => {
     const boxes = [
       [-0.45, 0, 0.1, high + 0.1],
       [0.35, 0, 0.1, high + 0.1],
@@ -152,7 +152,7 @@ describe("plants under an arch", () => {
     );
     // Only tops and undersides count for what stands on it.
     const indices = boxes.flatMap((_, box) => [0, 1, 4, 1, 5, 4, 2, 3, 6, 3, 7, 6].map((at) => at + box * 8));
-    return { item: { ...put("rock", 0, 0), turn: 0 }, shape: { positions: Float32Array.from(positions), indices: Uint32Array.from(indices) } as Shape };
+    return { item: { ...put("ornament", 0, 0), model, turn: 0 }, shape: { positions: Float32Array.from(positions), indices: Uint32Array.from(indices) } as Shape };
   };
   const level = createSoil(3);
   const raisedAt = (things: Thing[], x: number) =>
@@ -167,6 +167,10 @@ describe("plants under an arch", () => {
     expect(raisedAt([gate(0.5)], 0.4)).toBeGreaterThan(0.4);
     const stone = thing(put("rock", 0, 0, 0.5));
     expect(raisedAt([stone, gate(0.5)], 0)).toBeGreaterThan(0.05);
+  });
+
+  it("stay on top of anything else with a gap below it, as in jars planted before", () => {
+    expect(raisedAt([gate(0.5, "rock-river-flat")], 0)).toBeGreaterThan(0.5);
   });
 
   it("notice a stone put below it", () => {

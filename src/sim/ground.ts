@@ -42,7 +42,18 @@ export function fineAt(vessel: Vessel, x: number, z: number): number {
   return near(z + vessel.half.z, rows) * columns + near(x + vessel.half.x, columns);
 }
 
-/** Under an arch this high, plants stand on the soil below it and not on top. */
+/**
+ * What one can walk through. Under one of these this high, plants stand on the
+ * soil below it and not on top. Everything else keeps them on top, also where
+ * stones are piled up over a gap, so that planted jars open as they were left.
+ */
+const ARCHES: ReadonlySet<string> = new Set([
+  "ornament-arch-broken",
+  "ornament-gate-red",
+  "ornament-whale-ribs",
+  "rock-limestone-arch",
+  "rock-sandstone-arch",
+]);
 const HEADROOM = 0.3;
 
 /** Plants reach a steep side by climbing at most this steeply, because no plant clings to a wall. */
@@ -126,7 +137,7 @@ export function layOut(soil: Soil, things: readonly Thing[]): Layout {
     const over = overreach(soil.vessel, points, thing.item);
     if (over) outside.set(thing.item.id, over);
     if (thing.item.lift > 0 && floats(tops, points)) continue;
-    raise(lift, soil, points, thing.shape.indices, gap);
+    raise(lift, soil, points, thing.shape.indices, gap, ARCHES.has(thing.item.model ?? ""));
   }
   const filled = lift.slice();
   slope(filled, soil.vessel);
@@ -505,8 +516,8 @@ function laid({ positions }: Shape, { x, z, turn, scale }: Item, { y, up }: Pose
   return placed;
 }
 
-/** Raises the grid to the top of a shape, triangle by triangle. `gap` is lowered to how far its underside is above the soil. */
-export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array, gap?: Float32Array): void {
+/** Raises the grid to the top of a shape, triangle by triangle. `gap` is lowered to how far its underside is above the soil, or to nothing when it is not `open`. */
+export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array, gap?: Float32Array, open = false): void {
   const { half } = soil.vessel;
   const { columns, rows } = fineGrid(soil.vessel);
   const column = (at: number) => (points[at * 3]! + half.x) / CELL;
@@ -529,7 +540,7 @@ export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indi
         const at = r * columns + q;
         const above = top - soilHeight(soil, q * CELL - half.x, r * CELL - half.z);
         lift[at] = Math.max(lift[at]!, above);
-        if (gap) gap[at] = Math.min(gap[at]!, above);
+        if (gap) gap[at] = open ? Math.min(gap[at]!, above) : 0;
       }
     }
   }

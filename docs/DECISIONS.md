@@ -244,7 +244,7 @@ Measured that way with 30 grown items, the fish and the soft shade cost too litt
 
 ## Plants that stand grow under an arch, not on it
 
-Only x and z are saved for a plant, so what it stands on follows from what is there. Where the lowest part of everything above the soil is more than 0.3 high, a plant on its own foot stands on the soil below: flowers grow inside a whale's ribs and grass goes through a gate. Moss and vines still climb over the top. Stones and ornaments still come to rest on the highest thing there.
+Only x and z are saved for a plant, so what it stands on follows from what is there. Under a model that is an arch (`ARCHES` in `src/sim/ground.ts`), where it is more than 0.3 high, a plant on its own foot stands on the soil below: flowers grow inside a whale's ribs and grass goes through a gate. Moss and vines still climb over the top. Stones and ornaments still come to rest on the highest thing there. Everything that is not such an arch keeps plants on top, even over a gap, because planted jars must open as they were left.
 
 ## Plants move in the wind on the graphics card
 
