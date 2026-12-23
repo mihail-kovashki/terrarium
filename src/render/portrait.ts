@@ -9,6 +9,7 @@ import { createCarpetView } from "./carpet";
 import { createGlass, setRain, stepRain } from "./glass";
 import { ItemsView } from "./items";
 import { createLamps } from "./lamps";
+import { setMoonlight } from "./moonlight";
 import { createScatterView } from "./scatter";
 import { dressItems, setItemsWater } from "./shape";
 import { createSoilView } from "./soil";
@@ -58,6 +59,7 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       const { vessel } = state.soil;
       const look = landscapeOf(state.landscape);
       stage.dress(look);
+      setMoonlight(0);
       // Its shadow would end at the edge of the picture. The shelf has one of its own.
       for (const part of stage.around) part.visible = false;
 

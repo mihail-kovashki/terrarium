@@ -389,3 +389,7 @@ A landscape can say in `art` which layers a new jar starts with. They are given 
 ## A jar has an age of its own
 
 A jar that starts planted has plants of about ten days, and used to say that it was ten days old at once. Now the jar keeps its own age, which grows with the plants. What it says is counted from its first plant that is still there, and never more than the age of the jar, so one that was just made says "planted today". Older jars take the age of their oldest plant, and say what they said before.
+
+## Moss loses its colour by moonlight
+
+At night the light is blue, but the bright green of moss on the ground stayed green and stood out as if it had a light of its own. Eyes hardly see colour by moonlight, so the stronger a green on the ground is, the more of it is lost. `src/render/moonlight.ts` does it for the ground and its tufts. Plants are darker and look right as they are, and so do landscapes that are dark at any hour.

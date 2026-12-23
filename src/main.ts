@@ -52,6 +52,7 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
+import { setMoonlight } from "./render/moonlight";
 import { blow, dressItems, dryItems, loadModels, setItemsWater, wetItems } from "./render/shape";
 import { createSeasonal } from "./render/seasonal";
 import { atSeason, hasSeasons } from "./render/seasons";
@@ -382,6 +383,8 @@ function showLight() {
   if (day) stage.light(day);
   else stage.dress(own);
   const look = day?.look ?? own;
+  // A landscape that is dark at any hour was made to look right as it is.
+  setMoonlight(day && look !== own ? day.night : 0);
   air.dress(look);
   dressItems(look, vessel);
   lamps.dress(look);
