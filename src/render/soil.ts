@@ -17,8 +17,6 @@ import { SOIL, soilHeight, type Soil } from "../sim/soil";
 
 const SEGMENTS = 128;
 const RINGS = 48;
-/** Rows of points down the side, following the rounded corner of the jar. */
-const SIDE = 10;
 
 /** How much wider than it is the soil is drawn. */
 const SPREAD = 1.035;
@@ -49,7 +47,9 @@ export function createSoilView(soil: Soil): SoilView {
   const steps = goAround(vessel, SEGMENTS);
   const wide = spread(vessel, SPREAD);
   const columns = steps.length;
-  const rows = RINGS + 1 + SIDE;
+  /** Where the glass bends, from the top down. The side has a row at each, so that it never cuts across a bend. */
+  const bends = [...new Set(vessel.inner.map(([, y]) => Math.max(y, FLOOR + 0.002)))].sort((a, b) => b - a);
+  const rows = RINGS + 1 + 1 + bends.length;
   const positions = new Float32Array(columns * rows * 3);
   const normals = new Float32Array(columns * rows * 3);
   /** How high the surface is straight above each point. */
@@ -106,11 +106,10 @@ export function createSoilView(soil: Soil): SoilView {
         );
       }
     }
-    for (let row = 0; row < SIDE; row++) {
-      const down = row / (SIDE - 1);
+    for (const bend of [Infinity, ...bends]) {
       for (const { cx, cz, nx, nz } of steps) {
         const top = soilHeight(next, cx + nx * vessel.innerRadius, cz + nz * vessel.innerRadius);
-        const y = top + (FLOOR + 0.002 - top) * Math.sqrt(down);
+        const y = Math.min(top, bend);
         const radius = innerRadiusAt(vessel, y);
         put(cx + nx * radius, y, cz + nz * radius, nx, 0, nz, top);
       }
