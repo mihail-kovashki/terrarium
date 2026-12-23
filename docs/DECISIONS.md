@@ -13,3 +13,11 @@ A save that cannot be read, including one from a newer version of the game, is c
 ## The camera position is saved with the jar
 
 It makes coming back feel like returning to the same spot, and it is part of the versioned save.
+
+## Shaping the soil is a tool you switch on
+
+With it off, dragging anywhere turns the camera. With it on, dragging on the soil shapes it and dragging anywhere else still turns the camera. A drag moves the ground with the pointer, and slopes are kept gentle enough that the soil never forms spikes.
+
+## Undo steps record only what they changed
+
+Each step knows how to take back its own change, instead of restoring a copy of the whole jar. Growth that happened in between is therefore kept.
