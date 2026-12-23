@@ -10,7 +10,7 @@ const REACH = 2.4;
 export interface Table {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   /** The colour of the shadow, and how much of its light the glass gathers. */
-  dress(look: Pick<Landscape, "light">, color: THREE.ColorRepresentation, gathers?: number): void;
+  dress(look: Pick<Landscape, "light" | "paper" | "filter">, color: THREE.ColorRepresentation, gathers?: number): void;
 }
 
 /**
@@ -24,6 +24,7 @@ export function createTable(vessel: Vessel): Table {
     foot: { value: vessel.base ? BASE_RADIUS : vessel.innerRadius + WALL - 0.03 },
     /** Which way the light goes on, and how much of it the glass gathers. */
     away: { value: new THREE.Vector3() },
+    deep: { value: 1 },
     lightColor: { value: new THREE.Color() },
     shadeColor: { value: new THREE.Color() },
   };
@@ -45,13 +46,14 @@ export function createTable(vessel: Vessel): Table {
       uniform vec2 core;
       uniform float foot;
       uniform vec3 away;
+      uniform float deep;
       uniform vec3 lightColor;
       uniform vec3 shadeColor;
       void main() {
         vec2 out_ = at - clamp(at, -core, core);
         float gap = length(out_) - foot;
         float beyond = max(gap, 0.0);
-        float dark = 0.42 * exp(-beyond * 16.0) + 0.2 * exp(-beyond * 3.6);
+        float dark = deep * (0.42 * exp(-beyond * 16.0) + 0.2 * exp(-beyond * 3.6));
         float along = dot(normalize(out_ + 1e-5), away.xy);
         float turn = atan(out_.y, out_.x);
         float side = smoothstep(0.35, 1.0, along);
@@ -71,11 +73,13 @@ export function createTable(vessel: Vessel): Table {
   mesh.renderOrder = 1;
   return {
     mesh,
-    dress({ light }, color, gathers = 1) {
+    dress({ light, paper, filter }, color, gathers = 1) {
       const [x, y, z] = light.from;
       const flat = Math.hypot(x, z);
       // Light from straight above falls through the glass without being gathered on one side.
       uniforms.away.value.set(-x / flat, -z / flat, (vessel.base ? 0 : 0.014) * light.strength * Math.min(flat / y, 1) * gathers);
+      // On paper, a brush would only hint at it.
+      uniforms.deep.value = paper || filter ? 0.3 : 1;
       uniforms.lightColor.value.set(light.color);
       uniforms.shadeColor.value.set(color).multiplyScalar(0.35);
     },

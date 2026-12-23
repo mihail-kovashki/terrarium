@@ -127,8 +127,8 @@ function brightness({ backdrop }: Landscape, end: "top" | "bottom"): number {
 /** Whether the backdrop is dark, as at night. */
 export const isDark = (look: Landscape): boolean => brightness(look, "top") < 0.16;
 
-/** In the dark, light on the table is seen much sooner. */
-const gathers = (look: Landscape): number => (isDark(look) ? 0.5 : 1);
+/** In a dim place the glass has no light to gather, and on paper nobody would draw it. */
+const gathers = ({ fill, paper, filter }: Landscape): number => (paper || filter ? 0 : THREE.MathUtils.smoothstep(fill, 0.25, 0.5));
 
 /** Whether light words are easier to read than dark ones on that end of the backdrop. */
 export const needsLightWords = (look: Landscape, end: "top" | "bottom"): boolean => brightness(look, end) < 0.33;
