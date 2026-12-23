@@ -1,12 +1,21 @@
 import * as THREE from "three";
 import type { Landscape } from "../landscape";
+import type { Daylight } from "./daylight";
+import { shadeGlass } from "./glass";
 import { createSky } from "./sky";
 
 export interface Stage {
   scene: THREE.Scene;
   /** Gives the backdrop and the light the look of a landscape. */
   dress(look: Landscape): void;
+  /** The same at one hour of the day. Cheap enough to call for every picture. */
+  light(day: Daylight): void;
 }
+
+/** The room in the reflections is drawn again once its light has changed by this much, which nobody can see. */
+const ROOM_STEP = 0.012;
+/** How dark the shadow on the table is by day. */
+const SHADE = 0.22;
 
 /** What is behind the jar, the table's soft shadow and the lighting. */
 export function createStage(renderer: THREE.WebGLRenderer): Stage {
@@ -14,9 +23,14 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
   const behind = createSky();
   scene.add(behind.mesh);
 
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(createStudio(), 0.03).texture;
+  const studio = createStudio();
+  let pmrem: THREE.PMREMGenerator | undefined = new THREE.PMREMGenerator(renderer);
+  let room = pmrem.fromScene(studio.scene, 0.03);
+  scene.environment = room.texture;
   pmrem.dispose();
+  pmrem = undefined;
+  /** What the room was last drawn with. */
+  const drawn = { window: new THREE.Color("#ffffff"), walls: new THREE.Color("#ffffff") };
 
   const sky = new THREE.HemisphereLight();
   scene.add(sky);
@@ -32,27 +46,54 @@ export function createStage(renderer: THREE.WebGLRenderer): Stage {
   scene.add(key);
 
   // The table is only ever seen by the shadow on it, so it has no edge anywhere.
-  const shade = new THREE.ShadowMaterial({ opacity: 0.22 });
+  const shade = new THREE.ShadowMaterial({ opacity: SHADE });
   const table = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), shade);
   table.position.y = -0.005;
   table.receiveShadow = true;
   scene.add(table);
 
+  const dress = (look: Landscape) => {
+    behind.dress(look);
+    shade.color.set(shadeFor(look));
+    sky.color.set(look.tint?.sky ?? "#ffffff");
+    sky.groundColor.set(look.tint?.ground ?? "#ffffff");
+    sky.intensity = look.tint?.strength ?? 0;
+    scene.environmentIntensity = look.fill;
+    key.color.set(look.light.color);
+    key.intensity = look.light.strength;
+    key.position.set(...look.light.from);
+  };
+
+  const window = new THREE.Color();
+  const walls = new THREE.Color();
   return {
     scene,
-    dress(look) {
-      behind.dress(look);
-      shade.color.set(isDark(look) ? "#000000" : "#4a4030");
-      sky.color.set(look.tint?.sky ?? "#ffffff");
-      sky.groundColor.set(look.tint?.ground ?? "#ffffff");
-      sky.intensity = look.tint?.strength ?? 0;
-      scene.environmentIntensity = look.fill;
-      key.color.set(look.light.color);
-      key.intensity = look.light.strength;
-      key.position.set(...look.light.from);
+    dress,
+    light(day) {
+      dress(day.look);
+      shade.color.set(day.shade.color);
+      shade.opacity = SHADE * day.shade.strength;
+      window.set(day.room.window);
+      walls.set(day.room.walls);
+      shadeGlass(walls);
+      if (apart(window, drawn.window) < ROOM_STEP && apart(walls, drawn.walls) < ROOM_STEP) return;
+      drawn.window.copy(window);
+      drawn.walls.copy(walls);
+      studio.tint(window, walls);
+      pmrem ??= new THREE.PMREMGenerator(renderer);
+      const before = room;
+      room = pmrem.fromScene(studio.scene, 0.03);
+      scene.environment = room.texture;
+      before.dispose();
     },
   };
 }
+
+const apart = (a: THREE.Color, b: THREE.Color) =>
+  Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b));
+
+/** The colour of the shadow on the table. */
+export const shadeFor = (look: Landscape): string => (isDark(look) ? "#000000" : "#4a4030");
 
 /** Whether the backdrop is dark, so that what is written on it has to be light. */
 export function isDark({ backdrop }: Landscape): boolean {
@@ -64,8 +105,13 @@ export function isDark({ backdrop }: Landscape): boolean {
  * What the glass reflects: a dim room with a large soft window on one side and
  * a weaker one opposite. It is only seen in reflections.
  */
-function createStudio(): THREE.Scene {
+function createStudio() {
   const studio = new THREE.Scene();
+  const colors: { material: THREE.MeshBasicMaterial; plain: THREE.Color }[] = [];
+  const add = (mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>) => {
+    colors.push({ material: mesh.material, plain: mesh.material.color.clone() });
+    studio.add(mesh);
+  };
   const panel = (
     color: string,
     strength: number,
@@ -81,17 +127,26 @@ function createStudio(): THREE.Scene {
     );
     mesh.position.set(...position);
     mesh.lookAt(0, 0, 0);
-    studio.add(mesh);
+    add(mesh);
   };
 
-  studio.add(
+  // The large window comes first.
+  panel("#fff4e2", 9, [5, 7], [8, 5, 5]);
+  add(
     new THREE.Mesh(
       new THREE.SphereGeometry(20, 32, 16),
       new THREE.MeshBasicMaterial({ color: "#a9a89f", side: THREE.BackSide }),
     ),
   );
-  panel("#fff4e2", 9, [5, 7], [8, 5, 5]);
   panel("#dfe9f2", 3, [3, 8], [-9, 3, -2]);
   panel("#ffffff", 4, [8, 8], [0, 12, 0]);
-  return studio;
+  return {
+    scene: studio,
+    /** Colours the large window, and everything else. White leaves them as they are. */
+    tint(window: THREE.Color, walls: THREE.Color) {
+      for (const [i, { material, plain }] of colors.entries()) {
+        material.color.copy(plain).multiply(i === 0 ? window : walls);
+      }
+    },
+  };
 }
