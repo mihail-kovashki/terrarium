@@ -1,5 +1,5 @@
 import { MATERIALS } from "../materials";
-import { WAYS, type LayerTool } from "./layerTool";
+import { PATTERNS, WAYS, type LayerTool } from "./layerTool";
 
 /** What a real terrarium is filled with, from the bottom up, and then sand in every colour. */
 const OFFERED = ["gravel", "charcoal", "moss", "soil", "sand", "white-sand"];
@@ -37,6 +37,9 @@ export function createLayerBar(tool: LayerTool, raise: (pixels: number) => void)
   });
   const ways = WAYS.map((way) => ({ way, made: button("#layer-ways", way.label, way.hint, () => void (tool.way = way)) }));
   button("#layer-ways", "Dig all out", "Take out the ground, for a new start from the bottom. Undo brings it back", tool.empty);
+  const patterns = PATTERNS.map((pattern) => ({ pattern, made: button("#layer-patterns", pattern.label, pattern.hint, () => void (tool.pattern = pattern)) }));
+  const repeats = document.querySelector<HTMLInputElement>("#pattern-repeats")!;
+  repeats.addEventListener("input", () => void (tool.repeats = Number(repeats.value)));
   size.addEventListener("input", () => void (tool.reach = Number(size.value)));
 
   function refresh() {
@@ -46,6 +49,11 @@ export function createLayerBar(tool: LayerTool, raise: (pixels: number) => void)
     for (const { material, made } of materials) made.setAttribute("aria-pressed", String(pours && material === tool.material));
     for (const { way, made } of ways) made.setAttribute("aria-pressed", String(way === tool.way));
     document.querySelector<HTMLElement>("#pour-size-label")!.hidden = tool.way.name !== "here";
+    document.querySelector<HTMLElement>("#layer-pattern-row")!.hidden = pours;
+    for (const { pattern, made } of patterns) made.setAttribute("aria-pressed", String(pattern === tool.pattern));
+    document.querySelector<HTMLElement>("#pattern-repeats-label")!.hidden = !tool.pattern.name;
+    repeats.value = String(tool.repeats);
+    document.querySelector<HTMLElement>("#layer-materials")!.hidden = !pours;
     size.value = String(tool.reach);
   }
   return { refresh };
