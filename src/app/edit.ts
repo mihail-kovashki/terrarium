@@ -126,6 +126,22 @@ export function createEdit({ state, view, chosen, record, changed, fetch }: Opti
         return { tilt: tiltOf(tipped(tiltedUp(view.tiltNow(item)), x, z, angle * part)) };
       });
     },
+    /** Gives each of the chosen things a place of its own, worked out from where they all are. */
+    arrange(name: string, places: (items: readonly Item[]) => readonly Partial<Placement>[]) {
+      this.begin(name);
+      const items = chosen();
+      const next = places(items);
+      const done = attempt(name, (part) => (item) => {
+        const to = next[items.indexOf(item)] ?? {};
+        return {
+          ...to,
+          ...(to.x !== undefined && { x: item.x + (to.x - item.x) * part }),
+          ...(to.z !== undefined && { z: item.z + (to.z - item.z) * part }),
+        };
+      });
+      finish();
+      return done;
+    },
     /** Sets anything about the chosen things to an exact value. */
     set: (values: Partial<Placement>) => attempt("Adjusted", () => () => values),
     /** Lets things lie as they would by themselves again. */

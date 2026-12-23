@@ -35,6 +35,8 @@ export interface SoilView {
   highlight(point: { x: number; z: number } | null, reach?: number): void;
   /** Draws a soft ring around the chosen item, or hides it. */
   ring(around: { x: number; z: number; radius: number } | null): void;
+  /** Shows a grid of centimetres on the ground, with every fifth line stronger, or hides it. */
+  guides(shown: boolean): void;
   /** Raked lines flow around these. Only some landscapes have them. */
   rakeAround(stones: readonly { x: number; z: number; radius: number }[]): void;
 }
@@ -63,9 +65,10 @@ export function createSoilView(soil: Soil): SoilView {
 
   const brush = { value: new THREE.Vector4(0, 0, SOIL.reach, 0) };
   const ring = { value: new THREE.Vector4(0, 0, 0, 0) };
+  const guide = { value: 0 };
   const ground = createGroundUniforms();
   const poured = createPouredUniforms();
-  const mesh = new THREE.Mesh(geometry, createMaterial({ ...ground, ...poured.uniforms, brush, ring }));
+  const mesh = new THREE.Mesh(geometry, createMaterial({ ...ground, ...poured.uniforms, brush, ring, guide }));
   mesh.receiveShadow = true;
   mesh.castShadow = true;
 
@@ -123,6 +126,7 @@ export function createSoilView(soil: Soil): SoilView {
       mesh.material.color.set(look.ground.color);
       setGround(ground, look);
     },
+    guides: (shown) => void (guide.value = shown ? 1 : 0),
     highlight(point, reach = SOIL.reach) {
       if (point) brush.value.set(point.x, point.z, reach, 1);
       else brush.value.w = 0;
@@ -157,7 +161,7 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
         soilTop = surface;`,
     );
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `${GROUND_FUNCTIONS}\n${POURED_FUNCTIONS}\nuniform vec4 brush;\nuniform vec4 ring;\nvoid main() {`)
+      .replace("void main() {", `${GROUND_FUNCTIONS}\n${POURED_FUNCTIONS}\nuniform vec4 brush;\nuniform vec4 ring;\nuniform float guide;\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         /* glsl */ `
@@ -166,6 +170,14 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
         ${POURED_COLOR}
         float away = distance(soilPoint.xz, brush.xy) / brush.z;
         diffuseColor.rgb *= 1.0 + brush.w * 0.55 * pow(max(1.0 - away * away, 0.0), 2.0);
+        if (guide > 0.0 && soilUp > 0.2) {
+          // Drawn a little wider like the soil, so that it agrees with where things are.
+          vec2 cm = soilPoint.xz / ${SPREAD} * 10.0;
+          vec2 thin = abs(fract(cm + 0.5) - 0.5) / fwidth(cm);
+          vec2 strong = abs(fract(cm / 5.0 + 0.5) - 0.5) / fwidth(cm / 5.0);
+          float lines = max(0.16 * (1.0 - min(min(thin.x, thin.y), 1.0)), 0.42 * (1.0 - min(min(strong.x, strong.y) / 1.4, 1.0)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.8, 0.66), lines);
+        }
         float fromRing = (distance(soilPoint.xz, ring.xy) - ring.z) / 0.014;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.68, 0.5), ring.w * 0.6 * step(0.2, soilUp) * exp(-fromRing * fromRing));
         `,

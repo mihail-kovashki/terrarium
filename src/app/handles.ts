@@ -205,7 +205,6 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     trim.hidden = several || !isPlant(item.kind);
     group.hidden = !several && !tool.grouped;
     group.setAttribute("aria-pressed", String(tool.grouped));
-    exactly.hidden = several;
     const young = growthAt(item.age) < TRIMMABLE;
     if (trim.disabled !== young) {
       trim.disabled = young;

@@ -101,7 +101,7 @@ const arrange = createArrangeTool({
     autosave.changed();
   },
 });
-const exactPanel = createExactPanel(arrange);
+const exactPanel = createExactPanel(arrange, soilView.guides);
 const handles = createHandles(arrange, itemsView, orbit.camera, exactPanel.toggle);
 const arrangeKey = createArrangeKeys(arrange, orbit.camera, exactPanel.toggle);
 

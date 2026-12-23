@@ -166,3 +166,18 @@
   justify-content: center;
   gap: 2px;
 }
+
+#exact button {
+  margin-top: 6px;
+}
+
+#exact-fields[hidden],
+#exact-several[hidden],
+#exact button[hidden] {
+  display: none;
+}
+
+#exact-several {
+  display: grid;
+  min-width: 128px;
+}

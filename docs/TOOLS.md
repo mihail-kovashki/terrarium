@@ -40,7 +40,8 @@ Trim also opens five shapes: as it likes, ball, dome, cone and flat. A plant gro
 - **Between jars:** `⌘C`, `⌘X` and `⌘V` also work from one jar to the next
 - **Groups:** `G` keeps things together or takes them apart. `⌘` and a click picks one out of its group
 - **Nudging:** the arrow keys move 2 mm, with Shift 1 cm and with Alt half a millimetre. Page Up and Page Down lift and bury, `,` and `.` turn, `<` and `>` tip, `-` and `=` change the size
-- **Numbers:** `E` opens them. One unit of the jar is 10 cm
+- **Numbers:** `E` opens them, and a grid of centimetres on the ground. One unit of the jar is 10 cm
+- **Laying out:** with several chosen, `E` opens ways to arrange them instead: in a line, in a ring, further apart, closer together, facing outwards, or each varied a little
 
 ## Undo and keys
 
