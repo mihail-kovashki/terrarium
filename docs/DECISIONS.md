@@ -13,3 +13,15 @@ A save that cannot be read, including one from a newer version of the game, is c
 ## The camera position is saved with the jar
 
 It makes coming back feel like returning to the same spot, and it is part of the versioned save.
+
+## The glass is a fake, without refraction
+
+Chosen by the owner on 2026-12-23, after seeing both on the same jar with thirty stand-in objects inside ([pull request 10](https://github.com/mihail-kovashki/terrarium/pull/10) has the pictures).
+
+| Camera | Real refraction | Fake |
+|---|---|---|
+| Default view | 8.1 ms | 2.6 ms |
+| From above | 9.3 ms | 2.8 ms |
+| Close up | 11.1 ms | 3.1 ms |
+
+Time for a whole frame on an M1 Max at 3024 × 1964 in Chrome, median of five runs of 150 frames. 60 fps allows 16.7 ms. Real refraction also draws everything behind the glass a second time, so its cost grows with the contents.

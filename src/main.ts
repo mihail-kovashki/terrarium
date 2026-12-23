@@ -2,9 +2,8 @@ import * as THREE from "three";
 import { createAutosave } from "./app/autosave";
 import { openJar } from "./app/storage";
 import { createOrbitCamera } from "./render/camera";
-import { createGlass, type GlassKind } from "./render/glass";
+import { createGlass } from "./render/glass";
 import { createStage } from "./render/stage";
-import { createStandIns } from "./render/standins";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
@@ -18,24 +17,7 @@ renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
 
 const scene = createStage(renderer);
-scene.add(createStandIns());
-
-// Press G to switch between the two kinds of glass, or open with ?glass=real.
-const glass = { real: createGlass("real"), fake: createGlass("fake") };
-function showGlass(kind: GlassKind) {
-  glass.real.visible = kind === "real";
-  glass.fake.visible = kind === "fake";
-  // Real glass bends the soil outwards until it seems to touch the outside of
-  // the jar. The fake gets there by drawing the soil a little wider.
-  scene.getObjectByName("soil")!.scale.setScalar(kind === "fake" ? 1.035 : 1).setY(1);
-}
-showGlass(
-  new URLSearchParams(location.search).get("glass") === "real" ? "real" : "fake",
-);
-scene.add(glass.real, glass.fake);
-window.addEventListener("keydown", (event) => {
-  if (event.key === "g") showGlass(glass.real.visible ? "fake" : "real");
-});
+scene.add(createGlass());
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -58,5 +40,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  Object.assign(window, { terrarium: { renderer, scene, orbit, showGlass } });
+  Object.assign(window, { terrarium: { renderer, scene, orbit } });
 }
