@@ -12,7 +12,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Pose | Tilt freely, bury and lift | Built |
 | Exactness | Nudge with the arrow keys, and numbers for place, turn, tilt, height and size | Built |
 | Several at once | Choose several things, copy them, and keep them together as a group | Built |
-| Scatter | Pebbles, leaves and twigs with a brush | Planned |
+| Scatter | Small stones, leaves, needles, twigs, bark, acorns, petals and shells with a brush, and sweeping them away | Built |
 | Plants | Lean them, and cut them to a shape | Planned |
 | History | Redo, and a list of steps to go back to | Planned |
 
@@ -21,6 +21,8 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 `S` opens the brushes. `1` to `9` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and lowering.
 
 Pour adds a layer on top, and every layer shows through the glass. Paint changes only the surface and leaves the height alone. Lower, smooth, level, slope and terrace cut into the layers and uncover what lies below, while pull and raise carry them along. A new material is one line in `src/materials.ts`.
+
+Scatter strews small things, and sweep takes them away again. They lie on rocks and wood as well as on the ground, and follow both. A jar holds up to 1,500. A new kind is one line in `src/scatters.ts` and a shape in `src/render/scatter.ts`.
 
 ## Views
 

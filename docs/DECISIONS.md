@@ -155,3 +155,7 @@ The ground that plants grow over has the steep sides of rocks filled in, so that
 `JarState.soil` is still the height of the surface. `layers` (save version 11) lists what the player poured or painted, from the bottom up, as a thickness for each point of the same grid. To find what is at a height, one goes down from the surface through the layers, and whatever is left is the landscape's own ground. That is why digging uncovers the right material without storing anything else, and why changing the landscape leaves the layers alone. A jar has at most 12, and pouring adds to a layer of the same material wherever nothing covers it.
 
 The shader does the same walk for every point, from three small pictures with four layers each. Materials are a table in `src/materials.ts`. A name that this version does not know looks like soil and is kept.
+
+## Scattered things are pieces, not items
+
+A leaf or a pebble can't be chosen or moved by itself. It is a place and a seed (save version 12), and its size, turn, shade and height follow from those and the ground below. Each kind is drawn in one go, so hundreds cost about as much as one plant.

@@ -11,17 +11,20 @@
   gap: 4px;
 }
 
-#materials {
+#materials,
+#scatters {
   display: flex;
   justify-content: center;
   gap: 2px;
 }
 
-#materials[hidden] {
+#materials[hidden],
+#scatters[hidden] {
   display: none;
 }
 
-#materials button {
+#materials button,
+#scatters button {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -34,4 +37,15 @@
   height: 18px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, var(--light), var(--dark));
+}
+
+#brush-row button {
+  padding: 7px 10px;
+}
+
+/* Close up, the ground can be behind these. */
+#views {
+  padding: 4px;
+  border-radius: 999px;
+  background: #f4f1e88c;
 }

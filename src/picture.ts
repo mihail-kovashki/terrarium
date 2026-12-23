@@ -11,6 +11,7 @@ import { createAir } from "./render/air";
 import { createGlass, loadGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { loadModels, setDusting } from "./render/shape";
+import { createScatterView } from "./render/scatter";
 import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
 import { MATURE_MS } from "./sim/growth";
@@ -62,6 +63,9 @@ soil.rakeAround(rocksIn(state));
 const items = new ItemsView(state);
 stage.scene.add(soil.mesh, items.group, air.group, createGlass());
 for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
+const scatter = createScatterView();
+scatter.step(state.scatter, items.tops);
+stage.scene.add(scatter.group);
 
 const close = params.has("close");
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);

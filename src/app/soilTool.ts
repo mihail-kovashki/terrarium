@@ -2,18 +2,20 @@ import type * as THREE from "three";
 import { MATERIALS, type Material } from "../materials";
 import { rampSoil, type Dab, type HeldBrush } from "../sim/brushes";
 import { dabBed, dug, paint, pour, type Bed } from "../sim/layers";
+import { SCATTERS, type Scatter } from "../scatters";
+import { strew, sweep } from "../sim/scatter";
 import { pullSoil, SOIL, soilHeight, type Soil } from "../sim/soil";
 import type { SoilView } from "../render/soil";
 import { unitsPerPixel } from "./pointer";
 
 export interface Brush {
-  name: "pull" | "slope" | "pour" | "paint" | HeldBrush;
+  name: "pull" | "slope" | "pour" | "paint" | "strew" | "sweep" | HeldBrush;
   label: string;
   hint: string;
   /** Whether it goes on working while it is held still. */
   held: boolean;
-  /** Whether it needs something to pour or paint with. */
-  material?: boolean;
+  /** What it needs to be told to use. */
+  needs?: "material" | "scatter";
 }
 
 export const BRUSHES: readonly Brush[] = [
@@ -24,8 +26,10 @@ export const BRUSHES: readonly Brush[] = [
   { name: "level", label: "Level", hint: "Make the ground as high as where you press", held: true },
   { name: "slope", label: "Slope", hint: "Drag from one height to another for an even slope", held: false },
   { name: "terrace", label: "Terrace", hint: "Hold to cut the ground into steps", held: true },
-  { name: "pour", label: "Pour", hint: "Hold to pour a layer on top, which shows through the glass", held: true, material: true },
-  { name: "paint", label: "Paint", hint: "Change what the surface is made of, without changing its height", held: true, material: true },
+  { name: "pour", label: "Pour", hint: "Hold to pour a layer on top, which shows through the glass", held: true, needs: "material" },
+  { name: "paint", label: "Paint", hint: "Change what the surface is made of, without changing its height", held: true, needs: "material" },
+  { name: "strew", label: "Scatter", hint: "Hold to strew small things on the ground", held: true, needs: "scatter" },
+  { name: "sweep", label: "Sweep", hint: "Hold to sweep small things away", held: true },
 ];
 
 export const REACH = { smallest: 0.12, largest: 1 } as const;
@@ -69,6 +73,9 @@ export function createSoilTool(options: Options) {
   let reach: number = SOIL.reach;
   let strength = 0.4;
   let material = MATERIALS[1]!;
+  let scatter = SCATTERS[0]!;
+  /** The part of a piece that is still to fall. */
+  let due = 0;
   let stroke: Stroke | undefined;
 
   /** Ends a stroke where it is and records it. */
@@ -77,7 +84,7 @@ export function createSoilTool(options: Options) {
     const { before } = stroke;
     stroke = undefined;
     const now = options.bed();
-    if (now.soil !== before.soil || now.layers !== before.layers) options.finish(before);
+    if (now.soil !== before.soil || now.layers !== before.layers || now.scatter !== before.scatter) options.finish(before);
   };
 
   const find = (event: PointerEvent) =>
@@ -116,6 +123,13 @@ export function createSoilTool(options: Options) {
 
   const work = (bed: Bed, name: Brush["name"], dab: Dab): Bed => {
     if (name === "pull" || name === "slope") return bed;
+    if (name === "sweep") return { ...bed, scatter: sweep(bed.scatter, dab) };
+    if (name === "strew") {
+      due += scatter.rate * (0.15 + 0.85 * dab.strength) * dab.seconds;
+      const seeds = Array.from({ length: Math.floor(due) }, () => Math.floor(Math.random() * 2 ** 20));
+      due -= seeds.length;
+      return { ...bed, scatter: strew(bed.scatter, scatter.name, dab, seeds) };
+    }
     if (name === "paint" || (name === "pour" && material.onlyPainted)) return paint(bed, material.name, dab);
     return name === "pour" ? pour(bed, material.name, dab) : dabBed(bed, name, dab);
   };
@@ -143,6 +157,13 @@ export function createSoilTool(options: Options) {
     set material(next: Material) {
       settle();
       material = next;
+    },
+    get scatter() {
+      return scatter;
+    },
+    set scatter(next: Scatter) {
+      settle();
+      scatter = next;
     },
     get reach() {
       return reach;
@@ -195,7 +216,7 @@ export function createSoilTool(options: Options) {
       if (stroke.brush === "slope" && stroke.at) {
         const { soil, layers } = stroke.before;
         const after = rampSoil(soil, stroke, stroke.at, reach);
-        reshape({ soil: after, layers: dug(layers, soil, after) }, stroke.at.x, stroke.at.z);
+        reshape({ ...stroke.before, soil: after, layers: dug(layers, soil, after) }, stroke.at.x, stroke.at.z);
       }
     },
     /** Keeps a held brush working, and returns whether one is. */

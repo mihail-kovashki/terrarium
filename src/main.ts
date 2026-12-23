@@ -21,6 +21,7 @@ import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
+import { createScatterView } from "./render/scatter";
 import { createSoilView } from "./render/soil";
 import { loadModels, setDusting } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
@@ -54,7 +55,8 @@ soilView.lay(state.layers);
 const itemsView = new ItemsView(state);
 itemsView.onLand = (item) => sounds.land(item.kind, item.scale);
 const air = createAir(state.soil);
-scene.add(soilView.mesh, itemsView.group, air.group, createGlass());
+const scatterView = createScatterView();
+scene.add(soilView.mesh, scatterView.group, itemsView.group, air.group, createGlass());
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -100,18 +102,18 @@ const soilTool = createSoilTool({
   camera: orbit.camera,
   view: soilView,
   pick,
-  bed: () => ({ soil: state.soil, layers: state.layers }),
+  bed: () => ({ soil: state.soil, layers: state.layers, scatter: state.scatter }),
   allows: (soil) => itemsView.allows(soil),
-  change({ soil, layers }) {
+  change({ soil, layers, scatter }) {
     if (soil !== state.soil) {
       soilView.update(soil);
       air.update(soil);
     }
-    Object.assign(state, { soil, layers });
+    Object.assign(state, { soil, layers, scatter });
     soilView.lay(layers);
   },
   moved: sounds.soil,
-  finish: (before) => record(groundChange(before, { soil: state.soil, layers: state.layers })),
+  finish: (before) => record(groundChange(before, { soil: state.soil, layers: state.layers, scatter: state.scatter })),
 });
 
 const groundBar = createGroundBar(soilTool, orbit.raise);
@@ -294,10 +296,11 @@ renderer.setAnimationLoop((now) => {
   const turning = orbit.step(seconds);
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
+  const falling = scatterView.step(state.scatter, itemsView.tops);
   // Specks drift while the picture is drawn for some other reason, and never keep it awake.
   drift += seconds;
   air.step(drift);
-  if (!turning && !shaping && !moving && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
+  if (!turning && !shaping && !falling && !moving && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
   drawn = now;
   handles.follow();
   exactPanel.refresh();

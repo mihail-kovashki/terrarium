@@ -1,5 +1,6 @@
 import { isItemKind, type Item } from "./items";
 import type { Layer } from "./layers";
+import { PLACE_PRECISION, type Piece } from "./scatter";
 import { createSoil, SOIL, SOIL_PRECISION, type Soil } from "./soil";
 import type { JarState, View } from "./state";
 
@@ -7,7 +8,7 @@ import type { JarState, View } from "./state";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 type Json = Record<string, unknown>;
 
@@ -38,6 +39,7 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
     items: list(save.items, "items").map((item) => ({ ...object(item, "item"), group: null, tilt: null, lift: 0 })),
   }),
   10: (save) => ({ ...save, layers: [] }),
+  11: (save) => ({ ...save, scatter: { kinds: [], pieces: [] } }),
 };
 
 export type LoadResult =
@@ -45,13 +47,14 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, landscape, soil, layers, items, nextId, lastSeen, view } = state;
+  const { seed, landscape, soil, layers, scatter, items, nextId, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
     landscape,
     soil: writeSoil(soil),
     layers: layers.map(({ material, thickness }) => ({ material, thickness: writeThickness(thickness) })),
+    scatter: writeScatter(scatter),
     items,
     nextId,
     lastSeen,
@@ -79,6 +82,7 @@ export function deserialize(json: string, now: number): LoadResult {
         landscape: text(save.landscape, "landscape"),
         soil: readSoil(save.soil),
         layers: list(save.layers, "layers").map(readLayer),
+        scatter: readScatter(save.scatter),
         items: list(save.items, "items").map(readItem),
         nextId: number(save.nextId, "nextId"),
         lastSeen: number(save.lastSeen, "lastSeen"),
@@ -129,6 +133,23 @@ function readLayer(value: unknown): Layer {
   }
   if (thickness.length !== SOIL.size ** 2) throw new Error("layer has the wrong size");
   return { material: text(layer.material, "layer.material"), thickness };
+}
+
+/** Four numbers for each piece: which kind it is, where it lies, and its seed. */
+function writeScatter(scatter: readonly Piece[]): { kinds: string[]; pieces: number[] } {
+  const kinds = [...new Set(scatter.map(({ what }) => what))];
+  const whole = (place: number) => Math.round(place * PLACE_PRECISION);
+  return { kinds, pieces: scatter.flatMap(({ what, x, z, seed }) => [kinds.indexOf(what), whole(x), whole(z), seed]) };
+}
+
+function readScatter(value: unknown): Piece[] {
+  const scatter = object(value, "scatter");
+  const kinds = list(scatter.kinds, "scatter.kinds").map((kind) => text(kind, "scatter.kinds"));
+  const numbers = list(scatter.pieces, "scatter.pieces").map((entry) => number(entry, "scatter.pieces"));
+  return Array.from({ length: Math.floor(numbers.length / 4) }, (_, i) => {
+    const [kind, x, z, seed] = numbers.slice(i * 4, i * 4 + 4) as [number, number, number, number];
+    return { what: text(kinds[kind], "scatter.kinds"), x: x / PLACE_PRECISION, z: z / PLACE_PRECISION, seed };
+  });
 }
 
 function readItem(value: unknown): Item {

@@ -276,6 +276,11 @@ export class ItemsView {
     return true;
   }
 
+  /** The soil and the bare tops of everything stiff that lies on it. */
+  get tops(): Ground {
+    return this.layout.tops;
+  }
+
   /** The ground under something, as if it were not there itself. */
   groundUnder(id: number): Ground {
     return this.layoutWithout(id).ground;
