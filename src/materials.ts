@@ -13,6 +13,10 @@ export interface Material {
   tufts?: readonly [high: number, wide: number, even: number];
   /** A carpet grows on the ground, and can't be poured. */
   onlyPainted?: boolean;
+  /** How far its grains stray into the next layer, where 1 is as much as soil. Fine sand keeps a crisp edge. */
+  edge?: number;
+  /** Offered only beside the glass, with the layers. */
+  forLayers?: boolean;
 }
 
 export const MATERIALS: readonly Material[] = [
@@ -25,6 +29,12 @@ export const MATERIALS: readonly Material[] = [
   { name: "charcoal", label: "Charcoal", dark: "#161616", light: "#3a3a3b", kind: "stones", scale: 19 },
   { name: "moss", label: "Moss", dark: "#33481f", light: "#84a04a", kind: "carpet", scale: 60, tufts: [0.45, 0.75, 0.62], onlyPainted: true },
   { name: "short-grass", label: "Short grass", dark: "#3f5a22", light: "#9ab650", kind: "carpet", scale: 90, tufts: [1.1, 0.95, 0.35], onlyPainted: true },
+  { name: "ochre-sand", label: "Ochre", dark: "#b27a35", light: "#dba65a", kind: "grains", scale: 130, edge: 0.18, forLayers: true },
+  { name: "terracotta-sand", label: "Terracotta", dark: "#96492f", light: "#c8765a", kind: "grains", scale: 130, edge: 0.18, forLayers: true },
+  { name: "rose-sand", label: "Rose", dark: "#b98078", light: "#e2b5ab", kind: "grains", scale: 130, edge: 0.18, forLayers: true },
+  { name: "sage-sand", label: "Sage", dark: "#71876a", light: "#a9bb9c", kind: "grains", scale: 130, edge: 0.18, forLayers: true },
+  { name: "lake-sand", label: "Lake blue", dark: "#4d7086", light: "#86a9ba", kind: "grains", scale: 130, edge: 0.18, forLayers: true },
+  { name: "night-sand", label: "Night blue", dark: "#252f42", light: "#4b5870", kind: "grains", scale: 130, edge: 0.18, forLayers: true },
 ];
 
 /** A jar can come from a version with more materials than this one. They look like soil and keep their names. */
