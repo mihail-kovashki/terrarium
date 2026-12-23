@@ -148,7 +148,7 @@ export function createEdit({ state, view, chosen, record, changed, fetch }: Opti
       const shapes = now.map(({ model }) => siblings(model));
       await fetch(shapes.flat());
       // Something else was chosen or done meanwhile.
-      if (chosen().some((item, i) => item !== now[i])) return;
+      if (chosen().length !== now.length || chosen().some((item, i) => item !== now[i])) return;
       this.begin("Swapped");
       now.forEach((item, i) => {
         item.seed = deriveSeed(item.seed, 3);
@@ -157,7 +157,13 @@ export function createEdit({ state, view, chosen, record, changed, fetch }: Opti
       });
       view.refresh(state);
       // The new one may be larger, and has to fit where the old one was.
-      if (!place(() => ({}))) for (const item of now) Object.assign(item, before?.get(item.id), before?.get(item.id)?.place);
+      if (!place(() => ({}))) {
+        for (const item of now) {
+          const { seed, model } = before!.get(item.id)!;
+          Object.assign(item, { seed, model });
+        }
+        view.refresh(state);
+      }
       changed();
       finish();
     },
