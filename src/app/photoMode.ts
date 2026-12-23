@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import type { OrbitCamera } from "../render/camera";
 import { createPhoto } from "../render/photo";
-import { ageOf } from "../render/portrait";
 import type { JarState } from "../sim/state";
+import { ageOf } from "./age";
 import { nameOfJar, renameJar } from "./names";
 import { tint } from "./tint";
 

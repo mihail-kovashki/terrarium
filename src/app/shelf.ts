@@ -1,11 +1,12 @@
 import type * as THREE from "three";
 import { FIRST_LANDSCAPE, landscapeOf, LANDSCAPES } from "../landscape";
 import { loadGlass } from "../render/glass";
-import { ageOf, createPortraits, SCALE } from "../render/portrait";
+import { createPortraits, SCALE } from "../render/portrait";
 import { loadModels } from "../render/shape";
 import { catchUp } from "../sim/growth";
 import { serialize } from "../sim/save";
 import type { JarState } from "../sim/state";
+import { ageOf } from "./age";
 import { nameOfJar, renameJar } from "./names";
 import type { Shelved } from "./storage";
 
@@ -257,7 +258,7 @@ export function createShelf(options: Options) {
 
 /** Changes whenever the jar would look different, and once a day because it grows. */
 function keyOf(state: JarState): string {
-  const still = { ...state, lastSeen: 0, nextId: 0, view: state.soil.vessel.view, items: state.items.map((item) => ({ ...item, age: 0 })) };
+  const still = { ...state, age: 0, lastSeen: 0, nextId: 0, view: state.soil.vessel.view, items: state.items.map((item) => ({ ...item, age: 0 })) };
   const text = serialize(still);
   let hash = 5381;
   for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;

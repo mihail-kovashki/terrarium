@@ -143,10 +143,3 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
     },
   };
 }
-
-/** How old a jar is, by its oldest plant, in words. */
-export function ageOf(state: JarState): string {
-  const days = Math.floor(Math.max(0, ...state.items.map(({ age }) => age)) / 86_400_000);
-  if (state.items.length === 0) return "still empty";
-  return days === 0 ? "planted today" : days === 1 ? "one day old" : `${days} days old`;
-}

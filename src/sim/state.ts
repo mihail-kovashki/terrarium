@@ -24,6 +24,8 @@ export interface JarState {
   /** Everything in the jar, in the order it was put there. */
   items: Item[];
   nextId: number;
+  /** How long the jar has been growing, in milliseconds. Plants can be older, when they were put in half grown. */
+  age: number;
   /** The time up to which everything has grown, in milliseconds since 1970. */
   lastSeen: number;
   /** Where the player was last looking from. */
@@ -57,6 +59,7 @@ export function createJar(
     water: null,
     items: [],
     nextId: 1,
+    age: 0,
     lastSeen: now,
     view: { ...soil.vessel.view },
   };
