@@ -263,7 +263,7 @@ def bones(shape, draft):
 # The whale. Its bones are large, so they show more: pits, long cracks, algae and sand.
 
 
-def old_bone(p, out, seed, along, hollow=0.0):
+def old_bone(p, out, seed, along, hollow=0.0, damp=0.30):
     """
     Pale bone that has lain by the sea for a lifetime. `along` is a place on the
     bone, stretched in the direction of its grain.
@@ -278,7 +278,7 @@ def old_bone(p, out, seed, along, hollow=0.0):
     colour = mix(colour, "#b59f7c", smoothstep(0.0, 0.5, fractal(p * 5, seed + 9, 3)) * 0.38)
     colour = mix(colour, "#6e604c", np.clip(crack * 0.62 + pits * 0.50 + hollow, 0, 1))
     # Algae on what faces the sky and low down where it stays damp, sand below that.
-    low = smoothstep(0.30, 0.02, p[:, 2])
+    low = smoothstep(damp, 0.02, p[:, 2])
     green = smoothstep(0.30, 0.62, fractal(p * 8, seed + 10, 4) + 0.36 * low + 0.12 * out[:, 2])
     colour = mix(colour, mix("#5d6b45", "#93996c", 0.5 + grain * 0.7 + worn * 0.5), green * (0.28 + 0.36 * low))
     sand = smoothstep(0.085, -0.01, p[:, 2] + worn * 0.05 - 0.02 * out[:, 2])
@@ -300,7 +300,7 @@ def great_ribs(draft):
             rake, sway = random.uniform(-0.012, 0.020) + 0.030, random.uniform(-0.012, 0.012)
             line = np.array([
                 (wide * 0.86, at, -0.085, 0.0270), (wide * 0.97, at + rake * 0.2, tall * 0.13, 0.0262), (wide * 1.02 + sway * 0.4, at + rake * 0.5, tall * 0.34, 0.0245), (wide * 0.95 + sway, at + rake * 0.9, tall * 0.57, 0.0230),
-                (wide * 0.72 + sway, at + rake * 1.3, tall * 0.79, 0.0212), (wide * 0.42 + sway, at + rake * 1.6, tall * 0.93, 0.0185), (wide * 0.12 + sway, at + rake * 1.9, tall * 0.985, 0.0120),
+                (wide * 0.72 + sway, at + rake * 1.3, tall * 0.79, 0.0212), (wide * 0.42 + sway, at + rake * 1.6, tall * 0.93, 0.0185), (wide * 0.12 + sway, at + rake * 1.9, tall * 0.985, 0.0080),
             ])
             line[:, 0] *= side
             path = smooth(line, 30)
@@ -355,56 +355,60 @@ def great_ribs(draft):
 
 
 def drum_bone(p):
-    """One bone of a whale's back, 1 in radius: a waisted drum along x, an arch and a tall blade above, a wing to each side."""
+    """
+    One bone of a whale's back, 1 in radius: a stout drum along x, a rounded
+    spine that slants back, and a broad wing to each side that droops a little.
+    """
+    p = p + np.stack([fractal(p * 1.1 + 9 * k, SEED + 55 + k, 2) for k in range(3)], -1) * 0.13
     x, y, z = p[:, 0], p[:, 1], p[:, 2]
     r = np.hypot(y, z)
     ends = np.clip(np.abs(x) / 0.66, 0, 1.2)
-    # The two end plates stand out as rims.
-    body = np.maximum(r - (0.80 + 0.17 * ends**2.5), np.abs(x) - 0.66 - 0.05 * np.clip(1 - r**2, 0, 1))
-    body = np.minimum(body, np.maximum(r - 1.0, np.abs(np.abs(x) - 0.60) - 0.085))
-
-    def slab(a, b, c, round_):
-        q = np.stack([np.abs(a[0]) - a[1], np.abs(b[0]) - b[1], np.abs(c[0]) - c[1]], -1) + round_
-        return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - round_
-
-    # The blade leans back and is widest at its top.
-    up = np.clip((z - 0.8) / 1.9, 0, 1)
-    blade = slab((x + 0.10 + 0.42 * up, 0.36 + 0.13 * up**2), (y, 0.125 + 0.055 * up**3), (z - 1.72, 0.98), 0.11)
-    out = np.clip((np.abs(y) - 0.7) / 1.1, 0, 1)
-    wings = slab((x + 0.06, 0.33 + 0.16 * out**2), (np.abs(y) - 1.18, 0.76), (z - 0.22 + 0.16 * out, 0.135 - 0.03 * out), 0.10)
-    arch = np.maximum(np.hypot(y / 0.52, (z - 1.12) / 0.46) - 1, np.abs(x + 0.03) - 0.40) * 0.45
-    hole = np.hypot(y / 0.23, (z - 1.10) / 0.21) - 1
+    # The end plates flare out as rims.
+    body = np.maximum(r - (0.80 + 0.20 * ends**4), np.abs(x) - 0.64 - 0.06 * np.clip(1 - r**2, 0, 1))
+    body = body + 0.05 * smoothstep(0.90, 1.05, r) * smoothstep(0.55, 0.70, np.abs(x))
+    side = np.abs(y)
+    # Both taper, and are pressed flat: the spine from the sides, the wings from above.
+    spine = rod((0.0, 0, 0.75), (0.72, 0, 1.80), 0.50, 0.29)(np.stack([x, y * 2.1, z], -1)) * 0.55
+    wings = rod((0.0, 0.65, 0.20 * 2.6), (0.14, 1.66, -0.06 * 2.6), 0.40, 0.37)(np.stack([x, side, z * 2.6], -1)) * 0.50
+    arch = np.maximum(np.hypot(y / 0.50, (z - 1.00) / 0.40) - 1, np.abs(x) - 0.42) * 0.42
+    hole = np.hypot(y / 0.20, (z - 1.04) / 0.17) - 1
 
     def soft(a, b, s):
         h = np.maximum(s - np.abs(a - b), 0) / s
         return np.minimum(a, b) - h * h * s / 4
 
-    d = soft(soft(soft(body, arch, 0.18), blade, 0.26), wings, 0.30)
-    return np.maximum(d, -hole * 0.22)
+    d = soft(soft(soft(body, arch, 0.18), spine, 0.30), wings, 0.34)
+    return np.maximum(d, -hole * 0.18)
 
 
 def great_spine(draft):
-    """Four great bones of the back in a line, sinking into the ground, and one that rolled over."""
-    bones_ = [
-        # Middle, size, and its turns: about the upright, over to the side, and nose down.
-        ((-0.285, 0.050, 0.070), 0.118, 10, -8, 5),
-        ((-0.085, 0.015, 0.048), 0.110, -5, 7, -4),
-        ((0.105, 0.030, 0.022), 0.101, 8, -12, 7),
-        ((0.275, 0.085, -0.010), 0.090, 24, 16, 10),
-        ((0.150, -0.215, 0.040), 0.082, -62, 74, 12),
-    ]
-    frames = [(np.array(at), size, turning((0, 0, 1), a) @ turning((1, 0, 0), b) @ turning((0, 1, 0), c)) for at, size, a, b, c in bones_]
+    """Six great bones of the back, half buried, in a curve that gets smaller to one end."""
+    sizes = (0.128, 0.119, 0.108, 0.096, 0.083, 0.069)
+    turns = (-24, -13, -1, 12, 27, 44)
+    # How far each has rolled to the side and tipped, and how high its middle lies.
+    rolls, tips, heights = (-6, 5, -4, 9, -7, 12), (3, -2, 4, -3, 3, 6), (0.040, 0.036, 0.026, 0.020, 0.010, 0.000)
+    frames, at = [], np.zeros(2)
+    for k, size in enumerate(sizes):
+        ahead = np.array([np.cos(np.radians(turns[k])), np.sin(np.radians(turns[k]))])
+        if k:
+            at = at + ahead * size * 0.70
+        turn = turning((0, 0, 1), turns[k]) @ turning((1, 0, 0), rolls[k]) @ turning((0, 1, 0), tips[k])
+        frames.append([np.array([*at, heights[k]]), size, turn])
+        at = at + ahead * size * 0.70
+    middle = (frames[0][0] + frames[-1][0]) / 2 * np.array([1, 1, 0])
+    for frame in frames:
+        frame[0] = frame[0] - middle
 
     def solid(p):
         best = np.full(len(p), 0.05)
         for at, size, turn in frames:
-            near = np.linalg.norm(p - at, axis=1) < size * 3.3
+            near = np.linalg.norm(p - at, axis=1) < size * 2.7
             if near.any():
                 best[near] = np.minimum(best[near], drum_bone((p[near] - at) @ turn / size) * size * 0.8)
         # Nothing is needed far below the ground.
         return np.maximum(best, -0.085 - p[:, 2])
 
-    obj, p, out = carve(solid, (-0.45, -0.42, -0.09), (0.45, 0.36, 0.44), 0.0046, 1, draft)
+    obj, p, out = carve(solid, (-0.52, -0.42, -0.09), (0.52, 0.42, 0.36), 0.0046, 1, draft)
     distance = []
     for at, size, turn in frames:
         distance.append(drum_bone((p - at) @ turn / size) * size)
@@ -415,14 +419,14 @@ def great_spine(draft):
         local[mine], facing[mine] = (p[mine] - at) @ turn / size, out[mine] @ turn
     r = np.hypot(local[:, 1], local[:, 2])
     plate = smoothstep(0.7, 0.92, np.abs(facing[:, 0])) * smoothstep(1.02, 0.96, r) * (np.abs(local[:, 0]) > 0.55)
-    seam = np.exp(-(((np.abs(local[:, 0]) - 0.505) / 0.022) ** 2)) * smoothstep(0.7, 0.8, r) * smoothstep(1.15, 1.02, r)
-    canal = smoothstep(1.35, 0.95, np.hypot(local[:, 1] / 0.23, (local[:, 2] - 1.10) / 0.21)) * (np.abs(local[:, 0]) < 0.5)
+    seam = np.exp(-(((np.abs(local[:, 0]) - 0.50) / 0.022) ** 2)) * smoothstep(0.7, 0.8, r) * smoothstep(1.15, 1.02, r)
+    canal = smoothstep(1.35, 0.95, np.hypot(local[:, 1] / 0.20, (local[:, 2] - 1.04) / 0.17)) * (np.abs(local[:, 0]) < 0.5)
     along = np.stack([p[:, 0] * 0.35, p[:, 1], p[:, 2] * 0.35], -1) + pick[:, None] * 0.31
-    relief, colour = old_bone(p, out, SEED + 50, along, np.clip(seam * 0.40 + canal * 0.45, 0, 1))
+    relief, colour = old_bone(p, out, SEED + 50, along, np.clip(seam * 0.40 + canal * 0.45, 0, 1), 0.10)
     # The end plates have rings, as wood has, and low bumps that once held the next bone.
     rings = np.sin(r * 34 + fractal(local * 2.2, SEED + 51, 3) * 3.0)
-    colour = mix(colour, "#8a7a60", plate * (0.16 + 0.20 * np.clip(-rings, 0, 1) + 0.35 * np.exp(-((r / 0.12) ** 2))))
-    relief = relief + plate * rings * 0.0016 - seam * 0.0050
+    colour = mix(colour, "#8a7a60", plate * (0.14 + 0.09 * np.clip(-rings, 0, 1) + 0.35 * np.exp(-((r / 0.12) ** 2))))
+    relief = relief + plate * rings * 0.0007 - seam * 0.0050
     p = p + out * relief[:, None]
     size = min(1, 0.84 / max(np.ptp(p[:, 0]), np.ptp(p[:, 1])))
     middle = np.array([(p[:, 0].min() + p[:, 0].max()) / 2, (p[:, 1].min() + p[:, 1].max()) / 2, 0])
