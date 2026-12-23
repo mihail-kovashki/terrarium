@@ -33,14 +33,14 @@ export default {
     ],
   },
   sounds: ["wind"],
-  first: ["pine", "birch", "lichen", "rock-crag", "rock-craggy", "wood-root"],
+  first: ["pine", "birch", "lichen", "rock-ice", "rock-craggy", "wood-root"],
   sample: [
-    ["rock-crag", 0.36, -0.5, 1.6, 0.7],
+    ["rock-ice-shards", 0.34, -0.44, 1.7, 0.7],
     ["pine", -0.42, -0.6, 1.3],
     ["pine", -0.72, -0.34, 0.95],
     ["pine", 0.8, -0.34, 0.8],
     ["rock-craggy", -0.12, -0.24, 0.8],
-    ["rock-craggy", 0.42, 0.3, 0.6],
+    ["rock-ice-block", 0.5, 0.26, 0.75],
     ["wood-root", -0.6, 0.3, 0.75, 0.5],
   ],
 } satisfies Landscape;

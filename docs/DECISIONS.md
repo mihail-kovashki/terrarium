@@ -263,3 +263,9 @@ The chooser shows every landscape planted, but a new jar is bare, and nothing to
 ## Round vessels share the jar's ground
 
 The globe, tall cylinder, low bowl, bottle and bell jar stand on exactly the jar's round ground and grid, so every landscape works in them and only the glass above the ground differs (`src/sim/roundVessels.ts`). A closed one bends plants under its top. Their glass comes from `assets-src/vessel.py`, which follows the same silhouettes. A vessel is chosen for a new jar only, because things already placed could stick out of another.
+
+## The jar shows before what is on offer has arrived
+
+A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was rocks and wood that were only on offer. Now the start waits for the glass and for what is in the jar, about 750 KB. The rest follows at once, and anything wanted sooner is fetched when it is pointed at. `npm run smoke` fails above 850 KB.
+
+Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.

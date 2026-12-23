@@ -17,6 +17,9 @@ const args = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignor
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, channel: "chrome" }));
 const page = await browser.newPage({ viewport: { width: 900, height: 675 } });
 
+/** What a new player downloads before the jar shows, in kilobytes. Raise it only for something that is worth the wait. */
+const FIRST_DOWNLOAD_KB = 850;
+
 const problems = [];
 const check = (name, fine) => {
   console.log(`${fine ? "ok  " : "FAIL"} ${name}`);
@@ -52,6 +55,14 @@ const placed = () =>
 
 try {
   await open();
+  const kilobytes = await page.evaluate(() => {
+    const files = performance.getEntriesByType("resource");
+    const main = files.find(({ name }) => /\/main-[^/]*\.js$/.test(name));
+    // Whatever starts after the game itself has arrived does not hold it up.
+    const first = files.filter(({ startTime }) => startTime <= (main?.responseEnd ?? Infinity));
+    return Math.round(first.reduce((sum, { encodedBodySize }) => sum + encodedBodySize, 0) / 1000);
+  });
+  check(`the first download is ${kilobytes} KB, and at most ${FIRST_DOWNLOAD_KB}`, kilobytes > 0 && kilobytes <= FIRST_DOWNLOAD_KB);
   const hidden = await page.evaluate(() =>
     [...document.querySelectorAll("#items > button, #more, #shape, #undo, #sound")]
       .filter((button) => button.offsetWidth === 0)

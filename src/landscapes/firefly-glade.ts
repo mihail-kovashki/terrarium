@@ -29,10 +29,10 @@ export default {
   first: ["fern", "grass", "glowcap", "moss", "poppy", "wood-forest", "rock-river"],
   sample: [
     ["wood-forest", 0.1, -0.12, 1.25, 0.4],
-    ["rock-river", -0.55, -0.3, 1.1],
+    ["wood-snag-windswept", -0.34, -0.28, 1.2, 0.3],
     ["fern", -0.74, 0.05, 1],
-    ["fern", -0.2, -0.68, 1.35],
-    ["fern", 0.62, -0.5, 1.2],
+    ["fern", -0.62, -0.6, 1.1],
+    ["fern", 0.7, -0.5, 1.1],
     ["fern", 0.8, 0.12, 0.8],
     ["grass", 0.3, -0.72, 1.1],
     ["grass", -0.44, 0.48, 0.8],
