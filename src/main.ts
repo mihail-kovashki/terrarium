@@ -64,7 +64,7 @@ const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   if (name === state.landscape) return;
   record(setLandscape(state, name), "Changed the landscape");
   showLandscape();
-}, () => tryouts.on("tank"));
+}, () => tryouts.on("tank"), () => shelf.see());
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const tryouts = readTryouts(() => window.localStorage, window.location.search);
@@ -338,23 +338,20 @@ const steps = createSteps(history, (position) => {
   arrange.refresh();
 });
 
-/** All the jars side by side, while that is being tried. */
-const shelf = tryouts.on("shelf")
-  ? createShelf({
-      renderer,
-      current: state,
-      shelf: () => jar.shelf(Date.now()),
-      take: jarMenu.take,
-      startNew: jarMenu.choose,
-      opening: () => shapeSoil(false),
-      closed: showLandscape,
-    })
-  : undefined;
-const seeShelf = document.querySelector<HTMLButtonElement>("#see-shelf")!;
-seeShelf.hidden = !shelf;
-seeShelf.addEventListener("click", () => {
+/** All the jars side by side. */
+const shelf = createShelf({
+  renderer,
+  current: state,
+  shelf: () => jar.shelf(Date.now()),
+  take: jarMenu.take,
+  startNew: jarMenu.choose,
+  opening: () => shapeSoil(false),
+  closed: showLandscape,
+});
+document.querySelector("#see-shelf")!.addEventListener("click", () => {
   document.querySelector<HTMLDetailsElement>(".jar")!.open = false;
-  shelf?.toggle();
+  // Without the shelf, the chooser still has a list of all jars.
+  if (!shelf.see()) jarMenu.choose();
 });
 
 const gestures = createGestures({
@@ -464,7 +461,7 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   if (event.defaultPrevented) return;
-  if (!event.metaKey && !event.ctrlKey && (shelf?.key(event) || photoMode.key(event))) return;
+  if (!event.metaKey && !event.ctrlKey && (shelf.key(event) || photoMode.key(event))) return;
   if (lookKey(event)) {
     event.preventDefault();
     return;
@@ -555,7 +552,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  if (shelf?.open) return;
+  if (shelf.open) return;
   if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);

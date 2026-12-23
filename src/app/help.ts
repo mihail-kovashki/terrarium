@@ -9,7 +9,7 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
       ["V  T", "From the front, from above"],
       ["F", "Closer to what is chosen"],
       ["P", "Take a picture. Click to focus"],
-      ["L", "Your shelf, while it is being tried"],
+      ["L", "All your jars, on the shelf"],
     ],
   ],
   [
