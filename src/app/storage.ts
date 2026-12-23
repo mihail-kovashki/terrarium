@@ -106,7 +106,9 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
       if (!writable && saved !== null && !fromAnotherTab) store.setItem(ASIDE_PREFIX + now, saved);
 
       const present = fromAnotherTab ? saved : serialize(current);
-      store.setItem(BEFORE_KEY, JSON.stringify([...before, present]));
+      // Looking through the landscapes would otherwise fill the shelf with bare jars.
+      const kept = !fromAnotherTab && isUntouched(current) ? [] : [present];
+      store.setItem(BEFORE_KEY, JSON.stringify([...before, ...kept]));
       try {
         store.setItem(SAVE_KEY, serialize(next.state));
       } catch (error) {
@@ -118,7 +120,7 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
       if (given === undefined) {
         try {
           // Going back goes round the whole list. Taking one from the shelf puts this one in reach of going back.
-          const rest = at === undefined ? [present, ...before.slice(0, -1)] : [...before.filter((_, i) => i !== at), present];
+          const rest = at === undefined ? [...kept, ...before.slice(0, -1)] : [...before.filter((_, i) => i !== at), ...kept];
           store.setItem(BEFORE_KEY, JSON.stringify(rest));
         } catch {
           // The jar just opened stays in the list too, which loses nothing.
@@ -172,6 +174,12 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
       }
     },
   };
+}
+
+/** Whether a jar is still exactly as it started, apart from where it is looked at from. */
+function isUntouched(state: JarState): boolean {
+  const fresh = newJar(state.landscape, state.seed, state.lastSeen, state.soil.vessel);
+  return serialize({ ...state, view: fresh.view }) === serialize(fresh);
 }
 
 function readBefore(store: Store): string[] {

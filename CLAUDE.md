@@ -33,6 +33,7 @@ TypeScript, Three.js and Vite, built as a static site with no backend. The game 
 ## How to work
 
 - Tasks are GitHub Issues. Changes arrive as small pull requests, one issue at a time and in order.
+- Any number of pull requests can be open at once. Files for one plant, landscape or model can merge whenever their checks pass. The shared files (`main.ts`, `index.html`, `save.ts`, `items.ts`, `ground.ts`, `fit.ts`, `render/items.ts`, `picture.ts`) take turns: put the label `queued` on a pull request that touches them once it is ready. When none has the label `next`, the one queued longest takes it, brings itself up to date with main and merges.
 - Visual changes include a screenshot or short clip in the pull request.
 - Ask the owner about anything that changes feel, scope or art direction. Decide routine technical matters yourself and record notable ones in `docs/DECISIONS.md`.
 - Cloud machines have no GPU, so take frame rate measurements on the owner's Mac.

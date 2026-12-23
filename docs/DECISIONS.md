@@ -178,7 +178,11 @@ A leaf or a pebble can't be chosen or moved by itself. It is a place and a seed 
 
 This is the experiment `day`. `atHour` in `src/render/daylight.ts` takes a landscape and an hour and gives back the same landscape with its light, backdrop and fill changed. From 10:30 to 15:30 it gives back the landscape itself. The hours are the same all year, so that an evening in December is as golden as one in June. The sun hands over to the moon at dawn and dusk, when there is almost no direct light, so that the shadows are never seen to turn. At night a moon stands where the light comes from, with stars, and a landscape's own low sun is gone by then. The room that the glass reflects is drawn again only when its colour has changed a little.
 
-Fireflies are drawn apart from the specks of a landscape, because each keeps to a plant and comes and goes on its own. They light nothing around them. A landscape with glowing specks of its own gets no others. A landscape that is dark by design, such as moonlit dunes, keeps its own light all day.
+Fireflies are drawn apart from the specks of a landscape, because each keeps to a plant and comes and goes on its own. They light nothing around them. A landscape with glowing specks of its own gets no others, and none come to snow. They keep the jar drawing 20 times a second, 10 times once the page has been left alone for a minute, and not at all after ten minutes.
+
+Measured on 2026-12-23 on the owner's M1 Max in Chrome at 3024 × 1964 with 30 grown items, while the Mac was busy: with the day on and off, the frame time differs by no more than the noise (3.9 to 5.4 ms in the default view). A step of the hour slider that draws the room again takes about 20 ms. At 23:00, before drawing was slowed for an untouched page, an idle jar took 6 to 12% of one core, against 3 to 5% with the day off.
+
+A landscape that is dark by design, such as moonlit dunes, keeps its own light all day.
 
 ## The player's water level is saved, and the landscape's is not
 
@@ -222,6 +226,12 @@ The drops are part of the glass's own shader, on its outside, so they cost nothi
 
 Each plant bends a little by its height, in the vertex shader, so nothing about its shape is worked out again. How easily it moves comes from its group, or from `sways` in its file, and how windy it is from the landscape. Rocks, wood and cacti stand still. Shadows don't follow, which doesn't show at these small distances. It comes to rest with the snow, two minutes after the last touch, and stays still for players who ask for less movement.
 
+## A picture is the average of many, taken through different parts of a lens
+
+`src/render/photo.ts` draws the jar 96 times from places spread over a small disc, all aimed at the same sharp plane, and shows the average. That is what a lens does, so leaves in front, glass and water blur correctly without any of them knowing about it, and every edge is smooth. A jar stands still for a picture, so it can take its time: the picture on the screen gets finer over about a second. Each of the 96 is finished in colour the way the screen is, because the glass is drawn to blend with finished colours, and then turned back into light before it is added up. For this the picture is marked as one for a headset (`isXRRenderTarget`), the only way three.js offers.
+
+The jar's names and the views that were kept are in this browser and not in the save.
+
 ## The soil knows which vessel it is in
 
 A terrarium is kept in a `Vessel` (`src/sim/vessel.ts`), and `src/sim/vessels.ts` lists them all. The soil's grid only makes sense together with the glass around it, so `Soil` holds both, and everything that is given the soil can ask how far the glass is. There is no current vessel kept anywhere else.
@@ -229,6 +239,14 @@ A terrarium is kept in a `Vessel` (`src/sim/vessel.ts`), and `src/sim/vessels.ts
 Seen from above, every vessel is a rectangle with round corners. For the jar the rectangle has no size, which leaves a circle. The distance to the glass is then the same small sum for all of them, and a bowl or a bottle needs only another silhouette. Every vessel has its floor at the same height and its soil on squares of the same size, so landscapes, brushes and plants work in all of them. A landscape is drawn out to fill a longer vessel.
 
 An aquarium is full of water unless its landscape has a level of its own. The model of the glass made in Blender is only for the jar, and any other vessel is made from its silhouette in code.
+
+## An empty jar offers to start planted
+
+The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.
+
+## One real jar for each save version
+
+`tests/saves/` holds a jar as the game of each version wrote it, made by running that version's own code, and `tests/savedBefore.test.ts` opens them all. When `SAVE_VERSION` goes up, first add a jar from the version before. Version 13 is missing because it was never on main.
 
 ## Soft shade where things meet the ground
 

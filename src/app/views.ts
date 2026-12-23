@@ -14,23 +14,9 @@ interface Options {
   under(event: MouseEvent): THREE.Vector3 | undefined;
   /** Whether a double click is free to be used for looking closer. */
   free(): boolean;
-  /** Draws the jar as it is right now, so that it can be copied. */
-  draw(): void;
 }
 
 const CLOSE = 2.3;
-
-/** The picture as it looks on the page. A filter over it, as an ink landscape has, is otherwise left out. */
-function withFilter(canvas: HTMLCanvasElement): HTMLCanvasElement {
-  const { filter } = canvas.style;
-  if (!filter) return canvas;
-  const copy = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height });
-  const context = copy.getContext("2d")!;
-  // Safari has no filter here, and keeps the picture in colour.
-  context.filter = filter;
-  context.drawImage(canvas, 0, 0);
-  return copy;
-}
 
 /** The small column of ways to look at the jar. */
 export function createViews(options: Options) {
@@ -58,17 +44,6 @@ export function createViews(options: Options) {
     front: () => orbit.travel({ ...view, azimuth: 0, polar: 1.5 }),
     above: () => orbit.travel({ ...view, azimuth: 0, polar: 0.02 }),
     closer,
-    picture: () => {
-      options.draw();
-      withFilter(canvas).toBlob((blob) => {
-        if (!blob) return;
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = "terrarium.png";
-        link.click();
-        window.setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-      });
-    },
   };
   for (const [name, act] of Object.entries(actions)) {
     document.querySelector(`#view-${name}`)!.addEventListener("click", act);
@@ -86,7 +61,6 @@ export function createViews(options: Options) {
     v: actions.front,
     t: actions.above,
     f: actions.closer,
-    p: actions.picture,
   };
   return {
     /** Returns whether the key was one of ours. */

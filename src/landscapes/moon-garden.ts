@@ -16,7 +16,7 @@ export default {
   backdrop: { top: "#05060a", bottom: "#0c0e15" },
   sky: { stars: 1, moon: { x: -0.6, y: 0.78, size: 0.07, color: "#6fa3d8", halo: 0.06 } },
   light: { color: "#ffffff", strength: 4, from: [4.6, 3, 0.6] },
-  fill: 0.1,
+  fill: 0.13,
   wind: { strength: 0 },
   ground: {
     sound: "sand",
@@ -30,13 +30,13 @@ export default {
       { to: 0.32, color: "#68686b", streaks: "#8a8a8c", wavy: 0.03 },
     ],
   },
-  first: ["fern", "glowcap", "succulent", "moss", "rock-craggy"],
+  first: ["glowcap", "fern", "succulent", "moss", "rock-craggy", "rock-crag"],
   sample: [
-    ["fern", 0.2, 0.08, 1],
-    ["rock-crag", -0.2, -0.58, 1.25],
-    ["rock-craggy", 0.68, -0.4, 0.8],
+    ["glowcap", 0.2, 0.08, 1.7],
+    ["glowcap", 0.42, 0.18, 0.75],
+    ["rock-crag", -0.42, -0.56, 1.05],
+    ["rock-craggy", 0.68, -0.46, 0.85],
     ["rock-craggy", -0.74, 0.12, 0.65],
     ["rock-craggy", 0.72, 0.42, 0.6],
-    ["glowcap", -0.55, -0.38, 0.8],
   ],
 } satisfies Landscape;

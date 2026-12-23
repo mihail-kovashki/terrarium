@@ -24,7 +24,7 @@ import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
 import { castShade } from "./shade";
 import { groundOf, onWater } from "../sim/surface";
-import { materialsFor, setShape, shapeGeometry } from "./shape";
+import { materialsFor, setMoss, setShape, shapeGeometry } from "./shape";
 
 const HELD_LIFT = 0.13;
 /** Growing less than this is not worth drawing yet. */
@@ -72,6 +72,8 @@ interface Node {
   /** Has been in hand, and has not touched down since. */
   aloft: boolean;
   shape: Shape;
+  /** How mossy it is drawn. */
+  moss: number;
   /** How something stiff lies as drawn. */
   pose?: { y: number; up: THREE.Vector3 };
   plant?: Plant;
@@ -168,6 +170,14 @@ export class ItemsView {
     return target.copy(mesh.position).setY(this.box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrix).max.y);
   }
 
+  /** How wide, high and deep something is as it stands. */
+  extentOf(id: number): THREE.Vector3 | undefined {
+    const mesh = this.nodes.get(id)?.mesh;
+    if (!mesh) return undefined;
+    mesh.updateMatrix();
+    return this.box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrix).getSize(new THREE.Vector3());
+  }
+
   /** Moves everything on, and returns whether anything still has to move. */
   step(soil: Soil, seconds: number): boolean {
     const { hovered, selected, held, carried } = this.attention;
@@ -201,6 +211,11 @@ export class ItemsView {
       const stretch = THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
       const scale = (node.plant ? 1 : item.scale) * Math.max(size.value, 0.001);
       mesh.scale.set(scale * (1 - stretch / 2), scale * (1 + stretch), scale * (1 - stretch / 2));
+      if (node.moss !== item.moss) {
+        node.moss = item.moss;
+        setMoss(mesh.geometry, item.moss);
+        busy = true;
+      }
       const materials = materialsFor(node.shape);
       mesh.material =
         selected?.has(id) || id === held
@@ -446,6 +461,7 @@ export class ItemsView {
       leaving: false,
       aloft: false,
       shape,
+      moss: 0,
       ...(isPlant(item.kind) && { plant: { geometry, shape, growth: growthAt(looksAge(item)), shownAge: looksAge(item) } }),
     });
   }

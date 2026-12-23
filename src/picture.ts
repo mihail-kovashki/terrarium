@@ -9,7 +9,7 @@
  * &hour=23 shows it at that hour, as the experiment with day and night does.
  */
 import * as THREE from "three";
-import { offers } from "./app/offers";
+import { PICTURED, pictured, plantAsPictured } from "./app/planting";
 import { isWinter, landscapeOf, newJar, waterOf } from "./landscape";
 import { createAir } from "./render/air";
 import { atHour } from "./render/daylight";
@@ -17,17 +17,15 @@ import { createFireflies } from "./render/fireflies";
 import { createGlass, loadGlass, setRain, stepRain } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createLamps } from "./render/lamps";
-import { loadModels, dressItems, setItemsWater } from "./render/shape";
+import { dressItems, setItemsWater } from "./render/shape";
 import { createCarpetView } from "./render/carpet";
 import { createScatterView } from "./render/scatter";
 import { createSoilView } from "./render/soil";
 import { createShade } from "./render/shade";
 import { createStage } from "./render/stage";
 import { VisitorsView } from "./render/visitors";
-import { MATURE_MS } from "./sim/growth";
-import { nextItem, placeItem, placementOf, plantsIn, rocksIn } from "./sim/items";
+import { plantsIn, rocksIn } from "./sim/items";
 import { soilHeight } from "./sim/soil";
-import { placeIn } from "./sim/terrain";
 import { standingWater } from "./sim/water";
 import { VESSELS } from "./sim/vessels";
 import { visitorsOf } from "./sim/visitors";
@@ -35,34 +33,12 @@ import { visitorsOf } from "./sim/visitors";
 const params = new URLSearchParams(location.search);
 const name = params.get("landscape") ?? "forest";
 const landscape = landscapeOf(name);
-const { first, more } = offers(name);
-const all = [...first, ...more];
-
 const state = newJar(name, Number(params.get("seed") ?? 7), 0, VESSELS.get(params.get("vessel") ?? "jar"));
 const { vessel } = state.soil;
-const planting = params.has("empty") ? [] : landscape.sample;
-const wanted = planting.map(([offer, x, z, scale = 1, turn]) => {
-  const shape = all.find((one) => one.models.includes(offer));
-  const found = shape ? { ...shape, models: [offer] } : all.find((one) => one.name === offer);
-  if (!found) throw new Error(`${offer} is unknown`);
-  return { found, x, z, scale, turn };
-});
-await Promise.all([loadGlass(), loadModels(wanted.flatMap(({ found }) => found.models))]);
 const items = new ItemsView(state);
-for (const { found, x, z, scale, turn } of wanted) {
-  const item = nextItem(
-    state,
-    found.kind,
-    { ...placeIn(vessel, x, z), scale, ...(turn !== undefined && { turn: turn + vessel.front }) },
-    found.models,
-  );
-  item.age = item.age === 0 && found.models.length === 0 ? MATURE_MS * Number(params.get("age") ?? 0.75) : 0;
-  // As if put down by hand, so that nothing perches where the game would let it slide off.
-  Object.assign(item, items.placeInHand(item, placementOf(item)));
-  placeItem(state, item);
-  items.sync(state);
-  items.step(state.soil, 0);
-}
+const planting = pictured(name);
+await Promise.all([loadGlass(), params.has("empty") || planting.load()]);
+if (!params.has("empty")) plantAsPictured(state, items, planting, Number(params.get("age") ?? PICTURED));
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 canvas.style.filter = landscape.filter ?? "";
@@ -113,7 +89,7 @@ if (day) {
     heightAt: (x, z) => Math.max(soilHeight(state.soil, x, z), level ?? 0),
   });
   stage.scene.add(fireflies.points);
-  for (let i = 0; i < 200; i++) fireflies.step(plantsIn(state), landscape.specks?.glow ? 0 : day.night, 0.05);
+  for (let i = 0; i < 200; i++) fireflies.step(plantsIn(state), day.fireflies, 0.05);
 }
 
 createShade(renderer, stage.scene, vessel).update();

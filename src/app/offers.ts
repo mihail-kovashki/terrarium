@@ -41,3 +41,6 @@ export function offers(landscape: string): Offers {
   const first = landscapeOf(landscape).first.flatMap((name) => OFFERS.get(name) ?? []);
   return { first, more: [...OFFERS.values()].filter((offer) => !first.includes(offer)) };
 }
+
+/** What goes by this name, if this version has it. */
+export const offerNamed = (name: string): Offer | undefined => OFFERS.get(name);
