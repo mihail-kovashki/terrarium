@@ -1,0 +1,301 @@
+import * as THREE from "three";
+import type { Landscape } from "../landscape";
+import { innerRadiusAt, JAR } from "../sim/jar";
+import { soilHeight, type Soil } from "../sim/soil";
+
+const RINGS = 36;
+const SEGMENTS = 96;
+const SIDE = 20;
+/** As the soil, water is drawn a little wider than the inside of the glass. */
+const SPREAD = 1.03;
+const MIST_SHEETS = 9;
+
+/** Water, mist and tiny things in the air. They are only drawn: nothing floats, sinks or gets wet. */
+export interface Air {
+  group: THREE.Group;
+  dress(look: Landscape): void;
+  /** The water's depth and its edge follow the ground. */
+  update(soil: Soil): void;
+}
+
+export function createAir(soil: Soil): Air {
+  const group = new THREE.Group();
+  const water = createWater();
+  const mist = createMist();
+  const specks = createSpecks();
+  group.add(water.group, mist.group, specks.points);
+  let ground = soil;
+  let level = 0;
+
+  return {
+    group,
+    dress(look) {
+      level = look.water ? JAR.floor + look.water.level : 0;
+      water.dress(look);
+      water.update(ground, level);
+      mist.dress(look.mist);
+      specks.dress(look.specks);
+    },
+    update(next) {
+      ground = next;
+      water.update(ground, level);
+    },
+  };
+}
+
+function createWater() {
+  const group = new THREE.Group();
+  const uniforms = {
+    shallow: { value: new THREE.Color() },
+    deep: { value: new THREE.Color() },
+    clear: { value: 1 },
+    /** Water is as bright as the day around it. */
+    daylight: { value: new THREE.Color() },
+  };
+  const surface = sheet(RINGS + 1, new THREE.Mesh(new THREE.BufferGeometry(), waterMaterial(uniforms, false)));
+  const side = sheet(SIDE, new THREE.Mesh(new THREE.BufferGeometry(), waterMaterial(uniforms, true)));
+  side.mesh.renderOrder = 6;
+  surface.mesh.renderOrder = 5;
+  group.add(surface.mesh, side.mesh);
+
+  return {
+    group,
+    dress({ water: look, light, fill }: Landscape) {
+      group.visible = !!look;
+      if (!look) return;
+      const { r, g, b } = uniforms.daylight.value.set(light.color).multiplyScalar(light.strength * 0.27);
+      uniforms.daylight.value.setRGB(Math.min(r + fill * 0.6, 1.1), Math.min(g + fill * 0.6, 1.1), Math.min(b + fill * 0.6, 1.1));
+      uniforms.shallow.value.set(look.shallow);
+      uniforms.deep.value.set(look.deep);
+      uniforms.clear.value = look.clear;
+    },
+    update(soil: Soil, level: number) {
+      if (level <= 0) return;
+      const wide = innerRadiusAt(level) * SPREAD;
+      surface.fill((row, angle, put) => {
+        const radius = (row / RINGS) * wide;
+        const [x, z] = [Math.sin(angle) * radius, Math.cos(angle) * radius];
+        put(x, level, z, level - soilHeight(soil, x / SPREAD, z / SPREAD));
+      });
+      side.fill((row, angle, put) => {
+        const [sx, sz] = [Math.sin(angle), Math.cos(angle)];
+        const foot = soilHeight(soil, sx * JAR.innerRadius, sz * JAR.innerRadius);
+        const y = level + (Math.min(foot, level) - level) * (row / (SIDE - 1));
+        const radius = innerRadiusAt(y) * SPREAD;
+        put(sx * radius, y, sz * radius, level - y);
+      });
+    },
+  };
+}
+
+/** A sheet of points in rows around the jar, each with a depth below the water. */
+function sheet(rows: number, mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>) {
+  const columns = SEGMENTS + 1;
+  const positions = new Float32Array(rows * columns * 3);
+  const depths = new Float32Array(rows * columns);
+  const indices: number[] = [];
+  for (let row = 0; row < rows - 1; row++) {
+    for (let column = 0; column < SEGMENTS; column++) {
+      const a = row * columns + column;
+      const b = a + columns;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const { geometry } = mesh;
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("depth", new THREE.BufferAttribute(depths, 1));
+  geometry.setIndex(indices);
+  return {
+    mesh,
+    fill(place: (row: number, angle: number, put: (x: number, y: number, z: number, depth: number) => void) => void) {
+      let i = 0;
+      const put = (x: number, y: number, z: number, depth: number) => {
+        positions.set([x, y, z], i * 3);
+        depths[i++] = depth;
+      };
+      for (let row = 0; row < rows; row++) {
+        for (let segment = 0; segment <= SEGMENTS; segment++) place(row, (segment / SEGMENTS) * Math.PI * 2, put);
+      }
+      geometry.attributes.position!.needsUpdate = true;
+      geometry.attributes.depth!.needsUpdate = true;
+      geometry.computeVertexNormals();
+      geometry.computeBoundingSphere();
+    },
+  };
+}
+
+function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean): THREE.Material {
+  const material = new THREE.MeshStandardMaterial({
+    color: "#000000",
+    roughness: side ? 0.6 : 0.06,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  material.customProgramCacheKey = () => `water ${side}`;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader.replace(
+      "void main() {",
+      "attribute float depth;\nvarying float vDepth;\nvarying vec3 vWater;\nvoid main() {\n  vDepth = depth;\n  vWater = position;",
+    );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        "varying float vDepth;\nvarying vec3 vWater;\nuniform vec3 shallow;\nuniform vec3 deep;\nuniform float clear;\nuniform vec3 daylight;\nvoid main() {",
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        side
+          ? ""
+          : /* glsl */ `
+        // Barely moving water, with a few slow waves across it.
+        vec2 p = vWater.xz;
+        vec2 swell = vec2(cos(p.x * 9.0 + p.y * 4.0) + 0.6 * cos(p.x * 17.0 - p.y * 12.0), cos(p.y * 8.0 - p.x * 5.0) + 0.6 * cos(p.y * 19.0 + p.x * 9.0));
+        normal = normalize(normal + mat3(viewMatrix) * vec3(swell.x, 0.0, swell.y) * 0.018);`,
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        /* glsl */ `
+        if (vDepth <= 0.0) discard;
+        // Looking across the water passes through more of it than looking straight down.
+        float slant = ${side ? "0.45" : "max(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0.25)"};
+        float murk = 1.0 - exp(-vDepth / slant / clear);
+        ${side ? "murk = 1.0 - exp(-(0.25 + vDepth) / clear);" : ""}
+        vec3 tint = mix(shallow, deep, clamp(murk * 1.15, 0.0, 1.0));
+        float strength = max(max(totalSpecular.r, totalSpecular.g), totalSpecular.b);
+        float shine = ${side ? "0.0" : "1.0 - exp(-2.2 * strength)"};
+        float edge = smoothstep(0.0, 0.02, vDepth);
+        float body = clamp(murk * 0.92 + 0.08, 0.0, 0.96) * ${side ? "0.8" : "edge"};
+        float cover = body + shine * (1.0 - body);
+        gl_FragColor = vec4(mix(tint * daylight, totalSpecular / max(strength, 1e-4), shine / max(cover, 1e-4)), cover * mix(1.0, edge, ${side ? "0.0" : "0.7"}));
+        `,
+      );
+  };
+  return material;
+}
+
+function createMist() {
+  const group = new THREE.Group();
+  const uniforms = { mistColor: { value: new THREE.Color() }, amount: { value: 0 } };
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      attribute float strength;
+      varying vec3 place;
+      varying float rim;
+      varying float thick;
+      void main() {
+        place = (modelMatrix * vec4(position, 1.0)).xyz;
+        rim = length(position.xz);
+        thick = strength;
+        gl_Position = projectionMatrix * viewMatrix * vec4(place, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 mistColor;
+      uniform float amount;
+      varying vec3 place;
+      varying float rim;
+      varying float thick;
+      float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+      float noise(vec3 p) {
+        vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+      }
+      void main() {
+        float cloud = noise(place * vec3(2.3, 5.0, 2.3) + 3.0) * 0.65 + noise(place * vec3(5.5, 9.0, 5.5)) * 0.35;
+        float alpha = amount * thick * smoothstep(0.25, 0.75, cloud) * (1.0 - smoothstep(0.8, 1.0, rim));
+        gl_FragColor = vec4(mistColor, alpha);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const sheets = Array.from({ length: MIST_SHEETS }, (_, i) => {
+    const geometry = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2);
+    // Thickest at the foot, and thinning out upwards.
+    const strength = (1 - i / MIST_SHEETS) ** 1.3;
+    geometry.setAttribute("strength", new THREE.BufferAttribute(new Float32Array(geometry.attributes.position!.count).fill(strength), 1));
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.renderOrder = 7;
+    group.add(mesh);
+    return mesh;
+  });
+  return {
+    group,
+    dress(look: Landscape["mist"]) {
+      group.visible = !!look;
+      if (!look) return;
+      uniforms.mistColor.value.set(look.color);
+      uniforms.amount.value = look.amount * 0.55;
+      sheets.forEach((mesh, i) => {
+        const y = JAR.floor + look.from + ((look.to - look.from) * (i + 0.5)) / MIST_SHEETS;
+        const radius = innerRadiusAt(y) * 1.01;
+        mesh.position.y = y;
+        mesh.scale.set(radius, 1, radius);
+      });
+    },
+  };
+}
+
+function createSpecks() {
+  const uniforms = {
+    speckColor: { value: new THREE.Color() },
+    size: { value: 1 },
+    glow: { value: 0 },
+  };
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: /* glsl */ `
+      attribute float chance;
+      uniform float size;
+      varying float bright;
+      void main() {
+        vec4 seen = viewMatrix * vec4(position, 1.0);
+        bright = 0.45 + 0.55 * chance;
+        gl_Position = projectionMatrix * seen;
+        gl_PointSize = size * (0.6 + 0.8 * fract(chance * 7.0)) * projectionMatrix[1][1] / -seen.z;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 speckColor;
+      uniform float glow;
+      varying float bright;
+      void main() {
+        float away = length(gl_PointCoord - 0.5) * 2.0;
+        // A glowing one has a small bright heart in a wide halo.
+        float soft = 1.0 - smoothstep(0.55, 1.0, away);
+        float halo = exp(-away * away * 26.0) + 0.3 * pow(max(1.0 - away, 0.0), 2.0);
+        gl_FragColor = vec4(mix(speckColor, vec3(1.0), glow * exp(-away * away * 60.0) * 0.7), mix(soft, halo, glow) * bright);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const points = new THREE.Points(new THREE.BufferGeometry(), material);
+  points.renderOrder = 8;
+  points.frustumCulled = false;
+  return {
+    points,
+    dress(look: Landscape["specks"]) {
+      points.visible = !!look;
+      if (!look) return;
+      uniforms.speckColor.value.set(look.color);
+      uniforms.glow.value = look.glow ?? 0;
+      uniforms.size.value = look.size * window.innerHeight * Math.min(window.devicePixelRatio, 2) * 0.5;
+      const positions = new Float32Array(look.count * 3);
+      const chances = new Float32Array(look.count);
+      for (let i = 0; i < look.count; i++) {
+        // The same scattering every time, so that pictures can be compared.
+        const [a, b, c] = [0.7548777, 0.5698403, 0.3819660].map((step) => (0.5 + step * (i + 1)) % 1) as [number, number, number];
+        const y = JAR.floor + look.from + (look.to - look.from) * c;
+        const radius = Math.sqrt(a) * (innerRadiusAt(y) - 0.06);
+        positions.set([Math.cos(b * Math.PI * 2) * radius, y, Math.sin(b * Math.PI * 2) * radius], i * 3);
+        chances[i] = (a * 13.7 + b * 5.1) % 1;
+      }
+      points.geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      points.geometry.setAttribute("chance", new THREE.BufferAttribute(chances, 1));
+    },
+  };
+}

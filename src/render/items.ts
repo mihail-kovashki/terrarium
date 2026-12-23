@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { growthAt, looksAge } from "../sim/growth";
 import {
   findRoom,
+  footing,
   groundHeight,
   layOut,
   placeAmong,
@@ -18,6 +19,7 @@ import { itemShape } from "../sim/shapes";
 import { fitPlant } from "../sim/shapes/fit";
 import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
+import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
 import { materialsFor, setShape, shapeGeometry } from "./shape";
 
@@ -181,7 +183,7 @@ export class ItemsView {
         this.drop(id, node);
         continue;
       }
-      const height = node.plant ? groundHeight(this.shown, item.x, item.z) + item.lift : this.rest(node, seconds);
+      const height = node.plant ? groundHeight(groundFor(item, this.shown), item.x, item.z) + item.lift : this.rest(node, seconds);
       if (!mesh.position.equals(this.last.set(item.x, height + lift.value, item.z))) busy = true;
       mesh.position.set(item.x, height + lift.value, item.z);
       // Falling stretches it a little and landing squashes it, about its base.
@@ -254,20 +256,23 @@ export class ItemsView {
   private drape(seconds: number): boolean {
     const { ground } = this.layout;
     if (this.shown === ground) return false;
-    const { soil, lift } = ground;
-    const from = this.shown.lift;
-    const size = (lift ?? from)?.length ?? 0;
-    const next = new Float32Array(size);
     const part = 1 - Math.exp(-DRAPE * seconds);
     let furthest = 0;
-    for (let i = 0; i < size; i++) {
-      const start = from?.[i] ?? 0;
-      const left = (lift?.[i] ?? 0) - start;
-      // Whatever has arrived stays put, so that the plants there can rest.
-      next[i] = Math.abs(left) < 0.0005 ? start + left : start + left * part;
-      furthest = Math.max(furthest, Math.abs(left));
-    }
-    this.shown = furthest < 0.0005 ? ground : { soil, lift: next };
+    const towards = (from: Float32Array | undefined, to: Float32Array | undefined) => {
+      const size = (to ?? from)?.length ?? 0;
+      const next = new Float32Array(size);
+      for (let i = 0; i < size; i++) {
+        const start = from?.[i] ?? 0;
+        const left = (to?.[i] ?? 0) - start;
+        // Whatever has arrived stays put, so that the plants there can rest.
+        next[i] = Math.abs(left) < 0.0005 ? start + left : start + left * part;
+        furthest = Math.max(furthest, Math.abs(left));
+      }
+      return next;
+    };
+    const lift = towards(this.shown.lift, ground.lift);
+    const bare = towards(this.shown.bare, ground.bare);
+    this.shown = furthest < 0.0005 ? ground : { soil: ground.soil, lift, bare };
     return true;
   }
 
@@ -367,8 +372,9 @@ export class ItemsView {
   }
 
   /** The height of the foot of something in the jar. */
-  footOf({ id, x, z, lift }: Item): number {
-    return this.nodes.get(id)?.pose?.y ?? groundHeight(this.layout.ground, x, z) + lift;
+  footOf(item: Item): number {
+    const { id, x, z, lift } = item;
+    return this.nodes.get(id)?.pose?.y ?? groundHeight(groundFor(item, this.layout.ground), x, z) + lift;
   }
 
   /** How far something is tipped over now, whether the player did that or it came to rest so. */
@@ -423,6 +429,10 @@ export class ItemsView {
   }
 }
 
+/** Plants that cling follow every slope. The others stand on their foot. */
+const groundFor = (item: Item, ground: Ground): Ground =>
+  SPECIES.get(item.kind)?.clings ? ground : footing(ground, item);
+
 /** Returns whether there was anything to change. */
 function reshapePlant(item: Item, plant: Plant, ground: Ground): boolean {
   const growth = growthAt(plant.shownAge);
@@ -438,7 +448,7 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground): boolean {
     plant.growth = growth;
     plant.shape = itemShape(item.kind, item.seed, plant.shownAge);
   }
-  setShape(plant.geometry, { ...plant.shape, ...fitPlant(plant.shape, item, ground) });
+  setShape(plant.geometry, { ...plant.shape, ...fitPlant(plant.shape, item, groundFor(item, ground)) });
   plant.fitted = { place: placementOf(item), ground };
   return true;
 }
