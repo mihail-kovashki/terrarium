@@ -5,6 +5,7 @@ import { createAutosave } from "./app/autosave";
 import { createExactPanel } from "./app/exactPanel";
 import { createHandles } from "./app/handles";
 import { createGroundBar } from "./app/groundBar";
+import { createHourControl } from "./app/hourControl";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed } from "./app/jarMenu";
 import { offers } from "./app/offers";
@@ -22,6 +23,8 @@ import { landscapeOf, waterOf } from "./landscape";
 import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
+import { atHour } from "./render/daylight";
+import { createFireflies } from "./render/fireflies";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createRipple } from "./render/ripple";
@@ -30,7 +33,8 @@ import { createLamps } from "./render/lamps";
 import { loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
 import { History, setLandscape, soilChange, type Change } from "./sim/history";
-import { findItem, reachOf, rocksIn } from "./sim/items";
+import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
+import { soilHeight } from "./sim/soil";
 import { standingWater } from "./sim/water";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
@@ -173,19 +177,45 @@ function rake() {
   soilView.rakeAround(rocksIn(state));
 }
 
+/** Only with the experiment "day": the hour the light follows, and what comes out at night. */
+const hours = tryouts.on("day") ? createHourControl(showLight) : undefined;
+const fireflies =
+  hours &&
+  createFireflies(
+    state.seed,
+    { topOf: (id, target) => itemsView.topOf(id, target), heightAt: (x, z) => Math.max(soilHeight(state.soil, x, z), itemsView.water ?? 0) },
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+if (fireflies) scene.add(fireflies.points);
+let night = 0;
+/** Glowing specks of the landscape's own fade by day. */
+let speckLight = 1;
+
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
   const look = landscapeOf(state.landscape);
-  stage.dress(look);
   soilView.dress(look);
+  sounds.setGround(look.ground.sound);
+  rake();
+  showLight();
+  showWater();
+  itemBar.offer(offers(state.landscape));
+}
+
+/** Lights the landscape: as it was made, or as it is at this hour when that is being tried. */
+function showLight() {
+  const own = landscapeOf(state.landscape);
+  const day = hours && atHour(own, hours.hour());
+  if (day) stage.light(day);
+  else stage.dress(own);
+  const look = day?.look ?? own;
   air.dress(look);
   dressItems(look);
   lamps.dress(look);
-  sounds.setGround(look.ground.sound);
-  rake();
+  // A landscape can have fireflies of its own.
+  night = own.specks?.glow ? 0 : (day?.night ?? 0);
+  speckLight = day && own.specks?.glow ? Math.max(day.night, 0.2) : 1;
   document.body.dataset.tone = isDark(look) ? "dark" : "light";
-  showWater();
-  itemBar.offer(offers(state.landscape));
 }
 showLandscape();
 
@@ -328,8 +358,11 @@ const STILL_MS = 1000;
 const LIVELY_MS = 120_000;
 /** They are slow, so half the usual frames are enough. */
 const LIVELY_FRAME_MS = 32;
+/** Fireflies drift slowly enough for about 20 pictures a second. A little less than 50, because frames never come exactly on time. */
+const FIREFLIES_MS = 45;
 let touched = performance.now();
 let drawn = -Infinity;
+let lit = performance.now();
 for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "keydown", "click", "resize", "focus"]) {
   window.addEventListener(type, () => void (touched = performance.now()), { capture: true, passive: true });
 }
@@ -351,9 +384,15 @@ renderer.setAnimationLoop((now) => {
   const visiting = !watching && (visitors?.step(Date.now(), shaping || moving) ?? false);
   const floating = air.lively && !calm.matches && now - touched < LIVELY_MS && now - drawn >= LIVELY_FRAME_MS;
   drift += seconds;
-  air.step(drift);
+  air.step(drift, speckLight);
   const spreading = ripple.step(seconds);
-  if (!turning && !shaping && !moving && !spreading && !visiting && !floating && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
+  const rest = fireflies?.out ? FIREFLIES_MS : STILL_MS;
+  if (!turning && !shaping && !moving && !spreading && !visiting && !floating && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;
+  if (hours && now - lit >= STILL_MS) {
+    lit = now;
+    showLight();
+  }
+  fireflies?.step(plantsIn(state), night, Math.min((now - drawn) / 1000, 0.2));
   drawn = now;
   handles.follow();
   exactPanel.refresh();
