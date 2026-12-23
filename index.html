@@ -72,6 +72,10 @@
     </div>
     <div id="layers" class="bar" role="toolbar" aria-label="Pouring layers" hidden>
       <div id="layer-materials" role="group" aria-label="What to pour"></div>
+      <div id="layer-pattern-row" hidden>
+        <div id="layer-patterns" role="group" aria-label="What the stick draws"></div>
+        <label id="pattern-repeats-label" title="How often it repeats around the glass">Repeats <input id="pattern-repeats" type="range" min="6" max="40" step="1" /></label>
+      </div>
       <div id="layer-row">
         <div id="layer-ways" role="group" aria-label="How to pour"></div>
         <label id="pour-size-label" title="How far it spreads">Width <input id="pour-size" type="range" min="0.15" max="0.8" step="0.01" /></label>
