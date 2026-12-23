@@ -155,3 +155,7 @@ A jar stores `water`: a height, 0 for none, or null while the player leaves it t
 ## Water mirrors the jar with a second, smaller picture
 
 With only the reflection of the room, a pool in a dark forest looked like grey glass. So the scene is drawn once more from below at half the width and height, without glass, water or new shadows, using three.js's `Reflector`. It costs nothing in a jar without water, and nothing while the jar rests. `src/render/mirror.ts` is separate, so it can be made smaller or taken out if it proves slow.
+
+## What is put down on the side of a rock slides off it
+
+A thing whose middle has nothing under it would seem to hover beside the rock it touches. While it is in the player's hand, `placeOnTop` therefore moves it away from what it leans on until it stands firm on the rock, the soil or both. If the glass is in the way, it stays where it was asked for. This only happens in the hand. Things that already lie in a saved jar are never moved by it.
