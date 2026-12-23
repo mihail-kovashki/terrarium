@@ -229,3 +229,7 @@ A terrarium is kept in a `Vessel` (`src/sim/vessel.ts`), and `src/sim/vessels.ts
 Seen from above, every vessel is a rectangle with round corners. For the jar the rectangle has no size, which leaves a circle. The distance to the glass is then the same small sum for all of them, and a bowl or a bottle needs only another silhouette. Every vessel has its floor at the same height and its soil on squares of the same size, so landscapes, brushes and plants work in all of them. A landscape is drawn out to fill a longer vessel.
 
 An aquarium is full of water unless its landscape has a level of its own. The model of the glass made in Blender is only for the jar, and any other vessel is made from its silhouette in code.
+
+## Round vessels share the jar's ground
+
+The globe, tall cylinder, low bowl, bottle and bell jar stand on exactly the jar's round ground and grid, so every landscape works in them and only the glass above the ground differs (`src/sim/roundVessels.ts`). A closed one bends plants under its top. Their glass comes from `assets-src/vessel.py`, which follows the same silhouettes. A vessel is chosen for a new jar only, because things already placed could stick out of another.

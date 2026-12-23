@@ -46,7 +46,7 @@ const wanted = planting.map(([offer, x, z, scale = 1, turn]) => {
   if (!found) throw new Error(`${offer} is unknown`);
   return { found, x, z, scale, turn };
 });
-await Promise.all([loadGlass(), loadModels(wanted.flatMap(({ found }) => found.models))]);
+await Promise.all([loadGlass(vessel), loadModels(wanted.flatMap(({ found }) => found.models))]);
 const items = new ItemsView(state);
 for (const { found, x, z, scale, turn } of wanted) {
   const item = nextItem(
@@ -71,7 +71,7 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 
-const stage = createStage(renderer);
+const stage = createStage(renderer, vessel.base);
 const hour = params.get("hour");
 const day = hour === null ? undefined : atHour(landscape, Number(hour));
 if (day) stage.light(day);
