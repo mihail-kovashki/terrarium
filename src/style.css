@@ -379,6 +379,11 @@ body {
   opacity: 0.75;
 }
 
+[data-tone="dark"] #views button:not(:hover) {
+  color: #eceae0;
+  opacity: 0.7;
+}
+
 #hour[hidden] {
   display: none;
 }

@@ -10,6 +10,8 @@ What could turn a pleasant jar into something people love and come back to, with
 
 The jar follows the player's own clock. Morning is pale and low, noon is clear, evening is gold, and night is deep blue with a little moonlight and a few fireflies. Someone who opens the game before bed sees a different jar than at lunch. This gives a reason to come back that asks nothing of anyone.
 
+Built, and waiting for MiKo to see it: `?try=day`, with a slider for the hour under **Time**. `npm run pictures -- --view=hour=23` takes pictures of any hour.
+
 ### 2. Still water
 
 Water has a level, and the ground can rise above it. Pulling the soil down makes a pond, and leaving a hill makes an island. The shaping tool gets a second meaning without a new rule. About 25 of the hundred landscapes need water.
