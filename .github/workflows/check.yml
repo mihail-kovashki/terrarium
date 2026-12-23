@@ -25,3 +25,8 @@ jobs:
       - run: npm run types
       - run: npm test
       - run: npm run build
+      # Plays the built game for a moment, in the Chrome that is already on this machine.
+      - run: npm install --no-save --no-package-lock playwright-core@1
+        if: matrix.node == '24'
+      - run: npm run smoke
+        if: matrix.node == '24'

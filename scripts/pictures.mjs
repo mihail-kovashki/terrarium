@@ -10,22 +10,9 @@
  * They land in pictures/, which git ignores. It needs Playwright with Chromium, installed for
  * the project or globally, and starts a server of its own.
  */
-import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { join } from "node:path";
 import { createServer } from "vite";
-
-function findPlaywright() {
-  for (const from of [import.meta.url, join(execFileSync("npm", ["root", "-g"], { encoding: "utf8" }).trim(), "x.js")]) {
-    try {
-      return createRequire(from)("playwright");
-    } catch {
-      // Try the next place.
-    }
-  }
-  throw new Error("Playwright is missing. Install it with: npm install -g playwright && playwright install chromium");
-}
+import { findPlaywright } from "./playwright.mjs";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.find((arg) => arg === `--${name}` || arg.startsWith(`--${name}=`));
