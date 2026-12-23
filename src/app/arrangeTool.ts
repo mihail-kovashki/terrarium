@@ -1,4 +1,3 @@
-import { modelsOnOffer } from "./models";
 import * as THREE from "three";
 import type { Attention, ItemsView } from "../render/items";
 import { groundHeight, type Ground } from "../sim/ground";
@@ -13,11 +12,11 @@ import {
   placementOf,
   restingHeight,
   type Item,
-  type ItemKind,
   type Placement,
 } from "../sim/items";
 import { JAR } from "../sim/jar";
 import type { JarState } from "../sim/state";
+import { modelsFor, type Offer } from "./offers";
 import type { Picker } from "./pointer";
 
 /** Movement smaller than this, in pixels, is a click and not a drag. */
@@ -57,7 +56,7 @@ export function createArrangeTool(options: Options) {
   let hovered: number | undefined;
   let selected: number | undefined;
   /** A new item on its way into the jar, and whether it is over a place it can go. */
-  let carried: { item: Item; over: boolean } | undefined;
+  let carried: { offer: Offer; item: Item; over: boolean } | undefined;
   let press: { x: number; y: number } | undefined;
 
   const find = (event: PointerEvent) => {
@@ -142,7 +141,7 @@ export function createArrangeTool(options: Options) {
       return selected;
     },
     get carrying() {
-      return carried?.item.kind;
+      return carried?.offer;
     },
     get dragging() {
       return drag?.moving ?? false;
@@ -150,15 +149,15 @@ export function createArrangeTool(options: Options) {
     refresh: show,
 
     /** Takes a new item in hand, ready to be put down in the jar. */
-    take(kind: ItemKind) {
-      carried = { item: nextItem(state, kind, {}, modelsOnOffer(kind)), over: false };
+    take(offer: Offer) {
+      carried = { offer, item: nextItem(state, offer.kind, {}, modelsFor(offer)), over: false };
       selected = undefined;
       show();
     },
     /** Puts a new item straight into the middle, for when there is no pointer to carry it with. */
-    drop(kind: ItemKind) {
-      const item = nextItem(state, kind, {}, modelsOnOffer(kind));
-      carried = { item, over: true };
+    drop(offer: Offer) {
+      const item = nextItem(state, offer.kind, {}, modelsFor(offer));
+      carried = { offer, item, over: true };
       putDown();
       view.expectLanding(item.id);
     },

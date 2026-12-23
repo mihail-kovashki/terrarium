@@ -35,4 +35,4 @@ Starting colours, from the mock-ups the owner saw on 2026-12-23. Each may be adj
 blender --background --factory-startup --python assets-src/rock.py -- --look river --shape tall --glb public/models/rock-river-tall.glb
 ```
 
-Add `--draft --render <folder>` instead of `--glb` for a quick picture. Open the game with `?rock=river`, `craggy`, `layered` or `all` to see them.
+Add `--draft --render <folder>` instead of `--glb` for a quick picture. `src/app/offers.ts` decides which looks are in the bar and which are under "More".

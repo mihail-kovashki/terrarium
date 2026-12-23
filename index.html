@@ -11,11 +11,11 @@
     <canvas id="scene" aria-label="A glass jar on a table"></canvas>
     <p id="hint" hidden>Drag something into the jar</p>
     <div class="bar" role="toolbar" aria-label="Tools">
-      <button data-kind="moss" type="button" title="Drag into the jar, or click and then click in the jar">Moss</button>
-      <button data-kind="fern" type="button" title="Drag into the jar, or click and then click in the jar">Fern</button>
-      <button data-kind="vine" type="button" title="Drag into the jar, or click and then click in the jar">Vine</button>
-      <button data-kind="rock" type="button" title="Drag into the jar, or click and then click in the jar">Rock</button>
-      <button data-kind="wood" type="button" title="Drag into the jar, or click and then click in the jar">Wood</button>
+      <div id="items" role="group" aria-label="Things to put in the jar"></div>
+      <div class="more">
+        <button id="more" type="button" aria-expanded="false" aria-controls="more-items" title="More things to put in the jar">More</button>
+        <div id="more-items" role="group" aria-label="More things to put in the jar" hidden></div>
+      </div>
       <span class="divider"></span>
       <button id="shape" type="button" aria-pressed="false" title="Shape the soil (S)">Shape soil</button>
       <span class="divider"></span>

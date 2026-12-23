@@ -63,21 +63,23 @@ const modelled = new WeakMap<Shape, Materials>();
 
 export const materialsFor = (shape: Shape): Materials => modelled.get(shape) ?? MATERIALS;
 
-/** Loads models by name. One that fails is left out, and its items are drawn as if made in code. */
+const loader = new GLTFLoader();
+const loading = new Map<string, Promise<void>>();
+
+/** Loads models by name, each only once. One that fails is left out, and its items are drawn as if made in code. */
 export async function loadModels(names: readonly string[]): Promise<void> {
-  const loader = new GLTFLoader();
-  await Promise.all(
-    names.map(async (name) => {
-      try {
-        addModel(name, await loadModel(loader, `models/${name}.glb`));
-      } catch (error) {
-        console.warn(`The model ${name} could not be loaded`, error);
-      }
-    }),
-  );
+  const load = async (name: string) => {
+    try {
+      addModel(name, await loadModel(`models/${name}.glb`));
+    } catch (error) {
+      console.warn(`The model ${name} could not be loaded`, error);
+    }
+  };
+  for (const name of names) if (!loading.has(name)) loading.set(name, load(name));
+  await Promise.all(names.map((name) => loading.get(name)));
 }
 
-async function loadModel(loader: GLTFLoader, url: string): Promise<Shape> {
+async function loadModel(url: string): Promise<Shape> {
   const { scene } = await loader.loadAsync(url);
   const mesh = scene.getObjectByProperty("type", "Mesh") as THREE.Mesh<
     THREE.BufferGeometry,
