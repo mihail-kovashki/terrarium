@@ -87,9 +87,11 @@ export function snail(seed: number): { body: Shape; feelers: Shape; head: Vec3 }
   tube(shape, path, {
     sides: 14,
     radius: (t, i) => 0.0172 * coil[i]!.size * (1 + 0.02 * Math.sin(t * 190)),
-    color: (t, i) => {
-      const ridge = 0.5 + 0.5 * Math.sin(coil[i]!.angle * 7 + grain);
-      return mix(mix(light, dark, 0.2 + 0.4 * ridge * noise(seed, t * 22, 0, 0)), dark, ease(0.6, 0, t) * 0.55);
+    color: (t, i, angle) => {
+      // Fine growth lines across, and a dark band that follows the coil on both sides.
+      const lines = 0.3 * (i % 2) * noise(seed, i * 0.7, grain, 0) + 0.25 * noise(seed, i * 0.35, angle * 2, 9);
+      const band = Math.max(...[0.75, Math.PI * 2 - 0.75].map((at) => ease(0.34, 0.12, Math.abs(angle - at))));
+      return mix(mix(light, dark, lines), dark, Math.max(band * 0.85, ease(0.6, 0, t) * 0.45));
     },
   });
   // The dark inside of its mouth.
@@ -121,6 +123,7 @@ const WINGCASES = ["#2f4a3c", "#4a3426", "#27384a", "#5a2f24"] as const;
 /** Two sets of three `legs`, which swing against each other. */
 export function beetle(seed: number): { body: Shape; legs: readonly [Shape, Shape] } {
   const random = createRandom(deriveSeed(seed, 1));
+  random();
   const cases = linear(WINGCASES[Math.floor(random() * WINGCASES.length)]!);
   const black = linear("#1d1a18");
   const shape = new ShapeBuilder();

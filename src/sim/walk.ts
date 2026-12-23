@@ -115,15 +115,21 @@ export interface Pace {
   rest: readonly [number, number];
 }
 
-/** Times a round over the ground, so that going up a rock takes as long as it should. */
-export function timeWalk(loop: readonly Spot[], ground: readonly Vec3[], pace: Pace, random: Random): Walk {
+/**
+ * Times a round over the ground, so that going up a rock takes as long as it
+ * should. It rests where it is best seen, because that is most of its day.
+ */
+export function timeWalk(loop: readonly Spot[], ground: readonly Vec3[], pace: Pace, open: (x: number, z: number) => number, random: Random): Walk {
   const arrives: number[] = [];
   const leaves: number[] = [];
   let time = 0;
   let left = between(random, ...pace.stretch);
+  const seen = ground.map(([x, , z]) => open(x, z));
+  const best = Math.max(...seen);
   ground.forEach((point, i) => {
     arrives.push(time);
-    if (left <= 0) {
+    // It carries on a little if this is a poor place, but not for ever.
+    if (left <= 0 && (seen[i]! >= best * 0.7 || left < -pace.stretch[1])) {
       time += between(random, ...pace.rest);
       left = between(random, ...pace.stretch);
     }

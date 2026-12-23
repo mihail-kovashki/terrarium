@@ -9,7 +9,7 @@ import { between, clamp, ease, scale } from "./shapes/kit";
 import type { Vec3 } from "./shapes/shape";
 import { SPECIES } from "./species";
 import type { JarState } from "./state";
-import { isCover, layOutItems, surfaceOf, type Surface } from "./surface";
+import { isCover, layOutItems, openness, surfaceOf, type Surface } from "./surface";
 import { detour, evenly, insideAt, lay, onCushion, timeWalk, type Foot, type Pace, type Spot, type Walk } from "./walk";
 
 /**
@@ -72,16 +72,17 @@ export function visitorsOf(state: JarState, day: number, sinceDawn: number): Vis
   // The same snail comes back, so its looks do not depend on the day.
   const own = (visitor: number) => ({ seed: deriveSeed(state.seed, 7000 + visitor), random: createRandom(deriveSeed(today, visitor + 10)) });
   if (snail || beetle) {
-    const surface = surfaceOf(layOutItems(state.soil, items), items);
+    const layout = layOutItems(state.soil, items);
+    const surface = surfaceOf(layout, items);
+    const open = openness(layout, surface, items);
     const feet = feetOf(items);
     if (snail) {
       const { seed, random } = own(1);
-      visitors.push({ kind: "snail", seed, walk: snailWalk(surface, feet, tall, random) });
+      visitors.push({ kind: "snail", seed, walk: snailWalk(surface, feet, open, random) });
     }
     if (beetle) {
       const { seed, random } = own(2);
-      const list = wood.length ? wood : homes;
-      const walk = beetleWalk(surface, feet, list[Math.floor(random() * list.length)]!, random);
+      const walk = beetleWalk(surface, feet, homes, open, random);
       visitors.push({ kind: "beetle", seed, walk });
     }
   }
@@ -98,8 +99,10 @@ export const feetOf = (items: readonly Item[]): Foot[] =>
     .filter((item) => isPlant(item.kind) && !isCover(item))
     .map(({ kind, x, z, scale: size }) => ({ x, z, radius: SPECIES.get(kind)!.foot * size + 0.045 }));
 
+type Open = (x: number, z: number) => number;
+
 /** Of many ways around the jar, the one with the most moss and the fewest leaves overhead. */
-function snailWalk(surface: Surface, feet: readonly Foot[], tall: readonly Item[], random: Random): Walk {
+function snailWalk(surface: Surface, feet: readonly Foot[], open: Open, random: Random): Walk {
   let best: { score: number; loop: Spot[]; way: Vec3[] } | undefined;
   for (let tries = 0; tries < 24; tries++) {
     const [middle, wide] = [random() * Math.PI * 2, between(random, 0, 0.35)];
@@ -116,17 +119,29 @@ function snailWalk(surface: Surface, feet: readonly Foot[], tall: readonly Item[
     let score = 0;
     way.forEach(([x, y, z], i) => {
       const climb = Math.abs(way[(i + 1) % way.length]![1] - y) / GAP;
-      const hidden = tall.some((item) => Math.hypot(item.x - x, item.z - z) < 0.28 * item.scale * growthAt(looksAge(item)));
-      score += (onCushion(surface, [x, z]) ? 1 : 0) - (hidden ? 0.8 : 0) - clamp(climb - 1.5, 0, 4) * 0.4;
+      score += (onCushion(surface, [x, z]) ? 0.7 : 0) + open(x, z) - clamp(climb - 1.5, 0, 4) * 0.4;
     });
     score /= way.length;
     if (!best || score > best.score) best = { score, loop, way };
   }
-  return timeWalk(best!.loop, best!.way, PACE.snail, random);
+  return timeWalk(best!.loop, best!.way, PACE.snail, open, random);
 }
 
-/** Along the top of a piece of wood or a rock and back again. */
-function beetleWalk(surface: Surface, feet: readonly Foot[], home: Item, random: Random): Walk {
+/** Along the top of the piece of wood or the rock where it is best seen. It likes wood a little better. */
+function beetleWalk(surface: Surface, feet: readonly Foot[], homes: readonly Item[], open: Open, random: Random): Walk {
+  let best: { score: number; loop: Spot[]; way: Vec3[] } | undefined;
+  for (const home of homes) {
+    const loop = ridgeOf(surface, home);
+    const way = lay(surface, detour(loop, feet));
+    const seen = way.reduce((sum, [x, , z]) => sum + open(x, z), 0) / way.length;
+    const score = seen + (home.kind === "wood" ? 0.25 : 0) + random() * 0.3;
+    if (!best || score > best.score) best = { score, loop, way };
+  }
+  return timeWalk(best!.loop, best!.way, PACE.beetle, open, random);
+}
+
+/** A narrow loop along the top of something. */
+function ridgeOf(surface: Surface, home: Item): Spot[] {
   const [length, depth] = home.kind === "wood" ? [0.5, 0.13] : [0.2, 0.16];
   const [cos, sin] = [Math.cos(home.turn) * home.scale, Math.sin(home.turn) * home.scale];
   const place = (a: number, b: number): Spot => [home.x + a * cos + b * sin, home.z + b * cos - a * sin];
@@ -159,8 +174,7 @@ function beetleWalk(surface: Surface, feet: readonly Foot[], home: Item, random:
     ...calm.map(({ a, b }) => place(a, b + lane)),
     ...calm.reverse().map(({ a, b }) => place(a, b - lane)),
   ];
-  const loop = evenly(curve, GAP / 2);
-  return timeWalk(loop, lay(surface, detour(loop, feet)), PACE.beetle, random);
+  return evenly(curve, GAP / 2);
 }
 
 function mothRests(tall: readonly Item[], random: Random): Rests {
