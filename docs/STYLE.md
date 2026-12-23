@@ -27,6 +27,13 @@ Starting colours, from the mock-ups the owner saw on 2026-12-23. Each may be adj
 
 - **Budget:** at most 6,000 triangles for a mature plant. The moss, fern and vine have about 3,700 to 5,700. Each is drawn twice, once for its shadow, so 30 of them stay near the 300,000 a frame measured in `docs/DECISIONS.md`.
 
+## Wood
+
+`assets-src/wood.py` makes three finishes (forest, driftwood, root) in two shapes each (long, short), with the same options as for the rocks below.
+
+- **Space:** within about 1.12 long and 0.3 deep, and no more than 0.45 high.
+- **Budget:** about 3,000 triangles, with the same textures as a rock.
+
 ## Rocks
 
 `assets-src/rock.py` makes three looks (river, craggy, layered) in three shapes each (round, tall, flat). To rebuild one:

@@ -3,6 +3,7 @@ import type { ItemKind } from "../sim/items";
 /** The models there are, each named after its kind, look and shape, such as "rock-river-tall". */
 const MODELS: Partial<Record<ItemKind, { looks: readonly string[]; shapes: readonly string[] }>> = {
   rock: { looks: ["river", "craggy", "layered"], shapes: ["round", "tall", "flat"] },
+  wood: { looks: ["forest", "driftwood", "root"], shapes: ["long", "short"] },
 };
 
 const KINDS = Object.keys(MODELS) as ItemKind[];
