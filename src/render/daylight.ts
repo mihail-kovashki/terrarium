@@ -101,12 +101,12 @@ const MOODS: readonly Mood[] = [
   },
   {
     hour: 20,
-    light: { color: "#a99bd6", share: 0.8, strength: 0.12 },
+    light: { color: "#b3a8cf", share: 0.8, strength: 0.12 },
     place: { around: 1.8, height: 0.5 },
     fill: 0.86,
     backdrop: { top: "#4a4a72", bottom: "#a07f92", share: 0.92 },
-    window: "#b9a6d8",
-    walls: "#8d88bb",
+    window: "#c4b4cf",
+    walls: "#9a98b4",
     shade: { color: "#221d36", strength: 1.1 },
     night: 0.35,
   },
@@ -119,10 +119,6 @@ const USUAL = 2.1;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const blend = (a: string, b: string, t: number) =>
   t === 0 ? a : t === 1 ? b : `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
-
-/** The hour on the player's own clock, from 0 up to 24. */
-export const hourOf = (date: Date): number =>
-  date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600;
 
 /** Bends a landscape's light to an hour of the day. The landscape itself is not changed. */
 export function atHour(look: Landscape, hour: number): Daylight {

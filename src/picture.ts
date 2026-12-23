@@ -10,13 +10,15 @@ import { offers } from "./app/offers";
 import { landscapeOf, newJar } from "./landscape";
 import { createAir } from "./render/air";
 import { atHour } from "./render/daylight";
+import { createFireflies } from "./render/fireflies";
 import { createGlass, loadGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { loadModels, setDusting } from "./render/shape";
 import { createSoilView } from "./render/soil";
 import { createStage } from "./render/stage";
 import { MATURE_MS } from "./sim/growth";
-import { nextItem, placeItem, rocksIn } from "./sim/items";
+import { nextItem, placeItem, plantsIn, rocksIn } from "./sim/items";
+import { soilHeight } from "./sim/soil";
 import { FRONT } from "./sim/terrain";
 
 const params = new URLSearchParams(location.search);
@@ -60,12 +62,21 @@ else stage.dress(landscape);
 const soil = createSoilView(state.soil);
 soil.dress(landscape);
 const air = createAir(state.soil);
-air.dress(landscape);
+air.dress(day?.look ?? landscape);
 setDusting(landscape.dusting);
 soil.rakeAround(rocksIn(state));
 const items = new ItemsView(state);
 stage.scene.add(soil.mesh, items.group, air.group, createGlass());
 for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
+
+if (day) {
+  const fireflies = createFireflies(state.seed, {
+    topOf: (id, target) => items.topOf(id, target),
+    heightAt: (x, z) => soilHeight(state.soil, x, z),
+  });
+  stage.scene.add(fireflies.points);
+  for (let i = 0; i < 200; i++) fireflies.step(plantsIn(state), landscape.specks?.glow ? 0 : day.night, 0.05);
+}
 
 const close = params.has("close");
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);

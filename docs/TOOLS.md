@@ -8,7 +8,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 |---|---|---|
 | Ground | Pull, raise, lower, smooth, level, slope and terrace, with size and strength | Built |
 | Layers | Pour sand, gravel, soil and moss, and dig down to what lies below | Planned |
-| Views | Front, above and close-up, and looking around from close by | Planned |
+| Views | The whole jar, front, above and close-up, a double click to look closer, and taking a picture | Built |
 | Pose | Tilt freely, bury and lift | Planned |
 | Exactness | Nudge with the arrow keys, and numbers for place, turn, tilt, height and size | Planned |
 | Several at once | Choose several things, copy them, and keep them together as a group | Planned |
@@ -19,3 +19,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 ## Ground
 
 `S` opens the brushes. `1` to `7` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and lowering.
+
+## Views
+
+`H` shows the whole jar, `V` the front, `T` from above and `F` goes closer to what is chosen. A double click looks closer at that spot, and beside the jar it goes back to the whole. Dragging with the right button moves sideways. `P` saves a picture.

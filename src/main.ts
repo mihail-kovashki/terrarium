@@ -3,6 +3,7 @@ import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
 import { createHandles } from "./app/handles";
 import { createGroundBar } from "./app/groundBar";
+import { createHourControl } from "./app/hourControl";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu } from "./app/jarMenu";
 import { offers } from "./app/offers";
@@ -12,18 +13,23 @@ import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { openJar } from "./app/storage";
 import { createTimeControl } from "./app/timeControl";
+import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
 import { landscapeOf } from "./landscape";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
+import { atHour } from "./render/daylight";
+import { createFireflies } from "./render/fireflies";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createSoilView } from "./render/soil";
 import { loadModels, setDusting } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
 import { History, soilChange, type Change } from "./sim/history";
-import { findItem, reachOf, rocksIn } from "./sim/items";
+import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
+import { soilHeight } from "./sim/soil";
 
+const tryouts = readTryouts(() => window.localStorage, window.location.search);
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
 const newSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
@@ -102,6 +108,22 @@ const soilTool = createSoilTool({
 
 const groundBar = createGroundBar(soilTool);
 
+const views = createViews({
+  canvas,
+  orbit,
+  state,
+  items: itemsView,
+  selected: () => arrange.selected,
+  under(event) {
+    const ray = pick(event);
+    const ground = ray.intersectObject(soilView.mesh)[0];
+    const item = itemsView.pick(ray);
+    return item && (!ground || ray.ray.origin.distanceTo(item.point) < ground.distance) ? item.point : ground?.point;
+  },
+  free: () => !soilTool.active && !arrange.carrying,
+  draw: () => renderer.render(scene, orbit.camera),
+});
+
 const itemBar = createItemBar({
   carrying: () => arrange.carrying,
   take: arrange.take,
@@ -114,17 +136,40 @@ function rake() {
   soilView.rakeAround(rocksIn(state));
 }
 
+/** Only with the experiment "day": the hour the light follows, and what comes out at night. */
+const hours = tryouts.on("day") ? createHourControl(showLight) : undefined;
+const fireflies =
+  hours &&
+  createFireflies(
+    state.seed,
+    { topOf: (id, target) => itemsView.topOf(id, target), heightAt: (x, z) => soilHeight(state.soil, x, z) },
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+if (fireflies) scene.add(fireflies.points);
+let night = 0;
+
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
   const look = landscapeOf(state.landscape);
-  stage.dress(look);
   soilView.dress(look);
-  air.dress(look);
   setDusting(look.dusting);
   sounds.setGround(look.ground.sound);
   rake();
-  document.body.dataset.tone = isDark(look) ? "dark" : "light";
+  showLight();
   itemBar.offer(offers(state.landscape));
+}
+
+/** Lights the landscape: as it was made, or as it is at this hour when that is being tried. */
+function showLight() {
+  const own = landscapeOf(state.landscape);
+  const day = hours && atHour(own, hours.hour());
+  if (day) stage.light(day);
+  else stage.dress(own);
+  const look = day?.look ?? own;
+  air.dress(look);
+  // A landscape can have fireflies of its own.
+  night = own.specks?.glow ? 0 : (day?.night ?? 0);
+  document.body.dataset.tone = isDark(look) ? "dark" : "light";
 }
 showLandscape();
 
@@ -205,6 +250,7 @@ window.addEventListener("keydown", (event) => {
     itemBar.close();
     shapeSoil(false);
   } else if (soilTool.active && groundBar.key(event)) return;
+  else if (views.key(event)) return;
   else if (event.key === "s") shapeSoil(!soilTool.active);
   else if (event.key === "m") toggleSound();
   else if (event.key === "Delete" || event.key === "Backspace") {
@@ -234,7 +280,6 @@ resize();
 
 const time = createTimeControl(state, () => autosave.changed());
 
-const tryouts = readTryouts(() => window.localStorage, window.location.search);
 showTryouts(tryouts, () => {
   // The address would otherwise win over the switch.
   window.history.replaceState(null, "", window.location.pathname);
@@ -245,8 +290,11 @@ showTryouts(tryouts, () => {
 const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
+/** Fireflies drift slowly enough for about 20 pictures a second. A little less than 50, because frames never come exactly on time. */
+const FIREFLIES_MS = 45;
 let touched = performance.now();
 let drawn = -Infinity;
+let lit = performance.now();
 for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "keydown", "click", "resize", "focus"]) {
   window.addEventListener(type, () => void (touched = performance.now()), { capture: true, passive: true });
 }
@@ -257,10 +305,16 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  const turning = orbit.controls.update();
+  const turning = orbit.step(seconds);
   const shaping = soilTool.step(seconds);
   const moving = itemsView.step(state.soil, seconds);
-  if (!turning && !shaping && !moving && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
+  const rest = fireflies?.out ? FIREFLIES_MS : STILL_MS;
+  if (!turning && !shaping && !moving && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;
+  if (hours && now - lit >= STILL_MS) {
+    lit = now;
+    showLight();
+  }
+  fireflies?.step(plantsIn(state), night, Math.min((now - drawn) / 1000, 0.2));
   drawn = now;
   handles.follow(orbit.camera);
   renderer.render(scene, orbit.camera);

@@ -167,7 +167,7 @@ function createMaterial(): THREE.ShaderMaterial {
         // A small warm heart in a wide, faint halo.
         float edge = 1.0 - away;
         float heart = exp(-away * away * 260.0);
-        float halo = 0.34 * exp(-away * away * 34.0) + 0.1 * edge * edge;
+        float halo = 0.42 * exp(-away * away * 26.0) + 0.16 * edge * edge;
         vec3 color = vec3(1.0, 0.86, 0.42) * halo + vec3(1.0, 0.96, 0.72) * heart;
         gl_FragColor = vec4(color * bright, 1.0);
       }`,

@@ -1,9 +1,11 @@
-import { hourOf } from "../render/daylight";
-
 export interface HourControl {
   /** The hour the light should show: the player's own, or the one on the slider. */
   hour(): number;
 }
+
+/** The hour on the player's own clock, from 0 up to 24. */
+const hourOf = (date: Date): number =>
+  date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600;
 
 /** A slider to look at any hour of the day. It is not saved, and leaves the jar's own time alone. */
 export function createHourControl(changed: () => void): HourControl {
