@@ -76,6 +76,10 @@ Agreed on 2026-12-23. A jar gets one of three landscapes, finished one at a time
 
 The steps are the GitHub issues marked "Milestone 3, step n of 14".
 
+## Building tools
+
+On 2026-12-23 MiKo asked for more variety in the editing tools and more precision. `docs/TOOLS.md` lists them. They add to the simple bar and never replace it.
+
 ## Technical direction
  
 - **Stack:** TypeScript, Three.js, Vite. Static site, no backend.

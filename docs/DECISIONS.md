@@ -121,3 +121,7 @@ A rock from Blender is saved with its model's name, such as `rock-craggy-tall`, 
 ## A landscape is a name in the save, and each layer decides what it means
 
 The jar stores only its landscape's name. `src/sim/landscapes.ts` gives a new jar the starting shape of its ground, `src/render/landscapes.ts` has the colours and the light, and `src/app/offers.ts` has what comes first in the bar. Everything else that can be placed goes under "More" by itself, so nothing can be left out. Changing the landscape is one undo step that touches only the name.
+
+## Ground brushes work on a copy of the heights, and only a terrace may be steep
+
+`src/sim/brushes.ts` turns the soil into new soil and knows nothing of the pointer. Brushes that are held work once a frame by the time that has passed, so the frame rate does not change how fast they are. One press is one undo step. Soil slides from slopes steeper than 1.15, but the side of a terrace may stand at 2.6, and an edge that is already there is left alone by the other brushes unless they work on it.

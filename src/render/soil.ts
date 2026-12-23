@@ -19,8 +19,8 @@ export interface SoilView {
   update(soil: Soil): void;
   /** Gives the ground the look of a landscape, without changing its shape. */
   dress(look: Look): void;
-  /** Shows where a pull would reach, or hides it. */
-  highlight(point: THREE.Vector3 | null): void;
+  /** Shows where a brush would reach, or hides it. */
+  highlight(point: { x: number; z: number } | null, reach?: number): void;
   /** Draws a soft ring around the chosen item, or hides it. */
   ring(around: { x: number; z: number; radius: number } | null): void;
 }
@@ -108,8 +108,8 @@ export function createSoilView(soil: Soil): SoilView {
       materials.set(look, material);
       mesh.material = material;
     },
-    highlight(point) {
-      if (point) brush.value.set(point.x, point.z, SOIL.reach, 1);
+    highlight(point, reach = SOIL.reach) {
+      if (point) brush.value.set(point.x, point.z, reach, 1);
       else brush.value.w = 0;
     },
     ring(around) {

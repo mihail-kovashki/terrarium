@@ -17,12 +17,18 @@
         <div id="more-items" role="group" aria-label="More things to put in the jar" hidden></div>
       </div>
       <span class="divider"></span>
-      <button id="shape" type="button" aria-pressed="false" title="Shape the soil (S)">Shape soil</button>
+      <button id="shape" type="button" aria-pressed="false" title="Shape the ground (S)">Ground</button>
       <span class="divider"></span>
       <button id="undo" type="button" title="Undo (⌘Z)">Undo</button>
       <button id="sound" type="button" aria-label="Sound" aria-pressed="true" title="Sound on or off (M)">
         <svg viewBox="0 0 20 20"><path d="M3 8v4h3l4 3.500v-11L6 8z" /><path class="waves" d="M13 7.500a3.500 3.500 0 0 1 0 5M15.300 5.200a6.800 6.800 0 0 1 0 9.600" /><path class="off" d="M13.500 8l4 4M17.500 8l-4 4" /></svg>
       </button>
+    </div>
+    <div id="ground" class="bar" role="toolbar" aria-label="Shaping the ground" hidden>
+      <div id="brushes" role="group" aria-label="Brush"></div>
+      <span class="divider"></span>
+      <label title="Size of the brush ([ and ])">Size <input id="brush-size" type="range" min="0.12" max="1" step="0.01" /></label>
+      <label id="brush-strength-label" title="How quickly the brush works">Strength <input id="brush-strength" type="range" min="0" max="1" step="0.05" /></label>
     </div>
     <div id="handles" class="bar" role="toolbar" aria-label="Chosen item" hidden>
       <input id="amount" type="range" step="any" hidden />
