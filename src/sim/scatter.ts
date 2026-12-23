@@ -1,5 +1,5 @@
-import { JAR } from "./jar";
 import { createRandom } from "./random";
+import { fromCore, type Vessel } from "./vessel";
 
 /** One of many small things strewn on the ground. Its size, turn and shade follow from its seed. */
 export interface Piece {
@@ -23,7 +23,7 @@ interface Spot {
 }
 
 /** Strews some more pieces around a spot, one for each seed. They stay off the glass. */
-export function strew(pieces: readonly Piece[], what: string, { x, z, reach }: Spot, seeds: readonly number[]): readonly Piece[] {
+export function strew(vessel: Vessel, pieces: readonly Piece[], what: string, { x, z, reach }: Spot, seeds: readonly number[]): readonly Piece[] {
   const added: Piece[] = [];
   for (const seed of seeds) {
     if (pieces.length + added.length >= MOST_PIECES) break;
@@ -32,7 +32,7 @@ export function strew(pieces: readonly Piece[], what: string, { x, z, reach }: S
     // A little denser in the middle than an even spread would be.
     const away = random() ** 0.65 * reach;
     const [px, pz] = [round(x + Math.cos(angle) * away), round(z + Math.sin(angle) * away)];
-    if (Math.hypot(px, pz) < JAR.innerRadius - 0.03) added.push({ what, x: px, z: pz, seed });
+    if (fromCore(vessel, px, pz) < vessel.innerRadius - 0.03) added.push({ what, x: px, z: pz, seed });
   }
   return added.length > 0 ? [...pieces, ...added] : pieces;
 }

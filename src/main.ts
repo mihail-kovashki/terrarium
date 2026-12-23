@@ -48,13 +48,14 @@ const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
 const jar = openJar(() => window.localStorage, Date.now(), newSeed());
 const { state } = jar;
+const { vessel } = state.soil;
 const autosave = createAutosave(() => jarMenu.saved(jar.save(state)));
 const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   settle();
   if (name === state.landscape) return;
   record(setLandscape(state, name), "Changed the landscape");
   showLandscape();
-});
+}, () => tryouts.on("tank"));
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const tryouts = readTryouts(() => window.localStorage, window.location.search);
@@ -74,20 +75,20 @@ soilView.lay(state.layers);
 const itemsView = new ItemsView(state);
 const air = createAir(state.soil);
 const scatterView = createScatterView();
-const carpet = createCarpetView();
+const carpet = createCarpetView(vessel);
 const lamps = createLamps();
-const ripple = createRipple();
+const ripple = createRipple(vessel);
 itemsView.onLand = (item) => {
   const { water } = itemsView;
   if (water === undefined || itemsView.footOf(item) > water + 0.001) return sounds.land(item.kind, item.scale);
   sounds.splash(item.scale);
   if (!calm.matches) ripple.start(item.x, water, item.z, item.scale);
 };
-const glass = createGlass();
+const glass = createGlass(vessel);
 air.leaveOut([glass, ripple.mesh]);
 scene.add(soilView.mesh, carpet.mesh, scatterView.group, itemsView.group, lamps.group, air.group, ripple.mesh, glass);
 
-const orbit = createOrbitCamera(canvas, state.view);
+const orbit = createOrbitCamera(canvas, state.view, vessel);
 orbit.controls.addEventListener("change", () => {
   state.view = orbit.view();
   autosave.changed();
@@ -149,9 +150,12 @@ const soilTool = createSoilTool({
 const groundBar = createGroundBar(soilTool, orbit.raise);
 
 const help = createHelp();
-/** Shows the water where it stands now. With the experiment off, a level the player set is kept and not used. */
+/** An aquarium is nothing without water, so there the level can always be set. */
+const hasWater = tryouts.on("water") || vessel.water !== undefined;
+
+/** Shows the water where it stands now. With the experiment off, a level the player set in a jar is kept and not used. */
 function showWater() {
-  const level = standingWater(tryouts.on("water") ? state.water : null, waterOf(landscapeOf(state.landscape)));
+  const level = standingWater(state.soil, hasWater ? state.water : null, waterOf(landscapeOf(state.landscape)));
   if (level !== itemsView.water) ripple.stop();
   itemsView.water = level;
   air.setLevel(level);
@@ -159,7 +163,7 @@ function showWater() {
   setItemsWater(level);
   waterControl?.refresh();
 }
-const waterControl = tryouts.on("water")
+const waterControl = hasWater
   ? createWaterControl({ state, level: () => itemsView.water, change: showWater, record })
   : undefined;
 
@@ -208,6 +212,7 @@ const hours = tryouts.on("day") ? createHourControl(showLight) : undefined;
 const fireflies =
   hours &&
   createFireflies(
+    vessel,
     state.seed,
     { topOf: (id, target) => itemsView.topOf(id, target), heightAt: (x, z) => Math.max(soilHeight(state.soil, x, z), itemsView.water ?? 0) },
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -244,7 +249,7 @@ function showLight() {
   else stage.dress(own);
   const look = day?.look ?? own;
   air.dress(look);
-  dressItems(look);
+  dressItems(look, vessel);
   lamps.dress(look);
   // A landscape can have fireflies of its own.
   night = own.specks?.glow ? 0 : (day?.night ?? 0);
@@ -384,7 +389,8 @@ const watchLife = createWatchLife({
 });
 if (tryouts.on("grow")) watchLife.show();
 
-const visitors = tryouts.on("visitors") ? createVisitors(state, itemsView, time.skipped) : undefined;
+// None of them can swim.
+const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, time.skipped) : undefined;
 if (visitors) scene.add(visitors.group);
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */

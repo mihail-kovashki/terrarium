@@ -227,3 +227,11 @@ Each plant bends a little by its height, in the vertex shader, so nothing about 
 `src/render/photo.ts` draws the jar 96 times from places spread over a small disc, all aimed at the same sharp plane, and shows the average. That is what a lens does, so leaves in front, glass and water blur correctly without any of them knowing about it, and every edge is smooth. A jar stands still for a picture, so it can take its time: the picture on the screen gets finer over about a second. Each of the 96 is finished in colour the way the screen is, because the glass is drawn to blend with finished colours, and then turned back into light before it is added up. For this the picture is marked as one for a headset (`isXRRenderTarget`), the only way three.js offers.
 
 The jar's names and the views that were kept are in this browser and not in the save.
+
+## The soil knows which vessel it is in
+
+A terrarium is kept in a `Vessel` (`src/sim/vessel.ts`), and `src/sim/vessels.ts` lists them all. The soil's grid only makes sense together with the glass around it, so `Soil` holds both, and everything that is given the soil can ask how far the glass is. There is no current vessel kept anywhere else.
+
+Seen from above, every vessel is a rectangle with round corners. For the jar the rectangle has no size, which leaves a circle. The distance to the glass is then the same small sum for all of them, and a bowl or a bottle needs only another silhouette. Every vessel has its floor at the same height and its soil on squares of the same size, so landscapes, brushes and plants work in all of them. A landscape is drawn out to fill a longer vessel.
+
+An aquarium is full of water unless its landscape has a level of its own. The model of the glass made in Blender is only for the jar, and any other vessel is made from its silhouette in code.

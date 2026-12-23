@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { OrbitCamera } from "../render/camera";
 import type { ItemsView } from "../render/items";
 import { findItem } from "../sim/items";
-import { DEFAULT_VIEW, type JarState } from "../sim/state";
+import type { JarState } from "../sim/state";
 
 interface Options {
   canvas: HTMLCanvasElement;
@@ -21,6 +21,7 @@ const CLOSE = 2.3;
 /** The small column of ways to look at the jar. */
 export function createViews(options: Options) {
   const { canvas, orbit, state, items } = options;
+  const { view } = state.soil.vessel;
   const top = new THREE.Vector3();
 
   /** Closer to the chosen thing, or otherwise to the middle of the ground. */
@@ -39,9 +40,9 @@ export function createViews(options: Options) {
     });
   };
   const actions = {
-    whole: () => orbit.travel(DEFAULT_VIEW),
-    front: () => orbit.travel({ ...DEFAULT_VIEW, azimuth: 0, polar: 1.5 }),
-    above: () => orbit.travel({ ...DEFAULT_VIEW, azimuth: 0, polar: 0.02 }),
+    whole: () => orbit.travel(view),
+    front: () => orbit.travel({ ...view, azimuth: 0, polar: 1.5 }),
+    above: () => orbit.travel({ ...view, azimuth: 0, polar: 0.02 }),
     closer,
   };
   for (const [name, act] of Object.entries(actions)) {

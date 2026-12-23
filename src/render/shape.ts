@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import type { Landscape } from "../landscape";
+import { waterLook, type Landscape } from "../landscape";
 import { RIPPLES_OF_LIGHT } from "./groundShader";
 import { addModel } from "../sim/shapes";
 import type { Shape } from "../sim/shapes/shape";
+import type { Vessel } from "../sim/vessel";
 
 export function shapeGeometry(shape: Shape): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
@@ -60,11 +61,12 @@ const dusting = {
 };
 
 /** Gives everything in the jar the weather and the light of a landscape. */
-export function dressItems({ dusting: dust, fill, water, wind: breeze, paper }: Pick<Landscape, "dusting" | "fill" | "water" | "wind" | "paper">): void {
+export function dressItems(look: Pick<Landscape, "dusting" | "fill" | "water" | "wind" | "paper">, vessel: Vessel): void {
+  const { dusting: dust, fill, wind: breeze, paper } = look;
   dusting.folded.value = paper ? 1 : 0;
   wind.value.x = breeze?.strength ?? 0.5;
   wind.value.y = breeze?.pace ?? 1;
-  dusting.underWater.value.y = water?.ripples ?? 0;
+  dusting.underWater.value.y = waterLook(look, vessel).ripples ?? 0;
   dusting.dustColor.value.set(dust?.color ?? "#ffffff");
   dusting.dust.value = dust?.amount ?? 0;
   dusting.daylight.value = Math.min(Math.max((fill - 0.2) / 0.3, 0), 1);

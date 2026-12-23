@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import { dabBed, MOST_LAYERS, paint, pour, SKIN, surfaceAt, type Bed } from "../src/sim/layers";
 import { deserialize, serialize } from "../src/sim/save";
 import { createJar } from "../src/sim/state";
-import { createSoil, SOIL, soilHeight, soilPoint } from "../src/sim/soil";
+import { createSoil, soilHeight, soilPoint } from "../src/sim/soil";
 
 const soil = createSoil(1);
 const bare: Bed = { soil, layers: [], scatter: [] };
-const middle = (SOIL.size ** 2 - 1) / 2;
-const edge = Array.from(soil).findIndex((_, at) => Math.hypot(soilPoint(at).x + 0.9, soilPoint(at).z) < 0.05);
+const middle = (soil.heights.length - 1) / 2;
+const edge = soil.heights.findIndex((_, at) => {
+  const { x, z } = soilPoint(soil.vessel, at);
+  return Math.hypot(x + 0.9, z) < 0.05;
+});
 type Work = (bed: Bed, dab: Parameters<typeof pour>[2]) => Bed;
 const hold = (bed: Bed, work: Work, seconds = 1, dab = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) {

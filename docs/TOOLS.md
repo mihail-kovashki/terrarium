@@ -8,6 +8,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 |---|---|---|
 | Ground | Pull, raise, lower, smooth, level, slope and terrace, with size and strength | Built |
 | Layers | Pour or paint soil, sand, white sand, red clay, gravel, pebbles and charcoal, paint moss and short grass, and dig down to what lies below | Built |
+| Aquarium | A long glass tank instead of the jar, chosen when starting a new one. Behind the switch `tank` | Trying out |
 | Water | A level, set with a slider beside the brushes. Behind the switch `water` | Trying out |
 | Views | The whole jar, front, above and close-up, a double click to look closer, and views to come back to | Built |
 | Pictures | Soft focus, frames, a postcard with name and age, large files | Built |

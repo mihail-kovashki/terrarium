@@ -1,13 +1,13 @@
 import { groundHeight, type Ground, type Layout } from "./ground";
 import { growthAt, looksAge } from "./growth";
 import { isPlant, type Item } from "./items";
-import { JAR } from "./jar";
 import { createRandom, deriveSeed, type Random } from "./random";
 import { itemShape } from "./shapes";
 import { fitPlant } from "./shapes/fit";
 import { between, clamp, ease, scale } from "./shapes/kit";
 import type { Vec3 } from "./shapes/shape";
 import { SPECIES } from "./species";
+import { fromCore } from "./vessel";
 import type { JarState } from "./state";
 import { findingOpenness, finish, groundOf, isCover, layingSurface, layOutItems, onWater, type Surface } from "./surface";
 import { detour, evenly, insideAt, lay, onCushion, timeWalk, type Foot, type Pace, type Spot, type Walk } from "./walk";
@@ -153,8 +153,8 @@ function* snailWalk(
       const radius = size * (1 + waves.reduce((sum, { times, by, phase }) => sum + by * Math.sin(times * angle + phase), 0));
       return [Math.cos(middle) * wide + Math.cos(angle) * radius, Math.sin(middle) * wide + Math.sin(angle) * radius];
     });
-    const loop = evenly(detour(curve, feet), GAP);
-    const way = lay(surface, detour(loop, feet));
+    const loop = evenly(detour(surface.soil.vessel, curve, feet), GAP);
+    const way = lay(surface, detour(surface.soil.vessel, loop, feet));
     if (!isDry(way, water)) {
       yield;
       continue;
@@ -184,7 +184,7 @@ function* beetleWalk(
   let best: { score: number; loop: Spot[]; way: Vec3[] } | undefined;
   for (const home of homes) {
     const loop = ridgeOf(surface, home);
-    const way = lay(surface, detour(loop, feet));
+    const way = lay(surface, detour(surface.soil.vessel, loop, feet));
     if (!isDry(way, water)) continue;
     const seen = way.reduce((sum, [x, , z]) => sum + open(x, z), 0) / way.length;
     const score = seen + (home.kind === "wood" ? 0.25 : 0) + random() * 0.3;
@@ -258,6 +258,7 @@ export interface Perch {
 /** A leaf near the top of a plant for something to sit on, the same one for the same seed however the plant grows. */
 export function perchOn(item: Item, around: Ground, seed: number, water?: number): Perch | undefined {
   const ground = groundOf(item, around);
+  const { vessel } = ground.soil;
   const shape = onWater(itemShape(item.kind, item.seed, looksAge(item)), item, ground, water);
   const { positions, normals } = fitPlant(shape, item, ground);
   const foot = groundHeight(ground, item.x, item.z) + item.lift;
@@ -271,8 +272,8 @@ export function perchOn(item: Item, around: Ground, seed: number, water?: number
   for (let i = 0; i < positions.length; i += 3) {
     const [px, py, pz] = [positions[i]!, positions[i + 1]!, positions[i + 2]!];
     const level = Math.abs(normals[i + 1]!) / (Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!) || 1);
-    if (level < 0.35 || py < lowest || foot + py > JAR.rim - 0.15) continue;
-    if (Math.hypot(item.x + px, item.z + pz) > insideAt(foot + py) - 0.1) continue;
+    if (level < 0.35 || py < lowest || foot + py > vessel.rim - 0.15) continue;
+    if (fromCore(vessel, item.x + px, item.z + pz) > insideAt(vessel, foot + py) - 0.1) continue;
     const out = Math.hypot(px, pz) || 1;
     const score = level * 0.5 - Math.abs(py / height - 0.9) * 1.5 + ((px * dx + pz * dz) / out) * 0.35;
     found.push({ score, i });

@@ -11,6 +11,7 @@ import { createOrbitCamera } from "./render/camera";
 import { loadModels, materialsFor, shapeGeometry } from "./render/shape";
 import { createStage } from "./render/stage";
 import { itemShape } from "./sim/shapes";
+import { JAR } from "./sim/jar";
 
 const params = new URLSearchParams(location.search);
 const number = (name: string, fallback: number) => Number(params.get(name) ?? fallback);
@@ -47,7 +48,7 @@ for (const [row, family] of rows.entries()) {
 }
 
 const view = { azimuth: number("azimuth", 0), polar: number("polar", 1.05), distance: number("distance", 3.4), at: { x: 0, y: 0.2, z: 0 } };
-const orbit = createOrbitCamera(canvas, view);
+const orbit = createOrbitCamera(canvas, view, JAR);
 // Closer than the game allows.
 orbit.controls.minDistance = 0.8;
 orbit.camera.aspect = window.innerWidth / window.innerHeight;
