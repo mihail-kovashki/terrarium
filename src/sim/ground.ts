@@ -172,7 +172,7 @@ function moveInside(
 
 /** The nearest placement to the one asked for at which something lies on top of the rest and inside the glass. */
 export function placeOnTop(tops: Ground, { item, shape }: Thing, wanted: Placement): Placement | undefined {
-  return moveInside(item, wanted, (place) => {
+  return moveInside(item, slideOff(tops, { item, shape }, wanted), (place) => {
     const moved = { ...item, ...place };
     return overreach(laid(shape, moved, settledPose(tops, { item: moved, shape })));
   });
@@ -199,6 +199,60 @@ export function placeAmong(
     return pushesOut(before, layout, id) ? "no room" : layout.outside.get(id);
   });
   return place && { place, things: moved, layout };
+}
+
+/** How close to a surface counts as touching it. */
+const TOUCHING = 0.02;
+/** A thing stands firm with its middle this far outside what it stands on, because a stone is never quite a stone's outline. */
+const BALANCE = 0.05;
+const SLIDE = 0.06;
+const FURTHEST_SLIDE = 0.9;
+
+/**
+ * What is put down on the shoulder of a rock slides off it, away from what it
+ * leans on, until something is under its middle. If the glass stops it first,
+ * it stays where it was asked for.
+ */
+function slideOff(tops: Ground, thing: Thing, wanted: Placement): Placement {
+  if (!tops.lift) return wanted;
+  const { kind, model } = thing.item;
+  let place = fitPlacement(kind, wanted, model);
+  for (let gone = 0; gone < FURTHEST_SLIDE; gone += SLIDE) {
+    const away = topples(tops, { ...thing, item: { ...thing.item, ...place } });
+    if (!away) return place;
+    const next = fitPlacement(kind, { ...place, x: place.x + away.x * SLIDE, z: place.z + away.z * SLIDE }, model);
+    if (Math.hypot(next.x - place.x, next.z - place.z) < SLIDE / 4) break;
+    place = next;
+  }
+  return wanted;
+}
+
+/** The way something would fall from where it comes to rest, or undefined when it stands firm. */
+export function topples(tops: Ground, thing: Thing): { x: number; z: number } | undefined {
+  const pose = settledPose(tops, thing);
+  const { item, shape } = thing;
+  const points = laid({ ...shape, positions: underside(shape) }, item, pose);
+  const touching: [x: number, z: number][] = [];
+  let raised = false;
+  for (let i = 0; i < points.length; i += 3) {
+    const [x, y, z] = [points[i]!, points[i + 1]!, points[i + 2]!];
+    if (y - groundHeight(tops, x, z) > TOUCHING) continue;
+    touching.push([x, z]);
+    raised ||= groundHeight(tops, x, z) - soilHeight(tops.soil, x, z) > TOUCHING;
+  }
+  if (!raised) return undefined;
+  const half = shapeTop(shape) * 0.45 * item.scale;
+  const [cos, sin] = [Math.cos(item.turn), Math.sin(item.turn)];
+  const [ux, , uz] = pose.up;
+  const middle = [item.x + (ux * cos + uz * sin) * half, item.z + (uz * cos - ux * sin) * half] as const;
+  // It falls towards the side on which nothing is under it.
+  let [bestX, bestZ, widest] = [0, 0, BALANCE * item.scale];
+  for (let i = 0; i < 24; i++) {
+    const [dx, dz] = [Math.cos((i / 24) * Math.PI * 2), Math.sin((i / 24) * Math.PI * 2)];
+    const reach = Math.max(...touching.map(([x, z]) => (x - middle[0]) * dx + (z - middle[1]) * dz));
+    if (-reach > widest) [bestX, bestZ, widest] = [dx, dz, -reach];
+  }
+  return widest > BALANCE * item.scale ? { x: bestX, z: bestZ } : undefined;
 }
 
 /** Somewhere near the middle for something new, however full the jar is. */
@@ -308,6 +362,12 @@ function underside(shape: Shape): Float32Array {
   return points;
 }
 
+function shapeTop({ positions }: Shape): number {
+  let highest = 0;
+  for (let i = 1; i < positions.length; i += 3) highest = Math.max(highest, positions[i]!);
+  return highest;
+}
+
 /** Roughly how high the middle of a thing is above its foot. */
 function shapeMiddle(points: Float32Array): number {
   let highest = 0;
@@ -371,7 +431,7 @@ function laid({ positions }: Shape, { x, z, turn, scale }: Item, { y, up }: Pose
 }
 
 /** Raises the grid to the top of a shape, triangle by triangle. */
-function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array): void {
+export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array): void {
   const column = (at: number) => (points[at * 3]! + HALF) / CELL;
   const row = (at: number) => (points[at * 3 + 2]! + HALF) / CELL;
   for (let i = 0; i < indices.length; i += 3) {
