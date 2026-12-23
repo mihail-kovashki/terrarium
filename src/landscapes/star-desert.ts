@@ -29,7 +29,7 @@ export default {
   },
   first: ["saguaro", "cactus", "living-stones", "dry-grass", "ornament-lantern", "rock-layered"],
   sample: [
-    ["ornament-lantern", 0.12, 0.22, 1.1],
+    ["ornament-lantern", 0.02, 0.2, 1.35],
     ["rock-layered", -0.45, -0.38, 1.4, 0.4],
     ["rock-layered", 0.62, -0.42, 0.9],
     ["saguaro", 0.28, -0.6, 1.35],

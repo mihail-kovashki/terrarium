@@ -6,6 +6,7 @@
  *   npm run pictures -- forest --close --empty
  *   npm run pictures -- --plants=grass,fern   plants at five ages, with the first at three seeds
  *   npm run pictures -- --thumbs              small ones for the New jar menu, into public/landscapes
+ *   npm run pictures -- --plant-thumbs        small ones of every plant for the catalogue, into public/thumbs
  *
  * They land in pictures/, which git ignores. It needs Playwright with Chromium, installed for
  * the project or globally, and starts a server of its own.
@@ -91,6 +92,17 @@ try {
       shoot(`/gallery.html?kind=${kind}${extra}&seeds=1,2,3&days=0,1,4,14&distance=5.4&polar=1.1&gap=1`, { width: 900, height: 640 }, `${out}/plant-${kind}.jpg`),
     );
     if (kinds.length > 1) await sheet(pictures, kinds, Math.min(3, kinds.length), 560, `${out}/plants.jpg`);
+  } else if (flag("plant-thumbs")) {
+    const page = await browser.newPage();
+    page.on("pageerror", (error) => {
+      failed = true;
+      console.error(String(error));
+    });
+    await page.goto(`${address}/thumbs.html`);
+    await page.waitForFunction(() => document.body.dataset.ready, undefined, { timeout: 60_000 });
+    for (const [kind, data] of Object.entries(await page.evaluate(() => window.thumbs))) {
+      writeFileSync(`public/thumbs/${kind}.webp`, Buffer.from(data, "base64"));
+    }
   } else if (thumbs) {
     mkdirSync("public/landscapes", { recursive: true });
     await each(names, async (name) => {

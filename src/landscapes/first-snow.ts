@@ -14,7 +14,7 @@ export default {
   light: { color: "#fff0de", strength: 1.6, from: [3, 5.2, 2] },
   fill: 0.92,
   dusting: { color: "#f2f5f8", amount: 0.24 },
-  specks: { color: "#ffffff", count: 130, size: 0.02, from: 0.5, to: 2.4 },
+  specks: { color: "#ffffff", count: 130, size: 0.02, from: 0.5, to: 2.2, moves: -0.13, sways: 0.05 },
   ground: {
     sound: "leaves",
     color: "#3f3027",
