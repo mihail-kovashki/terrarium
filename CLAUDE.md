@@ -4,15 +4,16 @@ A calm browser game about building a small terrarium in a glass jar and coming b
 
 `docs/BRIEF.md` is the source of truth. Read it before starting any task. If this file and the brief disagree, the brief wins.
 
-## Current scope: Milestone 2
+## Current scope: Milestone 3
 
-One jar worth coming back to. The owner played Milestone 1 on 2026-12-23 and decided to continue. The steps are the GitHub issues marked "Milestone 2, step n of 7", in that order. If a task seems to need something the brief lists as a later idea, such as more vessels or water, ask first.
+Three landscapes for the jar: mossy forest, dry sands and highlands, finished one at a time. The owner agreed to them on 2026-12-23. The steps are the GitHub issues marked "Milestone 3, step n of 14", in that order. The owner plays the result after steps 7, 11 and 14 and decides whether to go on. If a task seems to need something the brief lists as a later idea, such as other jar shapes or water, ask first.
 
 ## Rules the code must keep
 
 - Nothing can go wrong for the player: no death, timers, scores, currency or streaks.
 - Growth never moves or removes anything the player placed.
 - Simulation (what is placed, age, growth) stays separate from rendering. It imports neither Three.js nor the DOM, so it can be tested without a browser.
+- A landscape changes only the ground's look, the light and what is offered first. It never limits what can be placed, and changing it moves nothing.
 - Saves are versioned JSON. Store each plant's seed and age, never its geometry. A reload restores the arrangement exactly.
 - The same plant type, seed and age always give the same plant. No `Math.random()` or clock reads inside plant generation or growth; pass seeds and time in.
 - 60 fps on a recent Mac laptop with 30 placed items.
