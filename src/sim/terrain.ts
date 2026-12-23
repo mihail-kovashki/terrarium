@@ -26,8 +26,8 @@ export type Feature =
   | { kind: "bowl"; height: number; width: number }
   /** A steep mountain with a rounded top. */
   | { kind: "peak"; x: number; z: number; height: number; width: number }
-  /** Round pits in rows, or round hills when the height is positive. */
-  | { kind: "pits"; height: number; width: number; apart: number }
+  /** Round pits in rows, or round hills when the height is positive. One is in the middle if `centred`, and anywhere otherwise. */
+  | { kind: "pits"; height: number; width: number; apart: number; centred?: boolean }
   /** Straight rows, as in a field. */
   | { kind: "furrows"; towards: number; height: number; apart: number }
   /** A flat top with sloping sides. */
@@ -125,7 +125,7 @@ function rise(feature: Feature, random: Random): (x: number, z: number, height: 
       };
     }
     case "pits": {
-      const [ox, oz] = [random() * feature.apart, random() * feature.apart];
+      const [ox, oz] = feature.centred ? [0, 0] : [random() * feature.apart, random() * feature.apart];
       return (x, z, height) => {
         // Every other row is shifted by half a step.
         const row = Math.round((z + oz) / (feature.apart * 0.87));

@@ -17,7 +17,7 @@ export function createGroundUniforms() {
     /** How much crumbs show, how fine the ground is, and how it shines. */
     grain: { value: new THREE.Vector3(0, 1, 0) },
     patchColor: colors(PATCHES),
-    /** Amount, size, whether it keeps to level ground, whether it is fuzzy. */
+    /** Amount, size, whether it keeps to level ground, and 1 when it is fuzzy or -1 when it is wet. */
     patchShape: vectors(PATCHES),
     /** Lowest and highest place, and how softly it ends there. */
     patchRange: vectors(PATCHES),
@@ -106,7 +106,7 @@ function setLines(uniform: THREE.Vector4, lines: Ground["ripples"], front: numbe
 
 function setPatch(uniforms: GroundUniforms, i: number, patch: NonNullable<Ground["patches"]>[number] | undefined, soft: number): void {
   uniforms.patchColor.value[i]!.set(patch?.color ?? "#000000");
-  uniforms.patchShape.value[i]!.set(patch?.amount ?? 0, patch?.size ?? 1, patch?.level ? 1 : 0, patch?.fuzzy ? 1 : 0);
+  uniforms.patchShape.value[i]!.set(patch?.amount ?? 0, patch?.size ?? 1, patch?.level ? 1 : 0, patch?.fuzzy ? 1 : patch?.wet ? -1 : 0);
   const [low, high] = patch?.between ?? [-1, 9];
   uniforms.patchRange.value[i]!.set(FLOOR + low, FLOOR + high, soft, patch?.thins ? 1 : 0);
 }
@@ -274,6 +274,8 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     for (int i = 0; i < ${PATCHES}; i++) {
       vec4 shape = patchShape[i];
       if (shape.x <= 0.0) continue;
+      float wet = step(shape.w, -0.5);
+      shape.w = max(shape.w, 0.0);
       float n = soilNoise(vec3(flat2 / shape.y, float(i) * 7.0 + 2.0)) * 0.7 + soilNoise(vec3(flat2 / shape.y * 3.7, float(i) * 5.0)) * 0.3;
       float edge = soilNoise(vec3(flat2 * 40.0, 4.0)) * 0.12;
       float cover = smoothstep(0.0, mix(0.07, 0.16, shape.w), n + edge - 1.06 + shape.x * 1.02);
@@ -287,10 +289,10 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       cover *= smoothstep(patchRange[i].x - patchRange[i].z, patchRange[i].x + patchRange[i].z, soilPoint.y + edge * 7.0 * patchRange[i].z);
       cover *= 1.0 - smoothstep(patchRange[i].y - patchRange[i].z, patchRange[i].y + patchRange[i].z, soilPoint.y + edge * 7.0 * patchRange[i].z);
       float tufts = soilNoise(soilPoint * 90.0) * 0.6 + soilNoise(soilPoint * 210.0) * 0.4;
-      vec3 patchLook = patchColor[i] * mix(0.93 + 0.14 * tufts, 0.45 + 1.0 * tufts, shape.w);
+      vec3 patchLook = patchColor[i] * mix(0.93 + 0.14 * tufts * (1.0 - wet), 0.45 + 1.0 * tufts, shape.w);
       color = mix(color, patchLook, cover);
+      groundCover = mix(max(groundCover, cover), 0.0, wet * cover);
       snowed = max(snowed * (1.0 - cover), cover * patchRange[i].w);
-      groundCover = max(groundCover, cover);
       groundTilt = mix(groundTilt, (vec3(tufts, 0.5, soilNoise(soilPoint * 90.0 + 9.0)) - 0.5) * shape.w * 1.4, cover);
       groundGlow *= 1.0 - cover;
     }
