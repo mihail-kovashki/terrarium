@@ -76,6 +76,14 @@ Agreed on 2026-12-23. A jar gets one of three landscapes, finished one at a time
 
 The steps are the GitHub issues marked "Milestone 3, step n of 14".
 
+## After the first three: a hundred landscapes
+
+On 2026-12-23, after the forest, the owner asked to go further: a list of 100 landscapes, as many of them built as we can, and more variety in the editing tools. This replaces the limit of three landscapes and four new plants above, and the stop after each one.
+
+- [LANDSCAPES.md](LANDSCAPES.md) is the list, in waves, with the state of each. [MODELS.md](MODELS.md) has the Blender models they need.
+- The design principles above still hold, and so do the rules for what a landscape may change.
+- Bold experiments, such as water or day and night, stay behind a switch until the owner has seen them.
+
 ## Technical direction
  
 - **Stack:** TypeScript, Three.js, Vite. Static site, no backend.
