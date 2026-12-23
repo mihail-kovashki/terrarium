@@ -138,6 +138,9 @@ export const FIRST_LANDSCAPE = "forest";
 export const landscapeOf = (name: string): Landscape =>
   LANDSCAPES.get(name) ?? LANDSCAPES.get(FIRST_LANDSCAPE)!;
 
+/** Whether snow lies there. */
+export const isWinter = ({ ground }: Landscape): boolean => ground.sound === "snow";
+
 /** A new, empty jar, with the ground of its landscape. */
 export const newJar = (name: string, seed: number, now: number): JarState =>
   createJar(seed, now, name, layTerrain(seed, landscapeOf(name).terrain));

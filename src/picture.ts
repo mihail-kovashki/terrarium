@@ -9,7 +9,7 @@
  */
 import * as THREE from "three";
 import { offers } from "./app/offers";
-import { landscapeOf, newJar } from "./landscape";
+import { isWinter, landscapeOf, newJar } from "./landscape";
 import { createAir } from "./render/air";
 import { createGlass, loadGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
@@ -84,7 +84,7 @@ camera.position
 camera.lookAt(target);
 if (params.has("visitors")) {
   const visitors = new VisitorsView();
-  const guests = visitorsOf(state, Number(params.get("visitors")), 0);
+  const guests = visitorsOf(state, Number(params.get("visitors")), 0, isWinter(landscape));
   const at = Number(params.get("at") ?? 600);
   visitors.show(guests);
   stage.scene.add(visitors.group);
