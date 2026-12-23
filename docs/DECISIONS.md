@@ -194,6 +194,8 @@ A jar stores `water`: a height, 0 for none, or null while the player leaves it t
 
 With only the reflection of the room, a pool in a dark forest looked like grey glass. So the scene is drawn once more from below at half the width and height, without glass, water or new shadows, using three.js's `Reflector`. It costs nothing in a jar without water, and nothing while the jar rests. `src/render/mirror.ts` is separate, so it can be made smaller or taken out if it proves slow.
 
+On an M1 Max at 3024 × 1964 with 30 grown items, water added 1.5 to 2 ms a frame, and most of that was drawing the items again, not the number of pixels. So whatever lies wholly under the water is left out of the mirror, which in a full aquarium is nearly everything, and so are tufts and scattered pebbles. The picture is also drawn again at most every other frame while the camera turns, and about 20 times a second while it rests. An old picture stays in its place on the water, so that doesn't show.
+
 ## What is put down on the side of a rock slides off it
 
 A thing whose middle has nothing under it would seem to hover beside the rock it touches. While it is in the player's hand, `placeOnTop` therefore moves it away from what it leans on until it stands firm on the rock, the soil or both. If the glass is in the way, it stays where it was asked for. This only happens in the hand. Things that already lie in a saved jar are never moved by it.
@@ -240,6 +242,14 @@ Seen from above, every vessel is a rectangle with round corners. For the jar the
 
 An aquarium is full of water unless its landscape has a level of its own. The model of the glass made in Blender is only for the jar, and any other vessel is made from its silhouette in code.
 
+## The shelf shows pictures of jars and not jars
+
+This is the experiment `shelf`. `src/render/portrait.ts` draws one whole jar with nothing behind it, with the same parts as the game, and `src/app/shelf.ts` keeps the picture in the browser's cache under the jar's seed. A picture is taken again when its jar has changed or grown by a day, one at a time and only while the shelf is open, and the old one shows until then. All pictures have the same scale, so an aquarium is really wider than a jar.
+
+Snow, wind and water are shared by everything the renderer draws. The portraits dress them for each jar, so the game stands still while the shelf is open and is dressed again when it closes.
+
+Jars keep their places on the shelf. That order and their names are in this browser and not in the saves.
+
 ## An empty jar offers to start planted
 
 The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.
@@ -248,6 +258,12 @@ The chooser shows every landscape planted, but a new jar is bare, and nothing to
 
 `tests/saves/` holds a jar as the game of each version wrote it, made by running that version's own code, and `tests/savedBefore.test.ts` opens them all. When `SAVE_VERSION` goes up, first add a jar from the version before. Version 13 is missing because it was never on main.
 
+<<<<<<< HEAD
 ## Soft shade where things meet the ground
 
 The light in the jar comes from one side and the sky fills in the rest, so things in shadow used to look pasted on the ground. `src/render/shade.ts` draws everything that stands in the jar once from below into a small picture as wide as the vessel, blurs it narrowly and widely, and the ground and the feet of things are darkened by it. The picture is only made again when something in the jar has changed, so a still jar costs one texture read per pixel. It is a look only and is never saved.
+=======
+## Round vessels share the jar's ground
+
+The globe, tall cylinder, low bowl, bottle and bell jar stand on exactly the jar's round ground and grid, so every landscape works in them and only the glass above the ground differs (`src/sim/roundVessels.ts`). A closed one bends plants under its top. Their glass comes from `assets-src/vessel.py`, which follows the same silhouettes. A vessel is chosen for a new jar only, because things already placed could stick out of another.
+>>>>>>> origin/main

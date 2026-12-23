@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { History, movedChange, placedChange, putOnTop, removeItem, soilChange } from "../src/sim/history";
+import { groundChange, History, movedChange, placedChange, putOnTop, removeItem } from "../src/sim/history";
 import {
   fitPlacement,
   nextItem,
@@ -87,9 +87,9 @@ describe("undo", () => {
     expect(state.items.at(-1)).toBe(first);
     step(movedChange(first.id, was, placementOf(first), raised));
 
-    const soil = state.soil;
+    const { soil, layers, scatter } = state;
     state.soil = pullSoil(soil, 0, 0, 0.2);
-    step(soilChange(soil, state.soil));
+    step(groundChange({ soil, layers, scatter }, { soil: state.soil, layers, scatter }));
 
     step(removeItem(state, state.items[2]!.id));
 

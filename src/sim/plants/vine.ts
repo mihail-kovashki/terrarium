@@ -1,5 +1,6 @@
 import { createRandom, deriveSeed, type Random } from "../random";
-import { linear, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
+import { add, between, clamp, cross, scale, subtract, unit } from "../shapes/kit";
+import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
 import type { Species } from "../species";
 
 export default {
@@ -288,17 +289,3 @@ function addStalk(
     shape.triangle(bottom[next]!, top[s]!, top[next]!);
   }
 }
-
-const between = (random: Random, low: number, high: number) => low + (high - low) * random();
-const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
-
-const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const subtract = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const scale = (a: Vec3, by: number): Vec3 => [a[0] * by, a[1] * by, a[2] * by];
-const mix = (a: Vec3, b: Vec3, t: number): Vec3 => add(a, scale(subtract(b, a), t));
-const unit = (a: Vec3): Vec3 => scale(a, 1 / (Math.hypot(...a) || 1));
-const cross = (a: Vec3, b: Vec3): Vec3 => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];

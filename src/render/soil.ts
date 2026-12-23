@@ -117,6 +117,7 @@ export function createSoilView(soil: Soil): SoilView {
     geometry.attributes.normal!.needsUpdate = true;
     geometry.attributes.surface!.needsUpdate = true;
     geometry.computeBoundingSphere();
+    geometry.computeBoundingBox();
   };
   update(soil);
 
