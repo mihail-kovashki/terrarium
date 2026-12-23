@@ -31,6 +31,12 @@ export function createArrangeKeys(tool: ArrangeTool, camera: THREE.Camera, exact
     if (event.metaKey || event.ctrlKey) {
       if (key === "a") tool.chooseAll();
       else if (key === "d") tool.copy();
+      else if (key === "c" && tool.chosen.length > 0) tool.keep();
+      else if (key === "v") void tool.paste();
+      else if (key === "x" && tool.chosen.length > 0) {
+        tool.keep();
+        tool.remove();
+      }
       else return false;
       return true;
     }
@@ -48,6 +54,7 @@ export function createArrangeKeys(tool: ArrangeTool, camera: THREE.Camera, exact
     else if (key === "<" || key === ">") edit.brief(() => edit.tip(...straight(key === ">" ? TIP : -TIP, 0)));
     else if (key === "-" || key === "=" || key === "+") edit.brief(() => edit.grow(key === "-" ? 1 / GROW : GROW));
     else if (key === "g") tool.group();
+    else if (key === "r") void edit.another();
     else if (key === "e") exact();
     else return false;
     return true;

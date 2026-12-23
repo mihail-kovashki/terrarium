@@ -3,7 +3,11 @@ import type { ItemsView } from "../render/items";
 import { VisitorsView } from "../render/visitors";
 import { DAY_MS } from "../sim/growth";
 import type { JarState } from "../sim/state";
-import { visitorsOf } from "../sim/visitors";
+import { finish } from "../sim/surface";
+import { invitingVisitors } from "../sim/visitors";
+
+/** Time each frame for working out who comes, in milliseconds. */
+const FRAME_BUDGET = 4;
 
 /** Midnight before a moment, on the player's own clock. */
 function dawnOf(now: number): number {
@@ -20,14 +24,19 @@ export function createVisitors(state: JarState, items: ItemsView, skipped: () =>
   const view = new VisitorsView();
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   let shown: { dawn: number; skipped: number; opened: number } | undefined;
+  let opened = false;
+  let work: Generator<void> | undefined;
 
-  const invite = (now: number) => {
+  function* invite(now: number): Generator<void> {
     const dawn = dawnOf(now);
     shown = { dawn, skipped: skipped(), opened: now };
     // Noon keeps the count right on days when the clocks change.
     const day = Math.floor((dawn + DAY_MS / 2 - new Date(dawn).getTimezoneOffset() * 60_000) / DAY_MS) + shown.skipped;
-    view.show(visitorsOf(state, day, now - dawn, isWinter(landscapeOf(state.landscape))));
-  };
+    const winter = isWinter(landscapeOf(state.landscape));
+    const visitors = yield* invitingVisitors(state, day, now - dawn, winter, items.lying, items.water);
+    if (visitors.length > 0) yield* view.prepare(state, items.lying);
+    view.show(visitors);
+  }
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && shown && shown.dawn !== dawnOf(Date.now())) shown = undefined;
@@ -39,12 +48,25 @@ export function createVisitors(state: JarState, items: ItemsView, skipped: () =>
     step(now: number, stirred: boolean): boolean {
       let fresh = false;
       if (!shown || shown.skipped !== skipped()) {
-        invite(now);
-        fresh = true;
+        // They are there from the first picture. Later they may take a few frames.
+        const first = !opened;
+        opened = true;
+        work = invite(now);
+        if (first) finish(work);
+        else work.next();
+      }
+      if (work) {
+        const started = performance.now();
+        let done = false;
+        while (!done && performance.now() - started < FRAME_BUDGET) done = !!work.next().done;
+        if (done) {
+          work = undefined;
+          fresh = true;
+        }
       }
       // Without motion they stay where they were when the jar was opened.
       const time = ((calm.matches ? shown!.opened : now) - shown!.dawn) / 1000;
-      return view.step(state, items.lying, items.inHand, time, stirred || fresh) || fresh;
+      return view.step(state, items.lying, items.inHand, time, stirred || fresh, items.water) || fresh;
     },
   };
 }
