@@ -4,7 +4,7 @@ What a Blender model has to keep to. Plants are made in code and keep to the pal
 
 - **Look:** natural and calm, a little softer than real. Surface detail comes from texture, and nothing is glossy or outlined.
 - **Scale:** one unit is ten centimetres. A model's foot is a little below y = 0, so that it sits in the soil.
-- **Space:** a rock stays within about 0.6 × 0.52 on the ground and 0.55 high. `OUTLINES` in `src/sim/items.ts` keeps it inside the glass.
+- **Space:** `LIMITS` in `assets-src/build.py` says how much room each kind may take. Every model has its own footprint, measured when it is built, which keeps it inside the glass.
 - **Budget:** about 2,400 triangles for a rock, with one colour and one normal texture of 1024 × 1024 as WebP. A file stays under 0.5 MB.
 - **Material:** roughness about 0.88 and no metal. Some of the shade in cracks is painted into the colour, because the game's lights cannot reach it.
 - **Colour:** muted, so that the plants stay the brightest thing in the jar.
@@ -42,7 +42,6 @@ blender --background --factory-startup --python assets-src/jar.py -- --glb publi
 
 `assets-src/wood.py` makes three finishes (forest, driftwood, root) in two shapes each (long, short).
 
-- **Space:** within about 1.12 long and 0.3 deep, and no more than 0.45 high.
 - **Budget:** about 3,000 triangles, with the same textures as a rock.
 
 ## Building models
