@@ -1,3 +1,4 @@
+import { JAR } from "./sim/jar";
 import type { Feature } from "./sim/terrain";
 import { layTerrain } from "./sim/terrain";
 import { createJar, type JarState } from "./sim/state";
@@ -159,3 +160,6 @@ export const isWinter = ({ ground }: Landscape): boolean => ground.sound === "sn
 /** A new, empty jar, with the ground of its landscape. */
 export const newJar = (name: string, seed: number, now: number): JarState =>
   createJar(seed, now, name, layTerrain(seed, landscapeOf(name).terrain));
+
+/** The level a landscape gives its water, in jar units as the simulation counts them. */
+export const waterOf = ({ water }: Landscape): number | undefined => water && JAR.floor + water.level;

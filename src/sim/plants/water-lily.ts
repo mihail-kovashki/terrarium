@@ -4,16 +4,17 @@ import { bloom, pad, stalk } from "../shapes/pond";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
 import type { Species } from "../species";
 
+/** Still water stands this far above the ground it grows on, until the jar says otherwise. */
+const WATER = 0.16;
+
 export default {
   label: "Water lily",
   group: "water",
   foot: 0.08,
   rustle: { brushes: 3, spread: 0.24, frequency: 1500, fade: 0.06, level: 0.09 },
+  floats: WATER,
   grow: waterLily,
 } satisfies Species;
-
-/** Still water stands this far above the ground it grows on. */
-const WATER = 0.16;
 /**
  * Leaves attached this far up do not follow the ground at all. Pads lie on the
  * water, which is level however uneven the ground below it is.

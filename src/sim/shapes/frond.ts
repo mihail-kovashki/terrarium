@@ -1,0 +1,253 @@
+import { createRandom, deriveSeed, type Random } from "../random";
+import { ShapeBuilder, type Shape, type Vec3 } from "./shape";
+
+/** Fronds already up when the fern is planted. They stay the smallest. */
+const FIRST_FRONDS = 5;
+const RACHIS_STEPS = 21;
+/** Where the leaflets start along a frond. Below it the stalk is bare. */
+const STALK = 0.16;
+
+export interface FrondColors {
+  deep: Vec3;
+  leaf: Vec3;
+  /** For new growth, and towards the tips. */
+  fresh: Vec3;
+}
+
+export interface FernPalette {
+  /** The crown, and the foot of each stalk. */
+  earthy: Vec3;
+  /** The colours of one frond, from the oldest (0) to the newest (1). */
+  frond(newness: number, random: Random): FrondColors;
+}
+
+const clamp = (x: number) => Math.min(Math.max(x, 0), 1);
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const smooth = (from: number, to: number, x: number) => {
+  const t = clamp((x - from) / (to - from));
+  return t * t * (3 - 2 * t);
+};
+const mixColor = (a: Vec3, b: Vec3, t: number): Vec3 => [
+  mix(a[0], b[0], t),
+  mix(a[1], b[1], t),
+  mix(a[2], b[2], t),
+];
+/** a + b * s + c * t + d * u */
+const along = (a: Vec3, b: Vec3, s: number, c: Vec3, t: number, d: Vec3, u: number): Vec3 => [
+  a[0] + b[0] * s + c[0] * t + d[0] * u,
+  a[1] + b[1] * s + c[1] * t + d[1] * u,
+  a[2] + b[2] * s + c[2] * t + d[2] * u,
+];
+
+/** What makes one fern differ from the next as a whole. */
+interface Habit {
+  fronds: number;
+  turn: number;
+  size: number;
+  /** Added to how upright the fronds stand, in radians. */
+  upright: number;
+  droop: number;
+  /** Above 0 is yellower, below 0 is deeper. */
+  tint: number;
+}
+
+/** A fern: a crown of fronds that come up rolled, one after another, and unroll. */
+export function growFern(seed: number, growth: number, palette: FernPalette): Shape {
+  const shape = new ShapeBuilder();
+  const random = createRandom(deriveSeed(seed, 0));
+  const habit: Habit = {
+    fronds: 13 + Math.floor(random() * 3),
+    turn: random() * Math.PI * 2,
+    size: mix(0.92, 1.08, random()) * mix(0.72, 1, growth),
+    upright: mix(-0.03, 0.14, random()),
+    droop: mix(0.75, 1.1, random()),
+    tint: mix(-0.12, 0.12, random()),
+  };
+  addCrown(shape, habit.size * mix(0.35, 1, growth), palette.earthy);
+  for (let i = 0; i < habit.fronds; i++) {
+    // Its colours have a stream of their own, so that ferns of every palette have the same shape.
+    const colors = palette.frond(newness(i, habit), createRandom(deriveSeed(seed, 1000 + i)));
+    addFrond(shape, createRandom(deriveSeed(seed, i + 1)), i, habit, growth, palette.earthy, colors);
+  }
+  return shape.build();
+}
+
+/** 0 for the first fronds and the oldest of the later ones, 1 for the newest. */
+const newness = (index: number, { fronds }: Habit) => clamp((index - FIRST_FRONDS) / (fronds - FIRST_FRONDS - 1));
+
+/** The low brown mound that the fronds come out of. */
+function addCrown(shape: ShapeBuilder, size: number, earthy: Vec3): void {
+  const sides = 8;
+  const top = shape.vertex([0, 0.02 * size, 0], [0, 1, 0], earthy);
+  for (let i = 0; i < sides; i++) {
+    const [x, z] = [Math.cos((i / sides) * Math.PI * 2), Math.sin((i / sides) * Math.PI * 2)];
+    shape.vertex([x * 0.028 * size, 0.012 * size, z * 0.028 * size], [x, 1, z], earthy);
+    shape.vertex([x * 0.045 * size, -0.02, z * 0.045 * size], [x, 0.4, z], earthy);
+  }
+  for (let i = 0; i < sides; i++) {
+    const inner = top + 1 + i * 2;
+    const next = top + 1 + ((i + 1) % sides) * 2;
+    shape.triangle(top, next, inner);
+    shape.triangle(inner, next, inner + 1);
+    shape.triangle(next, next + 1, inner + 1);
+  }
+}
+
+/** A point on the rachis, with the directions a leaflet needs there. */
+interface Joint {
+  at: Vec3;
+  forward: Vec3;
+  side: Vec3;
+  up: Vec3;
+}
+
+function addFrond(
+  shape: ShapeBuilder,
+  random: () => number,
+  index: number,
+  habit: Habit,
+  growth: number,
+  earthy: Vec3,
+  colors: FrondColors,
+): void {
+  const vary = (from: number, to: number) => mix(from, to, random());
+  const first = index < FIRST_FRONDS;
+  const rank = newness(index, habit);
+
+  const born = first ? -0.42 + index * 0.05 + vary(0, 0.05) : mix(0.02, 0.76, rank) + vary(0, 0.05);
+  const age = clamp((growth - born) / vary(0.5, 0.62));
+  // Golden angle, so that each new frond comes up in a gap.
+  const azimuth = habit.turn + index * 2.4 + vary(-0.35, 0.35);
+  const fullLength = first ? vary(0.34, 0.46) : vary(0.58, 0.75);
+  const lean = habit.upright + (first ? vary(0.55, 0.85) : mix(1.14, 1.48, rank) + vary(-0.12, 0.12));
+  const droop = habit.droop * (first ? vary(0.7, 1.1) : vary(1.2, 1.9));
+  const sway = vary(-0.5, 0.5);
+  const roll = vary(-0.35, 0.35);
+  const pairs = first ? 12 : 19;
+  const width = vary(0.17, 0.21);
+  const tint = habit.tint + vary(-0.15, 0.15);
+  if (age <= 0) return;
+
+  const length = fullLength * habit.size * (1 - 0.9 * (1 - age) ** 2) * smooth(0, 0.3, age);
+  const settled = smooth(0.2, 1, age);
+  /** The frond is open below this point and still rolled up above it. */
+  const open = mix(0.3, 1.3, smooth(0.15, 0.9, age));
+
+  const joint = (s: number, at: Vec3): Joint => {
+    const rolled = s > open ? 4.8 * Math.log((1.12 - open) / (1.12 - s)) : 0;
+    const pitch = mix(1.45, lean, settled) - droop * settled * s ** 2 + rolled;
+    const heading = azimuth + sway * s * s;
+    const [cp, sp, ch, sh] = [Math.cos(pitch), Math.sin(pitch), Math.cos(heading), Math.sin(heading)];
+    const twist = roll * s;
+    const [ct, st] = [Math.cos(twist), Math.sin(twist)];
+    const up: Vec3 = [-sp * ch, cp, -sp * sh];
+    const side: Vec3 = [-sh, 0, ch];
+    return {
+      at,
+      forward: [cp * ch, sp, cp * sh],
+      side: along([0, 0, 0], side, ct, up, st, up, 0),
+      up: along([0, 0, 0], up, ct, side, -st, side, 0),
+    };
+  };
+
+  // Shorter steps towards the tip, where the roll is tightest.
+  const place = (step: number) => 1 - (1 - step / RACHIS_STEPS) ** 1.5;
+  const joints = [joint(0, [Math.cos(azimuth) * 0.012 * habit.size, -0.02, Math.sin(azimuth) * 0.012 * habit.size])];
+  for (let step = 1; step <= RACHIS_STEPS; step++) {
+    const from = joints[step - 1]!;
+    const middle = joint((place(step - 1) + place(step)) / 2, from.at);
+    const stride = length * (place(step) - place(step - 1));
+    joints.push(joint(place(step), along(from.at, middle.forward, stride, middle.up, 0, middle.up, 0)));
+  }
+
+  const leafColor = (s: number) =>
+    mixColor(
+      mixColor(colors.deep, colors.leaf, clamp(0.15 + s * 0.8 + tint)),
+      colors.fresh,
+      clamp(0.85 * (1 - settled) + 0.4 * s ** 3 + tint),
+    );
+
+  let ring: number[] = [];
+  joints.forEach(({ at, side, up }, step) => {
+    const s = place(step);
+    // Rolled-up tips are plump, and slim down as they open.
+    const plump = 0.045 * smooth(open - 0.25, open + 0.15, s) * (1.05 - s) * (1 - smooth(0.4, 1, open));
+    const thick = length * (mix(0.013, 0.003, s) + plump);
+    const color = mixColor(earthy, leafColor(s), smooth(0, 0.35, s));
+    const next = [0, 1, 2].map((corner) => {
+      const angle = Math.PI / 2 + (corner * Math.PI * 2) / 3;
+      const out = along([0, 0, 0], side, Math.cos(angle), up, Math.sin(angle), up, 0);
+      return shape.vertex(along(at, out, thick, up, 0, up, 0), out, color);
+    });
+    ring.forEach((corner, i) => {
+      const j = (i + 1) % 3;
+      shape.triangle(corner, next[j]!, ring[j]!);
+      shape.triangle(corner, next[i]!, next[j]!);
+    });
+    ring = next;
+  });
+
+  for (let pair = 0; pair < pairs; pair++) {
+    const s = mix(STALK, 0.985, (pair + 0.5) / pairs);
+    const step = (1 - (1 - s) ** (1 / 1.5)) * RACHIS_STEPS;
+    const below = joints[Math.floor(step)]!;
+    const above = joints[Math.floor(step) + 1]!;
+    const between = step % 1;
+    const at: Vec3 = [
+      mix(below.at[0], above.at[0], between),
+      mix(below.at[1], above.at[1], between),
+      mix(below.at[2], above.at[2], between),
+    ];
+    const { forward, side, up } = joint(s, at);
+    const t = (s - STALK) / (1 - STALK);
+    // Widest a third of the way up, then a long taper to the tip.
+    const outline = Math.min(1, 0.45 + t * 2.2) * (1 - t) ** 0.75 + 0.06;
+    const unrolled = 1 - smooth(open - 0.3, open, s);
+    const reach = length * width * 1.25 * outline * mix(0.1, 1, unrolled);
+    const breadth = ((length * (1 - STALK)) / pairs) * 0.62 * mix(0.6, 1, unrolled) * mix(1, 0.6, t);
+    for (const hand of [-1, 1]) {
+      const long = reach * vary(0.9, 1.1);
+      const sweep = mix(0.25, 0.85, t) + vary(-0.1, 0.1);
+      const lift = mix(0.9, 0.18, unrolled) + vary(-0.1, 0.1);
+      shape.leaf(at, () =>
+        addLeaflet(shape, at, { at, forward, side, up }, hand, long, breadth, sweep, lift, leafColor(s), colors),
+      );
+    }
+  }
+}
+
+function addLeaflet(
+  shape: ShapeBuilder,
+  at: Vec3,
+  { forward, side, up }: Joint,
+  hand: number,
+  long: number,
+  breadth: number,
+  sweep: number,
+  lift: number,
+  color: Vec3,
+  { deep, fresh }: FrondColors,
+): void {
+  const [c, s] = [Math.cos(sweep), Math.sin(sweep)];
+  const out = along([0, 0, 0], side, hand * c, forward, s, up, lift);
+  const across = along([0, 0, 0], forward, c, side, -hand * s, up, 0);
+  // Leaning the normals towards the sky and apart shades each leaflet as one soft, rounded pad.
+  // Upright ones get level normals instead: their backs show too, and would else face the ground.
+  const soft: Vec3 = [up[0] * 0.6, 1.1 * smooth(0.35, 0.95, up[1]), up[2] * 0.6];
+  const point = (t: number, wide: number, light: number) =>
+    shape.vertex(
+      along(at, out, long * t, across, breadth * wide, up, -long * 0.45 * t * t),
+      along(soft, across, wide * 0.5, out, t * 0.4, up, 0),
+      mixColor(color, light > 0 ? fresh : deep, Math.abs(light)),
+    );
+  const base = point(0, 0, -0.45);
+  let [left, right] = [point(0.1, hand * 0.8, -0.25), point(0.1, hand * -0.8, -0.25)];
+  shape.triangle(base, right, left);
+  for (const [t, wide, light] of [[0.45, 1, -0.05], [0.8, 0.66, 0.12]] as const) {
+    const [nextLeft, nextRight] = [point(t, hand * wide, light), point(t, hand * -wide, light)];
+    shape.triangle(left, right, nextLeft);
+    shape.triangle(right, nextRight, nextLeft);
+    [left, right] = [nextLeft, nextRight];
+  }
+  shape.triangle(left, right, point(1, 0, 0.3));
+}

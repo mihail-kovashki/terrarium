@@ -36,8 +36,9 @@ async function shoot(path, size, file, scale = 1.5) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => {
-    // Drawing in software is slow to read back, and says so.
-    if (["error", "warning"].includes(message.type()) && !message.text().includes("ReadPixels")) errors.push(message.text());
+    // Without a graphics card, taking the picture itself brings on this warning.
+    if (message.text().includes("GPU stall due to ReadPixels")) return;
+    if (["error", "warning"].includes(message.type())) errors.push(message.text());
     if (message.type() === "info") console.log(message.text());
   });
   await page.goto(address + path);
@@ -59,7 +60,7 @@ async function shoot(path, size, file, scale = 1.5) {
 }
 
 /** A few at a time, to leave the computer some room. */
-async function each(list, run, together = 4) {
+async function each(list, run, together = 2) {
   const waiting = [...list.entries()];
   const results = [];
   await Promise.all(

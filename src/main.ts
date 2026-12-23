@@ -5,6 +5,7 @@ import { createAutosave } from "./app/autosave";
 import { createExactPanel } from "./app/exactPanel";
 import { createHandles } from "./app/handles";
 import { createGroundBar } from "./app/groundBar";
+import { createHourControl } from "./app/hourControl";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed } from "./app/jarMenu";
 import { offers } from "./app/offers";
@@ -17,17 +18,23 @@ import { createTimeControl } from "./app/timeControl";
 import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
 import { createVisitors } from "./app/visitors";
-import { landscapeOf } from "./landscape";
+import { createWaterControl } from "./app/waterControl";
+import { landscapeOf, waterOf } from "./landscape";
 import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
+import { atHour } from "./render/daylight";
+import { createFireflies } from "./render/fireflies";
 import { createGlass } from "./render/glass";
 import { ItemsView } from "./render/items";
+import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
-import { loadModels, dressItems } from "./render/shape";
+import { loadModels, dressItems, setItemsWater } from "./render/shape";
 import { createStage, isDark } from "./render/stage";
 import { History, setLandscape, soilChange, type Change } from "./sim/history";
-import { findItem, reachOf, rocksIn } from "./sim/items";
+import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
+import { soilHeight } from "./sim/soil";
+import { standingWater } from "./sim/water";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
@@ -42,7 +49,10 @@ const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
 });
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
+const tryouts = readTryouts(() => window.localStorage, window.location.search);
 const history = new History();
+/** For players who asked their computer for less movement. */
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 const sounds = createSounds(() => window.localStorage);
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -53,9 +63,17 @@ const stage = createStage(renderer);
 const { scene } = stage;
 const soilView = createSoilView(state.soil);
 const itemsView = new ItemsView(state);
-itemsView.onLand = (item) => sounds.land(item.kind, item.scale);
 const air = createAir(state.soil);
-scene.add(soilView.mesh, itemsView.group, air.group, createGlass());
+const ripple = createRipple();
+itemsView.onLand = (item) => {
+  const { water } = itemsView;
+  if (water === undefined || itemsView.footOf(item) > water + 0.001) return sounds.land(item.kind, item.scale);
+  sounds.splash(item.scale);
+  if (!calm.matches) ripple.start(item.x, water, item.z, item.scale);
+};
+const glass = createGlass();
+air.leaveOut([glass, ripple.mesh]);
+scene.add(soilView.mesh, itemsView.group, air.group, ripple.mesh, glass);
 
 const orbit = createOrbitCamera(canvas, state.view);
 orbit.controls.addEventListener("change", () => {
@@ -114,6 +132,20 @@ const soilTool = createSoilTool({
 
 const groundBar = createGroundBar(soilTool);
 
+/** Shows the water where it stands now. With the experiment off, a level the player set is kept and not used. */
+function showWater() {
+  const level = standingWater(tryouts.on("water") ? state.water : null, waterOf(landscapeOf(state.landscape)));
+  if (level !== itemsView.water) ripple.stop();
+  itemsView.water = level;
+  air.setLevel(level);
+  soilView.setWater(level);
+  setItemsWater(level);
+  waterControl?.refresh();
+}
+const waterControl = tryouts.on("water")
+  ? createWaterControl({ state, level: () => itemsView.water, change: showWater, record })
+  : undefined;
+
 const views = createViews({
   canvas,
   orbit,
@@ -143,23 +175,51 @@ function rake() {
   soilView.rakeAround(rocksIn(state));
 }
 
+/** Only with the experiment "day": the hour the light follows, and what comes out at night. */
+const hours = tryouts.on("day") ? createHourControl(showLight) : undefined;
+const fireflies =
+  hours &&
+  createFireflies(
+    state.seed,
+    { topOf: (id, target) => itemsView.topOf(id, target), heightAt: (x, z) => Math.max(soilHeight(state.soil, x, z), itemsView.water ?? 0) },
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+if (fireflies) scene.add(fireflies.points);
+let night = 0;
+/** Glowing specks of the landscape's own fade by day. */
+let speckLight = 1;
+
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
   const look = landscapeOf(state.landscape);
-  stage.dress(look);
   soilView.dress(look);
-  air.dress(look);
   dressItems(look);
   sounds.setGround(look.ground.sound);
   rake();
-  document.body.dataset.tone = isDark(look) ? "dark" : "light";
+  showLight();
+  showWater();
   itemBar.offer(offers(state.landscape));
+}
+
+/** Lights the landscape: as it was made, or as it is at this hour when that is being tried. */
+function showLight() {
+  const own = landscapeOf(state.landscape);
+  const day = hours && atHour(own, hours.hour());
+  if (day) stage.light(day);
+  else stage.dress(own);
+  const look = day?.look ?? own;
+  air.dress(look);
+  // A landscape can have fireflies of its own.
+  night = own.specks?.glow ? 0 : (day?.night ?? 0);
+  speckLight = day && own.specks?.glow ? Math.max(day.night, 0.2) : 1;
+  document.body.dataset.tone = isDark(look) ? "dark" : "light";
 }
 showLandscape();
 
 function refreshBar() {
   shapeButton.setAttribute("aria-pressed", String(soilTool.active));
   groundBar.refresh();
+  waterControl?.refresh();
   itemBar.refresh();
   undoButton.disabled = !history.canUndo;
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
@@ -169,6 +229,7 @@ function refreshBar() {
 /** Ends whatever is being dragged, so that a key pressed meanwhile starts from a finished step. */
 function settle() {
   soilTool.settle();
+  waterControl?.settle();
   arrange.settle();
 }
 
@@ -183,6 +244,7 @@ function stepHistory(direction: "undo" | "redo") {
   const { landscape } = state;
   history[direction](state);
   if (state.landscape !== landscape) showLandscape();
+  else showWater();
   soilView.update(state.soil);
   air.update(state.soil);
   arrange.refresh();
@@ -264,7 +326,6 @@ resize();
 
 const time = createTimeControl(state, () => autosave.changed());
 
-const tryouts = readTryouts(() => window.localStorage, window.location.search);
 showTryouts(tryouts, () => {
   // The address would otherwise win over the switch.
   window.history.replaceState(null, "", window.location.pathname);
@@ -290,8 +351,11 @@ if (visitors) scene.add(visitors.group);
 const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
+/** Fireflies drift slowly enough for about 20 pictures a second. A little less than 50, because frames never come exactly on time. */
+const FIREFLIES_MS = 45;
 let touched = performance.now();
 let drawn = -Infinity;
+let lit = performance.now();
 for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "keydown", "click", "resize", "focus"]) {
   window.addEventListener(type, () => void (touched = performance.now()), { capture: true, passive: true });
 }
@@ -312,8 +376,15 @@ renderer.setAnimationLoop((now) => {
   const visiting = !watching && (visitors?.step(Date.now(), shaping || moving) ?? false);
   // Specks drift while the picture is drawn for some other reason, and never keep it awake.
   drift += seconds;
-  air.step(drift);
-  if (!turning && !shaping && !moving && !visiting && now - touched > AFTER_INPUT_MS && now - drawn < STILL_MS) return;
+  air.step(drift, speckLight);
+  const spreading = ripple.step(seconds);
+  const rest = fireflies?.out ? FIREFLIES_MS : STILL_MS;
+  if (!turning && !shaping && !moving && !spreading && !visiting && now - touched > AFTER_INPUT_MS && now - drawn < rest) return;
+  if (hours && now - lit >= STILL_MS) {
+    lit = now;
+    showLight();
+  }
+  fireflies?.step(plantsIn(state), night, Math.min((now - drawn) / 1000, 0.2));
   drawn = now;
   handles.follow();
   exactPanel.refresh();
