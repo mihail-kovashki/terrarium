@@ -9,7 +9,7 @@ export default {
   group: "trees",
   foot: 0.065,
   rustle: { brushes: 7, spread: 0.3, frequency: 3100, fade: 0.036, level: 0.1 },
-  grow: (seed, growth) => growTree(seed, growth, APPLE),
+  grow: (seed, growth, elder) => growTree(seed, growth, elder, APPLE),
 } satisfies Species;
 
 const [DARK, BARK, PALE] = [linear("#3b322b"), linear("#75665a"), linear("#a3978a")];
@@ -18,6 +18,7 @@ const [HEART, BLUSH, PETAL] = [linear("#d9a9a0"), linear("#e4b9c2"), linear("#f5
 const [UNRIPE, RED, DEEP] = [linear("#a9b35a"), linear("#b53a31"), linear("#7f1f22")];
 
 const APPLE: Tree = {
+  mossy: true,
   bare: 0.55,
   rise: 0.6,
   bow: 0.05,

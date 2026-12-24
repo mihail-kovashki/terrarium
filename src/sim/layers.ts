@@ -62,7 +62,7 @@ function without(layers: readonly Layer[], amount: (at: number) => number, lowes
 }
 
 /** Lays so much of a material on top. It joins a layer of the same kind if nothing lies on that here. */
-function withOnTop({ soil, layers }: Pick<Bed, "soil" | "layers">, material: string, amount: (at: number) => number): readonly Layer[] {
+export function withOnTop({ soil, layers }: Pick<Bed, "soil" | "layers">, material: string, amount: (at: number) => number): readonly Layer[] {
   const added = soil.heights.map((_, at) => Math.max(amount(at), 0));
   if (!added.some((value) => value > 0)) return layers;
   let into = layers.findLastIndex((layer) => layer.material === material);

@@ -24,6 +24,7 @@ export default {
       { to: 0.3, color: "#35271f", streaks: "#4a382c", wavy: 0.02 },
     ],
   },
+  indoors: "room",
   first: ["ornament-pot", "succulent", "tulip", "lavender", "cactus", "clover", "rose"],
   sample: [
     ["ornament-pot-up", -0.42, -0.32, 1.7],

@@ -10,13 +10,14 @@ export default {
   turns: "evergreen",
   foot: 0.1,
   rustle: { brushes: 5, spread: 0.24, frequency: 4200, fade: 0.03, level: 0.1 },
-  grow: (seed, growth) => growTree(seed, growth, PINE),
+  grow: (seed, growth, elder) => growTree(seed, growth, elder, PINE),
 } satisfies Species;
 
 const [CRACK, BARK, FLAKE] = [linear("#3f342e"), linear("#8a7a6d"), linear("#b8a797")];
 const [SHADE, NEEDLE, TIP] = [linear("#222b20"), linear("#50684b"), linear("#9aa873")];
 
 const PINE: Tree = {
+  mossy: true,
   bare: 0.3,
   rise: 0.25,
   bow: 0.05,
