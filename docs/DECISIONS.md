@@ -553,3 +553,9 @@ A loop of 46 seconds would soon be known by heart. `src/app/recordings.ts` there
 Tried on 2026-12-24 on the owner's PC (RTX 4070, Blender 5.3.1) with `ornament-door-round`. Baking on the graphics card changed nothing in the mesh and very little in the textures, but the whole build took 38 seconds either way, because nearly all of it is making and thinning the detailed model. So the scripts stay on the processor. For large renders the card is worth it.
 
 The PC does not give the Mac's models, even on the processor and with the scripts as they were when the model was made. The door has 2,894 corners instead of 2,918 and `ornament-step-a` 629 instead of 632, with the same number of triangles. Building twice on the PC gives the same file. Why the two differ was not looked into. `docs/MACHINES.md` says what follows from it.
+
+## A file holds the jar and what is kept beside it
+
+A jar's name, season, kept views and plan stay in the browser and not in the save. "Save a copy" used to leave them behind, so a jar arrived in another browser without its name. The file now has them under `beside` (`src/app/beside.ts`), which earlier versions pass over. When the browser already knows something about that jar, that stays, so opening an old copy never takes back a new name.
+
+A plant or vessel this version has never heard of means that the file is from a newer one, even in the same save format, and the message says so. A landscape or a shape it doesn't know is no reason to refuse a jar.

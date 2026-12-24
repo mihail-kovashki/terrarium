@@ -1,4 +1,4 @@
-import { deserialize, SAVE_VERSION, serialize } from "../sim/save";
+import { deserialize, serialize } from "../sim/save";
 import { FIRST_LANDSCAPE, newJar, PICTURE_SEED } from "../landscape";
 import type { JarState } from "../sim/state";
 import { giveUpOldest, keepOlder, olderCopies, type OlderCopy } from "./olderCopies";
@@ -126,7 +126,7 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
       const text = given ?? before.at(at ?? -1);
       if (text === undefined) return "not a jar";
       const next = deserialize(text, now);
-      if (!next.ok) return isNewer(text) ? "newer" : "not a jar";
+      if (!next.ok) return next.newer ? "newer" : "not a jar";
 
       // A file is a copy already. One from the shelf is about to be written anew.
       if (given === undefined) keepOlder(store, text, now);
@@ -283,13 +283,4 @@ function readBefore(store: Store): string[] {
     throw new Error("the list of earlier jars is not readable");
   }
   return list;
-}
-
-function isNewer(text: string): boolean {
-  try {
-    const version: unknown = JSON.parse(text)?.version;
-    return typeof version === "number" && version > SAVE_VERSION;
-  } catch {
-    return false;
-  }
 }

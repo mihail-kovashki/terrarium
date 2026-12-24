@@ -1,5 +1,6 @@
 import { newJar } from "../landscape";
 import { serialize } from "../sim/save";
+import { pack, unpackBeside } from "./beside";
 import { createChooser } from "./chooser";
 import { keep, readKept } from "./kept";
 import { askToKeep, askToKeepQuietly } from "./keepStorage";
@@ -62,7 +63,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
   document.querySelector("#older-save")!.addEventListener("click", () => {
     const copy = jar.older();
     if (!copy) return;
-    download(copyName(new Date(copy.at), "terrarium-before-update"), new Blob([copy.text], { type: "application/json" }));
+    download(copyName(new Date(copy.at), "terrarium-before-update"), new Blob([pack(copy.text, copy.seed)], { type: "application/json" }));
     showOlder(false);
   });
 
@@ -77,7 +78,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
 
   saveButton.addEventListener("click", () => {
     message.textContent = "";
-    download(copyName(new Date()), new Blob([serialize(jar.state)], { type: "application/json" }));
+    download(copyName(new Date()), new Blob([pack(serialize(jar.state), jar.state.seed)], { type: "application/json" }));
     askToKeep();
   });
 
@@ -98,7 +99,9 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
       // Choosing the same file again should count as a change.
       file.value = "";
     }
-    finish(jar.open(text, jar.state, Date.now()));
+    const swap = jar.open(text, jar.state, Date.now());
+    if (swap === "opened") unpackBeside(text);
+    finish(swap);
   });
 
   backButton.addEventListener("click", () => finish(jar.goBack(jar.state, Date.now())));
