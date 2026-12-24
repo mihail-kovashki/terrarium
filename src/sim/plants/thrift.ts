@@ -2,6 +2,7 @@ import { createRandom, deriveSeed } from "../random";
 import { floret, overBall, swell } from "../shapes/flower";
 import { along, bend, between, blade, clamp, ease, GOLDEN, lathe, lerp, subtract, tube, unit } from "../shapes/kit";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
+import { seeding } from "../shapes/seedlings";
 import type { Species } from "../species";
 
 export default {
@@ -10,7 +11,7 @@ export default {
   foot: 0.11,
   sways: 0.6,
   rustle: { brushes: 5, spread: 0.18, frequency: 4000, fade: 0.028, level: 0.09 },
-  grow: thrift,
+  grow: seeding(thrift, 0.11),
 } satisfies Species;
 
 const INSIDE = linear("#445534");
