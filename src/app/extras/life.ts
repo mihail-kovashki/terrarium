@@ -5,11 +5,12 @@ import { createFindsView } from "../../render/finds";
 import type { ItemsView } from "../../render/items";
 import { live, type Climate, type Find } from "../../sim/finds";
 import type { Lately } from "../../sim/draws";
-import { whatGrew, type Change } from "../../sim/grown";
+import { whatGrew, type Change, type Grown } from "../../sim/grown";
 import { DAY_MS } from "../../sim/growth";
 import { createRandom, deriveSeed } from "../../sim/random";
 import type { JarState } from "../../sim/state";
-import { asTold, sayNews } from "../findWords";
+import { asTold, findNewsOf, newsOf, sayNews } from "../findWords";
+import { keptPerJar } from "../kept";
 import type { Notice, Sight } from "../notice";
 import { NOW, RESTS, type Extra } from "./extra";
 
@@ -35,6 +36,9 @@ const A_WHILE = DAY_MS / 6;
 /** How often a find is named beside a plant, and how often when no plant has changed. Otherwise it is left to be discovered. */
 const WITH_PLANT = 0.3;
 const ALONE = 0.5;
+
+/** What the last line spoke of, for each jar. */
+const said = keptPerJar("terrarium.said");
 
 interface Options {
   state: JarState;
@@ -79,15 +83,22 @@ export function createLife({ state, items, scene, notice, waits, lately, changed
     };
   };
 
-  /** Says what is new, if anything is worth a word. */
+  /** Says what is new, if anything is worth a word that was not just said. */
   function* tell(fresh: readonly Find[], passed: number, away: boolean): Generator<void, void> {
+    const before = said.read(state.seed);
+    const last: readonly unknown[] = Array.isArray(before) ? before : [];
     const turn = Math.floor(state.age / A_WHILE);
-    const change = passed < A_WHILE ? undefined : yield* whatGrew(state.items, passed, turn);
-    const named = createRandom(deriveSeed(state.seed, turn))() < (change ? WITH_PLANT : ALONE);
-    const finds = !named ? [] : change ? fresh.slice(0, 1) : fresh;
-    if (!change && finds.length === 0) return;
-    const sights = finds.map((find): Sight => ({ at: () => view.placeOf(find), from: () => ({ azimuth: view.sideOf(find) }) }));
-    notice.say(sayNews(change, finds, state.items, away), [...(change ? [sightOf(change)] : []), ...sights]);
+    const grown: Grown = passed < A_WHILE ? { everything: false } : yield* whatGrew(state.items, passed, turn, (change, kind) => last.includes(newsOf(kind, change)));
+    const { change } = grown;
+    const named = createRandom(deriveSeed(state.seed, turn))() < (change || grown.everything ? WITH_PLANT : ALONE);
+    const find = named ? fresh.find((one) => !last.includes(findNewsOf(one))) : undefined;
+    const line = sayNews(grown, find, state.items, away);
+    if (line === undefined) return;
+    const kind = state.items.find(({ id }) => id === change?.id)?.kind;
+    said.keep(state.seed, [...(change && kind ? [newsOf(kind, change)] : []), ...(find ? [findNewsOf(find)] : [])]);
+    const sights: Sight[] = change ? [sightOf(change)] : [];
+    if (find) sights.push({ at: () => view.placeOf(find), from: () => ({ azimuth: view.sideOf(find) }) });
+    notice.say(line, sights);
   }
 
   return {

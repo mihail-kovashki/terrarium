@@ -122,7 +122,7 @@ const shade = createShade(renderer, scene, vessel);
 
 const orbit = createOrbitCamera(canvas, state.view, vessel);
 orbit.controls.addEventListener("change", () => {
-  state.view = orbit.view();
+  state.view = orbit.home();
   autosave.changed();
 });
 
@@ -603,7 +603,7 @@ const invites = tryouts.on("guests");
 
 // None of them can swim.
 const visitors = (tryouts.on("visitors") || invites) && vessel.water === undefined
-  ? createVisitors(state, itemsView, scene, time.skipped, invites ? { lately: lately.now, dark: () => (isDark(look.now) ? 1 : (day?.night() ?? 0)), notice, waits } : undefined)
+  ? createVisitors(state, itemsView, scene, time.skipped, (what) => renderer.compileAsync(what, orbit.camera, scene), invites ? { lately: lately.now, dark: () => (isDark(look.now) ? 1 : (day?.night() ?? 0)), notice, waits } : undefined)
   : undefined;
 
 const life = tryouts.on("life")

@@ -51,7 +51,7 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 
 This was tried on 2026-12-24 by deleting each experiment's own files and looking at what no longer built. For all of them, take the line out of `src/app/tryouts.ts`, and what `main.ts` makes when the switch is on. `src/picture.ts` can show most of them, so its lines go too. Saves stay as they are: what an experiment saved is kept and not used, exactly as with its switch off.
 
-The switch `together` turns on all of them except those marked `apart` in `src/app/tryouts.ts`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. Only seasons are apart now, because most landscapes have no answer to them yet. `together` keeps what was chosen before, and leaving it brings that back.
+The switch `together` turns on all of them except those marked `apart` in `src/app/tryouts.ts`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. None is apart now. `together` keeps what was chosen before, and leaving it brings that back.
 
 | Switch | Its own files | What else to touch |
 |---|---|---|

@@ -82,14 +82,17 @@ const frondsOf = (random: () => number): number => 13 + Math.floor(random() * 3)
 /** How grown the fern is when a frond begins to unroll. The first are there from the start. */
 const comesAt = (index: number, rank: number, random: () => number): number =>
   (index < FIRST_FRONDS ? -0.42 + index * 0.05 : lerp(0.02, 0.76, rank)) + 0.05 * random();
+/** The same for one of its old age. */
+const lateFrom = (late: number): number => late * 0.115;
 /** From here on a frond is long enough to be noticed. */
 const SEEN = 0.08;
 
-/** How many fronds can be seen on a fern that is still growing up. */
-export function countFronds(seed: number, growth: number): number {
+/** How many fronds have come up so far, those of its old age with them. */
+export function countFronds(seed: number, growth: number, elder: number): number {
   const fronds = frondsOf(createRandom(deriveSeed(seed, 0)));
-  const all = Array.from({ length: fronds }, (_, i) => comesAt(i, newness(i, { fronds }), createRandom(deriveSeed(seed, i + 1))));
-  return all.filter((born) => growth > born + SEEN).length;
+  const own = Array.from({ length: fronds }, (_, i) => comesAt(i, newness(i, { fronds }), createRandom(deriveSeed(seed, i + 1))));
+  const late = Array.from({ length: LATE_FRONDS }, (_, i) => lateFrom(i));
+  return own.filter((born) => growth > born + SEEN).length + late.filter((born) => elder > born + SEEN).length;
 }
 
 /** 0 for the first fronds and the oldest of the later ones, 1 for the newest. */
@@ -164,7 +167,7 @@ function addFrond(
   const born = comesAt(index, rank, random);
   const unfolding = vary(0.5, 0.62);
   // At a year the last of the late ones is still a rolled-up tip.
-  const age = late < 0 ? clamp((growth - born) / unfolding) : clamp((elder - late * 0.115) / 0.42);
+  const age = late < 0 ? clamp((growth - born) / unfolding) : clamp((elder - lateFrom(late)) / 0.42);
   // Golden angle, so that each new frond comes up in a gap.
   const azimuth = habit.turn + index * 2.4 + vary(-0.35, 0.35);
   const fullLength = first ? vary(0.34, 0.46) : vary(0.58, 0.75);
