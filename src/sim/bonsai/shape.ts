@@ -1,26 +1,23 @@
 import { DAY_MS } from "../growth";
 import { smooth } from "../math";
-import { createRandom } from "../random";
+import { createRandom, deriveSeed } from "../random";
 import { add, along, clamp, cross, dot, ease, GOLDEN, lerp, scale, sideOf, subtract, unit } from "../shapes/kit";
 import { linear, mix, noise, type Shape, type Vec3 } from "../shapes/shape";
+import { HABITS, type Habit, type TreeKind } from "./kinds";
 import { forwardAt, passed, pointAt, radiusAt, STEP, type Limb } from "./tree";
 
-const [BARK, PALE] = [linear("#85756a"), linear("#a3958a")];
 const MOSSY = linear("#66733a");
-const TWIG = linear("#74643f");
 const [FRESH, HEALED] = [linear("#ecd3a0"), linear("#6d5d50")];
 const COPPER = linear("#b8683a");
 const [YOUNG, YOUNG_TIP] = [linear("#8fae3f"), linear("#c3d267")];
 const [DEEP, DEEP_TIP] = [linear("#3d602c"), linear("#82a552")];
+const [MAPLE, MAPLE_TIP] = [linear("#456b2c"), linear("#7fa04a")];
 
 /** By order, the part of a limb that carries no leaves, and the corners around it. */
 const BARE = [0.86, 0.5, 0.12, 0] as const;
 const SIDES = [24, 14, 4, 3] as const;
 /** A branch thinner than this is a shoot. */
 const SLIGHT = 0.017;
-/** The space between leaves, and how long one is. */
-const APART = 0.0072;
-const LEAF = 0.042;
 /** Thick limbs carry leaves only while their wood is this young, in days. */
 const BARES = 14;
 
@@ -28,7 +25,11 @@ export interface BonsaiShape extends Shape {
   /** For each vertex, its limb's place in the list and how far along that it is. */
   owner: Uint16Array;
   along: Float32Array;
-  /** Where a vertex of wood is in its limb: across it two ways and along it, and then how much bark there is. All 0 on a leaf. */
+  /**
+   * Where a vertex of wood is in its limb: across it two ways and along it, and then how much bark there is. On a leaf
+   * that stays, all are 0. On one that falls it is the foot of the leaf, and then when its turn comes, from -0.01 for
+   * the first to -1 for the last.
+   */
   grain: Float32Array;
   /** For each limb, and then for the end, its first vertex and its first index. */
   starts: Uint32Array;
@@ -160,7 +161,8 @@ function longer<T extends Float32Array | Uint16Array | Uint32Array>(from: T, to:
  * The tree as it looks at this age. To draw only what stands on one limb, name the first that is wanted, and give
  * the crown it was shaded by before.
  */
-export function bonsaiShape(limbs: readonly Limb[], seed: number, now: number, first = 0, crown: Crown = crownOf(limbs)): BonsaiShape {
+export function bonsaiShape(limbs: readonly Limb[], seed: number, now: number, first = 0, crown: Crown = crownOf(limbs), tree: TreeKind = "elm"): BonsaiShape {
+  const habit = HABITS[tree];
   const sheet = new Sheet(first > 0 ? 1 << 13 : roomy);
   const starts = new Uint32Array((limbs.length - first + 1) * 2);
   for (let i = first; i <= limbs.length; i++) {
@@ -168,9 +170,10 @@ export function bonsaiShape(limbs: readonly Limb[], seed: number, now: number, f
     const limb = limbs[i];
     if (!limb) break;
     sheet.limb = i - first;
-    drawWood(sheet, limb, limbs[limb.parent], seed, now);
+    drawWood(sheet, limb, limbs[limb.parent], seed, now, habit);
     if (limb.wiredAt !== undefined) drawWire(sheet, limb, now);
-    drawLeaves(sheet, limb, crown, now);
+    if (habit.sheds) drawFork(sheet, limb, now, habit, crown);
+    drawLeaves(sheet, limb, crown, now, habit);
   }
   const { size, corners } = sheet;
   if (first === 0) roomy = Math.ceil(size * 1.15);
@@ -305,15 +308,16 @@ const FLOWS = 6;
 /** How much of the bark of old wood it has here, from 0 to 1. */
 const barkOf = (limb: Limb, s: number, now: number): number => clamp((now - passed(limb, s)) / (25 * DAY_MS)) * (limb.order > 1 ? 0.6 : 1);
 
-function woodColor(limb: Limb, at: Vec3, s: number, old: number, seed: number): Vec3 {
+function woodColor(limb: Limb, at: Vec3, s: number, old: number, seed: number, { bark }: Habit): Vec3 {
   const { order } = limb;
   // Broad and soft here, and the same for trunk and branches where they meet. The fine grain comes from the light on it, where it is drawn.
   const patch = order > 1 ? 0.3 : noise(seed + 1, at[0] * 9 + 9, at[1] * 6, at[2] * 9 + 9);
-  const color = mix(TWIG, mix(BARK, PALE, patch), old);
+  const color = mix(bark.twig, mix(bark.dark, bark.pale, patch), old);
   return isFirst(limb) ? mix(color, MOSSY, mossAt(s, at, seed)) : color;
 }
 
-function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, now: number): void {
+function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, now: number, habit: Habit): void {
+  const { rough } = habit.bark;
   const { order, length, cutAt } = limb;
   // Around a thin shoot, nobody sees as many corners.
   const count = isFirst(limb) ? 44 : order < 2 && radiusAt(limb, 0, now) < SLIGHT ? 7 : SIDES[order]!;
@@ -325,16 +329,16 @@ function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, 
     const ring: number[] = [];
     const { middle, side, up } = place;
     // Twigs are many and small, so all of a ring is the same there.
-    const twig = order > 1 ? { wide: girth(0), color: woodColor(limb, middle, place.s, old, seed) } : undefined;
+    const twig = order > 1 ? { wide: Math.max(girth(0), habit.finest), color: woodColor(limb, middle, place.s, habit.sheds ? Math.max(old, 1 - place.s / 0.06) : old, seed, habit) } : undefined;
     for (let k = 0; k < count; k++) {
       const angle = (k / count) * Math.PI * 2;
       const [c, n] = [Math.cos(angle), Math.sin(angle)];
       const wide = twig ? twig.wide : girth(angle);
       const [ox, oy, oz] = [side[0] * c + up[0] * n, side[1] * c + up[1] * n, side[2] * c + up[2] * n];
       const [x, y, z] = [middle[0] + ox * wide, middle[1] + oy * wide, middle[2] + oz * wide];
-      const color = twig ? twig.color : woodColor(limb, [x, y, z], place.s, old, seed);
+      const color = twig ? twig.color : woodColor(limb, [x, y, z], place.s, old, seed, habit);
       const v = sheet.vertex(x, y, z, ox, oy, oz, color[0], color[1], color[2]);
-      sheet.bark(v, c * wide, n * wide, place.s, old);
+      sheet.bark(v, c * wide, n * wide, place.s, old * rough);
       ring.push(v);
     }
     if (below.length > 0) sheet.join(below, ring);
@@ -353,7 +357,7 @@ function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, 
     const trunk = radiusAt(on, root.s, now);
     const leaves = trunk / clamp(dot(forward, out), 0.45, 1);
     if (length <= leaves) {
-      if (cutAt !== undefined) drawScar(sheet, limb, on, out, now, seed);
+      if (cutAt !== undefined) drawScar(sheet, limb, on, out, now, seed, habit);
       return;
     }
     const thick = radiusAt(limb, 0, now);
@@ -382,9 +386,9 @@ function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, 
         const [a, b, c] = [(1 - t) * (1 - t), 2 * t * (1 - t), t * t];
         const point: Vec3 = [from[0] * a + by[0] * b + to[0] * c, from[1] * a + by[1] * b + to[1] * c, from[2] * a + by[2] * b + to[2] * c];
         // The first ring lies just below the bark, so that nothing shows between them.
-        const v = sheet.put(i === 0 ? along(point, bark[k]!.out, -0.0015) : point, bark[k]!.out, woodColor(limb, point, begins * t, color, seed));
+        const v = sheet.put(i === 0 ? along(point, bark[k]!.out, -0.0015) : point, bark[k]!.out, woodColor(limb, point, begins * t, color, seed, habit));
         const [gx, gy, gz] = bark[k]!.grain;
-        sheet.bark(v, lerp(gx, Math.cos(angle) * girth, t), lerp(gy, Math.sin(angle) * girth, t), lerp(gz, begins, t), old);
+        sheet.bark(v, lerp(gx, Math.cos(angle) * girth, t), lerp(gy, Math.sin(angle) * girth, t), lerp(gz, begins, t), old * rough);
         return v;
       });
       if (i === 0) seam = { ring, bark };
@@ -397,7 +401,7 @@ function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, 
   }
 
   const wide = radiusAt(limb, 0, now) + stump;
-  for (const s of ringsOf(limb, begins)) {
+  for (const s of ringsOf(limb, begins, habit)) {
     const more = stump > 0 ? stump * (1 - ease(0, wide * 3.5, s)) : 0;
     const place = around(limb, s);
     if (isFirst(limb) && s === 0) place.middle = along(place.middle, [0, 1, 0], -BELOW);
@@ -422,8 +426,10 @@ function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, 
 }
 
 /** Where the rings of a limb are. The finest wood needs fewer of them than its path has points, and the roots more. */
-function ringsOf(limb: Limb, begins: number): number[] {
+function ringsOf(limb: Limb, begins: number, { sheds }: Habit): number[] {
   const { path, order, length } = limb;
+  // Without leaves, everybody sees where a twig begins.
+  if (order > 1 && sheds) return path.map((_, i) => Math.min(i * STEP, length)).filter((_, i) => order === 2 || i === 0 || i === path.length - 1 || i === path.length >> 1);
   if (order > 1) return order === 3 || path.length <= 2 ? [Math.min(STEP, length) / (path.length > 2 ? 1 : 2), length] : path.slice(1).map((_, i) => Math.min((i + 1) * STEP, length));
   const rings = isFirst(limb) ? [0, 0.012, 0.024, 0.036, 0.05, 0.066, 0.085, 0.108, 0.135] : [begins];
   const from = rings.at(-1)!;
@@ -432,7 +438,7 @@ function ringsOf(limb: Limb, begins: number): number[] {
 }
 
 /** Where a branch was taken off at the trunk: a low swelling of bark around the cut, which closes over it in some months. */
-function drawScar(sheet: Sheet, limb: Limb, on: Limb, out: Vec3, now: number, seed: number): void {
+function drawScar(sheet: Sheet, limb: Limb, on: Limb, out: Vec3, now: number, seed: number, habit: Habit): void {
   const s = Math.min(limb.foot, on.length);
   const wide = radiusAt(limb, 0, now);
   const deep = radiusAt(on, s, now);
@@ -452,8 +458,8 @@ function drawScar(sheet: Sheet, limb: Limb, on: Limb, out: Vec3, now: number, se
       const angle = (k / 16) * Math.PI * 2;
       const place = barkAt(on, s, out, Math.cos(angle) * wide * size * 1.1, clamp((Math.sin(angle) * wide * size) / deep, -1.3, 1.3), now, seed);
       const at = along(place.at, place.out, wide * high);
-      const v = sheet.put(at, place.out, bark ? woodColor(on, at, s, old, seed) : color);
-      sheet.bark(v, ...place.grain, bark);
+      const v = sheet.put(at, place.out, bark ? woodColor(on, at, s, old, seed, habit) : color);
+      sheet.bark(v, ...place.grain, bark * habit.bark.rough);
       if (below.length === 0 || !bark) edge.push([v, bark ? place.out : out]);
       return v;
     });
@@ -462,6 +468,53 @@ function drawScar(sheet: Sheet, limb: Limb, on: Limb, out: Vec3, now: number, se
   }
   sheet.smooth(vertex, corner);
   for (const [v, way] of edge) sheet.normals.set(way, v * 3);
+}
+
+/**
+ * A tip that has come to rest ends in two or three finer ones, each with a leaf. They are too small to be cut one by
+ * one, so they belong to their limb. Where a tree was cut more often there are more of them.
+ */
+function drawFork(sheet: Sheet, limb: Limb, now: number, habit: Habit, crown: Crown): void {
+  const { length, cutAt, seed, finer, order, small } = limb;
+  if (cutAt !== undefined || length < 0.02) return;
+  // The top of the tree always ends in a fork, also while it still grows, or it would be a bare spike.
+  const grown = Math.max(ease(2, 9, (now - passed(limb, length * 0.985)) / DAY_MS), order === 0 ? 0.75 : 0);
+  if (grown === 0) return;
+  const random = createRandom(deriveSeed(seed, 5));
+  const forward = forwardAt(limb, length);
+  const side = order === 0 ? sideAt(limb, length, forward) : sideOf(forward);
+  const foot = pointAt(limb, length);
+  const wide = Math.max(radiusAt(limb, length, now), habit.finest);
+  const color = woodColor(limb, foot, length, 0, seed, habit);
+  sheet.from = length;
+  const count = finer > 0 ? 3 : 2;
+  const open = order === 0 ? 1.7 : 1;
+  for (let i = 0; i < count; i++) {
+    const [far, bias, lift, late] = [random(), random(), random(), random()];
+    const across = count === 3 ? (i - 1) * 0.75 : i === 0 ? 0.55 : -0.55;
+    const way = unit(add(add(forward, scale(side, across * open + (bias - 0.5) * 0.4)), [0, 0.05 + lift * 0.35, 0]));
+    const long = (order === 0 ? 0.06 : clamp(length * 0.5, 0.016, 0.05)) * lerp(0.55, 1.15, far) * grown;
+    const [a, b] = [sideOf(way), cross(sideOf(way), way)];
+    const tip = sheet.put(along(foot, way, long), way, color);
+    const ring = [0, 1, 2].map((k) => {
+      const out = add(scale(a, Math.cos(k * 2.094)), scale(b, Math.sin(k * 2.094)));
+      return sheet.put(along(foot, out, wide), out, color);
+    });
+    ring.forEach((v, k) => sheet.triangle(v, tip, ring[(k + 1) % 3]!));
+    if (grown > 0.4) hangLeaf(sheet, along(foot, way, long * 0.9), way, crown, late, habit.leaf.long * lerp(0.7, 1, far) * ease(0.4, 1, grown) * (finer > 0 ? 0.8 : 1) * small.by, now, limb);
+  }
+}
+
+/** A single leaf of a tree that sheds them, at the end of a twig. */
+function hangLeaf(sheet: Sheet, at: Vec3, way: Vec3, crown: Crown, late: number, size: number, now: number, limb: Limb): void {
+  if (limb.thin > 0.3 + late * 0.7) return;
+  const forward = unit([way[0], way[1] * 0.4 - 0.12, way[2]]);
+  const face = unit(add(along([0, 1, 0], forward, -forward[1]), scale(sideOf(forward), (late - 0.5) * 0.8)));
+  const from: Vec3 = [(at[0] - crown.at[0]) / crown.wide, (at[1] - crown.at[1]) / crown.high, (at[2] - crown.at[2]) / crown.wide];
+  const out = unit([from[0], from[1] + 0.25, from[2]]);
+  const light = lerp(0.6, 1.08, clamp(Math.hypot(...from) * 0.75 + from[1] * 0.3)) * lerp(0.85, 1.1, late);
+  const old = ease(4, 14, (now - passed(limb, limb.length * 0.985)) / DAY_MS);
+  lobed(sheet, ...at, ...forward, ...face, out[0] * 0.7 + face[0] * 0.7, out[1] * 0.7 + face[1] * 0.7 + 0.35, out[2] * 0.7 + face[2] * 0.7, size, old, light, 0.01 + 0.99 * ((late * 7.7) % 1));
 }
 
 /** Copper wire, wound around the part of the limb that was bent. */
@@ -485,17 +538,17 @@ function drawWire(sheet: Sheet, limb: Limb, now: number): void {
   }
 }
 
-function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number): void {
-  const { order, full, length, finer, thin } = limb;
+function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number, { leaf: own, sheds }: Habit): void {
+  const { order, full, length, finer, thin, small } = limb;
   const random = createRandom(limb.seed);
   // Where a tree is cut again and again, its leaves stay smaller and stand closer.
   const fine = clamp(finer / 2);
-  const long = LEAF * lerp(1, 0.78, fine);
-  const apart = APART * lerp(1, 0.5, fine);
+  const long = own.long * lerp(1, 0.78, fine);
+  const apart = own.apart * lerp(1, own.closer, fine);
   const start = finer > 0 ? Math.min(BARE[order]!, 0.3) * full : BARE[order]! * full;
   // Once the wood here is old, all of it that comes before `start` has been bare for long.
   const bare = order <= 1 && (now - passed(limb, Math.min(start, length))) / DAY_MS > BARES + 1;
-  for (let s = (order <= 1 ? 0 : start) + apart / 2, i = 0; s <= length; s += apart, i++) {
+  for (let s = (order <= 1 ? 0 : start) + apart / 2, i = 0; s <= length; s += s < small.from ? apart : apart * small.by, i++) {
     const [fan, wide, bright, late] = [random(), 0.85 + random() * 0.3, 0.82 + random() * 0.3, random()];
     const [aside, dip, drift] = [random() * 0.36 - 0.18, random() * 0.5 - 0.25, random()];
     if (bare && s < start) continue;
@@ -531,10 +584,11 @@ function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number): void {
     const [ox, oy, oz] = [cx * whole * 0.7 + fx * 0.7, (cy + 0.25) * whole * 0.7 + fy * 0.7 + 0.35, cz * whole * 0.7 + fz * 0.7];
     const light = lerp(0.6, 1.08, clamp(inside * 0.75 + cy * 0.3)) * bright;
     const old = ease(2, 12, days);
-    const size = long * smooth(clamp((days + 0.4) / 3.9)) * wide * left * (s < start ? 1 - ease(BARES - 5, BARES, days) : 1);
+    const size = long * (s < small.from ? 1 : small.by) * smooth(clamp((days + 0.4) / 3.9)) * wide * left * (s < start ? 1 - ease(BARES - 5, BARES, days) : 1);
     const r = radiusAt(limb, s, now);
     // Each at a height of its own, so that a pad has some depth.
-    leaf(sheet, px + wx * r, py + wy * r + (drift - 0.35) * long * 0.8, pz + wz * r, wx, wy, wz, fx, fy, fz, ox, oy, oz, size, old, light);
+    if (sheds) lobed(sheet, px + wx * r, py + wy * r + (drift - 0.5) * long * 0.25, pz + wz * r, wx, wy, wz, fx, fy, fz, ox, oy, oz, size, old, light, 0.01 + 0.99 * drift);
+    else leaf(sheet, px + wx * r, py + wy * r + (drift - 0.35) * long * 0.8, pz + wz * r, wx, wy, wz, fx, fy, fz, ox, oy, oz, size, old, light);
   }
 }
 
@@ -555,5 +609,34 @@ function leaf(sheet: Sheet, x: number, y: number, z: number, wx: number, wy: num
     const [ux, uy, uz, vx, vy, vz] = [ex - x, ey - y, ez - z, tx - x, ty - y, tz - z];
     if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz >= 0) sheet.triangle(a, c, d);
     else sheet.triangle(a, d, c);
+  }
+}
+
+/** The outline of a maple leaf around its middle, from one side to the other: how far to the side, how far ahead and how far down the tips hang. */
+export const LOBES: readonly (readonly [aside: number, ahead: number, down: number])[] = [
+  [-0.33, -0.16, 0.05], [-0.15, 0.02, 0], [-0.5, 0.24, 0.1], [-0.13, 0.17, 0], [0, 0.72, 0.13], [0.13, 0.17, 0], [0.5, 0.24, 0.1], [0.15, 0.02, 0], [0.33, -0.16, 0.05],
+];
+/** The middle is this far from the wood, on a stalk too thin to draw. */
+const STALK = 0.3;
+
+/** A leaf with five pointed lobes. `late` says when its turn comes to open, to redden and to fall. */
+function lobed(sheet: Sheet, x: number, y: number, z: number, wx: number, wy: number, wz: number, fx: number, fy: number, fz: number, ox: number, oy: number, oz: number, size: number, old: number, light: number, late: number): void {
+  const [sx, sy, sz] = [fy * wz - fz * wy, fz * wx - fx * wz, fx * wy - fy * wx];
+  const [mx, my, mz] = [x + wx * STALK * size, y + wy * STALK * size, z + wz * STALK * size];
+  const [r, g, b] = [lerp(YOUNG[0], MAPLE[0], old) * light, lerp(YOUNG[1], MAPLE[1], old) * light, lerp(YOUNG[2], MAPLE[2], old) * light];
+  const [tr, tg, tb] = [lerp(YOUNG_TIP[0], MAPLE_TIP[0], old) * light, lerp(YOUNG_TIP[1], MAPLE_TIP[1], old) * light, lerp(YOUNG_TIP[2], MAPLE_TIP[2], old) * light];
+  const middle = sheet.vertex(mx, my, mz, ox, oy, oz, r, g, b);
+  sheet.bark(middle, x, y, z, -late);
+  // It faces the way it is shaded, or the light would fall on the wrong side.
+  const turned = ox * fx + oy * fy + oz * fz < 0;
+  for (let i = 0; i < LOBES.length; i++) {
+    const [aside, ahead, down] = LOBES[i]!;
+    const [a, h, d] = [aside * size, ahead * size, down * size];
+    const tip = i % 2 === 0;
+    const v = sheet.vertex(mx + sx * a + wx * h - fx * d, my + sy * a + wy * h - fy * d, mz + sz * a + wz * h - fz * d, ox + sx * aside * 0.5, oy + sy * aside * 0.5, oz + sz * aside * 0.5, tip ? tr : r, tip ? tg : g, tip ? tb : b);
+    sheet.bark(v, x, y, z, -late);
+    if (i === 0) continue;
+    if (turned) sheet.triangle(middle, v, v - 1);
+    else sheet.triangle(middle, v - 1, v);
   }
 }
