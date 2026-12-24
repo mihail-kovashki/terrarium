@@ -19,8 +19,8 @@ const LOOK: Landscape = {
   group: "Meadows and gardens",
   feel: "Quiet and bare",
   terrain: [
-    { kind: "level", height: -0.18 },
-    { kind: "mound", x: -0.18, z: -0.05, height: 0.17, width: 0.62 },
+    { kind: "level", height: -0.213 },
+    { kind: "mound", x: -0.1, z: -0.03, height: 0.13, width: 0.5 },
     { kind: "rough", height: 0.008, size: 0.3 },
   ],
   backdrop: { top: "#c3cfcc", bottom: "#f1e2cb" },
@@ -45,15 +45,15 @@ const LOOK: Landscape = {
 export const STONE = "rock-craggy-tall";
 /** What lies around the tree, where in the tray and how large. */
 const AROUND: readonly (readonly [kind: string, x: number, z: number, scale: number])[] = [
-  ["rock", 0.46, -0.12, 0.6],
-  ["moss", 0.04, 0.24, 0.6],
-  ["moss", -0.5, 0.12, 0.6],
-  ["moss", 0.5, 0.16, 0.6],
+  ["rock", 0.32, -0.12, 0.42],
+  ["moss", 0.1, 0.23, 0.4],
+  ["moss", -0.38, 0.13, 0.4],
+  ["moss", 0.38, 0.1, 0.36],
 ];
 /** How far from the middle anything casts a shadow. */
 const SHADED = 2.6;
 /** Where the tree stands. */
-const FOOT = { x: -0.15, z: -0.03 };
+const FOOT = { x: -0.08, z: -0.03 };
 
 /** The tray with its moss and a stone, which has to be loaded, and the light on it. It has no glass, and otherwise all of it is what a jar is made of. */
 export function createTrayScene(renderer: THREE.WebGLRenderer) {

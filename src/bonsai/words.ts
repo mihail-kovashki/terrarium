@@ -1,4 +1,4 @@
-import { beyond, passed, type Limb } from "../sim/bonsai/tree";
+import { beyond, passed, type Deed, type Limb } from "../sim/bonsai/tree";
 import { DAY_MS } from "../sim/growth";
 import type { Spot } from "./treeView";
 
@@ -28,6 +28,19 @@ export const answersBetween = (limbs: readonly Limb[], from: number, to: number)
   );
 
 export const answerWords = (shoots: number): string => (shoots === 1 ? "A new shoot has come where you cut" : `${shoots} new shoots have come where you cut`);
+
+/** A trunk is called "0", or "0~1a" after it was cut and grew on. */
+const TRUNK = /^0(?:~\d+a)*$/;
+const BRANCH = /^0(?:~\d+a)*(?:\/r?\d+|~\d+[b-d])(?:~\d+[a-d])*$/;
+/** The last thing that was done, in a few words. All of one stroke counts. */
+export function deedWords(deeds: readonly Deed[]): string {
+  const last = deeds.at(-1);
+  if (!last) return "";
+  if (last.do === "wire") return BRANCH.test(last.limb) ? "A branch bent" : "A twig bent";
+  const many = deeds.filter(({ at }) => at === last.at).length;
+  if (many > 1) return `${many} twigs clipped`;
+  return TRUNK.test(last.limb) ? "The top cut" : BRANCH.test(last.limb) ? "A branch cut" : "A twig cut";
+}
 
 /** What the first tree asks for, one after the other. */
 const ASKS = [

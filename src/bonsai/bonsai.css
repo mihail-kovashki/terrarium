@@ -47,8 +47,8 @@
   border-radius: 4px;
 }
 
-/* The row of pictures takes the place of the tools. */
-#story {
+/* A row of pictures takes the place of the tools. */
+.pictures {
   position: fixed;
   bottom: 20px;
   left: 50%;
@@ -61,19 +61,19 @@
   box-shadow: 0 6px 24px #4a44331f;
 }
 
-#story[hidden],
-body:has(#story:not([hidden])) :is(.bar, #words, #again) {
+.pictures[hidden],
+body:has(.pictures:not([hidden])) :is(.bar, #words, #again) {
   display: none;
 }
 
-#moments {
+.pictures .row {
   display: flex;
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: thin;
 }
 
-#moments button {
+.pictures .row button {
   flex: none;
   padding: 4px 4px 6px;
   border: 0;
@@ -84,7 +84,7 @@ body:has(#story:not([hidden])) :is(.bar, #words, #again) {
   cursor: pointer;
 }
 
-#moments canvas {
+.pictures .row canvas {
   display: block;
   width: 124px;
   height: 124px;
@@ -93,15 +93,21 @@ body:has(#story:not([hidden])) :is(.bar, #words, #again) {
   background: #e6ddcd;
 }
 
-#moments button:hover {
+.pictures small {
+  display: block;
+  color: #7d7a6c;
+  font-size: 12px;
+}
+
+.pictures .row button:hover {
   background: #e9e4d7;
 }
 
-#moments button[aria-pressed="true"] {
+.pictures .row button[aria-pressed="true"] {
   background: #dfe3cf;
 }
 
-#story .does {
+.pictures .does {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -109,7 +115,7 @@ body:has(#story:not([hidden])) :is(.bar, #words, #again) {
   margin-top: 8px;
 }
 
-#story .does button {
+.pictures .does button {
   padding: 6px 4px;
   border: 0;
   background: none;
@@ -120,7 +126,7 @@ body:has(#story:not([hidden])) :is(.bar, #words, #again) {
   cursor: pointer;
 }
 
-#story button:focus-visible {
+.pictures button:focus-visible {
   outline: 2px solid #6c7f58;
   outline-offset: -2px;
   border-radius: 10px;

@@ -33,7 +33,9 @@ export function createWood(): THREE.Material {
           float lichen = smoothstep(0.7, 0.76, noise3(vec3(vGrain.xy * 26.0, vGrain.z * 22.0) + 70.0)) * smoothstep(0.03, 0.07, length(vGrain.xy));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.45, 0.36), lichen * vGrain.w * (0.35 + 0.35 * grain));
         }`,
-      );
+      )
+      // Light shines through a leaf, so from below it is a little darker and not black.
+      .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nif (vGrain.w == 0.0 && !gl_FrontFacing) {\n  normal = normalize(vNormal);\n  diffuseColor.rgb *= vec3(0.72, 0.78, 0.6);\n}");
   };
   return wood;
 }

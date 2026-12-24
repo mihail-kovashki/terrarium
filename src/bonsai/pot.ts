@@ -49,8 +49,11 @@ function painted(name: string, parameters: THREE.MeshStandardMaterialParameters,
 const RIM = TRAY.rim;
 const WALL = TRAY.innerRadius + TRAY_WALL;
 /** The lip begins this far below the rim, and the glaze ends this far above the foot. */
-const LIP = 0.062;
-const BARE = 0.088;
+const LIP = 0.05;
+const BARE = 0.146;
+/** The pot begins this high, and the stand ends here. */
+const UNDER = 0.122;
+const STAND = 0.07;
 
 /** A shallow glazed pot on four feet, and the low wooden stand below it. */
 export function createPot(): THREE.Object3D {
@@ -82,9 +85,9 @@ export function createPot(): THREE.Object3D {
   pot.add(
     new THREE.Mesh(
       turned([
-        [0, 0.052], [WALL - 0.075, 0.052], [WALL - 0.045, 0.054], [WALL - 0.024, 0.062], [WALL - 0.012, 0.08], [WALL - 0.006, 0.11], [WALL - 0.002, 0.17], [WALL - 0.004, 0.24], [WALL - 0.012, RIM - LIP - 0.012],
+        [0, UNDER], [WALL - 0.06, UNDER], [WALL - 0.036, UNDER + 0.002], [WALL - 0.02, UNDER + 0.01], [WALL - 0.011, UNDER + 0.028], [WALL - 0.006, UNDER + 0.055], [WALL - 0.002, UNDER + 0.095], [WALL - 0.004, UNDER + 0.13], [WALL - 0.012, RIM - LIP - 0.012],
         [WALL - 0.006, RIM - LIP], [WALL + 0.018, RIM - LIP + 0.008], [WALL + 0.03, RIM - LIP + 0.022], [WALL + 0.032, RIM - 0.016], [WALL + 0.026, RIM - 0.004], [WALL + 0.014, RIM],
-        [WALL - 0.03, RIM], [WALL - 0.042, RIM - 0.008], [WALL - 0.045, RIM - 0.03], [WALL - 0.048, RIM - 0.14],
+        [WALL - 0.03, RIM], [WALL - 0.042, RIM - 0.008], [WALL - 0.05, RIM - 0.02], [WALL - 0.057, RIM - 0.1],
       ]),
       glaze,
     ),
@@ -95,7 +98,7 @@ export function createPot(): THREE.Object3D {
   const [near, far] = [TRAY.innerRadius - 0.055, WALL - 0.05];
   foot.absarc(0, 0, far, -0.35, Math.PI / 2 + 0.35, false);
   foot.absarc(0, 0, near, Math.PI / 2 + 0.35, -0.35, true);
-  const footing = new THREE.ExtrudeGeometry(foot, { depth: 0.05, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 16 }).rotateX(Math.PI / 2).translate(0, 0.058, 0);
+  const footing = new THREE.ExtrudeGeometry(foot, { depth: 0.05, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 16 }).rotateX(Math.PI / 2).translate(0, UNDER + 0.006, 0);
   [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([x, z], i) => {
     const mesh = new THREE.Mesh(footing, glaze);
     mesh.position.set(x! * core.x, 0, z! * core.z);
@@ -116,13 +119,13 @@ export function createPot(): THREE.Object3D {
       diffuseColor.rgb *= 0.86 + 0.16 * rings + 0.34 * (grain - 0.5);
       roughnessFactor += 0.18 * (grain - 0.5);`,
   );
-  const top = turned([[0, -0.066], [reach - 0.035, -0.066], [reach - 0.03, -0.045], [reach - 0.006, -0.042], [reach, -0.034], [reach, -0.012], [reach - 0.003, -0.004], [reach - 0.012, -0.001], [0, -0.001]], 260);
+  const top = turned([[0, -0.066], [reach - 0.035, -0.066], [reach - 0.03, -0.045], [reach - 0.006, -0.042], [reach, -0.034], [reach, -0.012], [reach - 0.003, -0.004], [reach - 0.012, -0.001], [0, -0.001]], 260).translate(0, STAND, 0);
   pot.add(new THREE.Mesh(top, wood));
-  const leg = new THREE.BoxGeometry(0.2, low - 0.04, 0.07);
+  const leg = new THREE.BoxGeometry(0.2, low + STAND - 0.04, 0.07);
   for (const x of [1, -1]) {
     for (const z of [1, -1]) {
       const mesh = new THREE.Mesh(leg, wood);
-      mesh.position.set(x * (core.x - 0.02), -0.04 - (low - 0.04) / 2, z * (core.z + reach - 0.16));
+      mesh.position.set(x * (core.x - 0.02), STAND - 0.04 - (low + STAND - 0.04) / 2, z * (core.z + reach - 0.16));
       pot.add(mesh);
     }
   }
