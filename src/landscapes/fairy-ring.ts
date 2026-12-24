@@ -1,0 +1,47 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Mushroom hollow",
+  group: "Woods",
+  feel: "Do not step into the circle",
+  vessel: "bottle",
+  terrain: [
+    { kind: "level", height: 0.02 },
+    { kind: "mound", x: 0, z: 0, height: 0.1, width: 0.5 },
+    { kind: "rough", height: 0.02, size: 0.5 },
+  ],
+  backdrop: { top: "#0c1614", bottom: "#2c3d36" },
+  light: { color: "#f3ecc2", strength: 1.7, from: [1.6, 6, 2] },
+  fill: 0.13,
+  tint: { sky: "#93a88c", ground: "#4a3d2b", strength: 0.5 },
+  mist: { color: "#d8dcc0", amount: 0.12, from: 0.4, to: 0.8 },
+  specks: { color: "#f5eec4", count: 26, size: 0.011, from: 0.4, to: 1.7 },
+  wind: { strength: 0.12 },
+  ground: {
+    sound: "leaves",
+    color: "#2a211b",
+    crumbs: "#5b4632",
+    crumbsShow: 0.4,
+    patches: [{ color: "#4c6431", amount: 0.85, size: 0.4, fuzzy: true }],
+    litter: { colors: ["#5a3c24", "#7a5630", "#3f2a1c"], amount: 0.14, size: 0.07, narrow: 0.6 },
+    layers: [
+      { to: 0.12, color: "#1d1713", stones: { size: 0.075, dark: "#3f403a", light: "#7e7b6d" } },
+      { to: 0.5, color: "#241b15", streaks: "#4d4033", wavy: 0.03 },
+    ],
+  },
+  sounds: ["drips"],
+  seasons: "woodland",
+  first: ["toadstool", "brown-mushroom", "glowcap", "moss", "fern", "wood-stump", "rock-river"],
+  sample: [
+    ["toadstool", 0.59, 0.12, 1.1],
+    ["toadstool", 0.37, 0.47, 0.8],
+    ["toadstool", -0.02, 0.6, 1],
+    ["toadstool", -0.4, 0.45, 0.75],
+    ["toadstool", -0.59, 0.09, 1.05],
+    ["toadstool", -0.51, -0.31, 0.85],
+    ["toadstool", -0.19, -0.57, 0.95],
+    ["toadstool", 0.22, -0.56, 0.7],
+    ["toadstool", 0.53, -0.29, 1],
+    ["glowcap", 0.02, -0.02, 1.5],
+  ],
+} satisfies Landscape;

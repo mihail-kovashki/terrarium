@@ -4,6 +4,7 @@ export default {
   label: "Mushroom hollow",
   group: "Woods",
   feel: "Secret and dim",
+  retired: true,
   vessel: "bottle",
   terrain: [
     { kind: "level", height: -0.14 },
