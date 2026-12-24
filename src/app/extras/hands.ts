@@ -120,11 +120,30 @@ export function createHands({ scene, camera, items, state, arrange, soil, look, 
     return drawn || Math.abs(turn) > 0.01 || rakeAt.distanceTo(wanted) > 1e-3;
   };
 
+  const tools = [tweezers.group, spoon.group, rake.group, grains.points];
+  const show = (visible: boolean, scale: number) => {
+    for (const tool of tools) {
+      tool.visible = visible;
+      tool.scale.setScalar(scale);
+    }
+  };
+  /** They are in the first picture, too small to be seen. Otherwise the game stops for a moment when one is first taken up. */
+  let prepared: "not yet" | "now" | "done" = "not yet";
+
   return {
     hide() {
-      for (const tool of [tweezers.group, spoon.group, rake.group, grains.points]) tool.visible = false;
+      for (const tool of tools) tool.visible = false;
     },
     step({ seconds }) {
+      if (prepared === "not yet") {
+        prepared = "now";
+        show(true, 1e-5);
+        return NOW;
+      }
+      if (prepared === "now") {
+        prepared = "done";
+        show(false, 1);
+      }
       const moves = [stepTweezers(seconds), stepSpoon(seconds), stepRake(seconds), grains.step(seconds)];
       return moves.includes(true) ? NOW : RESTS;
     },

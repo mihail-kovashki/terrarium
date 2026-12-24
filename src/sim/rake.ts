@@ -22,6 +22,8 @@ export const FURROW_PRECISION = 1e4;
 const STEP = 0.03;
 /** The rake is drawn behind the hand at this distance, which rounds off its way. */
 const BEHIND = 0.07;
+/** The most steps for one movement of the hand. Enough to cross the widest vessel and go around what is in the way. */
+const STEPS = 160;
 /** More than this are never seen at once, because the later ones cover the earlier ones. */
 const MOST = 120;
 
@@ -59,13 +61,15 @@ export function drawTo(vessel: Vessel, furrow: Furrow, hand: Spot, stones: reado
   let [x, z] = [furrow.at(-2)!, furrow.at(-1)!];
   const longer = [...furrow];
   // However quick the hand was, the rake went all the way in between.
-  for (let i = 0; i < 400; i++) {
+  for (let i = 0; i < STEPS; i++) {
     const left = Math.hypot(hand.x - x, hand.z - z);
     if (left < BEHIND + STEP) break;
     let next = besideStones(vessel, { x: x + ((hand.x - x) / left) * STEP, z: z + ((hand.z - z) / left) * STEP }, stones);
     // Held up by a stone, it slides along it to the side where the hand is.
     if (Math.hypot(next.x - x, next.z - z) < STEP * 0.7) next = alongStone(vessel, { x, z }, hand, stones) ?? next;
     if (Math.hypot(next.x - x, next.z - z) < STEP * 0.3) break;
+    // Wedged between things it would go to and fro without end, so every step has to bring it nearer.
+    if (Math.hypot(hand.x - next.x, hand.z - next.z) >= left) break;
     [x, z] = [next.x, next.z];
     longer.push(round(x), round(z));
   }

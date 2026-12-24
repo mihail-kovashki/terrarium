@@ -43,6 +43,17 @@ describe("the rake", () => {
     expect(furrow.at(-2)).toBeGreaterThan(0.7);
   });
 
+  it("comes to rest where stones hold it up, instead of going to and fro", () => {
+    const stones = [
+      { x: 0.496, z: 0.562, radius: 0.228 },
+      { x: 0.273, z: -0.298, radius: 0.142 },
+    ];
+    const hand = { x: 0.582, z: 0.608 };
+    const furrow = drawTo(vessel, beginFurrow({ x: 0.149, z: -0.535 }), hand, stones);
+    expect(furrow.length / 2).toBeLessThan(80);
+    expect(drawTo(vessel, furrow, hand, stones)).toBe(furrow);
+  });
+
   it("is wiped away where the ground is worked on, and nowhere else", () => {
     const bed: Bed = { soil, layers: [], scatter: [], lines: [], furrows: [straight(0), straight(0.8)] };
     for (const after of [dabBed(bed, "smooth", dab), pour(bed, "sand", dab)]) {
