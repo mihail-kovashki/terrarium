@@ -454,9 +454,13 @@ Only frames that follow each other at once are counted. Snow, fish and wind are 
 
 Without graphics, or when the game's files don't arrive, the page says so (`src/app/trouble.ts`). It used to show buttons that did nothing.
 
-## Safari's players hear once about copies
+## A quiet word about copies, now and then
 
-With the switch `copies`, a player in Safari reads one line about saving a copy, when their jar is three days old, and never again (`src/app/copyHint.ts`). It waits until nothing else is being said, which `src/app/quiet.ts` decides for every line that speaks up by itself. It doesn't suggest adding the game to the Dock, though such a web app is said to be spared from clearing: Safari [does not copy local storage](https://developer.apple.com/videos/play/wwdc2023/10120/) into it, so the player would find an empty jar there. Not tested in real Safari.
+Jars live in one browser alone, so with the switch `copies` one line offers to save all of them in a file (`src/app/copyHint.ts`). It speaks when there are several jars, or one that is two weeks old, and never in the first three days with the game. After that it is quiet for two weeks, and each time it is passed over the pause doubles, up to 16 weeks. After a copy of everything it is quiet for 30 days. Saving one jar doesn't count while others are on the shelf.
+
+In Safari any jar with something in it is reason enough, because Safari clears what a page has kept after seven days of use without a visit, and the line says so. It doesn't suggest adding the game to the Dock, though such a web app is said to be spared from clearing: Safari [does not copy local storage](https://developer.apple.com/videos/play/wwdc2023/10120/) into it, so the player would find an empty jar there. Not tested in real Safari.
+
+The line leaves by itself after a minute. It waits until nothing else is being said, which `src/app/quiet.ts` decides for every line that speaks up by itself.
 
 ## The bench moves the controls and makes none
 
