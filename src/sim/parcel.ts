@@ -1,5 +1,6 @@
 import { count, createReader, createWriter, seed, text, whole, type Coder } from "./coder";
 import { DAY_MS } from "./growth";
+import { MOST_HANDS, MOST_LINE, MOST_NAME, plain, type Hand } from "./hands";
 import { fitPlacement, isItemKind, LIFT, type Item } from "./items";
 import type { Layer } from "./layers";
 import { createRandom, deriveSeed } from "./random";
@@ -14,21 +15,25 @@ export interface Gift {
   state: JarState;
   /** The jar's name, or nothing. */
   name: string;
-  /** Who it is from, or nothing. */
-  from: string;
-  /** A line for whoever opens it, or nothing. */
-  words: string;
+  /** When it was sent, in milliseconds since 1970. */
+  sent: number;
 }
 
-export const MOST_NAME = 40;
-export const MOST_LINE = 120;
+/** Who sent it, and their line. */
+export const senderOf = ({ state }: Gift): Hand => state.hands.at(-1) ?? { mark: 0, name: "", words: "" };
 
 /** Messengers cut or refuse longer messages. Telegram, the strictest of those most people use, takes 4096 letters. */
 export const MOST_LETTERS = 3900;
 /** Nothing longer than this is even looked at. */
 const TOO_LONG = 20_000;
-/** The first letter of a parcel says how it is packed. A new way of packing gets a new letter, and this one stays readable for good. */
-const PACKING = "a";
+/**
+ * The first letter of a parcel says how it is packed. A new way of packing gets
+ * a new letter, and the ones before stay readable for good. The first one knew
+ * only one sender.
+ */
+const PACKINGS = ["a", "b"] as const;
+type Packing = (typeof PACKINGS)[number];
+const PACKING: Packing = "b";
 
 /** How exactly heights are kept, in units of 10 cm. The first is 0.2 mm, which nobody can see. The others are for jars that are too full. */
 const STEPS = [0.002, 0.003, 0.005, 0.008, 0.012, 0.02] as const;
@@ -45,11 +50,24 @@ const PLACE = 500;
 const STROKE = 200;
 const STREWN = 100;
 
-/** The part of a link that carries the jar, or nothing when it is too full for one. */
+/**
+ * The part of a link that carries the jar, or nothing when it is too full for
+ * one. The latest line always goes along. When there is little room, older ones
+ * stay behind before the ground gets coarser than anybody can see, because
+ * whoever got them has them.
+ */
 export function pack(gift: Gift): string | undefined {
-  for (let step = 0; step < STEPS.length; step++) {
+  const { hands } = gift.state;
+  const fewest = Math.min(hands.length, 1);
+  const tries = [
+    ...[0, 1].map((step) => ({ step, lines: hands.length })),
+    ...Array.from({ length: Math.max(hands.length - fewest, 0) }, (_, i) => ({ step: 1, lines: hands.length - 1 - i })),
+    ...STEPS.slice(2).map((_, i) => ({ step: i + 2, lines: fewest })),
+  ];
+  for (const { step, lines } of tries) {
     const writer = createWriter();
-    walk(writer, step, gift, 0);
+    const kept = hands.map((hand, i) => (i >= hands.length - lines ? hand : { ...hand, words: "" }));
+    walk(writer, PACKING, step, { ...gift, state: { ...gift.state, hands: kept.slice(-MOST_HANDS) } }, 0);
     const letters = PACKING + toLetters(withSum(writer.done()));
     if (letters.length <= MOST_LETTERS) return letters;
   }
@@ -62,12 +80,13 @@ export type Unpacked = { ok: true; gift: Gift } | { ok: false; why: "cut" | "new
 /** Reads a parcel from anywhere. Nothing in it is trusted. */
 export function unpack(letters: string, now: number): Unpacked {
   if (letters.length > TOO_LONG) return { ok: false, why: "cut" };
-  if (letters[0] !== PACKING) return { ok: false, why: /^[b-z]/.test(letters) ? "newer" : "cut" };
+  const packing = PACKINGS.find((known) => known === letters[0]);
+  if (!packing) return { ok: false, why: /^[a-z]/.test(letters) ? "newer" : "cut" };
   const bytes = fromLetters(letters.slice(1));
   const whole = bytes && withoutSum(bytes);
   if (!whole) return { ok: false, why: "cut" };
   try {
-    return { ok: true, gift: walk(createReader(whole), 0, undefined, now) };
+    return { ok: true, gift: walk(createReader(whole), packing, 0, undefined, now) };
   } catch {
     // It arrived just as it was sent, so this version of the game doesn't know something in it.
     return { ok: false, why: "newer" };
@@ -75,11 +94,10 @@ export function unpack(letters: string, now: number): Unpacked {
 }
 
 /** Goes through a parcel from beginning to end, writing the gift that is given or reading one. */
-function walk(coder: Coder, step: number, gift: Gift | undefined, now: number): Gift {
+function walk(coder: Coder, packing: Packing, step: number, gift: Gift | undefined, now: number): Gift {
   const from = gift?.state;
   const name = text(coder, MOST_NAME, gift?.name);
-  const sender = text(coder, MOST_NAME, gift?.from);
-  const words = text(coder, MOST_LINE, gift?.words);
+  const [hands, sent] = packing === "a" ? [oneHand(coder), now] : [handsOn(coder, from?.hands), Math.min(count(coder, "sent", Math.floor((gift?.sent ?? 0) / HOUR)) * HOUR, now || Infinity)];
   const vessel = VESSELS.get(text(coder, 40, from?.soil.vessel.name));
   if (!vessel) throw new Error("the vessel is unknown");
   const landscape = text(coder, 60, from?.landscape);
@@ -102,9 +120,8 @@ function walk(coder: Coder, step: number, gift: Gift | undefined, now: number): 
   const scatter = strewn(coder, from?.scatter);
 
   return {
-    name,
-    from: sender,
-    words,
+    name: plain(name, MOST_NAME),
+    sent,
     state: {
       seed: jarSeed,
       landscape,
@@ -122,10 +139,31 @@ function walk(coder: Coder, step: number, gift: Gift | undefined, now: number): 
       livedTo: age,
       pages: [],
       words: "",
+      hands,
+      aside: false,
       lastSeen: now,
       view: { ...vessel.view },
     },
   };
+}
+
+/** Everybody who sent it, each name written only once. */
+function handsOn(coder: Coder, hands?: readonly Hand[]): Hand[] {
+  const names = listOf(coder, "name", MOST_HANDS, hands && [...new Set(hands.map(({ name }) => name))], (name) => text(coder, MOST_NAME, name));
+  return listOf(coder, "hand", MOST_HANDS, hands, (hand): Hand => {
+    const name = names[count(coder, "who", hand && names.indexOf(hand.name))];
+    if (name === undefined) throw new Error("a name is missing");
+    const mark = seed(coder, hand?.mark);
+    const words = coder.bit("says", hand?.words ? 1 : 0) ? text(coder, MOST_LINE, hand?.words) : "";
+    return { mark, name: plain(name, MOST_NAME), words: plain(words, MOST_LINE) };
+  });
+}
+
+/** The first packing only had a name and a line. Its mark is worked out from them, so that it is the same each time. */
+function oneHand(coder: Coder): Hand[] {
+  const [name, words] = [text(coder, MOST_NAME), text(coder, MOST_LINE)];
+  const mark = Array.from(name + words).reduce((sum, letter) => deriveSeed(sum, letter.codePointAt(0)!), 1);
+  return [{ mark, name: plain(name, MOST_NAME), words: plain(words, MOST_LINE) }];
 }
 
 function listOf<T>(coder: Coder, place: string, most: number, all: readonly T[] | undefined, one: (value: T | undefined) => T): T[] {

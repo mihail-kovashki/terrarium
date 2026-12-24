@@ -10,7 +10,7 @@ import { createJar } from "../src/sim/state";
 // The table and its cloth need a page and a graphics card.
 vi.mock("../src/render/wrapping", () => ({ createWrapping: () => undefined }));
 vi.mock("../src/app/unwrapping", () => ({ layOnTable: () => ({}) }));
-const { lineOf, linkFor, openGift } = await import("../src/app/gift");
+const { linkFor, openGift } = await import("../src/app/gift");
 
 const storage = () => {
   const items = new Map<string, string>();
@@ -28,7 +28,7 @@ const jarWith = (seed: number, things: number) => {
   for (let i = 0; i < things; i++) placeItem(state, nextItem(state, "fern", { x: i * 0.2, z: 0 }));
   return state;
 };
-const gift = (): Gift => ({ state: jarWith(7, 3), name: "Under the old wall", from: "MiKo", words: "For your windowsill." });
+const gift = (): Gift => ({ state: { ...jarWith(7, 3), hands: [{ mark: 5, name: "MiKo", words: "For your windowsill." }] }, name: "Under the old wall", sent: 0 });
 const PAGE = "https://example.com/";
 const kept = vi.fn();
 const arrive = (link = linkFor(gift(), false, PAGE)!) => {
@@ -57,7 +57,7 @@ describe("a gift on the table", () => {
     const arrival = arrive();
     const page = openJar(() => arrival.store, 0, 5);
     page.save(page.state);
-    expect(arrival.accept()).toBe("kept beside others");
+    expect(arrival.accept()).toBe("new, with others");
     expect(itemsIn(here.getItem(SAVE_KEY))).toBe(3);
     expect(JSON.parse(here.getItem(BEFORE_KEY)!).map(itemsIn)).toEqual([2]);
     expect(nameOfJar(7)).toBe("Under the old wall");
@@ -69,9 +69,9 @@ describe("a gift on the table", () => {
   });
 
   it("is the first jar of somebody new", () => {
-    expect(arrive().accept()).toBe("kept");
+    expect(arrive().accept()).toBe("new");
     const read = deserialize(here.getItem(SAVE_KEY)!, 0);
-    expect(read.ok && read.state.words).toBe("For your windowsill. — MiKo");
+    expect(read.ok && read.state.hands).toEqual([{ mark: 5, name: "MiKo", words: "For your windowsill." }]);
   });
 
   it("says once that the jar goes on growing, so the welcome doesn't say it again", () => {
@@ -87,7 +87,7 @@ describe("a gift on the table", () => {
     expect(nameOfJar(7)).toBe("Mine");
     const quiet = vi.spyOn(console, "warn").mockImplementation(() => {});
     const before = here.getItem(SAVE_KEY);
-    const second = arrive();
+    const second = arrive(linkFor({ ...gift(), state: { ...jarWith(8, 1), hands: [{ mark: 6, name: "", words: "" }] } }, false, PAGE)!);
     here.setItem.mockImplementation(() => { throw new Error("full"); });
     expect(second.accept()).toBe("not kept");
     expect(here.getItem(SAVE_KEY)).toBe(before);
@@ -97,14 +97,8 @@ describe("a gift on the table", () => {
   it("says why it can't be opened", () => {
     const link = linkFor(gift(), false, PAGE)!;
     expect(() => arrive(link.slice(0, -20))).toThrow("cut");
-    expect(() => arrive(link.replace("#jar=a", "#jar=b"))).toThrow("newer");
+    expect(() => arrive(link.replace("#jar=b", "#jar=c"))).toThrow("newer");
   });
-});
-
-it("signs a line only when there is a name", () => {
-  expect(lineOf({ from: "", words: "Hello" })).toBe("Hello");
-  expect(lineOf({ from: "MiKo", words: "" })).toBe("From MiKo");
-  expect(lineOf({ from: "", words: "" })).toBe("");
 });
 
 it("opens a jar from the whole game in the whole game, and takes nothing else of the address along", () => {
@@ -113,5 +107,5 @@ it("opens a jar from the whole game in the whole game, and takes nothing else of
   const [address] = linkFor(gift(), true)!.split("#jar=");
   // Once the plain address is the whole game, it needs no word about that.
   expect(address).toBe(`https://example.com/play/${isWhole("") ? "" : "?game=whole"}`);
-  expect(linkFor(gift(), false)).toMatch(/^https:\/\/example\.com\/play\/#jar=a[\w-]+$/);
+  expect(linkFor(gift(), false)).toMatch(/^https:\/\/example\.com\/play\/#jar=b[\w-]+$/);
 });

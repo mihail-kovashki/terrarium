@@ -9,7 +9,7 @@ import type { JarState } from "./state";
 import { fromCore } from "./vessel";
 
 /** What can happen in a jar by itself. */
-export const FINDS = ["mushrooms", "shoot", "flower", "bloom", "leaves", "acorn", "snail"] as const;
+export const FINDS = ["mushrooms", "shoot", "flower", "bloom", "leaves", "acorn", "snail", "shell", "cone", "feather"] as const;
 export type FindName = (typeof FINDS)[number];
 
 /** Something that came by itself. It is never in the way, and nothing the player placed changes because of it. */
@@ -27,7 +27,14 @@ export interface Find {
 }
 
 /** How likely each is in a landscape, against the others. What is left out never happens there. */
-export type Climate = Partial<Record<FindName, number>>;
+export interface Climate extends Partial<Record<FindName, number>> {
+  /** What flowers there, when not the usual. */
+  flowers?: readonly ItemKind[];
+  /** Flowers come in winter too, as crocuses do through the snow. */
+  inSnow?: true;
+  /** How steep the ground may be for anything to come up on it, when it is not a gentle place. */
+  steepest?: number;
+}
 
 /** Something happens about this often. The first time is within a day, so that one night away is enough. */
 const EVERY = 0.8 * DAY_MS;
@@ -40,10 +47,16 @@ const STAYS: Record<FindName, number> = {
   leaves: 6 * DAY_MS,
   acorn: 9 * DAY_MS,
   snail: 9 * DAY_MS,
+  shell: 12 * DAY_MS,
+  cone: 9 * DAY_MS,
+  feather: 5 * DAY_MS,
 };
 /** A jar stays the player's own work, so there are never more than a few. */
 const MOST = 6;
-const MOST_SHOOTS = 3;
+/** Of these there are never more than so many, or a small place would fill with them. */
+const MOST_ALIKE: Partial<Record<FindName, number>> = { shoot: 3, flower: 3, shell: 3, cone: 3, feather: 1 };
+/** All that comes up under water, or lies there. Anything else needs dry ground. */
+const UNDER_WATER: ReadonlySet<FindName> = new Set(["shoot", "snail", "shell"]);
 /** Only a plant that is grown this far flowers, sheds leaves or has young ones. */
 const GROWN = 0.4;
 /** How seldom a cactus flowers when it could. Then it is something special. */
@@ -69,6 +82,8 @@ const grown = (item: Item) => growthAt(looksAge(item)) > GROWN;
 const SHEDS: ReadonlySet<ItemKind> = new Set(["acacia", "apple", "baobab", "birch", "cherry", "mangrove", "maple", "olive", "willow"]);
 /** Cacti with a top to flower on. */
 const BLOOMS: ReadonlySet<ItemKind> = new Set(["cactus", "saguaro"]);
+/** Trees that drop cones. */
+const CONES: ReadonlySet<ItemKind> = new Set(["pine"]);
 const FLOWERS: readonly ItemKind[] = ["meadow-daisy", "crocus", "clover"];
 
 /** What each can come beside. */
@@ -84,6 +99,9 @@ const BESIDE: Record<FindName, (item: Item) => boolean> = {
   leaves: (item) => SHEDS.has(item.kind) && grown(item),
   acorn: () => true,
   snail: () => true,
+  shell: () => true,
+  cone: (item) => CONES.has(item.kind) && grown(item),
+  feather: () => true,
 };
 
 /** Whether the thing it came beside is still in the jar. */
@@ -117,15 +135,17 @@ export function live(state: JarState, climate: Climate, water: number | undefine
 }
 
 function happen(state: JarState, climate: Climate, water: number | undefined, there: readonly Find[], random: Random, born: number, season: SeasonName, lately?: Lately): Find | undefined {
+  const flowers = climate.flowers ?? FLOWERS;
+  const dry = state.items.filter(({ x, z }) => !isWet(state, water, x, z));
   // Mushrooms come up beside old wood, and not beside a stone. A snail likes it damp.
   const wood = lately && oldWood(state.items);
   if (lately) climate = { ...climate, ...(climate.mushrooms && { mushrooms: climate.mushrooms * 1.5 }), ...(climate.snail && { snail: climate.snail * (lately.misted ? 3 : 0.5) }) };
-  const choices = FINDS.filter((name) => climate[name] && !NOT_IN[season].includes(name) && !(name === "shoot" && there.filter(({ what }) => what === "shoot").length >= MOST_SHOOTS))
+  const choices = FINDS.filter((name) => climate[name] && (!NOT_IN[season].includes(name) || (name === "flower" && climate.inSnow)) && there.filter(({ what }) => what === name).length < (MOST_ALIKE[name] ?? MOST))
     .map((what) => ({
       what,
       // The same thing twice at once is less of a surprise.
       weight: climate[what]! / (1 + 2 * there.filter((find) => find.what === what).length),
-      beside: (what === "mushrooms" && wood ? wood : state.items).filter((item) => BESIDE[what](item) && !(what === "leaves" && season === "autumn" && BLOSSOMS.has(item.kind)) && !there.some((find) => find.what === what && find.by === item.id)),
+      beside: (what === "mushrooms" && wood ? wood : UNDER_WATER.has(what) ? state.items : dry).filter((item) => BESIDE[what](item) && !(what === "leaves" && season === "autumn" && BLOSSOMS.has(item.kind)) && !there.some((find) => find.what === what && find.by === item.id)),
     }))
     .filter(({ beside }) => beside.length > 0);
   // Where there is no room for one thing, another may still fit.
@@ -136,36 +156,38 @@ function happen(state: JarState, climate: Climate, water: number | undefined, th
     if (what === "bloom" && random() >= RARELY) continue;
     const item = beside[Math.floor(random() * beside.length)]!;
     const seed = Math.floor(random() * 2 ** 32);
-    const place = what === "bloom" ? item : what === "leaves" ? spot(state, item, water, there, random, 0.02) : spot(state, item, water, there, random, 0.05);
+    const place = what === "bloom" ? item : spot(state, item, water, there, random, what === "leaves" ? 0.02 : 0.05, UNDER_WATER.has(what), climate.steepest ?? STEEPEST);
     if (!place) continue;
-    const plant = what === "shoot" ? item.kind : what === "mushrooms" ? (random() < 0.7 ? "brown-mushroom" : "toadstool") : what === "flower" ? FLOWERS[Math.floor(random() * FLOWERS.length)]! : null;
+    const plant = what === "shoot" ? item.kind : what === "mushrooms" ? (random() < 0.7 ? "brown-mushroom" : "toadstool") : what === "flower" ? flowers[Math.floor(random() * flowers.length)]! : null;
     const whole = (value: number) => Math.round(value * 1000) / 1000;
     return { what, by: item.id, plant, x: whole(place.x), z: whole(place.z), seed, born };
   }
   return undefined;
 }
 
+const isWet = ({ soil }: JarState, water: number | undefined, x: number, z: number): boolean => water !== undefined && soilHeight(soil, x, z) < water + 0.01;
+
 /** How far it covers the ground. Moss and vines spread much further than their foot. */
 const covers = (item: Item) => reachOf(item) * (speciesOf(item)?.clings === true ? 2.1 : 1);
 
 /** A free spot at the foot of something, on the side where the player last looked from if there is one. */
-function spot(state: JarState, item: Item, water: number | undefined, there: readonly Find[], random: Random, gap: number): { x: number; z: number } | undefined {
+function spot(state: JarState, item: Item, water: number | undefined, there: readonly Find[], random: Random, gap: number, mayBeWet: boolean, steepest: number): { x: number; z: number } | undefined {
   const { soil, items, view } = state;
   const { vessel } = soil;
   const [towardsX, towardsZ] = [Math.sin(view.azimuth), Math.cos(view.azimuth)];
-  const wet = (x: number, z: number) => water !== undefined && soilHeight(soil, x, z) < water + 0.01;
   // What grows under water has its young there too, and nothing else comes there.
-  const under = wet(item.x, item.z);
+  const under = isWet(state, water, item.x, item.z);
+  if (under && !mayBeWet) return undefined;
   let best: { x: number; z: number; score: number } | undefined;
   for (let i = 0; i < 48; i++) {
     const angle = random() * Math.PI * 2;
     const away = covers(item) + gap + random() * 0.14;
     const [x, z] = [item.x + Math.sin(angle) * away, item.z + Math.cos(angle) * away];
-    if (fromCore(vessel, x, z) > vessel.innerRadius - ROOM * 1.5 || wet(x, z) !== under) continue;
+    if (fromCore(vessel, x, z) > vessel.innerRadius - ROOM * 1.5 || isWet(state, water, x, z) !== under) continue;
     if (items.some((other) => other !== item && Math.hypot(other.x - x, other.z - z) < covers(other) + ROOM * 0.6)) continue;
     if (there.some((find) => find.what !== "bloom" && Math.hypot(find.x - x, find.z - z) < 0.16)) continue;
     const slope = Math.hypot(soilHeight(soil, x + 0.04, z) - soilHeight(soil, x - 0.04, z), soilHeight(soil, x, z + 0.04) - soilHeight(soil, x, z - 0.04)) / 0.08;
-    if (slope > STEEPEST) continue;
+    if (slope > steepest) continue;
     const score = Math.sin(angle) * towardsX + Math.cos(angle) * towardsZ + (x * towardsX + z * towardsZ) * 0.5 + random() * 0.4;
     if (!best || score > best.score) best = { x, z, score };
   }

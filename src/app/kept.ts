@@ -4,6 +4,20 @@ import type { Store } from "./storage";
 export type GetStore = () => Pick<Store, "getItem" | "setItem">;
 const browser: GetStore = () => window.localStorage;
 
+/** The browser's storage, or one that is always empty and full where it is blocked. */
+export function browserStore(): Store {
+  try {
+    return window.localStorage;
+  } catch {
+    return {
+      getItem: () => null,
+      setItem() {
+        throw new Error("this browser keeps nothing");
+      },
+    };
+  }
+}
+
 /**
  * Small things that this browser remembers beside the jars, such as a choice or
  * a name. Losing them loses nothing of a jar. With storage blocked, nothing is

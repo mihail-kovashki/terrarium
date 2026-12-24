@@ -10,6 +10,8 @@ export interface Sight {
   from?(at: THREE.Vector3, distance: number): { azimuth?: number | undefined; polar?: number };
   /** How near to go. */
   distance?: number;
+  /** Points it out while it is being looked at, for something that is easily overlooked. */
+  mark?(on: boolean): void;
 }
 
 /** The words go away by themselves after this long. */
@@ -27,7 +29,17 @@ export function createNotice(orbit: OrbitCamera) {
   let next = 0;
   let timer = 0;
 
-  const hide = () => void (words.hidden = true);
+  /** The one that is pointed out just now. */
+  let marked: Sight | undefined;
+  const mark = (sight?: Sight) => {
+    marked?.mark?.(false);
+    marked = sight;
+    sight?.mark?.(true);
+  };
+  const hide = () => {
+    mark();
+    words.hidden = true;
+  };
   const linger = () => {
     window.clearTimeout(timer);
     timer = window.setTimeout(hide, READ_MS);
@@ -40,6 +52,7 @@ export function createNotice(orbit: OrbitCamera) {
     const sight = sights[next++];
     const at = sight?.at();
     if (!at) return hide();
+    mark(sight);
     const { distance = CLOSE } = sight!;
     const { azimuth, polar = 1.12 } = sight!.from?.(at, distance) ?? {};
     orbit.visit({ at: { x: at.x, y: at.y + 0.08, z: at.z }, distance, polar, ...(azimuth === undefined ? {} : { azimuth }) });
@@ -53,6 +66,7 @@ export function createNotice(orbit: OrbitCamera) {
   /** What was said while a gift had the moment. Only the last of it is still worth saying afterwards. */
   let waiting: { line: string; to: readonly Sight[] } | undefined;
   const speak = (line: string, to: readonly Sight[]) => {
+    mark();
     sights = to;
     next = 0;
     text.textContent = line;
@@ -74,6 +88,8 @@ export function createNotice(orbit: OrbitCamera) {
     get busy(): boolean {
       return !words.hidden || waiting !== undefined || isGiving();
     },
+    /** Leads to the first thing the line speaks of, as if "Show me" was pressed. */
+    lead: () => look.click(),
     /** Returns what takes the line back once it is no longer true. */
     say(line: string, to: readonly Sight[]): () => void {
       if (isGiving()) {

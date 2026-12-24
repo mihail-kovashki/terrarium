@@ -23,6 +23,8 @@ const EVERY_PX = 7;
 const SLIPS = { mouse: 6, touch: 12 } as const;
 /** A finger that stays this long in one place has taken hold. Before that it may be turning the tray, or be the first of two. In seconds. */
 const TAKES_HOLD = 0.18;
+/** A finger that lifts sooner than this has not seen what is lit under it, so it only shows that. In seconds. */
+const SEEN = 0.5;
 /** A second tap this close to the first, in pixels, means the same place. */
 const SAME_PX = 40;
 /** How long the shears take to go through the thinnest and the thickest wood, in seconds. */
@@ -90,14 +92,16 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
   /** A quick tap only shows what would go or what would bend, and waits there for another touch. */
   let waits: (Place & { x: number; y: number }) | undefined;
   let marked: Spot | undefined;
+  /** Where the mouse was when that was lit. */
+  let over: { x: number; y: number } | undefined;
   /** The shears are closing here. */
   let closing: (Place & { at: number; seconds: number; lasts: number }) | undefined;
   /** Seconds since the last twig was clipped, which opens and closes the shears. */
   let clipped = Infinity;
   let moved = true;
 
-  const pick = (x: number, y: number) => {
-    const spot = tree().pick(x, y, camera, window.innerWidth, window.innerHeight, tool === "cut" ? canCut : tool === "clip" ? isTwig : canBend);
+  const pick = (x: number, y: number, finger = false) => {
+    const spot = tree().pick(x, y, camera, window.innerWidth, window.innerHeight, tool === "cut" ? canCut : tool === "clip" ? isTwig : canBend, tool === "clip" ? undefined : marked?.limb, finger && tool !== "clip");
     return spot && tool === "cut" ? means(spot) : spot;
   };
   const placeOf = ({ limb, from }: Spot): Place => ({ name: tree().limbs[limb]!.name, from });
@@ -108,7 +112,7 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
   /** The branch that bends when it is held here. */
   const takes = (x: number, y: number) => {
     const waiting = waits && Math.hypot(x - waits.x, y - waits.y) < SAME_PX ? spotOf(waits) : undefined;
-    return waiting ?? pick(x, y);
+    return waiting ?? pick(x, y, true);
   };
   const mark = (spot: Spot | undefined) => {
     const goes = spot && tool === "clip" ? { ...spot, from: tree().limbs[spot.limb]!.length * SNIP } : spot && tool === "wire" ? { ...spot, from: 0 } : spot;
@@ -211,11 +215,14 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
   const start = (event: PointerEvent) => {
     if (event.button !== 0 || hold || rests()) return;
     cutThrough();
-    const at = begin();
     const [x, y] = [event.clientX, event.clientY];
+    const lit = marked && over?.x === x && over.y === y ? placeOf(marked) : undefined;
+    // This may draw the tree anew, and then nothing is lit.
+    const at = begin();
     const touch = event.pointerType === "touch";
     const again = touch && waits !== undefined && Math.hypot(x - waits.x, y - waits.y) < SAME_PX;
-    const spot = touch ? takes(x, y) : pick(x, y);
+    // What is lit is what falls, even where the hand would now mean something else.
+    const spot = touch ? takes(x, y) : ((tool === "cut" && lit && spotOf(lit)) || pick(x, y));
     waits = undefined;
     mark(spot);
     if (!spot) return;
@@ -245,6 +252,7 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
       const spot = event.target === canvas && !event.buttons ? pick(x, y) : undefined;
       canvas.classList.toggle("cutting", !!spot);
       if (spot || marked) mark(spot);
+      over = { x, y };
       return;
     }
     const gone = Math.hypot(x - hold.x, y - hold.y);
@@ -254,7 +262,7 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
     if (hold.how === "cut") {
       if (hold.aims && !(slipped && early)) {
         const [right, down] = heldAbove(event, gone);
-        hold.spot = pick(x + right, y + down);
+        hold.spot = pick(x + right, y + down, hold.touch);
         mark(hold.spot);
       } else if (slipped) {
         // It turns the tray instead.
@@ -276,7 +284,6 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
 
   const end = (event: PointerEvent) => {
     if (!hold) return;
-    const early = (event.timeStamp - hold.since) / 1000 < TAKES_HOLD;
     const was = hold;
     if (was.how === "clip") {
       // A finger that only tapped a twig clips that one.
@@ -289,14 +296,15 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
     canvas.classList.remove("bending");
     if (was.how === "cut") {
       if (!was.spot) return mark(undefined);
-      if (!was.touch || !early || was.again) return cut(was.spot, was.at);
+      const seen = (event.timeStamp - was.since) / 1000 > SEEN;
+      if (!was.touch || seen || was.again) return cut(was.spot, was.at);
       waits = { ...placeOf(was.spot), x: was.x, y: was.y };
       say(`${whatGoes(tree().limbs, was.spot, was.at)}. Tap again to cut it here`);
       return;
     }
     if (was.how === "wire" && was.touch && !was.works) {
       // Only shown so far. Another tap in the same place means that it was not the right one.
-      const spot = was.again ? pick(was.x, was.y) : spotOf(was.place);
+      const spot = was.again ? pick(was.x, was.y, true) : spotOf(was.place);
       if (!spot) return mark(undefined);
       mark(spot);
       waits = { ...placeOf(spot), x: was.x, y: was.y };

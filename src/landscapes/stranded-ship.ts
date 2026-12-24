@@ -18,6 +18,8 @@ export default {
   fill: 0.16,
   tint: { sky: "#5e78b5", ground: "#2b3350", strength: 0.75 },
   seasons: "desert",
+  // At night the sea comes back, and leaves something behind.
+  comes: { shell: 4, bloom: 2, shoot: 2 },
   ground: {
     sound: "sand",
     color: "#c9c6c4",

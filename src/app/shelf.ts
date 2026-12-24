@@ -234,7 +234,7 @@ export function createShelf(options: Options) {
     return {
       id: state.seed,
       label: landscapeOf(state.landscape).label,
-      age: ageOf(state),
+      age: state.aside ? `${ageOf(state)}, as you had it` : ageOf(state),
       names: "Name of the jar",
       size: { wide: 2 * (half.x + 0.5), high: rim + 0.42 },
       key: keyOf(state),

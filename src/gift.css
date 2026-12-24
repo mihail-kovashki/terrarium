@@ -50,6 +50,13 @@ body.wrapped > :not(#scene, .gift, .gift-note, #trouble) {
   font-weight: 600;
 }
 
+.gift-tag em {
+  max-width: 280px;
+  margin-top: 4px;
+  font-size: 14px;
+  font-style: normal;
+}
+
 .gift-tag small {
   margin-top: 6px;
   color: #6f6c5e;

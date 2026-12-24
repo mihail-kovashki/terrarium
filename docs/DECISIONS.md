@@ -542,6 +542,8 @@ While the ground is shaped, every plant near the brush is fitted to it again, po
 
 With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence says what is new, and leads to it.
 
+What comes fits the place. Only young water plants, snails and shells come under water, and everything else needs dry ground: a daisy beside a paper boat used to come up out of the sea. Where snow always lies, crocuses come through it in every season, pine cones lie under pines, and a feather turns up. Coasts and the reef get shells, and coasts get sea thrift instead of daisies. A landscape can say for itself what comes (`comes` in its file), as the lighthouse does, where the sea is too dark to see a shell on its floor. The names in the save are only added to, so a version that doesn't know one leaves it out.
+
 That sentence speaks of the player's own plants first: a fern unrolled two new fronds, the poppy came into flower, the birch grew taller, the moss filled out. `src/sim/grown.ts` grows up to four plants as they were and as they are now and compares the two, so it only says what can be seen. A flower that opened comes first, and otherwise the plants take turns. A find is named beside a plant about three times in ten, and in half of the visits when no plant has changed. The others are left to be discovered, and the line never says how many there are.
 
 What a line spoke of is kept in the browser for each jar, and the next line speaks of something else or stays away. After five days or more in which nearly every plant grew a good deal, it begins with "Everything grew while you were away". With `year` it names what only an old plant does: a poppy that seeded itself, moss that started a new cushion. A cactus flowers in three of ten cases in which it could, or every line in the desert would speak of it.
@@ -786,7 +788,7 @@ So the jar itself comes a little later, behind a question that people look at fo
 
 ## A plant in the hand shows how big it gets
 
-Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down. It shows as well while a plant in the jar is resized, and the bar above it goes faint for that time, because it stands just where the crown will be: a tree that looked right at five days left the picture two weeks later, because its size had been chosen by how it stood among the grass on the first day.
+Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down. It shows as well while a plant in the jar is resized, and the bar above it goes faint for that time, because it stands just where the crown will be: a tree chosen by how it stood among the grass on its first day was more than twice as tall two weeks later, and filled the picture close up.
 
 What has a face or a door turns towards whoever puts it down (`turnTowards` in `src/sim/items.ts`), each a little differently. Models are therefore made to look along z. `R`, or the button above the bar, gives what is in the hand another pose.
 
@@ -804,6 +806,24 @@ Between the first question and the jar there was only the outline of one. Now a 
 - They show the jar by day. At other hours the melting takes twice as long, and looks as if the light changed.
 - When the first landscape or its planting changes, the pictures have to be taken again. `tests/welcomePictures.test.mjs` fails until that is done. It knows how the landscape is made, its models and the size of its plants, but not how the ground, the glass or the light are drawn.
 - When the first landscape or its planting changes, the pictures have to be taken again.
+## A jar can go back and forth, and is never merged
+
+Each sending gets a number by chance, and a jar keeps those of all its sendings with the names and lines that went along (`hands` in the save, `src/sim/hands.ts`). When a jar arrives, its numbers are compared with those of every jar here (`src/app/comingBack.ts`):
+
+- **It was made out of mine, and mine was not changed since:** it takes the place of mine. The tag says so before it is opened, mine is kept one step back, and one press puts it on the shelf beside the other. Only the last one is kept like that, or ten rounds would fill the shelf.
+- **Both were changed:** both stay, and mine is marked "as you had it". Two arrangements can't be merged without guessing what somebody meant.
+- **Mine has gone on since:** nothing opens.
+- **It is my own link:** it is shown as others see it, and nothing is kept.
+
+Whether mine was changed is known from a short sum of everything the player made, noted when a jar is sent and when it arrives. Growing and writing in its pages are no changes. My pages and words go over to the jar that came back, because they never left this browser.
+
+A jar on its way back catches up with the time in between, or it would be younger than the one it replaces. A first gift doesn't: it opens as it was wrapped.
+
+What the other person did is worked out by comparing the two jars (`src/sim/whatChanged.ts`), so the link needs no list of it. A thing is known by its kind and seed, and copies, which share a seed, by where they stand. One sentence says it, and "Show me" leads from one thing to the next with the ring on the ground around it. When both jars were changed, nothing is said, because nobody knows any more who did what.
+
+The names and lines stand under one's own words on today's page of what a jar remembers. A line that a full link had to leave behind stays with whoever has read it.
+
+Names and lines are somebody else's text. They are cut to length, freed of signs that can't be seen, and only shown as text. A link takes along as many lines as fit, the latest always. "Send it back" needs no switch, because whoever was given a jar only opened a link.
 ## Five things in the jar's menu
 
 The menu had grown to ten entries and covered a phone's screen. It keeps the name, "What it remembers", "Show or give", "New jar or landscape" and "Your shelf". A picture, a film, the story and a gift open in place under "Show or give". Everything about copies is in Settings, because a copy is for safety and no part of tending a jar. The reminder to save one still does it with one press.
@@ -822,3 +842,7 @@ An empty jar has only wind and leaves. The first plant is answered by a bird, an
 Mist was always drawn in 15 sheets over the same part of the screen, however thin it was. A sheet shows as a faint line where it meets a stem or the ground, the more so the denser it is. So faint mist now takes only as many sheets as keep each of them below 7 % (`sheetsFor` in `src/render/air.ts`): 10 for the mossy forest and the stone circle, 13 for the greenhouse, and still all 15 from an amount of 0.2 on. With 10 % one line could be seen on the ground of the greenhouse.
 
 In five landscapes at most 2.3 % of the points differ by more than 3 of 255, and none by more than 13. Very close up, the mossy forest and the stone circle are drawn 4 to 10 % quicker on the owner's Mac.
+
+## A press just beside the ground belongs to the tool
+
+With a brush, the spoon or the rake in hand, a press that misses the ground by up to 24 pixels begins at the nearest ground (`findNear` in `src/app/soilTool.ts`). Lines in the sand look best when they run in from the edge, and a stroke begun there used to turn the jar, which loses both the stroke and the view. Further out a drag still turns the jar.
