@@ -57,14 +57,18 @@
   {"kind": "wood", "look": "bamboo", "label": "Dry bamboo", "shapes": ["standing", "bundle", "fence"]},
   {"kind": "wood", "look": "birch", "label": "White birch", "shapes": ["standing", "long", "pair"]},
   {"kind": "wood", "look": "branch", "label": "Standing branch", "shapes": ["forked", "leaning"]},
+  {"kind": "wood", "look": "charred", "label": "Burnt wood", "shapes": ["standing", "fallen"]},
   {"kind": "wood", "look": "driftwood", "label": "Driftwood", "shapes": ["long", "short"]},
   {"kind": "wood", "look": "fence", "label": "Old fence", "shapes": ["pickets", "broken", "gate"]},
   {"kind": "wood", "look": "forest", "label": "Mossy log", "shapes": ["long", "short"]},
+  {"kind": "wood", "look": "fungus", "label": "Bracket fungus log", "shapes": ["standing", "fallen"]},
+  {"kind": "wood", "look": "mangrove", "label": "Mangrove roots", "shapes": ["tall", "leaning"]},
   {"kind": "wood", "look": "mossbranch", "label": "Mossy branch", "shapes": ["forked", "leaning"]},
   {"kind": "wood", "look": "petrified", "label": "Petrified wood", "shapes": ["whole", "broken"]},
   {"kind": "wood", "look": "rails", "label": "Split rails", "shapes": ["zigzag", "post"]},
   {"kind": "wood", "look": "root", "label": "Weathered root", "shapes": ["long", "short"]},
   {"kind": "wood", "look": "rootarch", "label": "Giant root", "shapes": ["arch", "buttress"]},
   {"kind": "wood", "look": "snag", "label": "Dead tree", "shapes": ["upright", "windswept", "twin"]},
+  {"kind": "wood", "look": "spider", "label": "Spider wood", "shapes": ["reaching", "arching"]},
   {"kind": "wood", "look": "stump", "label": "Tree stump", "shapes": ["wide", "broken"]}
 ]

@@ -73,10 +73,14 @@ const ALSO: Record<string, string> = {
   "rock-lava": "volcano",
   "rock-pebbles": "stones gravel",
   "rock-red": "desert mountain",
+  "wood-charred": "fire black",
   "wood-forest": "trunk",
+  "wood-fungus": "mushroom shelf trunk",
+  "wood-mangrove": "water shore",
   "wood-petrified": "fossil stone",
   "wood-rails": "fence",
   "wood-snag": "trunk",
+  "wood-spider": "aquarium branch",
 };
 
 const groupOf = (kind: string, look: string): string =>
