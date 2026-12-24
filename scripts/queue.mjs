@@ -4,6 +4,8 @@
  *   node scripts/queue.mjs pick      finds the pull request whose turn it is
  *   node scripts/queue.mjs finish    merges it, or says on it why not
  *
+ * Whatever it doesn't expect ends it, and leaves main alone.
+ *
  * With DRY=1 it only says what it would change, so that it can be tried from
  * any computer where `gh` is signed in.
  */
@@ -99,10 +101,11 @@ function pick() {
 
 function finish() {
   const { NUMBER: number, HEAD, TRIAL, PASSED, CANCELLED, RUN } = process.env;
+  // Somebody stopped it by hand, so it stays stopped until somebody starts it.
+  if (CANCELLED === "true") return console.log("The checks were stopped, and the queue with them");
   const pull = api(`pulls/${number}`);
   if (pull.state !== "open" || !isQueued(pull)) console.log(`#${number} is no longer in the queue`);
   else if (pull.head.sha !== HEAD) console.log(`#${number} has changed meanwhile, so it is checked again`);
-  else if (CANCELLED === "true") console.log("The checks were stopped, so they run again");
   else if (PASSED !== "true") putBack(number, `Together with main, this does not pass the checks: ${RUN}`);
   else {
     // Exactly what was checked becomes main. If main has moved meanwhile, this is refused.

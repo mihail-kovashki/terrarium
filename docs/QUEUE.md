@@ -22,6 +22,6 @@ A push while it is being checked is fine: it is checked again as it is now.
 
 ## To stop it
 
-Take the label off a pull request to keep that one out, even while it is being checked. To stop the whole queue, open Actions, Queue, and choose Disable workflow. If it ever stands still, Run workflow on the same page starts it again.
+Take the label off a pull request to keep that one out, even while it is being checked. To stop the whole queue, open Actions, Queue, and choose Disable workflow. When something happens that it doesn't expect, it stops by itself and leaves main alone. Run workflow on the same page starts it again, and so does the next label.
 
 `DRY=1 node scripts/queue.mjs pick` says whose turn it is, and changes nothing.
