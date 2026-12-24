@@ -594,7 +594,7 @@ const watchLife = createWatchLife({
   done: arrange.refresh,
 });
 if (tryouts.on("grow")) watchLife.show();
-if (tryouts.on("copies")) createCopyHint(state);
+if (tryouts.on("copies")) createCopyHint(state, jar.hasBefore);
 if (benched) {
   bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise: orbit.raise });
   refreshBar();
