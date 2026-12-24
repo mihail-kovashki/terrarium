@@ -345,6 +345,8 @@ const found = makeExtras(tryouts, {
   hour: () => day?.hour() ?? hourOf(new Date()),
   covers,
   dragging: () => arrange.dragging || ground.dragging,
+  atWork: () => arrange.carrying !== undefined || arrange.selected !== undefined || arrange.dragging || ground.inHand(),
+  relight: () => look.showLight(),
   atDusk: () => residents?.atDusk() ?? state,
   putDown,
   dress: showLandscape,
@@ -378,7 +380,12 @@ const look = createLook({
   lamps,
   sounds,
   bend: seasons?.bend,
-  light: day?.light,
+  light: day && ((look) => {
+    const now = day.light(look);
+    // A place that is dark at any hour was made to look right as it is.
+    if (!now || now.look === look || filming?.on || comeBack?.on) return now;
+    return found.reduce((light, extra) => extra.shine?.(light) ?? light, now);
+  }),
   warmth: () => warmth,
   heard: placeSounds?.hear ?? ((look) => sounds.setPlace(look.sounds)),
   // A year in a few seconds would be a lot to hear.
@@ -422,6 +429,7 @@ const photoMode = createPhotoMode({
   opening() {
     ground.shape(false);
     hands?.hide();
+    putAway();
   },
   filmed: filming,
   things: () => itemsView.group.children,
@@ -432,6 +440,11 @@ const photoMode = createPhotoMode({
     pose: day.pose,
   },
 });
+
+/** Shows the jar as it is by itself, for a picture. */
+function putAway() {
+  for (const extra of found) extra.putAway?.();
+}
 
 /** Raked lines flow around the rocks, wherever they are by now, and the soil is loose around plants that were just put in. */
 function rake() {
@@ -983,6 +996,7 @@ function keepLastLook() {
   // While it visits something, the camera is not where the jar will be seen from the next time.
   const [seen, home] = [orbit.view(), state.view];
   if (Math.abs(seen.distance - home.distance) + Math.abs(seen.azimuth - home.azimuth) + Math.abs(seen.polar - home.polar) > 0.01) return;
+  putAway();
   renderer.render(scene, orbit.camera);
   keepLook(canvas, { seed: state.seed, view: home, narrowest: narrowestFor(vessel), lifted });
 }

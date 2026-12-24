@@ -952,3 +952,10 @@ The first is the shelf. When a second jar is begun, the first stands there and t
 Looking through the landscapes and the catalogue asked for well over a hundred small files. `npm run build` now puts those that show side by side one behind the other into one file (`scripts/join-pictures.mjs`), and the game takes them apart again (`src/app/smallPictures.ts`). A real sheet would have to be packed as a picture once more, which loses quality and needs another package. This way every byte stays, and in `public` each picture is still a file that can be redrawn alone.
 
 Which go together follows from the moods, groups and offers (`src/app/sheets.ts`), so a new landscape or plant finds its place by itself. Parts of the chooser with many landscapes have a file for every twelve, and some landscapes are in several: that costs room on the host, and saves friends from loading what they never look at. The dev server, and a game whose joined file doesn't come, use the single pictures.
+## The lamp is the moon in another place
+
+After dark a jar is lovely to look at and hard to work in, and most people come in the evening. So with the switch `lamp` a small lamp comes on while something is in the hand (`src/app/extras/lamp.ts`). It stays for twelve seconds after that, or it would go on and off between two plants.
+
+It is not one more light, because three.js would work that out for every point of the jar, also while it is off. The one light that throws shadows goes out as the moon, moves while there is none, and comes on again as the lamp. The sky, the stars and the window in the glass stay as they are, so it is still night, and glowing plants and seas go on glowing. By the sea the lamp has less than half its strength, because warm light takes the blue out of the water.
+
+Pictures show the jar by itself: the photo mode, the little picture in the label and the one for coming back never have the lamp in them. Places that are dark at any hour have no lamp, because they were made to look right as they are.
