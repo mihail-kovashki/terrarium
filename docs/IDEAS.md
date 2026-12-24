@@ -31,7 +31,7 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 - **A film of your own jar.** Being tried behind the switch `film`: a slow turn, a day or a year in a few seconds, to keep or send.
 - **See what grew.** Being tried behind the switch `return`: after an hour or more the jar opens as it was left, and grows to today in about four seconds.
 - **Who comes to your jar.** Being tried behind the switch `guests`: open flowers bring a butterfly, water a damselfly, old wood a beetle and mushrooms, mist a snail, and moss in the shade glows with glow-worms at night.
-- **Small figures that live here.** Being tried behind the switch `residents`: a hedgehog, mouse or frog that the player lets live in the jar is found doing something else after an hour or more away. It is a figurine, so nobody sees it move, and it keeps its spot.
+- **Small figures that live here.** Being tried behind the switch `residents`: a hedgehog, mouse, frog or tortoise that the player lets live in the jar is found doing something else after an hour or more away. It is a figurine, so nobody sees it move, and it keeps its spot.
 - **A life of its own.** Being tried behind the switch `life`: mushrooms, young plants, wild flowers, fallen leaves, a cactus in flower, an acorn or a snail's shell come by themselves while nobody looks.
 - **Mist and touch.** Breathing on the glass, drawing on it with a finger, a spray bottle that leaves drops. Useless and lovely.
 - **Real tools.** Long tweezers, a small brush, a spoon and a rake, each with its own feel and sound. More precision for those who want it, and nothing they have to learn.
