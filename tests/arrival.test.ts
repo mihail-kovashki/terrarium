@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ItemsView } from "../src/render/items";
-import { arrivalAge, FOLDED, settledAt, SETTLES_S } from "../src/sim/arrival";
+import { withFreshLeaves } from "../src/render/freshLeaves";
+import { arrivalAge, FOLDED, freshAt, settledAt, SETTLES_S, turnedAt } from "../src/sim/arrival";
 import { whatGrew } from "../src/sim/grown";
 import { DAY_MS, grow, growthAt } from "../src/sim/growth";
 import { nextItem, placeItem, type Item } from "../src/sim/items";
@@ -19,9 +20,17 @@ describe("a plant that is put in by hand", () => {
     for (const kind of SPECIES.keys()) {
       const growth = growthAt(arrivalAge(kind));
       expect(growth, kind).toBeGreaterThan(0.4);
-      expect(growth, kind).toBeLessThan(0.7);
+      expect(growth, kind).toBeLessThan(0.8);
     }
     expect(arrivalAge("rock")).toBe(0);
+  });
+
+  it("brings a tree with a trunk, older than a fern", () => {
+    for (const kind of ["maple", "acacia", "pine", "tree-fern"]) {
+      const height = (age: number) => tall(itemShape(kind, 7, age).positions);
+      expect(arrivalAge(kind)).toBeGreaterThan(arrivalAge("fern"));
+      expect(height(arrivalAge(kind)) / height(14 * DAY_MS), kind).toBeGreaterThan(0.75);
+    }
   });
 
   it("has something to show after two days, whatever it is", () => {
@@ -125,5 +134,46 @@ describe("a plant that is put in by hand", () => {
     }
     expect(steps / kinds.length).toBeLessThan(25);
     expect(furthest).toBeLessThan(0.012);
+  });
+});
+
+describe("how fresh a new plant looks", () => {
+  const plant = (kind: string, days: number) => ({ kind, put: arrivalAge(kind), age: arrivalAge(kind) + days * DAY_MS, lift: 0 });
+
+  it("shows in what was just put in by hand, and fades", () => {
+    expect(freshAt(plant("fern", 0))).toBe(1);
+    expect(freshAt(plant("fern", 2))).toBe(0);
+    expect(turnedAt(plant("fern", 0))).toBe(1);
+    expect(turnedAt(plant("fern", 1))).toBe(0);
+    expect(turnedAt(plant("water-lily", 0))).toBe(0);
+  });
+
+  it("lets moss still stand out for whoever comes back after two days", () => {
+    expect(freshAt(plant("moss", 0))).toBeLessThan(0.7);
+    expect(freshAt(plant("moss", 2))).toBeGreaterThan(0.4);
+    expect(freshAt(plant("moss", 6))).toBe(0);
+  });
+
+  it("never shows in what came with the jar or was there before", () => {
+    for (const kind of SPECIES.keys()) {
+      for (const age of [0, 1, 3, 5, 14]) {
+        expect(freshAt({ kind, age: age * DAY_MS, put: null })).toBe(0);
+        expect(turnedAt({ kind, age: age * DAY_MS, put: null, lift: 0 })).toBe(0);
+      }
+    }
+    expect(nextItem(createJar(1, 0), "fern").put).toBe(null);
+  });
+
+  it("lightens leaves and leaves everything else alone", () => {
+    const fern = itemShape("fern", 7, arrivalAge("fern"));
+    expect(withFreshLeaves(fern, 0)).toBe(fern);
+    const before = Float32Array.from(fern.colors);
+    const fresh = withFreshLeaves(fern, 1);
+    expect(Float32Array.from(fern.colors)).toEqual(before);
+    const light = (colors: ArrayLike<number>) => Array.from(colors).reduce((sum, one) => sum + one, 0);
+    expect(light(fresh.colors)).toBeGreaterThan(light(fern.colors) * 1.2);
+    expect(fresh.positions).toBe(fern.positions);
+    const petal = { ...fern, colors: new Float32Array([0.8, 0.2, 0.3, 0.3, 0.2, 0.1]) };
+    expect(Array.from(withFreshLeaves(petal, 1).colors)).toEqual(Array.from(petal.colors));
   });
 });

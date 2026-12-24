@@ -331,13 +331,17 @@ The plants in a landscape's picture are ten and a half days old, which is 97% of
 
 ## A plant put in by hand is young, and not a sprout
 
-A plant started from nothing and stayed a sprout for all of its first day, so ten minutes of planting looked bare. Behind the switch `nursery` a new plant comes three days old. That is about two thirds of its height, and less than half of its growing. A flower comes in bud, a day and a half before it opens, because the green tufts of younger ones can't be told apart, and because something then opens for whoever comes back on the second or third day.
+A plant started from nothing and stayed a sprout for all of its first day, so ten minutes of planting looked bare. Behind the switch `nursery` a new plant comes three days old. That is about two thirds of its height, and less than half of its growing. A flower comes in bud, a day and a half before it opens, because the green tufts of younger ones can't be told apart, and because something then opens for whoever comes back on the second or third day. A tree comes six days old, with a trunk and about 85 percent of its height, because a jar is often built around it.
 
 In the hand it is still a little folded, and it opens over the first minute and a half, quickest at first. This is only drawn. The jar has the real age from the start, so closing the page in the middle loses nothing, and nobody gains by waiting. Players who asked for less movement see it open at once.
 
 While it opens it is shaped anew in about 16 steps, at most one plant in a frame, and its leaves glide from one step to the next. Shaping it at every small change took about 110 steps for each plant. On a processor slowed four times that made every eighth frame late while 29 plants were put in.
 
 Nothing is new in the save, because every plant always had its own age, and plants that are already in a jar stay as they are. A jar with nothing in it no longer gets older, or its first plant would make it look three days old at once. One thing is left: if somebody takes out every plant from a jar that remembers earlier days and plants it anew, its label can say up to five days too many.
+
+Five things in an empty jar still looked like almost nothing, because young ferns and moss were as green as the ground. Behind the same switch, the leaves of a plant put in by hand are now lighter for two days, and moss a little lighter for six. The soil around it is dark and loose for a day. The view of a jar begun empty comes closer to the first things, as far as the whole jar stays in the picture, and draws back as it fills, until 14 stand in it. The view belongs to the player as soon as they move it, also after a reload, because the browser remembers how close it was brought. From version 23 a save says of each plant how old it was when it was put in, so nothing in a planted or an older jar looks different. A parcel doesn't say it, so its plants look a few days older on arrival. Letting the first plants start older was tried and left out: they were still as green as the ground, and had less left to grow by the next visit.
+
+Working on the next step of an opening plant takes three frames, one each for growing it, fitting it and showing it. No plant glides in those frames, and three at most in the others, because Windows with a slowed processor had frames over 50 ms when all of it came together.
 
 ## Landscapes are found by mood
 

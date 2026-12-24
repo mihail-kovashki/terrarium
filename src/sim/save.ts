@@ -16,7 +16,7 @@ import { VESSELS } from "./vessels";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 
 type Json = Record<string, unknown>;
 
@@ -66,7 +66,11 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
   // Without pages, they are guessed once the rest has been read.
   20: (save) => ({ ...save, pages: null, words: "" }),
   21: (save) => ({ ...save, hands: [], aside: false }),
+  22: (save) => ({ ...save, items: notPut(save.items), pages: Array.isArray(save.pages) ? save.pages.map((page) => ({ ...page, items: notPut(page?.items) })) : save.pages }),
 };
+
+/** Nobody wrote down which plants were put in by hand. On a page, a number stands for an item that hasn't changed. */
+const notPut = (items: unknown): unknown => (Array.isArray(items) ? items.map((item) => (typeof item === "object" ? { ...item, put: null } : item)) : items);
 
 export type LoadResult =
   | { ok: true; state: JarState }
@@ -251,6 +255,7 @@ function readItem(value: unknown): Item {
     seed: number(item.seed, "item.seed"),
     age: number(item.age, "item.age"),
     trim: item.trim === null ? null : number(item.trim, "item.trim"),
+    put: item.put === null ? null : number(item.put, "item.put"),
     cut: readCut(item.cut),
     moss: number(item.moss, "item.moss"),
     model: item.model === null ? null : text(item.model, "item.model"),

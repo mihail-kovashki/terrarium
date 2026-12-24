@@ -23,6 +23,8 @@ const RINGS = 48;
 
 /** How much wider than it is the soil is drawn. */
 const SPREAD = 1.035;
+/** So many plants can have turned soil around them at once. */
+const TURNED = 12;
 
 export interface SoilView {
   mesh: THREE.Mesh;
@@ -47,6 +49,8 @@ export interface SoilView {
   guides(shown: boolean): void;
   /** Raked lines flow around these. Only some landscapes have them. */
   rakeAround(stones: readonly { x: number; z: number; radius: number }[]): void;
+  /** Shows dark, loose soil at the foot of plants that were just put in, for an amount from 0 to 1 each. */
+  turnAround(feet: readonly { x: number; z: number; radius: number; amount: number }[]): void;
 }
 
 export function createSoilView(soil: Soil): SoilView {
@@ -82,10 +86,12 @@ export function createSoilView(soil: Soil): SoilView {
   const brush = { value: new THREE.Vector4(0, 0, SOIL.reach, 0) };
   const ring = { value: new THREE.Vector4(0, 0, 0, 0) };
   const guide = { value: 0 };
+  const turned = { value: Array.from({ length: TURNED }, () => new THREE.Vector4()) };
+  const turnedCount = { value: 0 };
   const ground = createGroundUniforms();
   ground.wayAround.value = wayAround(vessel);
   const poured = createPouredUniforms(vessel);
-  const mesh = new THREE.Mesh(geometry, createMaterial({ ...ground, ...poured.uniforms, brush, ring, guide, wider: { value: new THREE.Vector2(wide.x, wide.z) } }));
+  const mesh = new THREE.Mesh(geometry, createMaterial({ ...ground, ...poured.uniforms, brush, ring, guide, turned, turnedCount, wider: { value: new THREE.Vector2(wide.x, wide.z) } }));
   mesh.receiveShadow = true;
   mesh.castShadow = true;
 
@@ -181,6 +187,11 @@ export function createSoilView(soil: Soil): SoilView {
         stone.set(at?.x ?? 0, at?.z ?? 0, at?.radius ?? 0);
       });
     },
+    turnAround(feet) {
+      const freshest = [...feet].sort((a, b) => b.amount - a.amount).slice(0, TURNED);
+      freshest.forEach(({ x, z, radius, amount }, i) => turned.value[i]!.set(x * wide.x, z * wide.z, radius, amount));
+      turnedCount.value = freshest.length;
+    },
   };
 }
 
@@ -206,11 +217,21 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
         soilTurn = turn;`,
     );
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `${GROUND_FUNCTIONS}\n${POURED_FUNCTIONS}\n${SHADE_AT}\n${UNDER_MOON}\nuniform vec4 brush;\nuniform vec4 ring;\nuniform float guide;\nuniform vec2 wider;\nvoid main() {`)
+      .replace("void main() {", `${GROUND_FUNCTIONS}\n${POURED_FUNCTIONS}\n${SHADE_AT}\n${UNDER_MOON}\nuniform vec4 brush;\nuniform vec4 ring;\nuniform float guide;\nuniform vec4 turned[${TURNED}];\nuniform int turnedCount;\nuniform vec2 wider;\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         /* glsl */ `
         ${colorOfLayers(GROUND_COLOR)}
+        if (turnedCount > 0 && soilUp > 0.2) {
+          // The bare ground from below, a little damp, and ragged at its edge.
+          float loose = 0.0;
+          for (int i = 0; i < turnedCount; i++) loose = max(loose, turned[i].w * (1.0 - distance(soilPoint.xz, turned[i].xy) / turned[i].z));
+          if (loose > 0.0) {
+            float clods = noise2(soilPoint.xz * 46.0) * 0.6 + noise2(soilPoint.xz * 110.0) * 0.4;
+            vec3 below = (which < 0 ? diffuse : diffuseColor.rgb) * (0.38 + 0.5 * clods);
+            diffuseColor.rgb = mix(diffuseColor.rgb, below, 0.9 * smoothstep(0.12, 0.34, loose + 0.32 * (clods - 0.5)));
+          }
+        }
         if (moonlit > 0.0) diffuseColor.rgb = underMoon(diffuseColor.rgb);
         diffuseColor.rgb *= 1.0 - 0.85 * smoothstep(0.0, 0.3, soilUp) * shadeAt(soilPoint);
         float away = distance(soilPoint.xz, brush.xy) / brush.z;

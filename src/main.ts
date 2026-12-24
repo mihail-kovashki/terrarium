@@ -38,6 +38,8 @@ import { createCovers } from "./app/covers";
 import { createCopyHint } from "./app/copyHint";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed, startsPlanted } from "./app/jarMenu";
+import { keptPerJar } from "./app/kept";
+import { createNearer } from "./app/nearer";
 import { createNotice } from "./app/notice";
 import { offerNamed, offers } from "./app/offers";
 import { followOtherTabs, sayKeptAside } from "./app/otherTabs";
@@ -80,7 +82,7 @@ import { rendererOn } from "./render/rehearse";
 import { blow, loadModels, prepareModelsWith, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
-import { arrivalAge } from "./sim/arrival";
+import { arrivalAge, turnedIn } from "./sim/arrival";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
 import { letAge } from "./sim/growth";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
@@ -418,10 +420,13 @@ const photoMode = createPhotoMode({
   },
 });
 
-/** Raked lines flow around the rocks, wherever they are by now. */
+/** Raked lines flow around the rocks, wherever they are by now, and the soil is loose around plants that were just put in. */
 function rake() {
   soilView.rakeAround(rocksIn(state));
+  soilView.turnAround(turnedIn(state.items.filter(({ id }) => id !== itemsView.attention.held)));
 }
+// It closes so slowly that nobody has to see it move.
+window.setInterval(rake, 60_000);
 
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
@@ -640,6 +645,16 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
+const broughtTo = keptPerJar("terrarium.nearer");
+/** Brings the view closer to a jar that was begun empty, for as long as there is little in it. */
+const nearer = tryouts.on("nursery") ? createNearer({
+      orbit,
+      vessel,
+      things: () => state.items.length,
+      remembered: { read: () => broughtTo.read(state.seed), keep: (distance) => broughtTo.keep(state.seed, distance) },
+    }) : undefined;
+orbit.controls.addEventListener("start", () => nearer?.leave());
+
 const time = createTimeControl(
   state,
   () => {
@@ -857,6 +872,7 @@ renderer.setAnimationLoop((now) => {
   const watching = watchLife.step(seconds);
   // Behind a picture, everything goes to where it belongs at once.
   const behind = isCovered();
+  nearer?.step(seconds, !behind && !calm.matches && !watching && !waits() && !planting && arrange.carrying === undefined && !arrange.dragging && !ground.inHand());
   const turning = watching || orbit.step(behind ? 9 : seconds);
   const shaping = (layerTool?.step(seconds) ?? false) || soilTool.step(seconds);
   // The moment of coming back begins once the jar can be seen, and until then it shows how the jar was left.
