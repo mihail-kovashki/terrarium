@@ -313,6 +313,7 @@ const found = makeExtras(tryouts, {
   state,
   items: itemsView,
   sounds,
+  whole: tryouts.whole || tryouts.on("together"),
   lately,
   pick,
   look: () => look.now,
