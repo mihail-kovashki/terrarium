@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { nightAt } from "../src/app/extras/plankton";
 import { LANDSCAPES, landscapeOf, newJar, vesselOf, waterOf } from "../src/landscape";
 import { createPlankton } from "../src/render/plankton";
 import { soilHeight } from "../src/sim/soil";
@@ -39,5 +40,12 @@ describe("plankton", () => {
     plankton.settle(soil, undefined, 7);
     plankton.glow(1, 0);
     expect(plankton.points.visible).toBe(false);
+  });
+
+  it("waits for the night, and stays away where it is never dark", () => {
+    const [atoll, storm, forest] = ["blue-hole", "storm-coast", "mossy-forest"].map(landscapeOf);
+    expect([12, 23].map((hour) => nightAt(atoll!, hour))).toEqual([0, 1]);
+    expect(nightAt(storm!, 23)).toBe(0);
+    expect(nightAt(forest!, 23)).toBe(0);
   });
 });
