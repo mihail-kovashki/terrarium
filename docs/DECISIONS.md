@@ -671,3 +671,18 @@ What has a face or a door turns towards whoever puts it down (`turnTowards` in `
 
 Painted ground runs out in one short, even slope of two and a half cells. It used to depend on how long and how strongly one painted: at once it showed the grid, and as a thin fringe it was ragged, because the ground's shader moves its edge a little.
 What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. A model that shines, flutters or turns has a shader of its own, so it only counts as loaded once that is made. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.
+
+## A jar can go back and forth, and is never merged
+
+Each sending gets a number by chance, and a jar keeps those of all its sendings with the names and lines that went along (`hands` in the save, `src/sim/hands.ts`). When a jar arrives, its numbers are compared with those of every jar here (`src/app/comingBack.ts`):
+
+- **It was made out of mine, and mine was not changed since:** it takes the place of mine. The tag says so before it is opened, mine is kept one step back, and one press puts it on the shelf beside the other. Only the last one is kept like that, or ten rounds would fill the shelf.
+- **Both were changed:** both stay, and mine is marked "as you had it". Two arrangements can't be merged without guessing what somebody meant.
+- **Mine has gone on since:** nothing opens.
+- **It is my own link:** it is shown as others see it, and nothing is kept.
+
+Whether mine was changed is known from a short sum of everything the player made, noted when a jar is sent and when it arrives. Growing and writing in its pages are no changes. My pages and words go over to the jar that came back, because they never left this browser.
+
+A jar on its way back catches up with the time in between, or it would be younger than the one it replaces. A first gift doesn't: it opens as it was wrapped.
+
+Names and lines are somebody else's text. They are cut to length, freed of signs that can't be seen, and only shown as text. A link takes along as many lines as fit, the latest always. "Send it back" needs no switch, because whoever was given a jar only opened a link.
