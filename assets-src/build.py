@@ -19,6 +19,7 @@ import fcntl
 import json
 import math
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -97,11 +98,30 @@ def build(family, shape, draft):
     return blender(command, f"{name}-{shape}")
 
 
-def draw(family):
+def pictures(family):
+    """The small pictures of a family: one of each shape, and one of its first shape under the name of the family."""
     name = f"{family['kind']}-{family['look']}"
-    command = BLENDER + [str(HERE / "thumb.py"), "--", str(MODELS / f"{name}-{family['shapes'][0]}.glb"), str(THUMBS / f"{name}.webp")]
-    # Two seconds of work, which is not worth waiting in line for.
-    return blender(command, f"picture of {name}", contextlib.nullcontext())
+    wanted = {THUMBS / f"{name}.webp": family["shapes"][0]}
+    if len(family["shapes"]) > 1:
+        wanted |= {THUMBS / f"{name}-{shape}.webp": shape for shape in family["shapes"]}
+    return wanted
+
+
+def draw(family, every=True):
+    """Draws those pictures, or only the ones that are missing."""
+    name, ok = f"{family['kind']}-{family['look']}", True
+    drawn = {}
+    for path, shape in sorted(pictures(family).items(), reverse=True):
+        if path.exists() and not every:
+            continue
+        if shape in drawn:
+            shutil.copyfile(drawn[shape], path)
+            continue
+        command = BLENDER + [str(HERE / "thumb.py"), "--", str(MODELS / f"{name}-{shape}.glb"), str(path)]
+        # Two seconds of work, which is not worth waiting in line for.
+        ok = blender(command, f"picture {path.stem}", contextlib.nullcontext()) and ok
+        drawn[shape] = path
+    return ok
 
 
 def blender(command, what, place=None):
@@ -166,8 +186,7 @@ def check(all_families):
     for family in all_families:
         name = f"{family['kind']}-{family['look']}"
         wide, deep, tall, triangles, size = LIMITS[family["kind"]]
-        if not (THUMBS / f"{name}.webp").exists():
-            problems.append(f"{name} has no small picture")
+        problems += [f"{path.name}, a small picture, is missing" for path in pictures(family) if not path.exists()]
         for shape in family["shapes"]:
             path = MODELS / f"{name}-{shape}.glb"
             if not path.exists():
@@ -219,8 +238,8 @@ def main():
         for name in options.names or known:
             family = known[name]
             finished = all((MODELS / f"{name}-{shape}.glb").exists() for shape in family["shapes"])
-            if finished and (options.names or not (THUMBS / f"{name}.webp").exists()):
-                ok = draw(family) and ok
+            if finished:
+                ok = draw(family, bool(options.names)) and ok
     elif not options.check:
         wanted = [known[name] for name in options.names] or every
         jobs = [
@@ -232,8 +251,7 @@ def main():
         with ThreadPoolExecutor(AT_ONCE) as pool:
             ok = all(list(pool.map(lambda job: build(*job, options.draft), jobs)))
             if not options.draft:
-                undrawn = [f for f in wanted if options.names or not (THUMBS / f"{f['kind']}-{f['look']}.webp").exists()]
-                ok = all(list(pool.map(draw, undrawn))) and ok
+                ok = all(list(pool.map(lambda family: draw(family, bool(options.names)), wanted))) and ok
     if options.draft:
         return 0 if ok else 1
     problems = check(known[name] for name in options.names) if options.names else check(every)

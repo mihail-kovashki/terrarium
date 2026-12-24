@@ -46,7 +46,7 @@ interface Options {
   /** The distance between places that things keep to while they are dragged, or 0. */
   snap(): number;
   /** Takes what is put down if it is only to be planned. */
-  plan(offer: Offer, item: Item): boolean;
+  plan(offer: Offer, item: Item, model?: string): boolean;
   /** Fetches models that may not be here yet. */
   fetch(models: readonly string[]): Promise<void>;
   /** Whether a press plants what is in hand and goes on holding it, instead of a click. */
@@ -128,7 +128,9 @@ export function createArrangeTool(options: Options) {
   let frame: { pointer: number; x: number; y: number; before: ReadonlySet<number> } | undefined;
   const frameBox = document.querySelector<HTMLElement>("#frame")!;
   /** A new item on its way into the jar, and whether it is over a place it can go. */
-  let carried: { offer: Offer; item: Item; over: boolean } | undefined;
+  let carried: { offer: Offer; item: Item; over: boolean; /** The shape somebody asked for, instead of any. */ model?: string | undefined } | undefined;
+  const takeUp = (offer: Offer, model?: string) =>
+    void (carried = { offer, item: nextItem(state, offer.kind, {}, model ? [model] : offer.models), over: false, model });
   let press: { x: number; y: number } | undefined;
   let planting: Planting | undefined;
 
@@ -274,10 +276,10 @@ export function createArrangeTool(options: Options) {
   /** Puts down what is in hand, and takes another like it if asked to. */
   const putDown = (again = false) => {
     if (!carried) return;
-    const { item, offer } = carried;
-    if (options.plan(offer, item)) {
+    const { item, offer, model } = carried;
+    if (options.plan(offer, item, model)) {
       // A plan is made in a row, so the next one is in hand at once.
-      carried = { offer, item: nextItem(state, offer.kind, {}, offer.models), over: false };
+      takeUp(offer, model);
       return show();
     }
     carried = undefined;
@@ -285,7 +287,7 @@ export function createArrangeTool(options: Options) {
     options.record(placedChange(item.id), `Placed ${nameOf([item])}`);
     chosen = new Set(again ? [] : [item.id]);
     quiet = true;
-    if (again) carried = { offer, item: nextItem(state, offer.kind, {}, offer.models), over: false };
+    if (again) takeUp(offer, model);
     show();
   };
 
@@ -369,6 +371,15 @@ export function createArrangeTool(options: Options) {
     get carrying() {
       return carried?.offer;
     },
+    /** The shape that was asked for of what is in hand. Nothing means any of them, as it does for everything new. */
+    get shapeInHand() {
+      return carried?.model;
+    },
+    set shapeInHand(model: string | undefined) {
+      if (!carried) return;
+      takeUp(carried.offer, model);
+      show();
+    },
     get dragging() {
       return drag?.moving ?? false;
     },
@@ -382,16 +393,16 @@ export function createArrangeTool(options: Options) {
 
     /** Takes a new item in hand, ready to be put down in the jar. */
     take(offer: Offer) {
-      carried = { offer, item: nextItem(state, offer.kind, {}, offer.models), over: false };
+      takeUp(offer);
       chosen = new Set();
       show();
     },
     /** Puts new things into the jar where a plan says, as one step. Gives back how many found room. */
-    plant(wanted: readonly { offer: Offer; x: number; z: number }[]): number {
+    plant(wanted: readonly { offer: Offer; x: number; z: number; model?: string | undefined }[]): number {
       settle();
       const added: Item[] = [];
-      for (const { offer, x, z } of wanted) {
-        const item = nextItem(state, offer.kind, { x, z }, offer.models);
+      for (const { offer, x, z, model } of wanted) {
+        const item = nextItem(state, offer.kind, { x, z }, model ? [model] : offer.models);
         const place = view.placeInHand(item, item);
         if (!place) continue;
         Object.assign(item, place);

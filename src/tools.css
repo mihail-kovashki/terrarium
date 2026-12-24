@@ -388,6 +388,27 @@
   font-size: 12px;
 }
 
+#exact-shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  max-width: 232px;
+  margin: 4px 0 10px;
+}
+
+#exact-shapes[hidden] {
+  display: none;
+}
+
+#exact-shapes button {
+  flex: 1;
+  width: auto;
+  margin: 0;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+
 #exact button[aria-pressed="true"] {
   background: #6c7f58;
   color: #fbfaf4;
