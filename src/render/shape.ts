@@ -170,8 +170,15 @@ const LEAVES = /* glsl */ `
   }
 `;
 
-/** Lets moss grow over a shape, from 0 for none to 1 for all over. Without any it has no such attribute, which reads as 0. */
-export function setMoss(geometry: THREE.BufferGeometry, amount: number): void {
+/**
+ * Lets moss grow over a shape, from 0 for none to 1 for all over. Without any it has no such attribute, which reads as 0.
+ * `crept` is what has come from the moss beside it, for each point.
+ */
+export function setMoss(geometry: THREE.BufferGeometry, amount: number, crept?: Float32Array): void {
+  if (crept) {
+    geometry.setAttribute("moss", new THREE.BufferAttribute(crept.map((moss) => Math.max(moss, amount)), 1));
+    return;
+  }
   if (amount === 0) {
     geometry.deleteAttribute("moss");
     return;

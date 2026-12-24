@@ -25,6 +25,7 @@ export default {
     ],
   },
   water: { level: 0.46, shallow: "#4fd0cf", deep: "#07536f", clear: 0.3, ripples: 0.6 },
+  indoors: "cave",
   first: ["vine", "fern", "palm", "monstera", "bromeliad", "rock-limestone", "wood-root"],
   sample: [
     ["rock-limestone-arch", -0.42, -0.56, 1.35, 0.3],

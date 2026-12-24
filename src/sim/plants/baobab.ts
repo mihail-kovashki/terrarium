@@ -11,7 +11,7 @@ export default {
   foot: 0.165,
   sways: 0.15,
   rustle: { brushes: 4, spread: 0.24, frequency: 3000, fade: 0.034, level: 0.09 },
-  grow: (seed, growth) => growTree(seed, growth, BAOBAB),
+  grow: (seed, growth) => growTree(seed, growth, 0, BAOBAB),
 } satisfies Species;
 
 const [FOLD, BARK, PALE] = [linear("#6d5854"), linear("#ae958f"), linear("#d3bdb5")];

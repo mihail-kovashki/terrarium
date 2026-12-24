@@ -10,7 +10,7 @@ export default {
   foot: 0.13,
   clings: "rooted",
   rustle: { brushes: 7, spread: 0.26, frequency: 3300, fade: 0.032, level: 0.12 },
-  grow: (seed, growth) => growFern(seed, growth, { earthy: linear("#5f4a34"), frond }),
+  grow: (seed, growth, elder) => growFern(seed, growth, elder, { earthy: linear("#5f4a34"), frond }),
 } satisfies Species;
 
 const RUST: FrondColors = { deep: linear("#5e3a2e"), leaf: linear("#955842"), fresh: linear("#c99264") };

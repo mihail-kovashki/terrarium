@@ -27,6 +27,7 @@ export default {
     ],
   },
   sounds: ["drips"],
+  indoors: "cave",
   first: ["fern", "moss", "lichen", "vine", "ornament-lantern", "rock-dripstone"],
   sample: [
     ["rock-dripstone-cluster", -0.42, -0.42, 1.6, 0.3],

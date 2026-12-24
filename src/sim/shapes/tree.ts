@@ -1,6 +1,6 @@
 import { createRandom, deriveSeed, type Random } from "../random";
 import { add, along, between, clamp, cross, dot, ease, GOLDEN, lerp, scale, sideOf, subtract, unit } from "./kit";
-import { mix, ShapeBuilder, type Shape, type Vec3 } from "./shape";
+import { linear, mix, noise, ShapeBuilder, type Shape, type Vec3 } from "./shape";
 
 /** Where the mature tree carries leaves, and how far they reach around that point. */
 export interface Target {
@@ -57,6 +57,8 @@ export interface Tree {
   girth?(place: Omit<Bark, "at">, seed: number): number;
   /** Shades the trunk by the form that `girth` gives it. Only for one that swells or folds a lot. */
   carved?: boolean;
+  /** Moss climbs its foot when it is old. */
+  mossy?: boolean;
   leaves(shape: ShapeBuilder, bunch: Bunch, random: Random): void;
   /** Anything else on the trunk, given its path and radius at each point. */
   extras?(shape: ShapeBuilder, path: readonly Vec3[], radius: readonly number[], random: Random): void;
@@ -72,6 +74,7 @@ interface Node {
   carries: number;
 }
 
+const MOSS = linear("#6d8040");
 const UP: Vec3 = [0, 1, 0];
 /** How long a branch takes to reach its length. */
 const UNFOLD = 0.5;
@@ -80,12 +83,14 @@ const UNFOLD = 0.5;
  * Grows any tree. The crown is laid out first, and each bunch of leaves is then joined
  * to the nearest limb that it can be reached from at a natural angle. That gives every
  * species its own outline, and still branches that fork and thicken as real ones do.
+ * An old tree is stouter above all, with a wider and fuller crown.
  */
-export function growTree(seed: number, growth: number, tree: Tree): Shape {
+export function growTree(seed: number, growth: number, elder: number, tree: Tree): Shape {
   const shape = new ShapeBuilder();
   const random = createRandom(deriveSeed(seed, 0));
   const tint = between(random, -1, 1);
-  const size = between(random, 0.9, 1.04) * lerp(0.4, 1, growth);
+  const size = between(random, 0.9, 1.04) * lerp(0.4, 1, growth) * lerp(1, 1.05, elder);
+  const spread = lerp(1, 1.14, elder);
   const trunk = tree.trunk(random);
   const targets = tree.crown(random, trunk);
   const { nodes, ends } = branch(tree, trunk, targets, random);
@@ -93,13 +98,13 @@ export function growTree(seed: number, growth: number, tree: Tree): Shape {
   // Each part is moved along by whatever carries it, so that nothing ever comes loose.
   const places: Vec3[] = [];
   const carried = nodes.map(() => 0);
-  nodes.forEach(({ at, parent, born }) => {
+  nodes.forEach(({ at, parent, born, trunk: main }) => {
     const from = nodes[parent];
-    places.push(from ? along(places[parent]!, subtract(at, from.at), size * ease(born, born + UNFOLD, growth)) : at);
+    places.push(from ? along(places[parent]!, subtract(at, from.at), size * (main ? 1 : spread) * ease(born, born + UNFOLD, growth)) : at);
   });
   for (const end of ends) carried[end] = ease(nodes[end]!.born, nodes[end]!.born + UNFOLD, growth);
   for (let i = nodes.length - 1; i > 0; i--) carried[nodes[i]!.parent]! += carried[i]!;
-  const radii = carried.map((twigs) => tree.twig * lerp(0.55, 1, growth) * twigs ** tree.thicken);
+  const radii = carried.map((twigs) => tree.twig * lerp(0.55, 1, growth) * twigs ** tree.thicken * lerp(1, 1.1 + 0.6 * (twigs / carried[0]!) ** 0.7, elder));
   const thickest = radii[0]!;
 
   const next = nodes.map(() => -1);
@@ -125,7 +130,7 @@ export function growTree(seed: number, growth: number, tree: Tree): Shape {
       // A side branch leaves the limb with a slight collar.
       if (!main) radius[0] = Math.min(radius[0]!, radius[1]! * 1.35);
       if (radius[1]! < 1e-5) return;
-      drawLimb(shape, tree, path, radius, main, thickest, seed);
+      drawLimb(shape, tree, path, radius, main, thickest, seed, elder);
       if (main) tree.extras?.(shape, path, radius, createRandom(deriveSeed(seed, 1)));
     });
 
@@ -139,7 +144,7 @@ export function growTree(seed: number, growth: number, tree: Tree): Shape {
         shape,
         {
           at: places[end]!,
-          size: reach * lerp(0.55, 1, growth) * lerp(0.3, 1, age),
+          size: reach * spread * lerp(0.55, 1, growth) * lerp(0.3, 1, age),
           out: unit(subtract(nodes[end]!.at, nodes[parent]!.at)),
           age,
           light: clamp(0.35 + high * 0.35 + (Math.hypot(at[0], at[2]) / wide) * 0.4),
@@ -213,6 +218,7 @@ function drawLimb(
   trunk: boolean,
   thickest: number,
   seed: number,
+  elder: number,
 ): void {
   const thick = radius[1]! / thickest;
   const sides = trunk ? (tree.sides ?? 8) : thick > 0.4 ? 6 : thick > 0.2 ? 4 : 3;
@@ -239,7 +245,12 @@ function drawLimb(
   };
   let below: number[] = [];
   rings.forEach((points, i) => {
-    const ring = points.map(({ place, point }, s) => shape.vertex(point, facing(i, s), tree.bark({ ...place, at: point }, seed)));
+    const ring = points.map(({ place, point }, s) => {
+      const bark = tree.bark({ ...place, at: point }, seed);
+      if (elder === 0 || !trunk || !tree.mossy) return shape.vertex(point, facing(i, s), bark);
+      const patch = noise(seed + 3, point[0] * 34, point[1] * 16, point[2] * 34);
+      return shape.vertex(point, facing(i, s), mix(bark, MOSS, 0.85 * ease(0.3, 0.62, patch + 0.35 - point[1] / (0.42 * elder))));
+    });
     for (let s = 0; s < below.length; s++) {
       const beside = (s + 1) % sides;
       shape.triangle(below[s]!, ring[s]!, below[beside]!);
