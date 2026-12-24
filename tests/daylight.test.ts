@@ -52,7 +52,7 @@ it("brings no fireflies to the snow", () => {
 });
 
 it("leaves a landscape alone that is dark by design, and still brings out what comes at night", () => {
-  for (const look of all.filter(isDark)) {
+  for (const look of all.filter((one) => isDark(one) && !one.dusk)) {
     expect(atHour(look, 18.5).look).toBe(look);
     expect(atHour(look, 23)).toMatchObject({ look, night: 1 });
   }
@@ -124,4 +124,12 @@ it("keeps fireflies still for those who prefer it", () => {
   const at = flies.points.geometry.getAttribute("position").array.slice(0, 3);
   flies.step([1, 2, 3], 1, 1);
   expect(flies.points.geometry.getAttribute("position").array.slice(0, 3)).toEqual(at);
+});
+
+it("lets a night come after a landscape that is a dusk, and leaves other dark ones as they are", () => {
+  const dusk = LANDSCAPES.get("lighthouse-dusk")!;
+  expect(atHour(dusk, 12.5).look).toBe(dusk);
+  expect(atHour(dusk, 23).look.light.strength).not.toBe(dusk.light.strength);
+  const always = LANDSCAPES.get("lighthouse-rock")!;
+  expect(atHour(always, 23).look).toBe(always);
 });

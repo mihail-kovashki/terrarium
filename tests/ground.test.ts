@@ -55,6 +55,18 @@ describe("ground", () => {
   });
 });
 
+describe("a model whose looks were improved", () => {
+  it("lies, and lets things lie on it, as in jars saved before", () => {
+    const level = createSoil(3);
+    const [old, stone] = [thing(put("rock", 0, 0, 1.2)), thing(put("rock", 0.12, 0.05, 0.5))];
+    // Taller, and shifted to one side.
+    const better = { ...old.shape, positions: old.shape.positions.map((at, i) => (i % 3 === 0 ? at + 0.1 : at * 1.2)) };
+    const before = layOut(level, [old, stone]);
+    expect(layOut(level, [{ item: old.item, shape: { ...better, lying: old.shape } }, stone]).poses).toEqual(before.poses);
+    expect(layOut(level, [{ item: old.item, shape: better }, stone]).poses).not.toEqual(before.poses);
+  });
+});
+
 describe("little characters", () => {
   const mouse = (x: number, z: number): Thing => ({ ...thing(put("ornament", x, z, 0.5)), item: { ...put("ornament", x, z, 0.5), model: "ornament-mouse-scarf" } });
 
