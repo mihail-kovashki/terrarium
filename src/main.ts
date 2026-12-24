@@ -491,6 +491,7 @@ const shelf = createShelf({
   closed: showLandscape,
   // Whoever comes from tending a tree sees where it stands, whatever is switched on.
   hasTrees: tryouts.on("bonsai") || fromTree,
+  hour: tryouts.on("evening") ? () => day?.hour() : undefined,
 });
 document.querySelector("#see-shelf")!.addEventListener("click", () => {
   document.querySelector<HTMLDetailsElement>(".jar")!.open = false;

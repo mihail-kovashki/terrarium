@@ -129,6 +129,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 export interface Lamps {
   group: THREE.Group;
+  /** What lights up its surroundings. Those that are out have no strength. */
+  lights: readonly THREE.PointLight[];
   /** They come on as it gets dark. `night` is from 0 by day to 1 at night, for a bright landscape whose nights are not very dark. */
   dress(look: Pick<Landscape, "fill">, night?: number): void;
   /** Keeps the light in the lamps as they are moved about. */
@@ -201,6 +203,7 @@ export function createLamps(): Lamps {
 
   return {
     group,
+    lights,
     dress({ fill }, night = 0) {
       dark = Math.max(1 - THREE.MathUtils.smoothstep(fill, 0.25, 0.6), THREE.MathUtils.smoothstep(night, 0, LIT_BY));
       material.color.copy(FLAME).multiplyScalar(0.35 + 0.65 * dark);
