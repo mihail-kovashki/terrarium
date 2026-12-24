@@ -14,7 +14,6 @@ export default {
   sky: { horizon: { shape: "peaks", color: "#7f98a8", height: 0.24, shows: 0.65, from: 0.4 } },
   light: { color: "#fffaf0", strength: 2.8, from: [-3.4, 5.4, 2] },
   fill: 0.68,
-  seasons: true,
   tint: { sky: "#b5d4ea", ground: "#7a8452", strength: 0.45 },
   ground: {
     sound: "pebbles",
@@ -31,6 +30,7 @@ export default {
   water: { level: 0.3, shallow: "#a7c9c4", deep: "#38646a", clear: 0.3, ripples: 0.4 },
   brook: { path: [[0.12, -1.05], [0.08, -0.6], [0.05, 0], [0, 0.6]], width: 0.13 },
   sounds: ["stream"],
+  seasons: "woodland",
   first: ["fern", "moss", "grass", "birch", "rock-river", "rock-crag", "wood-root"],
   sample: [
     ["rock-crag", -0.5, -0.5, 1.45, 0.8],

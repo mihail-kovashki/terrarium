@@ -25,6 +25,7 @@ export default {
       { to: 0.3, color: "#a24a2e", wavy: 0.02 },
     ],
   },
+  seasons: "mild",
   first: ["grapevine", "olive", "dry-grass", "prickly-pear", "rock-lava", "rock-basalt"],
   sample: [
     ["grapevine", 0, 0, 1.1],

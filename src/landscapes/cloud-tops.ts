@@ -29,6 +29,7 @@ export default {
     layers: [{ to: 0.7, color: "#6a655a", streaks: "#8d8676", wavy: 0.04 }],
   },
   sounds: ["wind"],
+  seasons: "heights",
   first: ["pine", "moss", "edelweiss", "cushion", "rock-craggy", "wood-root"],
   sample: [
     ["pine", -0.32, -0.34, 1.15],

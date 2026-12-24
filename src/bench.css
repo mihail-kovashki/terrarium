@@ -207,6 +207,14 @@
   border-left: 1px solid #d9d4c4;
 }
 
+/* It stands beside the buttons, in two short lines. */
+#bench #season small {
+  max-width: 150px;
+  padding: 0 8px;
+  text-align: left;
+  white-space: normal;
+}
+
 #bench #hour-shown {
   min-width: 38px;
   font-variant-numeric: tabular-nums;
@@ -650,6 +658,10 @@
     width: 100%;
     padding-left: 0;
     border: 0;
+  }
+
+  #bench #season small {
+    display: none;
   }
 
   #bench :is(#season button, [data-days]) {
