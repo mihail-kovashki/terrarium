@@ -108,5 +108,6 @@ export function layPrint({ state, away, waits, picture, firstDay }: Options): vo
     before = isStill();
     window.setTimeout(look, LOOK_MS);
   };
-  if (wanted()) window.setTimeout(look, FIRST_LOOK_MS);
+  // The jar has only then caught up with the time away, so nothing is decided before.
+  if (away >= AWAY_MS) window.setTimeout(look, FIRST_LOOK_MS);
 }
