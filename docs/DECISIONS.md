@@ -704,6 +704,20 @@ The same look comes from less text now: the surface is called from one place, th
 
 What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.
 
+## A finger is not a small mouse
+
+A finger may slip 10 pixels and still be a tap, a mouse 4 (`slopOf`). What a finger holds stands 44 pixels above it, so that it can be seen. A tap of less than a quarter of a second plants right where it landed, because whoever taps has already chosen the spot and has not waited to see where the plant hovers.
+
+The page cannot be zoomed with two fingers. A pinch that began on a button enlarged it up to five times, and because the jar takes every gesture on it, there was no way back. The price is that nobody can enlarge the words that way, so words on a phone stay at 12 pixels or more, apart from the ages on the shelf. Heights are in `dvh`, because on a phone `100vh` reaches behind the browser's own bar.
+
+A window up to 480 pixels high is a phone held sideways. Everything meant for it stands together at the end of `bench.css`, except the shelf, which is in `tools.css`.
+
+## One way out of everything
+
+A window, which lies over the jar and is looked at, is left with a cross in its corner (class `leave`). A mode, in which the jar itself is still there and presses mean something else, is left with "Done". Menus and drawers close with the button that opened them, or with a press elsewhere. Escape leaves all of them.
+
+Behind More on a chosen thing stands what fewer people look for, as a second row of the same buttons. Tilting and burying are one button there, because both are about how a thing sits in the ground. The bar stays under the jar's name and the buttons beside it as long as there is room, and where there is none it covers them fully instead of shining through.
+
 ## The picture people send
 
 Photo mode opens as a postcard with the jar and everything in it fitted into the frame, because that is the picture somebody wants when they think "I want to show this". On an upright window the postcard is upright too. The last frame is remembered. A view the player has found by hand is never fitted again, until they press the frame once more. A jar seen close up isn't fitted either.

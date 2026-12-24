@@ -9,7 +9,6 @@ import { slopOf } from "./pointer";
 
 const TURN_PER_PIXEL = 0.013;
 const TIP_PER_PIXEL = 0.011;
-const LIFT_PER_PIXEL = 0.004;
 const GROW_PER_PIXEL = 0.006;
 const TRIM_PER_PIXEL = 0.006;
 const MOSS_PER_PIXEL = 0.006;
@@ -17,6 +16,8 @@ const MOSS_PER_PIXEL = 0.006;
 const LOW = 480;
 /** From the middle of a thing to the bar beside it, in pixels. */
 const BESIDE = 40;
+/** Nothing in the corners at the top is higher than this, in pixels, as long as it is closed. */
+const CORNER = 90;
 /** How grown a plant has to be before it can be cut. */
 const TRIMMABLE = 0.03;
 
@@ -109,12 +110,9 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     {
       button: button("tilt"),
       drag: (right, down) => tip(right * TIP_PER_PIXEL, down * TIP_PER_PIXEL),
-      sliders: [tiltSlider("Tilt sideways", 0), tiltSlider("Tilt back and forth", 1)],
-    },
-    {
-      button: button("lift"),
-      drag: (_, down) => edit.lift(-down * LIFT_PER_PIXEL),
       sliders: [
+        tiltSlider("Tilt sideways", 0),
+        tiltSlider("Tilt back and forth", 1),
         {
           name: "Bury or lift",
           range: () => [LIFT.lowest, LIFT.highest],
@@ -308,6 +306,17 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
   group.addEventListener("click", tool.group);
   button("remove").addEventListener("click", tool.remove);
 
+  /** What stands at the top of the window, which the bar stays under where it can. */
+  const above = [...document.querySelectorAll<HTMLElement>(".jar > summary, #views, .time > summary")];
+  /** How far down those reach that the bar would come over, from this place to the left of it to that one to the right. */
+  const reach = (left: number, right: number) =>
+    above.reduce((lowest, element) => {
+      const box = element.getBoundingClientRect();
+      // Whatever is open there is taller, and is left before the bar is used again.
+      const under = box.height > 0 && box.height <= CORNER && box.left < right + 8 && box.right > left - 8;
+      return under ? Math.max(lowest, box.bottom) : lowest;
+    }, 0);
+
   const top = new THREE.Vector3();
   const middle = new THREE.Vector3();
   return {
@@ -339,8 +348,11 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
       // On a phone held sideways there is no room above, and the thing itself would be hidden. There is room beside it.
       const beside = window.innerHeight <= LOW && y - 22 < least;
       const side = x + half + BESIDE > window.innerWidth - half ? -1 : 1;
-      bar.style.left = `${Math.min(Math.max(beside ? x + side * (half + BESIDE) : x, half), window.innerWidth - half)}px`;
-      bar.style.top = `${Math.min(Math.max(beside ? y + bar.offsetHeight / 2 : y - 22, least), window.innerHeight - 100)}px`;
+      const left = Math.min(Math.max(beside ? x + side * (half + BESIDE) : x, half), window.innerWidth - half);
+      const lowest = window.innerHeight - 100;
+      const free = Math.min(bar.offsetHeight + 8 + reach(left - half + 12, left + half - 12), lowest);
+      bar.style.left = `${left}px`;
+      bar.style.top = `${Math.min(Math.max(beside ? y + bar.offsetHeight / 2 : y - 22, least, free), lowest)}px`;
     },
   };
 }

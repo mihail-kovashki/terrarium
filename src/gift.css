@@ -115,7 +115,7 @@ body.wrapped > :not(#scene, .gift, .gift-note, #trouble) {
 }
 
 .gift-note button,
-#giving button {
+#giving div button {
   padding: 8px 16px;
   border: 0;
   border-radius: 999px;
@@ -141,7 +141,7 @@ body.wrapped > :not(#scene, .gift, .gift-note, #trouble) {
 }
 
 #giving h2 {
-  margin: 0 0 6px;
+  margin: 0 40px 6px 0;
   font-size: 18px;
   font-weight: 600;
 }
