@@ -2,7 +2,7 @@ import type { Vec3 } from "../shapes/shape";
 import { linear } from "../shapes/shape";
 
 /** The first is what every tree was before there was a choice, so it is what a save without a word about it means. */
-export const TREE_KINDS = ["elm", "maple", "pine"] as const;
+export const TREE_KINDS = ["elm", "maple", "pine", "cherry"] as const;
 export type TreeKind = (typeof TREE_KINDS)[number];
 
 /** What makes one kind of tree different from another. */
@@ -27,6 +27,8 @@ export interface Habit {
   sheds: boolean;
   /** Bare wood sleeps and can wake. Where it can't, a cut that leaves nothing green leaves dead wood, for good. */
   wakens: boolean;
+  /** Twigs that came to rest set flower buds for the spring. */
+  flowers?: boolean;
   /** How much more air there is between the branches on its trunk than on an elm. */
   airy: number;
   /** How much of a branch is bare before its first twig, or as on an elm. */
@@ -89,5 +91,23 @@ export const HABITS: Record<TreeKind, Habit> = {
     thins: 0.3,
     leaf: { shape: "needles", long: 0.052, apart: 0.0066, closer: 1.9 },
     bark: { dark: linear("#6b5548"), pale: linear("#97806f"), twig: linear("#86694a"), rough: 1, ages: 160 },
+  },
+  // Dark smooth wood with pale bands around it, and in spring flowers before the leaves.
+  cherry: {
+    older: 2,
+    pairs: false,
+    rises: { branch: 0.34, twig: 0.24 },
+    twigs: [0.95, 1.1],
+    uneven: 1.4,
+    wakes: 0.4,
+    finest: 0.0016,
+    seasons: true,
+    sheds: true,
+    wakens: true,
+    flowers: true,
+    airy: 1.15,
+    thins: 1,
+    leaf: { shape: "leaf", long: 0.064, apart: 0.02, closer: 1 },
+    bark: { dark: linear("#54403c"), pale: linear("#7a625a"), twig: linear("#5e3d37"), rough: 0.3, ages: 0 },
   },
 };

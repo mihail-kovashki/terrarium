@@ -1,5 +1,5 @@
 import { HABITS, type TreeKind } from "../sim/bonsai/kinds";
-import { beyond, collarOf, growLimbs, leavesFrom, passed, strippedAt, takesLast, toStrip, type Deed, type Limb } from "../sim/bonsai/tree";
+import { beyond, budsOn, collarOf, growLimbs, leavesFrom, passed, strippedAt, takesLast, toStrip, type Deed, type Limb } from "../sim/bonsai/tree";
 import { DAY_MS } from "../sim/growth";
 import type { SeasonName } from "../sim/season";
 import type { Bonsai } from "../sim/bonsai/keep";
@@ -22,9 +22,18 @@ export function whatGoes(limbs: readonly Limb[], { limb, from }: Spot, now: numb
   if (takesLast(limbs, limb, from, tree)) return LAST;
   const twigs = beyond(limbs, limb, from).size;
   const grown = `${agesWords((now - passed(limbs[limb]!, from)) / DAY_MS)} of growth`;
-  const what = twigs === 0 ? grown : `${grown}, with ${count(twigs, "twig")}`;
+  const flowers = HABITS[tree].flowers ? budsBeyond(limbs, { limb, from }, now) : 0;
+  const carries = [...(twigs > 0 ? [count(twigs, "twig")] : []), ...(flowers > 0 ? [count(flowers, "flower bud")] : [])].join(" and ");
+  const what = carries ? `${grown}, with ${carries}` : grown;
   const { order, length, name } = limbs[limb]!;
   return order === 1 && length > 0.1 && from < collarOf(limbs[limb]!) && BRANCH.test(name) ? `The whole branch, for good: ${what[0]!.toLowerCase()}${what.slice(1)}` : HABITS[tree].wakens ? what : what + leavesDead(limbs, { limb, from });
+}
+
+/** How many flower buds are on what a cut would take. */
+function budsBeyond(limbs: readonly Limb[], { limb, from }: Spot, now: number): number {
+  let all = budsOn(limbs[limb]!, now).filter(({ s }) => s >= from).length;
+  for (const i of beyond(limbs, limb, from)) all += budsOn(limbs[i]!, now).length;
+  return all;
 }
 
 /** What will be dead of this branch or trunk up to where it is cut, on a tree whose bare wood never wakes. */
@@ -57,6 +66,13 @@ const AFTER_IN: Record<SeasonName, string> = {
   winter: "What is left has all its strength, so strong shoots will come",
 };
 
+/** The same on a cherry. What one wants of it is a cut or two ahead. */
+const AFTER_ON_CHERRY: Record<SeasonName, string> = {
+  spring: "New shoots come within a day or two, and set flower buds in about five weeks",
+  summer: "Short shoots will come, and in about five weeks they are full of flower buds",
+  autumn: "New shoots come in about a week, with fewer flowers than after summer",
+  winter: "Strong shoots will come, with hardly a flower. Clip those in summer, and they flower too",
+};
 /** The same on a pine, where it still has needles. */
 const AFTER_ON_PINE: Record<SeasonName, string> = {
   spring: "New shoots come within a day or two, and the pad gets denser",
@@ -69,6 +85,7 @@ const STRIPPED = "The bark is off. In a few weeks the sun turns the wood silver,
 
 /** What to say after a cut, on a tree that has seasons. */
 export function afterWords({ seed, kind, deeds }: Pick<Bonsai, "seed" | "kind" | "deeds">, season: SeasonName): string {
+  if (HABITS[kind].flowers) return AFTER_ON_CHERRY[season];
   if (HABITS[kind].wakens) return AFTER_IN[season];
   const last = deeds.at(-1);
   if (last?.do === "strip") return STRIPPED;

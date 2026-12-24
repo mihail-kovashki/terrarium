@@ -2,11 +2,11 @@ import * as THREE from "three";
 import { bonsaiShape, carryAlong, putBack, stillOf, type Still, type BonsaiShape } from "../sim/bonsai/shape";
 import type { Bonsai } from "../sim/bonsai/keep";
 import { HABITS } from "../sim/bonsai/kinds";
-import { beyond, growLimbs, LEAST_TRUNK, radiusAt, STEP, wholeUpTo, type Deed, type Limb } from "../sim/bonsai/tree";
+import { beyond, budsOn, growLimbs, LEAST_TRUNK, radiusAt, STEP, wholeUpTo, type Deed, type Limb } from "../sim/bonsai/tree";
 import { lerp } from "../sim/math";
 import { createLitter, type Place } from "./litter";
 import { createWood } from "./wood";
-import { candlesStand, hangs, yearShadow } from "./year";
+import { fallen, isThere, petalsDown, yearShadow, type Changes } from "./year";
 
 /** A place on the tree that the pointer is on. */
 export interface Spot {
@@ -34,6 +34,8 @@ const FINGER = { shortest: 24, stays: 10 };
 /** Of a piece with no more corners than this, the leaves shine through too, or nobody would see it behind the shears. */
 const SMALL = 900;
 const GRAVITY = 5.5;
+/** With so many flower buds, all petals lie below the tree in the end. */
+const MANY_BUDS = 1000;
 /** How long what was cut lies in the tray, in seconds, and how long it takes to go. */
 const LIES = 1.1;
 const GOES = 0.7;
@@ -70,17 +72,17 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
   group.position.copy(foot);
   /** Of the leaves, from 0 for spring to 4, with summer for a tree that is the same all year. */
   const year = { value: 1 };
-  const { sheds, seasons } = HABITS[kind];
-  const changes = seasons && !sheds ? "candles" : "leaves";
+  const { sheds, seasons, flowers } = HABITS[kind];
+  const changes: Changes = flowers ? "flowers" : seasons && !sheds ? "candles" : "leaves";
   const wood = createWood(year, changes);
   /** Whether something that comes and goes with the year is there, when its turn is `late`. */
-  const there = (late: number) => (sheds ? hangs(late, year.value) : candlesStand(year.value));
+  const there = (late: number) => isThere(late, year.value, changes);
   const mesh = new THREE.Mesh(new THREE.BufferGeometry(), wood);
   mesh.castShadow = mesh.receiveShadow = true;
   const shadow = seasons ? yearShadow(year, changes) : undefined;
   if (shadow) mesh.customDepthMaterial = shadow;
-  const litter = sheds ? createLitter(seed, stands) : undefined;
-  if (litter) {
+  const litters = [...(sheds ? [createLitter(seed, stands, flowers ? "plain" : "lobed", fallen)] : []), ...(flowers ? [createLitter(seed + 1, stands, "petals", petalsDown)] : [])];
+  for (const litter of litters) {
     litter.show(year.value);
     group.add(litter.mesh);
   }
@@ -209,6 +211,8 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
       now = age;
       limbs = growLimbs(seed, deeds, age, undefined, kind);
       shape = bonsaiShape(limbs, seed, age, 0, undefined, kind);
+      // A tree with few flowers drops few petals.
+      if (flowers) litters[1]!.share = Math.min(limbs.reduce((sum, limb) => sum + budsOn(limb, age).length, 0) / MANY_BUDS, 1);
       still = undefined;
       draw();
     },
@@ -242,7 +246,7 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
     set year(value: number) {
       if (!seasons || value === year.value) return;
       year.value = value;
-      litter?.show(value);
+      for (const litter of litters) litter.show(value);
     },
     mark,
     /** Lights up some limbs, or all beyond a place, from 0 for not at all to 1. */
@@ -258,7 +262,7 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
       through.material.dispose();
       wood.dispose();
       shadow?.dispose();
-      litter?.dispose();
+      for (const litter of litters) litter.dispose();
     },
 
     /** The place on the tree that is meant by the pointer. Leaves mean the twig that carries them, or what that stands on. */

@@ -4,7 +4,7 @@ import { createRandom, deriveSeed } from "../random";
 import { add, along, clamp, cross, dot, ease, GOLDEN, lerp, scale, sideOf, subtract, unit } from "../shapes/kit";
 import { linear, mix, noise, type Shape, type Vec3 } from "../shapes/shape";
 import { HABITS, type Habit, type TreeKind } from "./kinds";
-import { forwardAt, leavesFrom, passed, pointAt, radiusAt, STEP, strippedAt, type Limb } from "./tree";
+import { budsOn, forwardAt, leavesFrom, passed, pointAt, radiusAt, STEP, strippedAt, type Limb } from "./tree";
 
 const MOSSY = linear("#66733a");
 const [FRESH, HEALED] = [linear("#ecd3a0"), linear("#6d5d50")];
@@ -35,7 +35,8 @@ export interface BonsaiShape extends Shape {
    * Where a vertex of wood is in its limb: across it two ways and along it, and then how much bark there is. On a leaf
    * that stays, all are 0. On one that falls it is the foot of the leaf, and then when its turn comes, from -0.01 for
    * the first to -1 for the last. On wood that lost its bark the last one is 2, and on needles only the second one is
-   * more than 0, because snow stays on them. On a candle it is as on a leaf that falls.
+   * more than 0, because snow stays on them. On a candle it is as on a leaf that falls, and on a flower the same but from
+   * -1.01 to -2.
    */
   grain: Float32Array;
   /** For each limb, and then for the end, its first vertex and its first index. */
@@ -182,6 +183,7 @@ export function bonsaiShape(limbs: readonly Limb[], seed: number, now: number, f
     if (habit.sheds) drawFork(sheet, limb, now, habit, crown);
     if (habit.leaf.shape === "needles") drawTip(sheet, limb, now, habit, crown);
     drawLeaves(sheet, limb, crown, now, habit);
+    if (habit.flowers) drawFlowers(sheet, limb, crown, now, habit);
   }
   const { size, corners } = sheet;
   if (first === 0) roomy = Math.ceil(size * 1.15);
@@ -676,7 +678,7 @@ function drawFork(sheet: Sheet, limb: Limb, now: number, habit: Habit, crown: Cr
       return sheet.put(along(foot, out, wide), out, color);
     });
     ring.forEach((v, k) => sheet.triangle(v, tip, ring[(k + 1) % 3]!));
-    if (grown > 0.4) hangLeaf(sheet, along(foot, way, long * 0.9), way, crown, late, habit.leaf.long * lerp(0.7, 1, far) * ease(0.4, 1, grown) * (finer > 0 ? 0.8 : 1) * small.by, now, limb);
+    if (grown > 0.4 && habit.leaf.shape === "lobed") hangLeaf(sheet, along(foot, way, long * 0.9), way, crown, late, habit.leaf.long * lerp(0.7, 1, far) * ease(0.4, 1, grown) * (finer > 0 ? 0.8 : 1) * small.by, now, limb);
   }
 }
 
@@ -713,7 +715,7 @@ function drawWire(sheet: Sheet, limb: Limb, now: number): void {
   }
 }
 
-function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number, { leaf: own }: Habit): void {
+function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number, { leaf: own, sheds }: Habit): void {
   const { order, length, finer, thin, small } = limb;
   const random = createRandom(limb.seed);
   // Where a tree is cut again and again, its leaves stay smaller and stand closer.
@@ -764,7 +766,50 @@ function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number, { leaf:
     // Each at a height of its own, so that a pad has some depth.
     if (own.shape === "needles") needles(sheet, [px, py, pz], forward, i * GOLDEN, [ox, oy + 0.55, oz], size * (finer > 0 ? 1.12 : 1), r, old, light, fan, drift, finer > 0 ? 2 : 3);
     else if (own.shape === "lobed") lobed(sheet, px + wx * r, py + wy * r + (drift - 0.5) * long * 0.25, pz + wz * r, wx, wy, wz, fx, fy, fz, ox, oy, oz, size, old, light, 0.01 + 0.99 * drift);
+    else if (sheds) leaf(sheet, px + wx * r, py + wy * r + (drift - 0.5) * long * 0.4, pz + wz * r, wx, wy, wz, fx, fy, fz, ox, oy, oz, size, old, light, 0.01 + 0.99 * drift);
     else leaf(sheet, px + wx * r, py + wy * r + (drift - 0.35) * long * 0.8, pz + wz * r, wx, wy, wz, fx, fy, fz, ox, oy, oz, size, old, light);
+  }
+}
+
+const [HEART, PETAL, RIM] = [linear("#c4637f"), linear("#f0c3cf"), linear("#fdeff1")];
+/** How long a petal is, and how far a flower stands from the wood. */
+const FLOWER = { petal: 0.0195, stalk: 0.019 };
+/** The flowers of the next spring. They are part of the shape all year, and `src/bonsai/year.ts` closes them into buds, opens them and lets them fall. */
+function drawFlowers(sheet: Sheet, limb: Limb, crown: Crown, now: number, { leaf: { long } }: Habit): void {
+  for (const { s, own } of budsOn(limb, now)) {
+    const at = pointAt(limb, s);
+    const forward = forwardAt(limb, s);
+    const side = sideOf(forward);
+    const over = cross(side, forward);
+    const from: Vec3 = [(at[0] - crown.at[0]) / crown.wide, (at[1] - crown.at[1]) / crown.high, (at[2] - crown.at[2]) / crown.wide];
+    const outward = unit([from[0], from[1] + 0.35, from[2]]);
+    const light = lerp(0.88, 1.08, clamp(Math.hypot(...from) * 0.75 + from[1] * 0.3));
+    sheet.from = s;
+    // One or two from one bud, all around the twig and mostly above it.
+    const count = own < 0.45 ? 2 : 1;
+    for (let k = 0; k < count; k++) {
+      const [turn, drift] = [own * 40 + k * 2.4, (own * 13.7 + k * 0.39) % 1];
+      const way = unit(add(add(scale(side, Math.cos(turn)), scale(over, Math.sin(turn) * 0.8 + 0.35)), scale(outward, 0.5)));
+      const face = unit(add(way, scale(outward, 0.6)));
+      flower(sheet, at, along(at, way, radiusAt(limb, s, now) + FLOWER.stalk * lerp(0.6, 1.3, drift)), face, add(add(scale(outward, 0.5), face), [0, 0.6, 0]), FLOWER.petal * lerp(0.85, 1.2, drift) * (long / 0.064), light * lerp(0.92, 1.08, own), turn, 1.01 + 0.99 * drift);
+    }
+  }
+}
+/** Five petals in a shallow cup. It closes and opens around `foot`. */
+function flower(sheet: Sheet, foot: Vec3, at: Vec3, face: Vec3, out: Vec3, size: number, light: number, turn: number, late: number): void {
+  const [a, b] = [sideOf(face), cross(sideOf(face), face)];
+  const put = (point: Vec3, color: Vec3) => {
+    const v = sheet.put(point, out, scale(color, light));
+    sheet.bark(v, ...foot, -late);
+    return v;
+  };
+  const middle = put(at, HEART);
+  const spoke = (angle: number, far: number, lift: number): Vec3 => along(along(along(at, a, Math.cos(angle) * far), b, Math.sin(angle) * far), face, lift);
+  for (let i = 0; i < 5; i++) {
+    const angle = turn + i * 1.2566;
+    const [left, tip, right] = [put(spoke(angle - 0.5, size * 0.78, size * 0.2), PETAL), put(spoke(angle, size, size * 0.3), RIM), put(spoke(angle + 0.5, size * 0.78, size * 0.2), PETAL)];
+    sheet.triangle(middle, left, tip);
+    sheet.triangle(middle, tip, right);
   }
 }
 
@@ -833,8 +878,8 @@ function drawTip(sheet: Sheet, limb: Limb, now: number, habit: Habit, crown: Cro
   sheet.join(ring(0, 0.0046, CANDLE), ring(1, 0.0014, CANDLE_TIP));
 }
 
-/** A small leaf, folded along its middle: from its foot along `w`, facing `f`, and shaded by `o`. */
-function leaf(sheet: Sheet, x: number, y: number, z: number, wx: number, wy: number, wz: number, fx: number, fy: number, fz: number, ox: number, oy: number, oz: number, size: number, old: number, light: number): void {
+/** A small leaf, folded along its middle: from its foot along `w`, facing `f`, and shaded by `o`. `late` says when its turn comes, if it has any. */
+function leaf(sheet: Sheet, x: number, y: number, z: number, wx: number, wy: number, wz: number, fx: number, fy: number, fz: number, ox: number, oy: number, oz: number, size: number, old: number, light: number, late = 0): void {
   const [sx, sy, sz] = [fy * wz - fz * wy, fz * wx - fx * wz, fx * wy - fy * wx];
   const [mid, far, wide, lift, drop] = [size * 0.5, size, size * 0.4, size * 0.08, size * -0.1];
   const [tx, ty, tz] = [x + wx * far + fx * drop, y + wy * far + fy * drop, z + wz * far + fz * drop];
@@ -846,6 +891,7 @@ function leaf(sheet: Sheet, x: number, y: number, z: number, wx: number, wy: num
     const a = sheet.vertex(x, y, z, nx, ny, nz, r, g, b);
     const c = sheet.vertex(ex, ey, ez, nx, ny, nz, (r + tr) / 2, (g + tg) / 2, (b + tb) / 2);
     const d = sheet.vertex(tx, ty, tz, nx, ny, nz, tr, tg, tb);
+    if (late > 0) for (const v of [a, c, d]) sheet.bark(v, x, y, z, -late);
     // It is thin, so facing any other way than it is shaded would light the wrong side.
     const [ux, uy, uz, vx, vy, vz] = [ex - x, ey - y, ez - z, tx - x, ty - y, tz - z];
     if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz >= 0) sheet.triangle(a, c, d);
