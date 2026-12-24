@@ -206,7 +206,7 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 | 94 | [Sugar hills](#94-sugar-hills) | `candy-hills` | Built |
 | 95 | [Moon garden](#95-moon-garden) | `moon-garden` | Built |
 | 96 | [Sunken machine](#96-sunken-machine) | `clockwork-moss` | Built |
-| 97 | [Village at dusk](#97-village-at-dusk) | `tiny-village` | Built |
+| 97 | [Village at dusk](#97-village-at-dusk) | `nearly-home` | Built anew on 2026-12-24. Jars with the first one, `tiny-village`, keep it |
 | 98 | [Paper boat](#98-paper-boat) | `paper-boat` | Built |
 | 99 | [One of everything](#99-one-of-everything) | `seed-of-everything` | Built |
 | 100 | [Fossil dig](#100-fossil-dig) | `fossil-dig` | Built |
@@ -221,10 +221,10 @@ Little scenes with someone just out of sight. Each has one warm light, one small
 | 102 | Cottage in the clouds | `cloud-cottage` | Built |
 | 103 | Toadstool lane | `toadstool-lane` | Built |
 | 104 | Frog harbour | `frog-harbour` | Built |
-| 105 | Campfire clearing | `campfire` | Built |
+| 105 | Campfire clearing | `second-cup` | Built anew on 2026-12-24. Jars with the first one, `campfire`, keep it |
 | 106 | Tea under the cherry | `tea-party` | Built |
-| 107 | Miller's hill | `millers-hill` | Built |
-| 108 | The open gate | `open-gate` | Built |
+| 107 | Miller's hill | `before-rain` | Built anew on 2026-12-24. Jars with the first one, `millers-hill`, keep it |
+| 108 | The moon gate | `moon-gate` | Built anew on 2026-12-24. Jars with the first one, `open-gate`, keep it |
 
 ## The landscapes
 
@@ -1407,6 +1407,8 @@ Built anew on 2026-12-24 as `lighthouse-dusk`: the sun sets between a black clif
 - **Reuses:** Moss, vine climbing.
 
 ### 97. Village at dusk
+
+Built anew on 2026-12-24 as `nearly-home`, called Nearly home: one house with a lit window, and a mouse looking up at it from the foot of the steps. The first one keeps its name `tiny-village` and is retired, so jars that have it look as before.
 
 *Coming home.* Known by five small lit windows on a hillside.
 
