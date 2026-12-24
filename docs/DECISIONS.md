@@ -538,6 +538,12 @@ In the save, a page says only how it differs from the one after it, and the last
 
 Older jars get their pages from the plants that are still there. They say "Drawn from what still stands here", because what was moved or taken out is not known. Missing pages and those still to come are not mentioned anywhere, so there is nothing to collect.
 
+## The story of a jar is worked out, not stored
+
+"What it remembers" can save the jar's story as one picture: four jars at most, each with its day and one line. `src/sim/story.ts` chooses them from the pages and from what happened in between, such as a flower that opened. For that, the plants are aged back to the day on which it happened, as `tidings.ts` finds it. Only when nothing was moved, taken out or built between two pages is it known how the jar looked in between, and otherwise there is no such picture. The save holds nothing new for this.
+
+The first page and today are always shown. Of the others, those stay that differ most from their neighbours, so two pictures never show the same. The light runs from the morning of the first day to the evening of today. The line is the player's own words where they wrote some. The first day says when the jar was planted, counted back from its age, so after "Skip a day", which is only there for trying things out, it is too early.
+
 ## What is built decides who comes
 
 With the switch `guests`, `src/sim/draws.ts` says what in a jar draws somebody: open flowers, plants beside open water, old wood, moss in the shade of something taller, and mist within the last day. `visitors` and `life` both ask it, so chance only leaves a quiet day now and then. There is still room for three at once, and what was planted today brings somebody tomorrow. Glow-worms do not count, because they sit still, and by day they can hardly be seen.
