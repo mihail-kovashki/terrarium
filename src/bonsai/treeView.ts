@@ -6,7 +6,7 @@ import { beyond, growLimbs, LEAST_TRUNK, radiusAt, STEP, wholeUpTo, type Deed, t
 import { lerp } from "../sim/math";
 import { createLitter, type Place } from "./litter";
 import { createWood } from "./wood";
-import { hangs, yearShadow } from "./year";
+import { candlesStand, hangs, yearShadow } from "./year";
 
 /** A place on the tree that the pointer is on. */
 export interface Spot {
@@ -70,12 +70,16 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
   group.position.copy(foot);
   /** Of the leaves, from 0 for spring to 4, with summer for a tree that is the same all year. */
   const year = { value: 1 };
-  const wood = createWood(year);
+  const { sheds, seasons } = HABITS[kind];
+  const changes = seasons && !sheds ? "candles" : "leaves";
+  const wood = createWood(year, changes);
+  /** Whether something that comes and goes with the year is there, when its turn is `late`. */
+  const there = (late: number) => (sheds ? hangs(late, year.value) : candlesStand(year.value));
   const mesh = new THREE.Mesh(new THREE.BufferGeometry(), wood);
   mesh.castShadow = mesh.receiveShadow = true;
-  const shadow = HABITS[kind].sheds ? yearShadow(year) : undefined;
+  const shadow = seasons ? yearShadow(year, changes) : undefined;
   if (shadow) mesh.customDepthMaterial = shadow;
-  const litter = HABITS[kind].sheds ? createLitter(seed, stands) : undefined;
+  const litter = sheds ? createLitter(seed, stands) : undefined;
   if (litter) {
     litter.show(year.value);
     group.add(litter.mesh);
@@ -151,7 +155,7 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
       if (!goes(a) || !goes(b) || !goes(c)) continue;
       const kind = grain[a * 4 + 3]!;
       if (kind > 0) wooden.push(a, b, c);
-      if (kind >= 0 || hangs(-kind, year.value)) all.push(a, b, c);
+      if (kind >= 0 || there(-kind)) all.push(a, b, c);
     }
     const seen = all.length <= SMALL ? all : wooden;
     if (seen.length === 0) return;
@@ -177,7 +181,7 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
     // Leaves that have fallen are still in the shape, but nobody sees them.
     const hit = raycaster.intersectObject(mesh, false).find(({ face }) => {
       const late = shape ? -shape.grain[face!.a * 4 + 3]! : 0;
-      return late <= 0 || hangs(late, year.value);
+      return late <= 0 || there(late);
     });
     if (!hit || !shape) return undefined;
     return { limb: shape.owner[hit.face!.a]!, from: shape.along[hit.face!.a]!, distance: hit.distance };
@@ -236,9 +240,9 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
     },
     /** Where in the year its leaves are, from 0 for spring to 4. */
     set year(value: number) {
-      if (!litter || value === year.value) return;
+      if (!seasons || value === year.value) return;
       year.value = value;
-      litter.show(value);
+      litter?.show(value);
     },
     mark,
     /** Lights up some limbs, or all beyond a place, from 0 for not at all to 1. */
@@ -266,8 +270,8 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
       const eye = camera.position.distanceTo(at.copy(foot).setY(foot.y + 0.6));
       const shortest = finger ? (FINGER.shortest * eye) / (lens * height) : 0;
       const only = (limb: Limb) => allowed(limb) && limb.length > shortest;
-      // So that there is enough to see of what would fall, a finger never takes only the very tip.
-      const here = ({ limb, from }: Spot) => settle(limb, Math.min(from, limbs[limb]!.length - shortest));
+      // So that there is enough to see of what would fall, a finger never takes only the very tip, unless that is dead.
+      const here = ({ limb, from }: Spot) => settle(limb, limbs[limb]!.dead ? from : Math.min(from, limbs[limb]!.length - shortest));
       const wide = finger ? FINGER.stays : STAYS.px;
       const place = (limb: Limb, i: number) => {
         at.fromArray(limb.path[i]!).add(group.position);
