@@ -13,7 +13,7 @@
   padding: 32px 72px 24px;
   background: linear-gradient(var(--top), var(--bottom));
   color: #4b4a3f;
-  font: 400 14px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font: 400 0.875rem/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
 }
 
 #pages[hidden],
@@ -66,7 +66,7 @@
 #pages-note {
   margin: 0;
   color: #6b695c;
-  font-size: 13px;
+  font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
 
@@ -76,7 +76,7 @@
 
 #pages-title {
   margin: 0;
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.2;
 }
@@ -90,7 +90,7 @@
   background: repeating-linear-gradient(#0000 0 calc(1.5em - 1px), #8b867440 calc(1.5em - 1px) 1.5em) local;
   color: inherit;
   font: inherit;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
   resize: none;
 }
@@ -108,7 +108,7 @@
 #pages-hands h3 {
   margin: 0 0 4px;
   color: #6b695c;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 400;
 }
 
@@ -159,7 +159,7 @@
 }
 
 #pages-words::placeholder {
-  color: #77746a;
+  color: #6b695c;
   opacity: 1;
 }
 
@@ -195,7 +195,7 @@
   background: #fbfaf4a6;
   color: inherit;
   font: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 

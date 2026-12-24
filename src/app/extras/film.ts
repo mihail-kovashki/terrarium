@@ -1,9 +1,10 @@
 import { landscapeOf } from "../../landscape";
 import { atHour } from "../../render/daylight";
-import { hasSeasons } from "../../render/seasons";
+import { atSeason, hasSeasons } from "../../render/seasons";
 import type { JarState } from "../../sim/state";
 import type { Filmed } from "../filmBar";
 import type { Look } from "../look";
+import type { PlaceSounds } from "./sounds";
 import type { Day } from "./day";
 import type { Fish } from "./fish";
 import type { Seasons } from "./seasons";
@@ -14,6 +15,12 @@ interface Options {
   day: Day;
   seasons: Seasons;
   fish: Fish | undefined;
+  /** What the place sounds like, where it can be heard. */
+  place: PlaceSounds | undefined;
+  /** Whether the player has sound on. */
+  audible(): boolean;
+  /** Whether the film is heard now instead of the place. */
+  aside(on: boolean): void;
   /** How far everything that drifts has come outside the film, in seconds. */
   drift(): number;
   /** Moves everything that drifts, falls or sways to where it is at this time. */
@@ -26,7 +33,7 @@ export interface Filming extends Filmed {
 }
 
 /** The experiment "film": shows the jar at other moments while it is being filmed. */
-export function createFilming({ state, look, day, seasons, fish, drift, stir }: Options): Filming {
+export function createFilming({ state, look, day, seasons, fish, place, audible, aside, drift, stir }: Options): Filming {
   let on = false;
   let clock = 0;
   return {
@@ -38,6 +45,9 @@ export function createFilming({ state, look, day, seasons, fish, drift, stir }: 
       // Some places are dark at any hour.
       return name === "turn" || atHour(look.now, 0).look !== look.now;
     },
+    audible,
+    aside,
+    heard: place && (({ hour, year }) => place.at(year === undefined ? look.now : atSeason(landscapeOf(state.landscape), year), hour)),
     show({ hour, year }, seconds) {
       clock = (on ? clock : drift()) + seconds;
       const first = !on;

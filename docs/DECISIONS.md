@@ -463,6 +463,8 @@ A turn, a day and a year end where they began, but snow, leaves and wind do not.
 
 On a Mac in Chrome, with 30 grown items at 1080 × 1080, a turn of 12 seconds takes 16 seconds to make and is 13 MB, and a year of 16 seconds takes 23 seconds and is 18 MB. The longest pause was 0.22 seconds.
 
+A film brings the sound of its place, mixed by the same rules as in the game for each hour and season it shows. `src/app/filmSound.ts` works it out ahead of the pictures, so it is as steady from a slow computer, and its end melts into its beginning too. In the game a place is a whisper beside the player's own hands. In a film it is all there is, so the louder moments of every film are brought to about the same level, a little softer than most films, and a place without a sound stays silent. "With sound" is on when the player has sound on in the game, and off when not. The sound is AAC, or Opus in a browser that can't write AAC. When neither works the film is made without sound, and says so.
+
 ## A planted jar is the jar in the picture
 
 Each new jar used to shift its hills a little, and its stones leaned and turned in their own way. A landscape's things are arranged for one ground, so in some jars a cactus came to stand on top of the pinnacle it should stand beside. Now the ground of a new jar, its sand and everything that "start with a planted jar" puts in it come from the seed of the picture (`PICTURE_SEED` in `src/landscape.ts`). The jar keeps a seed of its own for its name, its visitors and what the player adds, so jars still grow apart. Jars from before keep their ground.
@@ -480,6 +482,8 @@ Things that had been written twice, such as noise, easing and what the browser r
 ## A slow computer draws less sharply
 
 Computers used to be left alone, because something else may keep one busy for a moment. But an ordinary laptop's graphics chip can be ten or twenty times slower than the Mac this is made on, and there the jar would never turn smoothly. Now a computer gets there after three slow seconds in a row, step by step down to 0.8 pixels for each on the page. If the last step is no quicker than the first, the drawing was not to blame, as on a laptop that saves its battery with 30 pictures a second, and it is sharp again for the rest of the visit. After about 40 good seconds it tries one step sharper, once.
+
+The next visit begins with what the last one found, on a screen of the same density, or else every visit would begin with those jerky seconds again. It doesn't trust that for long: after five good seconds it tries one step sharper, and goes on until a step is too much, so that one busy evening doesn't leave a quick computer blurred. When it is still slow at the last step, it looks for a second whether full sharpness is any slower, and stays sharp if not.
 
 Only frames that follow each other at once are counted. Snow, fish and wind are drawn more slowly on purpose, and used to make a quick phone look slow.
 

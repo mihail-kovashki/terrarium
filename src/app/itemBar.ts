@@ -1,6 +1,7 @@
 import { familiesOf, FOR_THIS_PLACE, groupsOf, inFamily, inGroup, matching } from "./catalogue";
 import type { Offer, Offers } from "./offers";
 import { createSweepOut } from "./sweepOut";
+import { isTabbing } from "./focusTrail";
 
 /** So many things that were taken from the catalogue stay in the bar. */
 export const LATEST = 3;
@@ -155,7 +156,11 @@ export function createItemBar({ carrying, take, letGo, drop, fetch, benched }: O
     more.setAttribute("aria-expanded", String(open));
   };
   show(false);
-  more.addEventListener("click", () => show(!!panel.hidden));
+  more.addEventListener("click", () => {
+    show(!!panel.hidden);
+    // The way there with Tab would lead past everything else on the bar.
+    if (!panel.hidden && isTabbing()) search.focus({ preventScroll: true });
+  });
   search.addEventListener("input", list);
   // Letters typed here are not the game's shortcuts. Escape still closes the catalogue.
   search.addEventListener("keydown", (event) => {
