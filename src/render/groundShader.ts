@@ -195,6 +195,9 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   /** How often they went here, and whether what they went over is loose. */
   float feet = 0.0;
   float loose = 0.0;
+  /** The tufts, the unevenness, the stones and the dents of a path here, and how it leans. */
+  vec4 trace = vec4(0.0);
+  vec4 traceLean = vec4(0.0);
   /** The same as feet, at any place. */
   float feetAt(vec2 at);
   uniform vec3 earth;
@@ -303,14 +306,10 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     vec2 flat2 = soilPoint.xz;
     // Trodden earth is closed and even, and paler where most feet go.
     if (bare > 0.0) {
-      float uneven = noise3(soilPoint * 9.0 + 31.0);
-      vec3 trodden = earth * mix(1.0, grains.x, 0.75) * (0.8 + 0.3 * uneven + 0.16 * smoothstep(0.45, 0.8, feet));
+      vec3 trodden = earth * mix(1.0, grains.x, 0.75) * (0.8 + 0.3 * trace.y + 0.16 * smoothstep(0.45, 0.8, feet));
       // Small stones that feet have pressed in.
-      Cell stone = nearCell(flat2 * 21.0 + 13.0);
-      float there = step(hash3(vec3(stone.own, 3.3)), 0.13) * smoothstep(0.34, 0.24, stone.nearest * (1.0 + hash3(vec3(stone.own, 8.1))));
-      trodden = mix(trodden, crumbColor * (0.75 + 0.45 * hash3(vec3(stone.own, 5.9))), 0.8 * there);
-      groundTilt += vec3(stone.from.x, 0.0, stone.from.y) * 1.6 * there * bare;
-      groundTilt += vec3(noise3(soilPoint * 26.0) - 0.5, 0.0, noise3(soilPoint * 26.0 + 7.0) - 0.5) * 0.5 * bare;
+      trodden = mix(trodden, crumbColor, 0.8 * trace.z);
+      groundTilt += vec3(traceLean.x, 0.0, traceLean.y) * 1.4 * bare;
       color = mix(color, trodden, 0.92 * bare);
     }
 

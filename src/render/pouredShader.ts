@@ -6,6 +6,7 @@ import { createTrodden, type Trail } from "../sim/path";
 import { createRaked, type Furrow } from "../sim/rake";
 import { FLOOR, type Vessel } from "../sim/vessel";
 import { wayAround } from "./around";
+import { createTroddenGrain, HOLDS, TILE } from "./troddenGrain";
 
 const SHEETS = Math.ceil(MOST_LAYERS / 4);
 const KINDS = { grains: 0, stones: 1, carpet: 2, own: 3 } as const;
@@ -39,6 +40,9 @@ export function createPouredUniforms(vessel: Vessel) {
     /** 1 when anything was raked by hand. */
     rakedHere: { value: 0 },
     troddenSheet: { value: null as THREE.Texture | null },
+    /** What it looks like close up. */
+    troddenLook: { value: null as THREE.Texture | null },
+    troddenLean: { value: null as THREE.Texture | null },
     /** 1 when there is a path. */
     troddenHere: { value: 0 },
   };
@@ -98,6 +102,8 @@ export function createPouredUniforms(vessel: Vessel) {
       if (trails.length === 0 && !trodden) return false;
       trodden ??= createTroddenSheet(vessel);
       uniforms.troddenSheet.value = trodden.sheet;
+      uniforms.troddenLook.value = trodden.grain.look;
+      uniforms.troddenLean.value = trodden.grain.lean;
       uniforms.troddenHere.value = trails.length > 0 ? 1 : 0;
       return trodden.follow(trails, age);
     },
@@ -105,6 +111,8 @@ export function createPouredUniforms(vessel: Vessel) {
     wornAt: (x: number, z: number): number => (uniforms.troddenHere.value > 0 ? trodden!.at(x, z) : 0),
     dispose() {
       trodden?.sheet.dispose();
+      trodden?.grain.look.dispose();
+      trodden?.grain.lean.dispose();
       raked?.sheet.dispose();
       for (const { sheet } of sheets) sheet.dispose();
       dragged?.sheet.dispose();
@@ -153,6 +161,7 @@ function createTroddenSheet(vessel: Vessel) {
   sheet.magFilter = sheet.minFilter = THREE.LinearFilter;
   return {
     sheet,
+    grain: createTroddenGrain(),
     at: field.at,
     follow(trails: readonly Trail[], age: number): boolean {
       if (!field.follow(trails, age)) return false;
@@ -183,6 +192,8 @@ export const POURED_FUNCTIONS = /* glsl */ `
   uniform sampler2D rakedSheet;
   uniform float rakedHere;
   uniform sampler2D troddenSheet;
+  uniform sampler2D troddenLook;
+  uniform sampler2D troddenLean;
   uniform float troddenHere;
 
   /**
@@ -196,9 +207,9 @@ export const POURED_FUNCTIONS = /* glsl */ `
     // One walk already lays everything flat.
     pressed = smoothstep(0.06, 0.34, worn.x);
     feet = worn.x;
-    // Whole clumps hold out longer than others, and in them single blades.
-    float hold = 0.46 + (noise3(soilPoint * 5.5) - 0.5) * 0.85 + (noise3(soilPoint * 17.0) - 0.5) * 0.46 + (noise3(soilPoint * 70.0) - 0.5) * 0.34;
-    bare = smoothstep(-0.05, 0.075, worn.x * 0.9 - hold);
+    trace = texture2D(troddenLook, soilPoint.xz / ${TILE.toFixed(2)});
+    traceLean = (texture2D(troddenLean, soilPoint.xz / ${TILE.toFixed(2)}) - 0.5) * 2.0;
+    bare = smoothstep(-0.05, 0.075, worn.x * 0.9 - 0.46 - (trace.x - 0.5) * ${HOLDS});
     // It only gets hollow where much was worn away.
     return worn.yz * smoothstep(0.12, 0.5, worn.x);
   }
@@ -321,11 +332,8 @@ export const colorOfLayers = (own: string) => /* glsl */ `
     // A little shade under the edge that still stands.
     diffuseColor.rgb *= 1.0 - 0.9 * min(length(hollow), 0.3) * (1.0 - 0.35 * bare) * (1.0 - 0.5 * loose);
     if (loose > 0.0) {
-      // Pushed about a little, so that no two are alike.
-      vec2 shifted = soilPoint.xz + (vec2(noise3(soilPoint * 19.0), noise3(soilPoint * 19.0 + 5.0)) - 0.5) * 0.045;
-      Cell foot = nearCell(shifted * vec2(12.0, 14.0) + 3.0);
-      float dent = smoothstep(0.38, 0.06, foot.nearest * (0.8 + 1.1 * hash3(vec3(foot.own, 4.4)))) * smoothstep(0.35, 0.9, pressed) * loose;
-      groundTilt -= vec3(foot.from.x, 0.0, foot.from.y) * 1.5 * dent;
+      float dent = trace.w * smoothstep(0.35, 0.9, pressed) * loose;
+      groundTilt += vec3(traceLean.z, 0.0, traceLean.w) * mix(0.65, 1.3, smoothstep(0.45, 0.8, diffuseColor.g)) * smoothstep(0.35, 0.9, pressed) * loose;
       // On something as bright as snow, only its bluish shade shows a hollow.
       float bright = smoothstep(0.45, 0.8, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
       diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.88), vec3(0.9, 0.925, 0.96), bright), pressed * loose) * mix(vec3(1.0), mix(vec3(0.8), vec3(0.76, 0.82, 0.9), bright), dent);
