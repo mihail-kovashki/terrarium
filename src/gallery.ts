@@ -11,9 +11,10 @@ import { createOrbitCamera } from "./render/camera";
 import { MATERIALS, shapeGeometry } from "./render/shape";
 import { createStage } from "./render/stage";
 import { itemShape } from "./sim/shapes";
-import { DAY_MS } from "./sim/growth";
+import { DAY_MS, letAge } from "./sim/growth";
 import { JAR } from "./sim/jar";
 
+letAge(true);
 const params = new URLSearchParams(location.search);
 const kinds = (params.get("kind") ?? "fern").split(",");
 const list = (name: string, fallback: string) =>

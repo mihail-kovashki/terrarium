@@ -1,4 +1,4 @@
-import { growthAt } from "../growth";
+import { elderAt, growthAt } from "../growth";
 import type { ItemKind, StiffKind } from "../items";
 import { SPECIES, swayOf, turningOf } from "../species";
 import { rock } from "./rock";
@@ -32,7 +32,7 @@ export function itemShape(
   const species = SPECIES.get(kind);
   if (species) {
     const turns = turningOf(species);
-    return { ...species.grow(seed, growthAt(ageMs)), sways: swayOf(species), ...(turns !== "never" && { turns }) };
+    return { ...species.grow(seed, growthAt(ageMs), elderAt(ageMs)), sways: swayOf(species), ...(turns !== "never" && { turns }) };
   }
   return (model !== null && models.get(model)) || makers[kind as StiffKind](seed, growthAt(ageMs));
 }

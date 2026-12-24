@@ -10,7 +10,7 @@ export default {
   turns: "evergreen",
   foot: 0.06,
   rustle: { brushes: 5, spread: 0.3, frequency: 2800, fade: 0.045, level: 0.12 },
-  grow: (seed, growth) => growTree(seed, growth, PALM),
+  grow: (seed, growth) => growTree(seed, growth, 0, PALM),
 } satisfies Species;
 
 const [SCAR, BARK, PALE] = [linear("#4a3a2c"), linear("#86705a"), linear("#ab9880")];

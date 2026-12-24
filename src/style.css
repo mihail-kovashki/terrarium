@@ -1071,3 +1071,11 @@ body:has(#hint:not([hidden])) #views {
     animation: coming 0.4s 0.8s forwards;
   }
 }
+
+/* With everything on as one game, time cannot be hurried. */
+.together [data-speed],
+.together [data-days],
+.together [aria-label="Speed"],
+.together [aria-label="Jump ahead"] {
+  display: none;
+}
