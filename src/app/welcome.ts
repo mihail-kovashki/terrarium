@@ -43,8 +43,8 @@ interface Options {
 /** The first minute of somebody to whom nobody explains anything. */
 export function createWelcome({ state, others, sawGrowth, plant, chooseLandscape, notice, busy }: Options) {
   if (isNewcomer(state, { others, begun: readKept(BEGUN) !== null })) ask(plant, chooseLandscape);
-  if (sawGrowth) keep(TOLD, "yes");
-  if (readKept(TOLD) === null) tellOnce(state, notice, busy);
+  if (sawGrowth) growingIsKnown();
+  tellOnce(state, notice, busy);
 
   return {
     /** What there is to do besides planting waits until the first thing stands in the jar. */
@@ -103,10 +103,14 @@ function ask(plant: () => void, chooseLandscape: () => void) {
   dialog.focus();
 }
 
+/** Somebody else has just said it, such as the note that comes with a gift. */
+export const growingIsKnown = (): void => keep(TOLD, "yes");
+
 /** Says a single time in this browser why to come back, once there is something to come back to. */
 function tellOnce(state: JarState, notice: Notice, busy: () => boolean) {
   let since: number | undefined;
   const look = () => {
+    if (readKept(TOLD) !== null) return;
     const now = Date.now();
     since = isWorthReturning(state) ? (since ?? now) : undefined;
     if (since === undefined || now - since < AFTER_MS || busy() || !isQuiet()) return void window.setTimeout(look, LOOK_MS);
