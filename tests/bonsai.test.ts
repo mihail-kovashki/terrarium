@@ -6,10 +6,10 @@ import { dayOf, momentsOf } from "../src/sim/bonsai/story";
 import { bendTowards } from "../src/bonsai/bend";
 import { fallen, hangs } from "../src/bonsai/year";
 import { deedWords, whatGoes } from "../src/bonsai/words";
-import { beyond, growLimbs, LEAST_TRUNK, pointAt, radiusAt, STARTS_AT, STEP, WIRE_STAYS, wholeUpTo, type Deed, type Limb } from "../src/sim/bonsai/tree";
+import { beyond, growLimbs, LEAST_TRUNK, pointAt, radiusAt, STARTS_AT, STEP, strippedAt, takesLast, toStrip, WIRE_STAYS, wholeUpTo, type Deed, type Limb } from "../src/sim/bonsai/tree";
 import { newsBetween } from "../src/bonsai/news";
 import { sproutsAfter } from "../src/sim/bonsai/sprout";
-import { TREE_KINDS, type TreeKind } from "../src/sim/bonsai/kinds";
+import { HABITS, TREE_KINDS, type TreeKind } from "../src/sim/bonsai/kinds";
 import { DAY_MS } from "../src/sim/growth";
 import { SEASONS, type SeasonName } from "../src/sim/season";
 
@@ -356,7 +356,7 @@ describe("a tree that lost nearly everything", () => {
   const withAnswer = (kind: TreeKind, deeds: readonly Deed[], at: number): Deed[] => [...deeds, ...sproutsAfter({ seed: SEED, kind }, deeds, at)];
   const branches = (kind: TreeKind) => grown(kind, [], start(kind)).filter(({ order }) => order === 1);
 
-  it.each(TREE_KINDS)("has a crown again after the worst that can be done to it: %s", (kind) => {
+  it.each(TREE_KINDS.filter((kind) => HABITS[kind].wakens))("has a crown again after the worst that can be done to it: %s", (kind) => {
     const at = start(kind);
     const all = grown(kind, [], at);
     const worst: Record<string, Deed[]> = {
@@ -406,6 +406,99 @@ describe("a tree that lost nearly everything", () => {
     for (const [name, { path }] of plain) expect(woken.get(name)?.path, name).toEqual(path);
     expect(takeBack(deeds).left).toEqual([]);
     expect(deedWords(deeds)).toMatch(/clipped$/);
+  });
+});
+
+describe("a pine", () => {
+  const { age } = newBonsai(SEED, 0, "pine");
+  const grown = (deeds: readonly Deed[], at: number) => growLimbs(SEED, deeds, at, undefined, "pine");
+  const young = grown([], age);
+  const branch = branchOf(young);
+  const find = (limbs: readonly Limb[], name: string) => limbs.findIndex((limb) => limb.name === name);
+  const after = (deeds: readonly Deed[], days: number) => grown(deeds, age + days * DAY_MS);
+
+  it("makes no shoot from bare wood: what is left of the branch is dead and stays", () => {
+    const deeds = [cut(branch.name, 0.15, age)];
+    expect(sproutsAfter({ seed: SEED, kind: "pine" }, deeds, age)).toEqual([]);
+    for (const days of [0, 30, 300]) {
+      const limbs = after(deeds, days);
+      expect(limbs.filter(({ name }) => name.startsWith(`${branch.name}`) && /^[/~+!]/.test(name.slice(branch.name.length)))).toEqual([]);
+      const stub = limbs[find(limbs, branch.name)]!;
+      expect(stub.length).toBe(0.15);
+      expect(stub.dead).toMatchObject({ from: 0, at: age });
+      // It no longer gets thicker either.
+      expect(radiusAt(stub, 0.12, age + days * DAY_MS)).toBeCloseTo(radiusAt(stub, 0.12, age), 9);
+    }
+  });
+
+  it("answers where it has needles, with shoots that carry on", () => {
+    const deeds = [cut(branch.name, branch.length * 0.8, age)];
+    const limbs = after(deeds, 30);
+    expect(limbs[find(limbs, branch.name)]!.dead).toBeUndefined();
+    expect(limbs.some(({ name }) => name.startsWith(`${branch.name}~`))).toBe(true);
+    expect(sproutsAfter({ seed: SEED, kind: "pine" }, deeds, age)).toEqual([]);
+  });
+
+  it("dies at the top down to the last green branch, and lower when that one goes", () => {
+    const high = 0.9;
+    const top = after([cut("0", high, age)], 1);
+    const last = (limbs: readonly Limb[]) => Math.max(...limbs.filter(({ order, length, dead }) => order === 1 && length > 0.05 && !dead).map(({ foot }) => foot));
+    expect(top[0]!.dead!.from).toBeCloseTo(Math.min(last(top), high - 0.025), 6);
+    const next = top.find(({ foot, order }) => order === 1 && foot === last(top))!;
+    const lower = after([cut("0", high, age), cut(next.name, 0.012, age + 1)], 1);
+    expect(lower[0]!.dead!.from).toBe(last(lower));
+    expect(lower[0]!.dead!.from).toBeLessThan(next.foot);
+  });
+
+  it("is stripped as a whole piece, bleaches, and all of that is kept and taken back", () => {
+    const cuts = [cut("0", 0.9, age), cut(branch.name, 0.15, age + 1)];
+    const before = after(cuts, 1);
+    const at = age + DAY_MS;
+    const { limb, from } = toStrip(before, 0, 0.9)!;
+    const strip: Deed = { do: "strip", at, limb: before[limb]!.name, from };
+    const limbs = after([...cuts, strip], 40);
+    expect(strippedAt(limbs[0]!, 0.9)).toBe(at);
+    expect(strippedAt(limbs[0]!, from - 0.1)).toBeUndefined();
+    expect(toStrip(limbs, 0, 0.9)).toBeUndefined();
+    // Nothing moves for it.
+    expect(limbs.map(({ path }) => path)).toEqual(after(cuts, 40).map(({ path }) => path));
+    const shape = bonsaiShape(limbs, SEED, age + 40 * DAY_MS, 0, undefined, "pine");
+    expect([shape.positions, shape.normals, shape.colors].every((all) => all.every(Number.isFinite))).toBe(true);
+    expect(shape.grain.some((value, i) => i % 4 === 3 && value === 2)).toBe(true);
+    const kept = { ...newBonsai(SEED, 5, "pine"), age: at, deeds: [...cuts, strip].map((deed) => ({ ...deed, ...("from" in deed && { from: Math.round(deed.from * 1e4) / 1e4 }) })) as Deed[] };
+    expect(readBonsai(writeBonsai(kept))).toEqual(kept);
+    expect(takeBack(kept.deeds, kept.since).taken).toHaveLength(1);
+    expect(deedWords(kept.deeds)).toBe("The top stripped");
+  });
+
+  it("never loses the last of its green, whatever is tried", () => {
+    let deeds: Deed[] = [];
+    let at = age;
+    const refused = new Set<string>();
+    for (let tries = 0; tries < 80; tries++) {
+      const limbs = grown(deeds, at);
+      const next = limbs.findIndex(({ name, order, dead }) => order < 2 && !dead && !refused.has(name));
+      if (next < 0) break;
+      const { name, order } = limbs[next]!;
+      if (takesLast(limbs, next, order === 0 ? LEAST_TRUNK : 0.012, "pine")) refused.add(name);
+      else deeds = [...deeds, cut(name, order === 0 ? LEAST_TRUNK : 0.012, at)];
+      at += 1000;
+    }
+    const left = grown(deeds, at);
+    expect(refused.size).toBeGreaterThan(0);
+    expect(left.filter(({ order }) => order >= 2).length).toBeGreaterThan(15);
+    expect(takesLast(young, find(young, branch.name), 0.012, "elm")).toBe(false);
+  });
+
+  it("gets denser when its tips are shortened, and stays within its budget", () => {
+    let deeds: Deed[] = [];
+    for (let visit = 0; visit < 12; visit++) {
+      const at = age + visit * 14 * DAY_MS;
+      for (const { name, length, regrows } of grown(deeds, at).filter(({ order, length, cutAt }) => order >= 2 && length > 0.03 && cutAt === undefined)) deeds = addCut(deeds, { do: "cut", at, limb: name, from: length * 0.5, in: "spring" }, regrows);
+    }
+    const limbs = after(deeds, 180);
+    expect(limbs.length).toBeGreaterThan(young.length * 2);
+    expect(bonsaiShape(limbs, SEED, age + 180 * DAY_MS, 0, undefined, "pine").indices.length / 3).toBeLessThan(80_000);
   });
 });
 

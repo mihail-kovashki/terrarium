@@ -19,8 +19,8 @@ export interface Bonsai {
   since: number;
 }
 
-/** A format of its own while this is being tried, so that no jar is touched by it. The first one wrote every deed in full, until the third there was one kind of tree, and until the fourth bare wood never woke. */
-const VERSION = 4;
+/** A format of its own while this is being tried, so that no jar is touched by it. The first one wrote every deed in full, until the third there was one kind of tree, until the fourth bare wood never woke, and until the fifth nothing was stripped. */
+const VERSION = 5;
 /** Places on a limb and angles are kept this exactly. */
 const PRECISION = 1e4;
 export const rounded = (value: number): number => Math.round(value * PRECISION) / PRECISION;
@@ -34,10 +34,11 @@ export const newBonsai = (seed: number, now: number, kind: TreeKind = "elm"): Bo
  * A tree that is clipped for years has thousands of snips, so they are packed. The names of the limbs stand once,
  * sorted, and each begins with how much of the one before it stays, as a digit in base 36. The snips of one stroke
  * follow each other as pairs: which limb, and where on it. After them comes the season, on a tree that has seasons.
- * What woke in bare wood is kept in the same way, behind a word that says so.
+ * What woke in bare wood and what was stripped are kept in the same way, behind a word that says so.
  */
-type Packed = readonly [at: number, cuts: readonly number[], season?: number] | readonly [at: number, limb: number, turn: number, rise: number] | readonly [at: number, what: typeof WOKE, places: readonly number[], season?: number];
+type Packed = readonly [at: number, cuts: readonly number[], season?: number] | readonly [at: number, limb: number, turn: number, rise: number] | readonly [at: number, what: typeof WOKE | typeof BARED, places: readonly number[], season?: number];
 const WOKE = "woke";
+const BARED = "bared";
 
 export function writeBonsai({ kind, seed, id, age, deeds, lastSeen, since }: Bonsai): string {
   const names = [...new Set(deeds.map(({ limb }) => limb))].sort();
@@ -49,7 +50,7 @@ export function writeBonsai({ kind, seed, id, age, deeds, lastSeen, since }: Bon
     return same.toString(36) + name.slice(same);
   });
   const packed: Packed[] = [];
-  let stroke: { do: "cut" | "sprout"; at: number; in: Cut["in"]; places: number[] } | undefined;
+  let stroke: { do: "cut" | "sprout" | "strip"; at: number; in: Cut["in"]; places: number[] } | undefined;
   for (const deed of deeds) {
     const limb = place.get(deed.limb)!;
     if (deed.do === "wire") {
@@ -57,11 +58,12 @@ export function writeBonsai({ kind, seed, id, age, deeds, lastSeen, since }: Bon
       packed.push([deed.at, limb, whole(deed.turn), whole(deed.rise)]);
       continue;
     }
-    if (stroke?.at !== deed.at || stroke.in !== deed.in || stroke.do !== deed.do) {
-      stroke = { do: deed.do, at: deed.at, in: deed.in, places: [] };
+    const made = deed.do === "strip" ? undefined : deed.in;
+    if (stroke?.at !== deed.at || stroke.in !== made || stroke.do !== deed.do) {
+      stroke = { do: deed.do, at: deed.at, in: made, places: [] };
       const { at, places } = stroke;
-      const season = deed.in ? ([SEASONS.indexOf(deed.in)] as const) : ([] as const);
-      packed.push(deed.do === "cut" ? [at, places, ...season] : [at, WOKE, places, ...season]);
+      const season = made ? ([SEASONS.indexOf(made)] as const) : ([] as const);
+      packed.push(deed.do === "cut" ? [at, places, ...season] : [at, deed.do === "sprout" ? WOKE : BARED, places, ...season]);
     }
     stroke.places.push(limb, whole(deed.from));
   }
@@ -76,7 +78,7 @@ function unpack(limbs: readonly string[], packed: readonly Packed[]): unknown[] 
   return packed.flatMap((entry): unknown[] => {
     const [at, what] = entry;
     if (typeof what === "number") return [{ do: "wire", at, limb: names[what], turn: entry[2]! / PRECISION, rise: entry[3]! / PRECISION }];
-    const [kind, places, season] = entry[1] === WOKE ? (["sprout", entry[2], entry[3]] as const) : (["cut", entry[1] as readonly number[], entry[2] as number | undefined] as const);
+    const [kind, places, season] = entry[1] === WOKE || entry[1] === BARED ? ([entry[1] === WOKE ? "sprout" : "strip", entry[2], entry[3]] as const) : (["cut", entry[1] as readonly number[], entry[2] as number | undefined] as const);
     return Array.from({ length: places.length / 2 }, (_, i) => ({ do: kind, at, limb: names[places[i * 2]!], from: places[i * 2 + 1]! / PRECISION, ...(season !== undefined && { in: SEASONS[season] ?? "?" }) }));
   });
 }
@@ -85,7 +87,7 @@ function unpack(limbs: readonly string[], packed: readonly Packed[]): unknown[] 
 export function readBonsai(text: string): Bonsai | undefined {
   try {
     const { version, kind = "elm", seed, id = seed, age, deeds: kept, limbs, lastSeen, since = STARTS_AT } = JSON.parse(text) as Record<string, unknown>;
-    if (![1, 2, 3, VERSION].includes(version as number) || !TREE_KINDS.includes(kind as TreeKind)) return undefined;
+    if (![1, 2, 3, 4, VERSION].includes(version as number) || !TREE_KINDS.includes(kind as TreeKind)) return undefined;
     const deeds = version === 1 ? kept : unpack(limbs as string[], kept as Packed[]);
     if (!Array.isArray(deeds) || ![seed, id, age, lastSeen, since].every(Number.isFinite) || !deeds.every(isDeed)) return undefined;
     return { kind: kind as TreeKind, seed: seed as number, id: id as number, age: age as number, deeds, lastSeen: lastSeen as number, since: since as number };
@@ -98,6 +100,7 @@ function isDeed(value: unknown): value is Deed {
   if (typeof value !== "object" || value === null) return false;
   const deed = value as Record<string, unknown>;
   if (!Number.isFinite(deed.at) || typeof deed.limb !== "string") return false;
+  if (deed.do === "strip") return Number.isFinite(deed.from);
   return deed.do === "cut" || deed.do === "sprout" ? Number.isFinite(deed.from) && (deed.in === undefined || (SEASONS as readonly unknown[]).includes(deed.in)) : deed.do === "wire" && Number.isFinite(deed.turn) && Number.isFinite(deed.rise);
 }
 

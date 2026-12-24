@@ -178,10 +178,13 @@ export function atHour(look: Landscape, hour: number): Daylight {
     `#${new THREE.Color(value).multiply(new THREE.Color(walls)).multiplyScalar(fill).getHexString()}`;
   // The more of the mood's own colour, the more alike the landscapes are in strength as well.
   const strength = ({ light }: Mood) => light.strength * lerp(look.light.strength, USUAL, light.share);
-  const { mist, specks } = look;
+  const { specks } = look;
 
   const night = lerp(from.night, to.night, t);
-  const fireflies = isWinter(look) || look.specks?.glow ? 0 : night;
+  const risen = risenAt(night);
+  const mist = look.mist && mistAt(look, risen, dim);
+  const lights = look.night?.lights;
+  const fireflies = isWinter(look) || look.specks?.glow || look.night?.noFireflies ? 0 : night;
   const asMade = {
     room: { window: DAY.window, walls: DAY.walls },
     shade: { ...DAY.shade, color: shadeFor(look) },
@@ -207,8 +210,14 @@ export function atHour(look: Landscape, hour: number): Daylight {
       },
       fill: look.fill * fill,
       sky: skyAt(look, own.side, night, { top: behind("top"), low: blend(behind("bottom"), behind("top"), 0.7) }, dim),
-      ...(look.tint && { tint: { sky: dim(look.tint.sky), ground: dim(look.tint.ground), strength: look.tint.strength } }),
-      ...(mist && { mist: { ...mist, color: dim(mist.color) } }),
+      ...(look.tint && {
+        tint: {
+          sky: lights ? blend(dim(look.tint.sky), lights.low, 0.75 * risen) : dim(look.tint.sky),
+          ground: dim(look.tint.ground),
+          strength: look.tint.strength,
+        },
+      }),
+      ...(mist && { mist }),
       ...(specks && !specks.glow && { specks: { ...specks, color: dim(specks.color) } }),
     },
     night,
@@ -221,25 +230,39 @@ export function atHour(look: Landscape, hour: number): Daylight {
   };
 }
 
+/** How far the moon is up, from 0 to 1. */
+const risenAt = (night: number) => Math.max((night - HANDOVER) / (1 - HANDOVER), 0);
+
+/** Mist in the light of the hour. Where a night has a mist of its own, it sinks to that as the moon comes. */
+function mistAt({ mist, night }: Landscape, risen: number, dim: (value: string) => string): Landscape["mist"] {
+  const color = dim(mist!.color);
+  const low = night?.mist;
+  if (!low || risen === 0) return { ...mist!, color };
+  const between = (part: "amount" | "from" | "to") => lerp(mist![part], low[part], risen);
+  return { color: blend(color, low.color, risen), amount: between("amount"), from: between("from"), to: between("to") };
+}
+
 /** The moon stands where its light comes from, so it is seen from the front at the edge of a wide window. */
 const MOON = { across: (Math.PI - NIGHT.place!.around) / (Math.PI * 2) / 0.16, up: 0.8, size: 0.045, color: "#cfdcf5", halo: 0.085 };
 const STARS = 0.4;
 
 /** What is far away: the horizon sinks into the dark, and a sun gives way to stars and a moon. */
-function skyAt({ sky }: Landscape, side: number, night: number, behind: { top: string; low: string }, dim: (value: string) => string): Landscape["sky"] {
+function skyAt({ sky, night: own }: Landscape, side: number, night: number, behind: { top: string; low: string }, dim: (value: string) => string): Landscape["sky"] {
   // Until dusk any sun of the landscape's own fades, and after it the moon comes.
   const dusk = Math.min(night / HANDOVER, 1);
-  const risen = Math.max((night - HANDOVER) / (1 - HANDOVER), 0);
-  const { horizon, moon: own, stars = 0 } = sky ?? {};
+  const risen = risenAt(night);
+  const { horizon, moon: sun, stars = 0 } = sky ?? {};
   const moon =
     risen > 0
       ? { x: MOON.across * side, y: MOON.up, size: MOON.size, halo: MOON.halo, color: blend(behind.top, MOON.color, risen) }
-      : own && { ...own, size: own.size * (1 - dusk), color: blend(own.color, behind.low, dusk) };
+      : sun && { ...sun, size: sun.size * (1 - dusk), color: blend(sun.color, behind.low, dusk) };
   return {
     ...sky,
     ...(horizon && { horizon: { ...horizon, color: blend(dim(horizon.color), behind.low, 0.5 * dusk) } }),
     ...(moon && { moon }),
     stars: Math.max(stars, STARS * risen),
+    ...(own?.lights && risen > 0 && { lights: { ...own.lights, strength: own.lights.strength * risen } }),
+    ...(own?.windows && dusk > 0 && { windows: own.windows * dusk }),
   };
 }
 

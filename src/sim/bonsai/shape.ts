@@ -4,7 +4,7 @@ import { createRandom, deriveSeed } from "../random";
 import { add, along, clamp, cross, dot, ease, GOLDEN, lerp, scale, sideOf, subtract, unit } from "../shapes/kit";
 import { linear, mix, noise, type Shape, type Vec3 } from "../shapes/shape";
 import { HABITS, type Habit, type TreeKind } from "./kinds";
-import { forwardAt, passed, pointAt, radiusAt, STEP, type Limb } from "./tree";
+import { forwardAt, leavesFrom, passed, pointAt, radiusAt, STEP, strippedAt, type Limb } from "./tree";
 
 const MOSSY = linear("#66733a");
 const [FRESH, HEALED] = [linear("#ecd3a0"), linear("#6d5d50")];
@@ -13,8 +13,14 @@ const [YOUNG, YOUNG_TIP] = [linear("#8fae3f"), linear("#c3d267")];
 const [DEEP, DEEP_TIP] = [linear("#3d602c"), linear("#82a552")];
 const [MAPLE, MAPLE_TIP] = [linear("#456b2c"), linear("#7fa04a")];
 
-/** By order, the part of a limb that carries no leaves, and the corners around it. */
-const BARE = [0.86, 0.5, 0.12, 0] as const;
+const [NEEDLE, NEEDLE_TIP] = [linear("#2f5236"), linear("#6d8f58")];
+const [CANDLE, CANDLE_TIP] = [linear("#a9b866"), linear("#ecdfae")];
+/** Wood without its bark, on the day it comes off and after some weeks in the sun. */
+const [STRIPPED, SILVER] = [linear("#d3ab78"), linear("#c4c1b6")];
+/** In days. */
+const BLEACHES = 40;
+
+/** By order, the corners around a limb. */
 const SIDES = [24, 14, 4, 3] as const;
 /** A branch thinner than this is a shoot. */
 const SLIGHT = 0.017;
@@ -28,7 +34,8 @@ export interface BonsaiShape extends Shape {
   /**
    * Where a vertex of wood is in its limb: across it two ways and along it, and then how much bark there is. On a leaf
    * that stays, all are 0. On one that falls it is the foot of the leaf, and then when its turn comes, from -0.01 for
-   * the first to -1 for the last.
+   * the first to -1 for the last. On wood that lost its bark the last one is 2, and on needles only the second one is
+   * more than 0, because snow stays on them. On a candle it is as on a leaf that falls.
    */
   grain: Float32Array;
   /** For each limb, and then for the end, its first vertex and its first index. */
@@ -173,6 +180,7 @@ export function bonsaiShape(limbs: readonly Limb[], seed: number, now: number, f
     drawWood(sheet, limb, limbs[limb.parent], seed, now, habit);
     if (limb.wiredAt !== undefined) drawWire(sheet, limb, now);
     if (habit.sheds) drawFork(sheet, limb, now, habit, crown);
+    if (habit.leaf.shape === "needles") drawTip(sheet, limb, now, habit, crown);
     drawLeaves(sheet, limb, crown, now, habit);
   }
   const { size, corners } = sheet;
@@ -405,8 +413,58 @@ function woodColor(limb: Limb, at: Vec3, s: number, old: number, seed: number, {
   return isFirst(limb) ? mix(color, MOSSY, mossAt(s, at, seed)) : color;
 }
 
+/** A part of a limb that has no bark: a dead end from some place on, or a streak that runs down from a dead branch. */
+interface Bared {
+  from: number;
+  /** How far it reaches down from there. */
+  long: number;
+  /** Its middle and half its width, as angles. Without them it goes all around. */
+  at?: { angle: number; half: number };
+  days: number;
+}
+function baredOf(limb: Limb, now: number): Bared[] {
+  const { dead, streaks = [], seed } = limb;
+  const all: Bared[] = [];
+  for (const { from, at } of dead?.stripped ?? []) if (at <= now) all.push({ from, long: from > 0 ? 0.13 : 0, days: (now - at) / DAY_MS });
+  for (const { foot, way, wide, at } of streaks) {
+    if (at > now || foot > limb.length) continue;
+    const place = around(limb, foot);
+    const angle = Math.atan2(dot(way, place.up), dot(way, place.side));
+    const half = clamp((wide * 1.15) / radiusAt(limb, foot, now), 0.25, 1.1);
+    all.push({ from: foot, long: lerp(0.1, 0.24, noise(seed, foot * 50, 3, 3)), at: { angle, half }, days: (now - at) / DAY_MS });
+  }
+  return all;
+}
+/** How bare it is here, from 0 to 1, and for how many days. */
+function bareAt(all: readonly Bared[], s: number, angle: number, seed: number): readonly [number, number] {
+  let [most, since] = [0, 0];
+  for (const { from, long, at, days } of all) {
+    let bare: number;
+    if (at) {
+      const down = (from - s) / long;
+      if (down > 1 || down < -0.35) continue;
+      // It gets narrower on its way, and winds a little as the wood does.
+      const turned = angle - at.angle - down * 0.5;
+      const beside = Math.abs(Math.atan2(Math.sin(turned), Math.cos(turned)));
+      const half = at.half * (down < 0 ? Math.sqrt(1 + down / 0.35) : (1 - down) ** 0.7);
+      bare = clamp(0.5 + (half - beside) * 2.2);
+    } else {
+      // On the living part, the bark ends in tongues.
+      const edge = from - long * noise(seed + 21, Math.cos(angle) * 1.3 + 4, 0, Math.sin(angle) * 1.3 + 4) ** 1.5 * 1.6;
+      bare = long === 0 ? 1 : clamp(0.5 + (s - edge) * 30);
+    }
+    if (bare > most) [most, since] = [bare, days];
+  }
+  return [most, since];
+}
+const bleached = (days: number): Vec3 => mix(STRIPPED, SILVER, 1 - Math.exp((-3 * days) / BLEACHES));
+/** Without its bark, wood is slimmer, and a dead end wears away towards its tip. */
+const wornAt = ({ dead, length }: Limb, s: number): number => (dead && s > dead.from ? 0.88 * (1 - 0.5 * ((s - dead.from) / (length - dead.from || 1)) ** 2.4) : 0.88);
+
 function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, now: number, habit: Habit): void {
-  const { rough } = habit.bark;
+  const { rough, ages } = habit.bark;
+  const plates = (s: number, old: number): number => old * rough * (ages > 0 ? 0.35 + 0.65 * (1 - Math.exp((passed(limb, s) - now) / (ages * DAY_MS))) : 1);
+  const bared = limb.dead || limb.streaks ? baredOf(limb, now) : [];
   const { order, length, cutAt } = limb;
   // Around a thin shoot, nobody sees as many corners.
   const count = isFirst(limb) ? 44 : order < 2 && radiusAt(limb, 0, now) < SLIGHT ? 7 : SIDES[order]!;
@@ -422,12 +480,14 @@ function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, 
     for (let k = 0; k < count; k++) {
       const angle = (k / count) * Math.PI * 2;
       const [c, n] = [Math.cos(angle), Math.sin(angle)];
-      const wide = twig ? twig.wide : girth(angle);
+      const [bare, days] = bared.length > 0 ? bareAt(bared, place.s, angle, limb.seed) : NOTHING;
+      const wide = (twig ? twig.wide : girth(angle)) * (bare > 0 ? lerp(1, wornAt(limb, place.s) * (1 + 0.42 * (noise(limb.seed, Math.cos(angle + place.s * 6) * 3 + 5, place.s * 4, Math.sin(angle + place.s * 6) * 3 + 5) - 0.5)), bare) : 1);
       const [ox, oy, oz] = [side[0] * c + up[0] * n, side[1] * c + up[1] * n, side[2] * c + up[2] * n];
       const [x, y, z] = [middle[0] + ox * wide, middle[1] + oy * wide, middle[2] + oz * wide];
-      const color = twig ? twig.color : woodColor(limb, [x, y, z], place.s, old, seed, habit);
+      const bark = twig ? twig.color : woodColor(limb, [x, y, z], place.s, old, seed, habit);
+      const color = bare > 0 ? mix(bark, bleached(days), ease(0.35, 0.65, bare)) : bark;
       const v = sheet.vertex(x, y, z, ox, oy, oz, color[0], color[1], color[2]);
-      sheet.bark(v, c * wide, n * wide, place.s, old * rough);
+      sheet.bark(v, c * wide, n * wide, place.s, lerp(plates(place.s, old), 2, bare));
       ring.push(v);
     }
     if (below.length > 0) sheet.join(below, ring);
@@ -446,7 +506,7 @@ function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, 
     const trunk = radiusAt(on, root.s, now);
     const leaves = trunk / clamp(dot(forward, out), 0.45, 1);
     if (length <= leaves) {
-      if (cutAt !== undefined) drawScar(sheet, limb, on, out, now, seed, habit);
+      if (cutAt !== undefined && strippedAt(on, root.s) === undefined) drawScar(sheet, limb, on, out, now, seed, habit);
       return;
     }
     const thick = radiusAt(limb, 0, now);
@@ -475,9 +535,12 @@ function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, 
         const [a, b, c] = [(1 - t) * (1 - t), 2 * t * (1 - t), t * t];
         const point: Vec3 = [from[0] * a + by[0] * b + to[0] * c, from[1] * a + by[1] * b + to[1] * c, from[2] * a + by[2] * b + to[2] * c];
         // The first ring lies just below the bark, so that nothing shows between them.
-        const v = sheet.put(i === 0 ? along(point, bark[k]!.out, -0.0015) : point, bark[k]!.out, woodColor(limb, point, begins * t, color, seed, habit));
+        const [bare, days] = bared.length > 0 ? bareAt(bared, begins * t, angle, limb.seed) : NOTHING;
+        const v = sheet.put(i === 0 ? along(point, bark[k]!.out, -0.0015) : point, bark[k]!.out, bare > 0.5 ? bleached(days) : woodColor(limb, point, begins * t, color, seed, habit));
         const [gx, gy, gz] = bark[k]!.grain;
-        sheet.bark(v, lerp(gx, Math.cos(angle) * girth, t), lerp(gy, Math.sin(angle) * girth, t), lerp(gz, begins, t), old * rough);
+        // The fibres of bare wood run out of the trunk along the branch.
+        if (bare > 0.5) sheet.bark(v, Math.cos(angle) * girth, Math.sin(angle) * girth, begins * t, 2);
+        else sheet.bark(v, lerp(gx, Math.cos(angle) * girth, t), lerp(gy, Math.sin(angle) * girth, t), lerp(gz, begins, t), plates(begins * t, old));
         return v;
       });
       if (i === 0) seam = { ring, bark };
@@ -501,6 +564,7 @@ function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, 
   seam?.ring.forEach((v, k) => sheet.normals.set(seam!.bark[k]!.out, v * 3));
 
   if (cutAt === undefined || order === 3) return;
+  if (strippedAt(limb, length) !== undefined && order <= 1) return drawSplinters(sheet, limb, below, bleached(bareAt(bared, length, 0, limb.seed)[1]), now);
   // The cut is pale at first, and slowly heals over.
   const color = mix(FRESH, HEALED, ease(1, 21, (now - cutAt) / DAY_MS));
   const end = around(limb, length);
@@ -512,6 +576,28 @@ function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, 
     return sheet.put(along(end.middle, outAt(end, angle), girthAt(limb, length, angle, now, seed) * 0.95), end.forward, color);
   });
   rim.forEach((a, k) => sheet.triangle(hub, a, rim[(k + 1) % count]!));
+}
+
+const NOTHING = [0, 0] as const;
+
+/** The end of dead wood is not cut but torn: its fibres go on in points of their own. */
+function drawSplinters(sheet: Sheet, limb: Limb, below: readonly number[], color: Vec3, now: number): void {
+  const { length, seed } = limb;
+  const end = around(limb, length);
+  const r = radiusAt(limb, length, now) * wornAt(limb, length);
+  sheet.from = length;
+  const deep = sheet.put(along(end.middle, end.forward, -r * 0.4), end.forward, scale(color, 0.45));
+  sheet.bark(deep, 0, 0, length, 2);
+  const tips = below.map((_, k) => {
+    const angle = (k / below.length) * Math.PI * 2;
+    const out = outAt(end, angle);
+    const far = r * (0.4 + 6 * noise(seed + 5, Math.cos(angle) * 2.2 + 7, 0.5, Math.sin(angle) * 2.2 + 7) ** 2 * 1.3);
+    const v = sheet.put(along(along(end.middle, out, r * 0.6), end.forward, far), out, color);
+    sheet.bark(v, Math.cos(angle) * r * 0.6, Math.sin(angle) * r * 0.6, length + far, 2);
+    return v;
+  });
+  sheet.join(below, tips);
+  tips.forEach((a, k) => sheet.triangle(deep, a, tips[(k + 1) % tips.length]!));
 }
 
 /** Where the rings of a limb are. The finest wood needs fewer of them than its path has points, and the roots more. */
@@ -627,14 +713,14 @@ function drawWire(sheet: Sheet, limb: Limb, now: number): void {
   }
 }
 
-function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number, { leaf: own, sheds }: Habit): void {
-  const { order, full, length, finer, thin, small } = limb;
+function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number, { leaf: own }: Habit): void {
+  const { order, length, finer, thin, small } = limb;
   const random = createRandom(limb.seed);
   // Where a tree is cut again and again, its leaves stay smaller and stand closer.
   const fine = clamp(finer / 2);
   const long = own.long * lerp(1, 0.78, fine);
   const apart = own.apart * lerp(1, own.closer, fine);
-  const start = finer > 0 ? Math.min(BARE[order]!, 0.3) * full : BARE[order]! * full;
+  const start = leavesFrom(limb);
   // Once the wood here is old, all of it that comes before `start` has been bare for long.
   const bare = order <= 1 && (now - passed(limb, Math.min(start, length))) / DAY_MS > BARES + 1;
   for (let s = (order <= 1 ? 0 : start) + apart / 2, i = 0; s <= length; s += s < small.from ? apart : apart * small.by, i++) {
@@ -676,9 +762,75 @@ function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number, { leaf:
     const size = long * (s < small.from ? 1 : small.by) * smooth(clamp((days + 0.4) / 3.9)) * wide * left * (s < start ? 1 - ease(BARES - 5, BARES, days) : 1);
     const r = radiusAt(limb, s, now);
     // Each at a height of its own, so that a pad has some depth.
-    if (sheds) lobed(sheet, px + wx * r, py + wy * r + (drift - 0.5) * long * 0.25, pz + wz * r, wx, wy, wz, fx, fy, fz, ox, oy, oz, size, old, light, 0.01 + 0.99 * drift);
+    if (own.shape === "needles") needles(sheet, [px, py, pz], forward, i * GOLDEN, [ox, oy + 0.55, oz], size * (finer > 0 ? 1.12 : 1), r, old, light, fan, drift, finer > 0 ? 2 : 3);
+    else if (own.shape === "lobed") lobed(sheet, px + wx * r, py + wy * r + (drift - 0.5) * long * 0.25, pz + wz * r, wx, wy, wz, fx, fy, fz, ox, oy, oz, size, old, light, 0.01 + 0.99 * drift);
     else leaf(sheet, px + wx * r, py + wy * r + (drift - 0.35) * long * 0.8, pz + wz * r, wx, wy, wz, fx, fy, fz, ox, oy, oz, size, old, light);
   }
+}
+
+/** Needles that stand together on a twig, up and ahead. Below it there are none, as growers pluck them. */
+function needles(sheet: Sheet, at: Vec3, forward: Vec3, angle: number, out: Vec3, size: number, r: number, old: number, light: number, fan: number, drift: number, count: number): void {
+  const side = sideOf(forward);
+  const over = cross(side, forward);
+  for (let k = 0; k < count; k++) {
+    // From one side over the top to the other.
+    const turn = ((angle * 0.318 + k / count) % 1) * Math.PI * 1.24 - 0.38;
+    const beside = add(scale(side, Math.cos(turn)), scale(over, Math.sin(turn)));
+    const way = unit(add(along(scale(forward, lerp(0.35, 1, fan)), beside, 0.95), [0, 0.16, 0]));
+    needle(sheet, along(at, beside, r * 0.7), way, out, size * lerp(0.8, 1.12, (drift * 7 + k * 0.37) % 1), old, light * lerp(0.86, 1.14, (fan * 5 + k * 0.61) % 1), drift * 6 + k * 2);
+  }
+}
+/** One needle, which is a single thin triangle. */
+function needle(sheet: Sheet, at: Vec3, way: Vec3, out: Vec3, size: number, old: number, light: number, roll: number): void {
+  const [a, b] = [sideOf(way), cross(sideOf(way), way)];
+  const wide = along(scale(a, Math.cos(roll)), b, Math.sin(roll) * 0.6);
+  const half = 0.0016 + size * 0.018;
+  const [foot, tip] = [mix(YOUNG, NEEDLE, old), mix(YOUNG_TIP, NEEDLE_TIP, old)];
+  const color = scale(foot, light);
+  const corners = [sheet.put(along(at, wide, -half), out, color), sheet.put(along(at, wide, half), out, color), sheet.put(along(at, way, size), add(out, scale(way, 0.35)), scale(tip, light))] as const;
+  // Snow stays on them.
+  for (const v of corners) sheet.bark(v, 0, 1, 0, 0);
+  const facing = dot(cross(scale(wide, 2 * half), way), out);
+  if (facing >= 0) sheet.triangle(corners[0], corners[1], corners[2]);
+  else sheet.triangle(corners[1], corners[0], corners[2]);
+}
+
+/** A tip that came to rest ends in a brush of needles, and in spring in a candle. */
+function drawTip(sheet: Sheet, limb: Limb, now: number, habit: Habit, crown: Crown): void {
+  const { length, cutAt, seed, order, finer, small } = limb;
+  if (cutAt !== undefined || length < 0.02) return;
+  const grown = ease(1, 8, (now - passed(limb, length * 0.985)) / DAY_MS);
+  if (grown === 0) return;
+  const random = createRandom(deriveSeed(seed, 5));
+  const [forward, at] = [forwardAt(limb, length), pointAt(limb, length)];
+  sheet.from = length;
+  const from: Vec3 = [(at[0] - crown.at[0]) / crown.wide, (at[1] - crown.at[1]) / crown.high, (at[2] - crown.at[2]) / crown.wide];
+  const light = lerp(0.62, 1.1, clamp(Math.hypot(...from) * 0.75 + from[1] * 0.3));
+  const out = add(scale(unit([from[0], from[1] + 0.25, from[2]]), 0.7), [0, 1.1, 0]);
+  const [side, over] = [sideOf(forward), cross(sideOf(forward), forward)];
+  const long = habit.leaf.long * small.by * grown;
+  // On a tree that was clipped for long there are many more tips, and each needs less.
+  const count = finer > 0 ? 4 : order === 3 ? 7 : 10;
+  for (let k = 0; k < count; k++) {
+    const angle = k * GOLDEN + random();
+    const beside = add(scale(side, Math.cos(angle)), scale(over, Math.sin(angle)));
+    const way = unit(add(along(forward, beside, lerp(0.3, 1.1, random())), [0, 0.3, 0]));
+    if (way[1] < -0.2) continue;
+    needle(sheet, at, way, out, long * lerp(0.75, 1.1, random()), 1, light * lerp(0.9, 1.25, random()), k);
+  }
+  // Candles stand upright, those at the top the longest.
+  const late = random();
+  const high = lerp(0.03, 0.055, random()) * (order === 3 ? 0.75 : 1) * lerp(0.8, 1.3, clamp(from[1] * 0.5 + 0.5)) * grown;
+  const up = unit(add(scale(forward, 0.45), [0, 1, 0]));
+  const [a, b] = [sideOf(up), cross(sideOf(up), up)];
+  const ring = (s: number, wide: number, color: Vec3) =>
+    [0, 1, 2].map((k) => {
+      const way = add(scale(a, Math.cos(k * 2.094)), scale(b, Math.sin(k * 2.094)));
+      const v = sheet.put(along(along(at, up, high * s), way, wide), way, scale(color, light));
+      sheet.bark(v, ...at, -0.01 - 0.99 * late);
+      return v;
+    });
+  sheet.join(ring(0, 0.0046, CANDLE), ring(1, 0.0014, CANDLE_TIP));
 }
 
 /** A small leaf, folded along its middle: from its foot along `w`, facing `f`, and shaded by `o`. */

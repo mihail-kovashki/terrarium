@@ -1,3 +1,4 @@
+import { DAY_MS } from "../sim/growth";
 import type { Bonsai } from "../sim/bonsai/keep";
 import { growLimbs, radiusAt, WIRE_STAYS, type Limb } from "../sim/bonsai/tree";
 import { BRANCH, TRUNK } from "./words";
@@ -10,6 +11,9 @@ export interface News {
 
 /** A limb has to be this much thicker before it is worth a word. */
 const THICKER = 1.06;
+
+/** Stripped wood is as pale as it gets after this long. */
+const SILVER_AFTER = 30 * DAY_MS;
 
 /** Where a limb came from a cut, or grew on from one, and when. */
 const answeredAt = ({ name, born, again }: Limb): number => (again ? again.at : /[~+!][^/]*$/.test(name) ? born : -1);
@@ -42,12 +46,15 @@ export function newsBetween(tree: Pick<Bonsai, "seed" | "kind" | "deeds">, limbs
   // One that was wired again since still has a wire on it.
   const set = limbs.flatMap(({ name, wiredAt }, i) => (freed.has(name) && wiredAt === undefined ? [i] : []));
 
+  const silver = limbs.flatMap(({ dead }, i) => (dead?.stripped.some(({ at }) => at + SILVER_AFTER > from && at + SILVER_AFTER <= to) ? [i] : []));
+
   const words = [
     ...(set.length > 0 ? [set.length === 1 ? "the wire came off, and the branch stayed as you bent it" : "the wires came off, and the branches stayed as you bent them"] : []),
+    ...(silver.length > 0 ? ["the wood you stripped has turned silver"] : []),
     // Shoots from bare wood come seldom, so they are the news.
     ...(woke > 0 ? [wokeWords(woke)] : shoots.length > 0 ? [cutWords(shoots.length)] : []),
   ].join(". ");
-  if (words) return { which: new Set([...set, ...shoots]), words: words.replace(/(^|\. )[a-z]/g, (first) => first.toUpperCase()) };
+  if (words) return { which: new Set([...set, ...silver, ...shoots]), words: words.replace(/(^|\. )[a-z]/g, (first) => first.toUpperCase()) };
 
   const thick = thickened(tree, limbs, from, to);
   if (thick < 0) return undefined;
