@@ -20,6 +20,8 @@ export interface Stage {
 
 /** The room in the reflections is drawn again once its light has changed by this much, which nobody can see. */
 const ROOM_STEP = 0.012;
+/** How far the edges of the windows are blurred in it. */
+const SOFT = 0.03;
 /** How dark the shadow on the table is by day. */
 const SHADE = 0.22;
 
@@ -35,7 +37,7 @@ export function createStage(renderer: THREE.WebGLRenderer, vessel?: Vessel): Sta
 
   const studio = createStudio();
   let pmrem: THREE.PMREMGenerator | undefined = new THREE.PMREMGenerator(renderer);
-  let room = pmrem.fromScene(studio.scene, 0.03);
+  let room = pmrem.fromScene(studio.scene, SOFT);
   scene.environment = room.texture;
   pmrem.dispose();
   pmrem = undefined;
@@ -97,7 +99,7 @@ export function createStage(renderer: THREE.WebGLRenderer, vessel?: Vessel): Sta
       studio.tint(window, walls);
       pmrem ??= new THREE.PMREMGenerator(renderer);
       const before = room;
-      room = pmrem.fromScene(studio.scene, 0.03);
+      room = pmrem.fromScene(studio.scene, SOFT);
       scene.environment = room.texture;
       before.dispose();
     },
@@ -111,6 +113,9 @@ export function createStage(renderer: THREE.WebGLRenderer, vessel?: Vessel): Sta
     },
   };
 }
+
+/** Works out the light of the room once more and keeps everything that takes, for `rehearseRoom`. */
+export const createRoom = (renderer: THREE.WebGLRenderer): void => void new THREE.PMREMGenerator(renderer).fromScene(createStudio().scene, SOFT);
 
 const apart = (a: THREE.Color, b: THREE.Color) =>
   Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b));

@@ -65,6 +65,8 @@ export function createGiving({ state, putDown, whole }: Game): Extra {
   button.addEventListener("click", () => {
     putDown();
     button.closest("details")!.open = false;
+    // Until there is a link, there is nothing to send or to copy, and a click would do nothing.
+    send.disabled = copy.disabled = link === undefined;
     from.value = readKept(FROM) ?? "";
     says.textContent = "";
     dialog.showModal();

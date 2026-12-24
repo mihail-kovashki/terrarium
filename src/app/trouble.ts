@@ -11,7 +11,7 @@ const AGAIN = "terrarium.again";
  * Returns whether it does, because the second time it is something else, and so
  * it is in a browser that can't draw.
  */
-export function loadAgain(): boolean {
+function loadAgain(): boolean {
   if (!canDraw()) return false;
   try {
     if (window.sessionStorage.getItem(AGAIN) !== null) return false;
@@ -22,6 +22,13 @@ export function loadAgain(): boolean {
   window.location.reload();
   return true;
 }
+
+/** A part of the game, once it is here. If it is gone, the page loads again and nothing goes on until then. */
+export const fetched = <T>(part: Promise<T>): Promise<T> =>
+  part.catch((error: unknown) => {
+    if (!loadAgain()) throw error;
+    return new Promise<T>(() => {});
+  });
 
 /** The game is there, so after the next update it may load again by itself once more. */
 export function started(): void {

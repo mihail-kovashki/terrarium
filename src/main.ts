@@ -4,6 +4,7 @@ import { groundAt, type Bed } from "./sim/layers";
 import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
+import { askedHow } from "./app/beginning";
 import { createBench } from "./app/bench";
 import { createComeBack } from "./app/comeBack";
 import { createClipboard } from "./app/clipboard";
@@ -57,6 +58,7 @@ import { makeExtras, readTryouts, showTryouts } from "./app/tryouts";
 import { createWaterControl } from "./app/waterControl";
 import { landscapeOf, waterOf } from "./landscape";
 import { seasonFelt } from "./render/seasons";
+import { isComplete, isCovered, lift } from "./app/waiting";
 import { treeInTray } from "./app/trees";
 import { createWelcome } from "./app/welcome";
 import { createWatchLife } from "./app/watchLife";
@@ -70,6 +72,8 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
+import { caughtUp, drawOnce, prepare, seenIn } from "./render/prepare";
+import { rendererOn } from "./render/rehearse";
 import { blow, loadModels, prepareModelsWith, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
@@ -110,7 +114,7 @@ const history = new History();
 const calm = askCalm();
 const sounds = createSounds(() => window.localStorage, tryouts.on("touch"));
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = rendererOn(canvas);
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
 // When the graphics were taken away and come back, what was drawn once is gone, such as the light of the room.
@@ -236,7 +240,12 @@ const soilTool = createSoilTool({ ...onGround, camera: orbit.camera });
 const KINDS_HIGH = tryouts.on("layers") || tryouts.on("dew") ? 36 : 0;
 /** The bench is as high as what lies on it, so it makes room by itself. */
 const benched = tryouts.on("bench");
-const makeRoom = (pixels: number) => void (benched || orbit.raise(pixels));
+const raise = (pixels: number) => {
+  orbit.raise(pixels);
+  lift(pixels);
+};
+const makeRoom = (pixels: number) => void (benched || raise(pixels));
+if (!benched) lift(0);
 const groundBar = createGroundBar(soilTool, (pixels) => makeRoom(pixels > 0 ? pixels + KINDS_HIGH : pixels));
 const layerTool = tryouts.on("layers") ? createLayerTool(onGround) : undefined;
 
@@ -649,7 +658,7 @@ const watchLife = createWatchLife({
 if (tryouts.on("grow")) watchLife.show();
 if (tryouts.on("copies")) createCopyHint(state, jar.hasBefore);
 if (benched) {
-  bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise: orbit.raise });
+  bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise, planting: () => planting });
   refreshBar();
 }
 
@@ -695,9 +704,8 @@ if (jar.unread) {
 } else if (tryouts.on("welcome")) {
   welcome = createWelcome({
     state,
-    others: jar.hasBefore(),
     sawGrowth: comeBack?.on ?? false,
-    plant: () => void startPlanted(),
+    plant: startPlanted,
     chooseLandscape: jarMenu.choose,
     notice,
     busy: () => planting || arrange.carrying !== undefined || waits(),
@@ -777,18 +785,32 @@ window.addEventListener("pointerdown", () => void delete document.body.dataset.t
 
 // All at once, before the first picture asks for them one after the other. The browser then makes them side by side.
 // What is still to be put in the jar comes along, because one shader takes longer than all the others.
-scene.add(standIns());
-renderer.compile(scene, orbit.camera);
+const later = standIns();
+scene.add(later);
+/** Whether a picture can be drawn without a halt. */
+let prepared = false;
+let show = () => {};
+/** Once the jar can be seen. */
+export const shown = new Promise<void>((done) => (show = done));
+void (async () => {
+  if (askedHow()) {
+    // Somebody is looking at the first question, so the page has to answer meanwhile, and what they plant shouldn't halt it either.
+    await prepare(renderer, scene, orbit.camera);
+    await drawOnce(renderer, scene, orbit.camera, [...seenIn(scene), ...later.children]);
+    shade.update();
+    await caughtUp(renderer);
+    prepared = true;
+    return;
+  }
+  // Nobody can do anything yet, and all at once is the quickest.
+  renderer.compile(scene, orbit.camera);
+  prepared = true;
+  await shown;
+  await drawOnce(renderer, scene, orbit.camera, later.children);
+})();
 /** Stands for the reflection in water, because whatever is drawn into a picture needs shaders of its own. */
 const picture = new THREE.WebGLRenderTarget(1, 1);
-prepareModelsWith((thing) => {
-  const onScreen = renderer.compileAsync(thing, orbit.camera, scene);
-  const before = renderer.getRenderTarget();
-  renderer.setRenderTarget(picture);
-  const mirrored = renderer.compileAsync(thing, orbit.camera, scene);
-  renderer.setRenderTarget(before);
-  return Promise.all([onScreen, mirrored]);
-});
+prepareModelsWith((thing) => Promise.all([null, picture].map((target) => prepare(renderer, thing, orbit.camera, target, scene))));
 
 let last = performance.now();
 /**
@@ -806,7 +828,7 @@ renderer.setAnimationLoop((now) => {
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
   const shaping = (layerTool?.step(seconds) ?? false) || soilTool.step(seconds);
-  const growing = comeBack?.step(now) ?? false;
+  const growing = prepared && (comeBack?.step(now) ?? false);
   const moving = itemsView.step(state.soil, seconds) || growing;
   // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
   const quiet = hand.quiet(now);
@@ -830,7 +852,7 @@ renderer.setAnimationLoop((now) => {
   const casting = falling || frame.busy || spreading || acting || noticed || !!fish?.out || !!seasons?.lively || stirred || wanted.some((after) => after < STILL_MS);
   if (lively && awake > 0) wanted.push(fish?.out || stirred ? QUICK_FRAME_MS : look.every);
   if (turning || falling || frame.busy || spreading || acting || noticed) wanted.push(NOW);
-  if (now - drawn < Math.min(STILL_MS, ...wanted)) return;
+  if (!prepared || now - drawn < Math.min(STILL_MS, ...wanted)) return;
 
   for (const extra of extras) extra.draw?.(frame, (now - drawn) / 1000);
   // The shade under things only changes when one of them does.
@@ -847,6 +869,8 @@ renderer.setAnimationLoop((now) => {
   if (renderer.shadowMap.autoUpdate) shadowed = now;
   renderer.render(scene, orbit.camera);
   renderer.shadowMap.autoUpdate = true;
+  // A picture of the jar may stand in front of it, which it has to match before that goes.
+  if (!isCovered() || (isComplete() && !turning && !moving)) show();
   if (acting || frame.busy || turning) changedLook = true;
   else if (bench && changedLook && quiet > PORTRAIT_AFTER_MS && !ground.inHand()) {
     bench.portray(canvas, orbit.camera);

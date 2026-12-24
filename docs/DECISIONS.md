@@ -763,6 +763,27 @@ The reflection in still water is a second picture of the jar, half as wide and h
 On 2026-12-24 on the owner's M1 Max at 3024 × 1964, from the usual place, with 30 grown things and all experiments on, at load 11 to 13, medians by the graphics card's own clock while the camera turns: hot spring 4.8 to 4.2 ms, forest pool 3.6 to 3.2, a canyon with a pool in it 4.0 to 3.2. With only the wind: 3.1 to 2.6, 2.6 to 2.1 and 2.4 to 1.5. Very close, where the water fills the picture, there is little to save.
 
 A landscape without `mirror` still shows the jar in its water, more so the flatter one looks across, so its reflection can't simply be left out. Drawing the reflection before the main picture instead of in the middle of it was tried in several runs and made no clear difference on that Mac.
+
+## The first question does not wait for the game
+
+A graphics card makes its programs anew on a first visit, on a Mac as on Windows. Earlier times for the first picture on the Mac were those of a second visit, because macOS keeps the programs even for a new browser profile. With programs it had never seen, the page stood still for more than a second right after the first question had appeared.
+
+- **The question comes first.** `src/start.ts` fetches only a few kilobytes and asks at once, from what the browser keeps (`src/app/beginning.ts`). The game is fetched meanwhile (`src/load.ts`), and an answer given early waits for it. `tests/beginning.test.ts` keeps anything large out of that first part, and `scripts/fetch-early.mjs` tells the browser right away what comes next, so that nobody else waits longer.
+- **The page can be used while the jar gets ready.** Behind the question, `src/render/prepare.ts` has all programs made side by side and draws nothing until they are there. Then it draws one of each kind of thing on a single point, one after the other, because even a finished program costs a Mac up to 0.3 s when it is first used. The reflection in water does the same for itself. Until the jar shows, its tools don't either.
+- **The light of the room is rehearsed.** three.js works it out in one go and waits for one program after the other. `src/render/rehearse.ts` goes through it once without drawing, sees which programs it takes, and has them made side by side first. That helps every first visit, also without the question.
+
+`renderer.compileAsync` can't be trusted while something is drawn at the same time. It asks each material for its present program, which may be the one for the screen again, and then says too early that all are ready. On Windows the page stood still for 1.7 to 2.8 s because of that. `prepare` therefore remembers which programs were missing.
+
+Measured on 2026-12-24 on the owner's Mac with the built game, at load 10 to 20, all experiments on, with programs it had never seen:
+
+| | Before | After |
+|---|---|---|
+| The question with its two pictures | 2.1 s (one run) | 0.05 s |
+| The page stands still after the question | 1.2 to 1.5 s, and 0.3 s later on | once, for 0.2 s |
+| The jar shows | 1.8 to 2.1 s | 2.2 to 2.3 s |
+
+So the jar itself comes a little later, behind a question that people look at for longer than that. Where nothing is asked, everything but the light of the room is still made at once, because that is quickest. On an imitated phone with a slow line (1.6 Mbit/s, processor 4 times slower) the question is there after 0.5 s instead of 4.2, and the jar after 4.4 instead of 4.3.
+
 ## A plant in the hand shows how big it gets
 
 Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down. It shows as well while a plant in the jar is resized, and the bar above it goes faint for that time, because it stands just where the crown will be: a tree that looked right at five days left the picture two weeks later, because its size had been chosen by how it stood among the grass on the first day.
@@ -772,6 +793,17 @@ What has a face or a door turns towards whoever puts it down (`turnTowards` in `
 Painted ground runs out in one short, even slope of two and a half cells. It used to depend on how long and how strongly one painted: at once it showed the grid, and as a thin fringe it was ragged, because the ground's shader moves its edge a little.
 What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. A model that shines, flutters or turns has a shader of its own, so it only counts as loaded once that is made. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.
 
+## A picture of the jar stands where the jar will be
+
+Between the first question and the jar there was only the outline of one. Now a picture of the bare jar stands behind the question, the plants come into it for whoever chooses the planted one, and it melts into the real jar once that is drawn and its plants stand still (`src/app/waiting.ts`).
+
+- The pictures are taken by `npm run pictures -- --welcome` with the game's own camera, one wide and one tall for phones, 10 to 17 KB each. Held against the real jar in windows of five shapes, the best match was with no shift and no change of size.
+- The game moves the jar up to make room for the tools, but not what is behind it. The usual room is in the pictures already, and only the few points that are left move the whole picture.
+- The reflection in water comes about a second after the jar on a first visit, so it is not in the pictures either. Waiting for it kept the tools away for a second longer.
+- The picture stays behind the question until it is answered, however long that takes, and the models of the planted jar are fetched meanwhile. So nobody who chose plants sees a bare jar first. Where one is seen all the same, it is "being planted" and not "still empty".
+- They show the jar by day. At other hours the melting takes twice as long, and looks as if the light changed.
+- When the first landscape or its planting changes, the pictures have to be taken again. `tests/welcomePictures.test.mjs` fails until that is done. It knows how the landscape is made, its models and the size of its plants, but not how the ground, the glass or the light are drawn.
+- When the first landscape or its planting changes, the pictures have to be taken again.
 ## Five things in the jar's menu
 
 The menu had grown to ten entries and covered a phone's screen. It keeps the name, "What it remembers", "Show or give", "New jar or landscape" and "Your shelf". A picture, a film, the story and a gift open in place under "Show or give". Everything about copies is in Settings, because a copy is for safety and no part of tending a jar. The reminder to save one still does it with one press.

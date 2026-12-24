@@ -196,7 +196,7 @@ export const LANDSCAPES: ReadonlyMap<string, Landscape> = new Map(
   Object.entries(files).map(([path, file]) => [path.slice("./landscapes/".length, -".ts".length), file.default]),
 );
 
-export const FIRST_LANDSCAPE = "mossy-forest";
+export { FIRST_LANDSCAPE } from "./firstLandscape";
 /** How a jar shows whose landscape this version does not know. It stays the same when another one comes first. */
 const UNKNOWN = "forest";
 
