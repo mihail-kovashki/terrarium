@@ -29,7 +29,7 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 - **A shelf by the window.** All of a player's jars in a row, each alive and at its own age. With a hundred landscapes this becomes the front door of the game. Issue #41 is the first step.
 - **Photo and postcard.** Hide the interface, choose the focus and the blur, and save a picture with the jar's name and age.
 - **A film of your own jar.** Being tried behind the switch `film`: a slow turn, a day or a year in a few seconds, to keep or send.
-- **See what grew.** Being tried behind the switch `return`: after an hour or more the jar opens as it was left, and grows to today in about four seconds.
+- **See what grew.** Being tried behind the switch `return`: the jar opens as it was left, and the days that were missed pass over it. It ends at one thing worth telling. [COMING-BACK.md](COMING-BACK.md) describes it. After less than four hours it only grows to today.
 - **Who comes to your jar.** Being tried behind the switch `guests`: open flowers bring a butterfly, water a damselfly, old wood a beetle and mushrooms, mist a snail, and moss in the shade glows with glow-worms at night.
 - **Small figures that live here.** Being tried behind the switch `residents`: a hedgehog, mouse, frog or tortoise that the player lets live in the jar is found doing something else after an hour or more away. It is a figurine, so nobody sees it move, and it keeps its spot.
 - **A life of its own.** Being tried behind the switch `life`: mushrooms, young plants, wild flowers, fallen leaves, a cactus in flower, an acorn or a snail's shell come by themselves while nobody looks.
@@ -58,7 +58,7 @@ The switch `together` turns on all of them except those marked `apart` in `src/a
 |---|---|---|
 | `bench` | `app/bench.ts`, `app/toolPictures.ts`, `src/bench.css` | `benched` in `main.ts` and `app/itemBar.ts`, and the families in `app/catalogue.ts` |
 | `grow` | `app/watchLife.ts`, `sim/life.ts` | The button `#watch`, `.watching` in `style.css`, and `watching` in `Frame` |
-| `return` | `app/comeBack.ts` | `comeBack` in `render/items.ts` |
+| `return` | `app/comeBack.ts`, `app/tidingWords.ts`, `sim/tidings.ts`, `COMING-BACK.md` | `comeBack` in `render/items.ts`, `comeBack` in `main.ts`, `hand` in `app/extras/life.ts`, and `.returning` in `style.css` |
 | `guests` | `sim/draws.ts`, `app/lately.ts` | `lately` in `sim/visitors.ts` and `sim/finds.ts`, `drawn` in `app/extras/visitors.ts`, and the glow-worm in `render/visitors.ts` |
 | `residents` | `app/residents.ts`, `sim/residents.ts` | `pose`, `fits` and `drawn` in `render/items.ts`, `drawn` for the lamps in `main.ts`, `modelsAtHome` in `start.ts`, and `#lives` |
 | `life` | `app/extras/life.ts`, `app/findWords.ts`, `sim/grown.ts`, `render/finds.ts`, `sim/shapes/found.ts` | `#noticed`. `sim/finds.ts` stays for the save, or only its list of names |

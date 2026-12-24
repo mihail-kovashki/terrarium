@@ -490,7 +490,7 @@ The soil's grid is far too coarse for the lines of a rake, so they are not part 
 
 ## The jar grows before your eyes when you return
 
-With the switch `return` the plants are drawn as they were when the jar was last saved, and then as they grow to today. Growth slows down with age, so playing the time evenly would show all of it in the first moment after two months away. `ageBetween` therefore spreads the change evenly and not the time. Only the drawing waits, and the jar can be used from the first moment. The first click, key or scroll does what it always does, and the plants catch up in the usual way, which takes about a second.
+With the switch `return` the plants are drawn as they were when the jar was last saved, and then as they grow to today. Growth slows down with age, so playing the time evenly would show all of it in the first moment after two months away. Up to two weeks away the time is played evenly, because nights pass over the jar as well (see "The time away is played back" below). `ageBetween` therefore spreads the change evenly and not the time. Only the drawing waits, and the jar can be used from the first moment. The first click, key or scroll does what it always does, and the plants catch up in the usual way, which takes about a second.
 
 ## Plants grow old over a year
 
@@ -529,6 +529,14 @@ Older jars get their pages from the plants that are still there. They say "Drawn
 With the switch `guests`, `src/sim/draws.ts` says what in a jar draws somebody: open flowers, plants beside open water, old wood, moss in the shade of something taller, and mist within the last day. `visitors` and `life` both ask it, so chance only leaves a quiet day now and then. There is still room for three at once, and what was planted today brings somebody tomorrow. Glow-worms do not count, because they sit still, and by day they can hardly be seen.
 
 Nothing lists who has come or could come, because a list would turn this into a collection to complete. The first time somebody comes to a jar, one line says who it is and why ("A damselfly has come to the water"), and after that they come unannounced. The browser remembers that and the last misting, not the save. All lines about what is new go through `src/app/notice.ts`, so only one shows at a time.
+
+## The time away is played back, and one true thing is told
+
+`docs/COMING-BACK.md` says what a return should be. With the switch `return`, `src/app/comeBack.ts` shows it: the light runs through the hours that were missed, plants grow evenly with them, what came by itself comes up when it was born, and the view leans in to what is told. Only the drawing waits. The jar is up to date from the first frame, so whatever the player does ends it at once and nothing can be lost.
+
+`src/sim/tidings.ts` finds what to tell by growing the plants again as they were, and searches for the hour in which something came to be: a vine on a stone, two patches of moss that touch, a plant above its neighbour. So a sentence can't say what isn't there. It rests after each step, because that takes a few milliseconds a plant, and nothing moves before it is known where to. What is hidden behind something else is worth less. The side to look from is worked out from how large everything is today, because it is still drawn as it was.
+
+A flower that is ready at night is said to open in the morning. Never more than six nights are shown, so that the light changes less than once a second.
 
 ## A figure is found, never seen moving
 

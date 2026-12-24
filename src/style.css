@@ -692,6 +692,32 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   pointer-events: none;
 }
 
+/* While the days that were missed go by, there is only the jar. Its tools come back with the player. */
+.bar,
+#views,
+.corner,
+.time {
+  transition: opacity 1.2s;
+}
+
+.returning :is(.bar, #views, .corner, .time, #hint) {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+/* What is told then is all there is to read, and stands below what it speaks of. */
+body.returning #noticed {
+  bottom: 40px;
+  padding: 10px 22px;
+  border-radius: 24px;
+  font-size: 18px;
+}
+
+.returning #noticed button {
+  display: none;
+}
+
 /* While there is nothing to look at yet, there is nothing to choose about how to look at it. */
 body:has(#hint:not([hidden])) #views {
   visibility: hidden;
