@@ -138,7 +138,7 @@ Starts with the still pool experiment. Water is a level the ground can rise abov
 | 53 | [Mangrove edge](#53-mangrove-edge) | `mangrove-edge` | Built |
 | 54 | [Frozen lake](#54-frozen-lake) | `frozen-lake` | Built |
 | 55 | [Hot spring](#55-hot-spring) | `hot-spring` | Built |
-| 56 | [Waterfall gorge](#56-waterfall-gorge) | `waterfall-gorge` | Built |
+| 56 | [Waterfall gorge](#56-waterfall-gorge) | `maple-falls` | Built |
 | 57 | [Sunken reef](#57-sunken-reef) | `sunken-reef` | Built |
 | 58 | [Kelp forest](#58-kelp-forest) | `kelp-forest` | Built |
 | 59 | [Planted river](#59-planted-river) | `river-aquarium` | Built |
@@ -889,6 +889,8 @@ Little scenes with someone just out of sight. Each has one warm light, one small
 - **Reuses:** Mist, still water, ash cone.
 
 ### 56. Waterfall gorge
+
+Built anew on 2026-12-24 as `maple-falls`: a higher fall between dark, wet rocks, a clear pool, and one red maple that leans over it. The first one keeps its name `waterfall-gorge` and is retired, so jars that have it look as before.
 
 *Loud place heard from far away.* Known by one thin white fall down a dark wall.
 
