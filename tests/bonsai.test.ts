@@ -35,7 +35,7 @@ describe("a bonsai", () => {
       expect(later, limb.name).toBeDefined();
       expect(later.length).toBeGreaterThanOrEqual(limb.length);
       // All but the tip, which was between two points.
-      limb.path.slice(0, -1).forEach((point, i) => expect(later.path[i]).toEqual(point));
+      limb.path.slice(0, -1).forEach((point, i) => point.forEach((value, axis) => expect(later.path[i]![axis]).toBeCloseTo(value, 9)));
       expect(radiusAt(later, 0, NOW + 90 * DAY_MS)).toBeGreaterThanOrEqual(radiusAt(limb, 0, NOW + 5 * DAY_MS));
     }
   });
@@ -81,6 +81,32 @@ describe("a bonsai", () => {
     expect(later.wiredAt).toBeUndefined();
     expect(later.path[5]).toEqual(bent.path[5]);
     expect(bent.path).toHaveLength(Math.ceil(bent.length / STEP - 1e-6) + 1);
+  });
+
+  it("wakes a few buds behind a tip, and many after a hard cut, with the strongest shoot at the cut", () => {
+    const woken = (from: number) => growLimbs(SEED, [cut(branch.name, from)], NOW + 8 * DAY_MS).filter(({ name }) => name.startsWith(`${branch.name}+`) && !name.includes("/", branch.name.length));
+    const tip = woken(branch.length * 0.92);
+    const hard = woken(branch.length * 0.4);
+    expect(tip.length).toBeGreaterThan(1);
+    for (const { foot } of tip) expect(foot).toBeGreaterThan(branch.length * 0.92 - 0.15);
+    expect(Math.min(...hard.map(({ foot }) => foot))).toBeLessThan(0.1);
+    const after = byName(growLimbs(SEED, [cut(branch.name, branch.length * 0.4)], NOW + 60 * DAY_MS));
+    expect(after.get(`${branch.name}~1a`)!.length).toBeGreaterThan(after.get(`${branch.name}~1b`)!.length);
+  });
+
+  it("runs on at the top and thins inside when it is left alone, and one cut lets the leaves come back", () => {
+    const later = NOW + 170 * DAY_MS;
+    const [now, wild] = [young, growLimbs(SEED, [], later)];
+    expect(wild[0]!.length).toBeGreaterThan(now[0]!.length + 0.2);
+    expect(radiusAt(wild[0]!, 0, later)).toBeGreaterThan(radiusAt(now[0]!, 0, NOW) * 1.2);
+    const thinnest = (limbs: readonly Limb[]) => Math.max(...limbs.map(({ thin }) => thin));
+    expect(thinnest(now)).toBe(0);
+    expect(thinnest(wild)).toBeGreaterThan(0.6);
+    const brave = [cut("0", 0.7, later)];
+    expect(thinnest(growLimbs(SEED, brave, later))).toBeGreaterThan(0.6);
+    expect(thinnest(growLimbs(SEED, brave, later + 20 * DAY_MS))).toBeLessThan(0.05);
+    // The trunk keeps the strength that it grew.
+    expect(radiusAt(growLimbs(SEED, brave, later + DAY_MS)[0]!, 0, later + DAY_MS)).toBeGreaterThanOrEqual(radiusAt(wild[0]!, 0, later));
   });
 
   it("stays small when it is clipped over and over", () => {

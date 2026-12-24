@@ -127,6 +127,7 @@ const work = createWork({
   canvas,
   orbit,
   tree: () => tree,
+  seed: () => bonsai.seed,
   begin() {
     stopPlaying();
     catchUp();
@@ -145,7 +146,7 @@ const work = createWork({
   say: (text) => say(text ?? WORDS[work.tool]),
   calm: () => calm.matches,
 });
-scene.add(work.shears);
+scene.add(...work.shows);
 
 // Buttons and keys
 

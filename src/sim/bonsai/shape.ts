@@ -237,17 +237,20 @@ function drawWire(sheet: Sheet, limb: Limb, now: number): void {
 }
 
 function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number): void {
-  const { order, full, length, finer } = limb;
+  const { order, full, length, finer, thin } = limb;
   const random = createRandom(limb.seed);
   // Where a tree is cut again and again, its leaves stay smaller.
   const long = LEAF * lerp(1, 0.62, clamp(finer / 4));
   const start = finer > 0 ? Math.min(BARE[order]!, 0.3) * full : BARE[order]! * full;
   // Once the wood here is old, all of it that comes before `start` has been bare for long.
   const bare = order <= 1 && (now - passed(limb, Math.min(start, length))) / DAY_MS > BARES + 1;
-  for (let s = (order <= 1 ? 0 : start) + APART / 2, i = 0; s < full && s <= length; s += APART, i++) {
+  for (let s = (order <= 1 ? 0 : start) + APART / 2, i = 0; s <= length; s += APART, i++) {
     const [tilt, wide, bright, late] = [random() * 0.7 - 0.35, 0.85 + random() * 0.3, 0.82 + random() * 0.3, random()];
     const [ax, ay, az] = [random() * 0.36 - 0.18, random() * 0.36 - 0.18, random() * 0.36 - 0.18];
     if (bare && s < start) continue;
+    // One after the other they grow small in the shade and go.
+    const left = 1 - clamp((thin * 1.1 - ((late * 7.13) % 1)) / 0.1);
+    if (left <= 0) continue;
     const days = (now - passed(limb, s)) / DAY_MS - late * 0.5;
     if (days <= 0 || (s < start && days > BARES)) continue;
     sheet.from = s;
@@ -274,7 +277,7 @@ function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number): void {
     const [ox, oy, oz] = [cx * whole + fx * 0.55, (cy + 0.25) * whole + fy * 0.55 + 0.35, cz * whole + fz * 0.55];
     const light = lerp(0.55, 1.08, clamp(inside * 0.75 + cy * 0.3)) * bright;
     const old = ease(2, 12, days);
-    const size = long * smooth(clamp((days + 0.4) / 3.9)) * wide * (s < start ? 1 - ease(BARES - 5, BARES, days) : 1);
+    const size = long * smooth(clamp((days + 0.4) / 3.9)) * wide * left * (s < start ? 1 - ease(BARES - 5, BARES, days) : 1);
     const r = radiusAt(limb, s, now);
     leaf(sheet, px + wx * r, py + wy * r, pz + wz * r, wx, wy, wz, fx, fy, fz, ox, oy, oz, size, old, light);
   }

@@ -6,6 +6,7 @@ import { addCut, rounded } from "../sim/bonsai/keep";
 import { forwardAt, pointAt, radiusAt, type Deed, type Limb, type Wire } from "../sim/bonsai/tree";
 import { climb, ease, lerp } from "../sim/math";
 import { bendTowards, heldAt, onScreen, type Bent } from "./bend";
+import { createBuds, wakesAt } from "./buds";
 import { createShears, type Bite } from "./shears";
 import type { Spot, TreeView } from "./treeView";
 import { whatGoes } from "./words";
@@ -48,6 +49,8 @@ interface Options {
   canvas: HTMLCanvasElement;
   orbit: OrbitCamera;
   tree(): TreeView;
+  /** The seed of the tree. */
+  seed(): number;
   /** Brings the tree up to the present, and returns its age. */
   begin(): number;
   deeds(): readonly Deed[];
@@ -60,9 +63,10 @@ interface Options {
 }
 
 /** The hands: what the pointer does to the tree with each tool, and the shears that show it. */
-export function createWork({ canvas, orbit, tree, begin, deeds, done, redraw, say, calm }: Options) {
+export function createWork({ canvas, orbit, tree, seed, begin, deeds, done, redraw, say, calm }: Options) {
   const { camera, controls } = orbit;
   const shears = createShears();
+  const buds = createBuds();
   let tool: Tool = "cut";
   let hold: Hold | undefined;
   /** A quick tap only shows what would go, and waits there for another one. */
@@ -292,7 +296,8 @@ export function createWork({ canvas, orbit, tree, begin, deeds, done, redraw, sa
   };
 
   return {
-    shears: shears.group,
+    /** What it shows in the scene beside the tree. */
+    shows: [shears.group, buds.mesh],
     get tool() {
       return tool;
     },
@@ -340,7 +345,15 @@ export function createWork({ canvas, orbit, tree, begin, deeds, done, redraw, sa
       }
       const was = moved;
       moved = false;
-      return [shears.step(seconds, bites(), closed, camera, calm()), bends, closing !== undefined, closed > 0, was].includes(true);
+      const cuts = tool === "cut" && !closing && marked ? tree().limbs[marked.limb] : undefined;
+      const wakes = buds.step(
+        seconds,
+        cuts && `${cuts.name} ${marked!.from}`,
+        () => wakesAt(seed(), deeds(), { limb: cuts!.name, from: marked!.from, regrows: cuts!.regrows }, tree().age),
+        tree().group.position,
+        camera,
+      );
+      return [wakes, shears.step(seconds, bites(), closed, camera, calm()), bends, closing !== undefined, closed > 0, was].includes(true);
     },
   };
 }

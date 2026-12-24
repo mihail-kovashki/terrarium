@@ -26,11 +26,27 @@ With a finger, holding a branch shows the shears a little above the finger. Slid
 
 ![Shears over a branch, a branch being bent, and the same on a phone](pr/bonsai-tools.jpg)
 
+## How the tree answers
+
+MiKo asked whether a bonsai should want a firm hand, as real ones do: cut in the right places, or it does not get bushy, and it overgrows. It fits, as long as neglect only makes a wilder tree and never a dead one.
+
+![One tree over four months: left alone, its tips taken, and cut back hard](pr/bonsai-tended.jpg)
+
+| What growers say | In the tree |
+|---|---|
+| The tip holds back the buds behind it. Without it the next one breaks first, then a few more, and these [hold the rest back again](https://evergreengardenworks.com/pruning2.htm) | A tip cut wakes the buds just behind it. The shoot at the cut is the strongest and comes first, the others later and smaller |
+| [Regular pruning](https://bonsaiempire.com/basics/styling/pruning) makes the crown dense | Each round of cuts gives finer wood and smaller leaves |
+| Big cuts give [new buds inside](https://bonsaitonight.com/2016/03/25/cutting-back-a-japanese-maple/) the tree | The harder the cut, the further back buds wake |
+| What grows most [thickens fastest](https://bonsai4me.com/developing-deciduous-bonsai-branch-structures-part-1/) | Wood that runs freely gets up to a third thicker and keeps that when it is cut. So thickness comes from the time before a hard cut, and not from the cut itself |
+| Growth goes to the top and the outside, and inner branches die in the end | Left alone for months, the top runs on and leaves inside thin out. Here the twigs stay, and any cut on that branch or the trunk brings their leaves back in two weeks |
+
+When the shears rest at a place, faint green points show where buds would wake. A tip shows a row of them close behind, and a cut near the trunk only the few that are left there. It is a hint and not advice.
+
 ## How it stays calm
 
 - **Nothing can go wrong.** No watering, no illness, no wrong cut. A fifth of the trunk always stays and sprouts again, and undo takes back any step, also after a reload.
-- **Growth never undoes a shape.** Wood grows only at its tips, so nothing ever moves. A cut branch makes up for part of what went, never for all of it.
-- **Staying away costs nothing.** The tree grows a little past its shape and then rests.
+- **Growth never undoes a shape.** Wood grows only at its tips, so nothing ever moves, and no wood ever goes by itself. A cut branch makes up for part of what went, never for all of it.
+- **Staying away costs nothing.** After months the tree is wilder and a little bare inside, never ill. One cut turns that around, and what ran on has made the wood stronger.
 - **No score for a good tree,** and no styles to complete.
 
 ## What it shares with the jars
