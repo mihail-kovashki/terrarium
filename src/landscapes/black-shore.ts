@@ -14,6 +14,7 @@ export default {
   light: { color: "#f1f4f6", strength: 1.7, from: [-2.4, 5, 2.6] },
   fill: 0.95,
   wind: { strength: 1.1, pace: 1.2 },
+  sea: true,
   ground: {
     sound: "sand",
     color: "#2e3033",

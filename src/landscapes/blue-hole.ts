@@ -19,6 +19,7 @@ export default {
   fill: 0.74,
   tint: { sky: "#b8e8f4", ground: "#f0e4c4", strength: 0.5 },
   seasons: "tropics",
+  sea: true,
   ground: {
     sound: "sand",
     color: "#f0e6ca",

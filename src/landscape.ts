@@ -83,6 +83,8 @@ export interface Landscape {
   filter?: string;
   /** What kind of year passes there. Left out where a season would be wrong, as in a cave, under water or where it is always winter. As it was made, it is summer. */
   seasons?: Climate;
+  /** Its water is the sea, which glows a little at night. */
+  sea?: true;
   /** What comes by itself, when it is not what the group and the ground say. */
   comes?: Comes;
   /** How plants move, from 0 for still. A light breeze when left out. Under water it is slower and wider. */

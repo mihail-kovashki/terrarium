@@ -15,6 +15,7 @@ export default {
   sky: { horizon: { shape: "sea", color: "#7fa3b3", height: 0.02, shows: 0.75, from: 0.46 } },
   light: { color: "#fdf8ea", strength: 2.8, from: [-3, 5.4, 2.6] },
   fill: 0.72,
+  sea: true,
   ground: {
     sound: "grit",
     color: "#6d6a63",
