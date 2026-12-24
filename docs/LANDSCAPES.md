@@ -211,6 +211,20 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 | 99 | [One of everything](#99-one-of-everything) | `seed-of-everything` | Built |
 | 100 | [Fossil dig](#100-fossil-dig) | `fossil-dig` | Built |
 
+### Storybook
+
+Little scenes with someone just out of sight. Each has one warm light, one small joke and room for a visitor. They came after the hundred, because the owner liked the village at dusk and the paper boat best and asked for more.
+
+| # | Landscape | Name in the save | Status |
+|---|---|---|---|
+| 101 | Snow globe | `snow-globe` | Built |
+| 102 | Cottage in the clouds | `cloud-cottage` | Built |
+| 103 | Toadstool lane | `toadstool-lane` | Built |
+| 104 | Frog harbour | `frog-harbour` | Built |
+| 105 | Campfire clearing | `campfire` | Waits for the campfire |
+| 106 | Tea under the cherry | `tea-party` | Waits for the tea things |
+| 107 | Miller's hill | `millers-hill` | Waits for the windmill |
+
 ## The landscapes
 
 ### 1. Mossy forest

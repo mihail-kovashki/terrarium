@@ -2,7 +2,7 @@ import type { Landscape } from "../landscape";
 
 export default {
   label: "Village at dusk",
-  group: "Night",
+  group: "Storybook",
   feel: "Coming home",
   vessel: "globe",
   terrain: [
