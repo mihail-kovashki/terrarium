@@ -990,6 +990,11 @@ body:has(#catalogue:not([hidden])) #handles {
   display: none;
 }
 
+/* On the bench the brushes are elsewhere, and so nothing at all is left. */
+.benched #ground.plain:not(:has(#water-label:not([hidden]))) {
+  display: none;
+}
+
 #ground.spooning #materials::before {
   content: "A click adds";
   align-self: center;
