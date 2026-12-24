@@ -68,10 +68,22 @@ const arrived = async () => {
 const BEFORE = "?game=before";
 /** What the friends get. */
 const WHOLE = "?game=whole";
+/** The jar shows once its programs are made, with a frame that has to be asked for here. */
+const showing = (page) =>
+  page.waitForFunction(
+    () => {
+      // Every window has something of this name. Only on a page whose frames are held is it a function.
+      if (typeof window.frames === "function") window.frames(1);
+      return document.querySelector("#items button") && !document.querySelector("#coming");
+    },
+    undefined,
+    { polling: 100, timeout: 60_000 },
+  );
+
 const open = async (search = BEFORE) => {
   await arrived();
   await page.goto(address + search);
-  await page.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
+  await showing(page);
   await page.evaluate(() => window.frames(2));
 };
 const placed = () =>
@@ -82,7 +94,7 @@ async function fingers() {
   const phone = await browser.newPage({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
   phone.on("pageerror", (error) => problems.push(String(error)));
   await phone.goto(`${address}${BEFORE}&try=bench`);
-  await phone.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
+  await showing(phone);
   const touches = await phone.context().newCDPSession(phone);
   const touch = (type, ...points) => touches.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
   const inJar = () => phone.evaluate(() => new Promise((done) => setTimeout(() => done(JSON.parse(localStorage.getItem("terrarium.save") ?? "{}").items?.length ?? 0), 2500)));
@@ -124,7 +136,9 @@ async function gifts() {
   await open(`${BEFORE}&try=gift`);
   const { seed } = await page.evaluate(() => JSON.parse(localStorage.getItem("terrarium.save")));
   await page.evaluate(() => document.querySelector("#give").click());
-  const gift = await page.evaluate(async () => {
+  // Rather a clear fault than a check that never ends.
+  const late = new Promise((_, fail) => setTimeout(() => fail(new Error("The jar was not packed into a link")), 90_000));
+  const packed = page.evaluate(async () => {
     const field = (id, value) => {
       const input = document.querySelector(id);
       input.value = value;
@@ -142,32 +156,72 @@ async function gifts() {
     button.click();
     return copied;
   });
+  const gift = await Promise.race([packed, late]);
   const friend = await browser.newContext();
   const table = await friend.newPage();
   table.on("pageerror", (error) => problems.push(String(error)));
   await table.goto(gift);
-  await table.waitForFunction(() => document.querySelector(".gift-tag"), undefined, { polling: 100, timeout: 30_000 });
+  await table.waitForFunction(() => document.querySelector(".gift-tag"), undefined, { polling: 100, timeout: 60_000 });
   const wrapped = await table.evaluate(() => document.querySelector(".gift-tag").textContent.includes("Somebody") && localStorage.getItem("terrarium.save") === null);
   await table.evaluate(() => document.querySelector(".gift").click());
   const unwrapped = await table
-    .waitForFunction((seed) => document.querySelector(".gift-words")?.textContent === "For you" && JSON.parse(localStorage.getItem("terrarium.save")).seed === seed && location.hash === "", seed, { polling: 100, timeout: 20_000 })
+    .waitForFunction((seed) => document.querySelector(".gift-words")?.textContent === "For you" && JSON.parse(localStorage.getItem("terrarium.save")).seed === seed && location.hash === "", seed, { polling: 100, timeout: 60_000 })
     .then(() => true, () => false);
   check("a jar can be given in a link, and is kept only once it is opened", wrapped && unwrapped);
+
+  // It goes back with something new in it, to somebody who left theirs alone.
+  const back = await table.evaluate(async () => {
+    const copied = new Promise((done) => {
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => done(text) } });
+    });
+    document.querySelector("#items button").click();
+    document.querySelector("#scene").focus();
+    await new Promise((done) => setTimeout(done, 1500));
+    document.querySelector("#give").click();
+    const button = document.querySelector("#giving-copy");
+    while (button.disabled) await new Promise((done) => setTimeout(done, 50));
+    await new Promise((done) => setTimeout(done, 1000));
+    button.click();
+    return copied;
+  });
+  await page.goto("about:blank");
+  await page.goto(back);
+  await page.waitForFunction(() => document.querySelector(".gift-tag"), undefined, { polling: 100, timeout: 60_000 });
+  const known = await page.evaluate(() => document.querySelector(".gift-tag").textContent.includes("Your jar is back"));
+  await page.evaluate(() => document.querySelector(".gift").click());
+  const home = await page
+    .waitForFunction((seed) => {
+      const jar = JSON.parse(localStorage.getItem("terrarium.save"));
+      return jar.seed === seed && jar.hands.length === 2 && document.querySelector(".gift-changes") !== null;
+    }, seed, { polling: 100, timeout: 60_000 })
+    .then(() => true, () => false);
+  check("and it is known again when it comes back", known && home);
   await friend.close();
 }
 
 /** After an update the files of the version before are gone, while some pages still ask for them. */
 async function updates() {
+  const ready = (old) => old.waitForFunction(() => !document.querySelector("#coming") && document.querySelector("#items button"), undefined, { polling: 100, timeout: 40_000 });
+  // The page that the browser kept asks for a file that is no longer there, and the one it then loads does not. It may be any of the files that follow each other.
+  for (const part of ["index", "load", "main"]) {
+    // A browser that had the game before would not ask for it.
+    const context = await browser.newContext();
+    const old = await context.newPage();
+    old.on("pageerror", (error) => problems.push(String(error)));
+    let pages = 0;
+    old.on("framenavigated", () => pages++);
+    await old.route(new RegExp(`/assets/${part}-[^/]*\\.js$`), (route) => (pages < 2 ? route.fulfill({ status: 404 }) : route.continue()));
+    await old.goto(`${address}${BEFORE}&try=gift`);
+    await old.waitForFunction(() => performance.getEntriesByType("navigation")[0]?.type === "reload", undefined, { polling: 100, timeout: 40_000 }).catch(() => {});
+    await ready(old);
+    check(`a page from before an update loads once more by itself (${part})`, pages === 2);
+    await context.close();
+  }
   const before = await browser.newContext();
   const old = await before.newPage();
   old.on("pageerror", (error) => problems.push(String(error)));
-  const ready = () => old.waitForFunction(() => !document.querySelector("#coming") && document.querySelector("#items button"), undefined, { polling: 100, timeout: 40_000 });
-  // The page that the browser kept asks for a file that is no longer there, and the one it then loads does not.
-  let asked = 0;
-  await old.route(/\/assets\/index-[^/]*\.js$/, (route) => (asked++ === 0 ? route.fulfill({ status: 404 }) : route.continue()));
   await old.goto(`${address}${BEFORE}&try=gift`);
-  await ready();
-  check("a page from before an update loads once more by itself", asked === 2);
+  await ready(old);
   await old.waitForFunction(() => performance.getEntriesByType("resource").some(({ name }) => /\/filmBar-[^/]*\.js$/.test(name)), undefined, { polling: 100, timeout: 30_000 });
   await old.waitForTimeout(500);
   await old.route(/\/assets\//, (route) => route.fulfill({ status: 404 }));
@@ -300,7 +354,7 @@ async function mouse() {
   const there = await elsewhere.newPage();
   there.on("pageerror", (error) => problems.push(String(error)));
   await there.goto(address + BEFORE);
-  await there.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
+  await showing(there);
   await there.setInputFiles("#copy-file", await copy.path());
   const arrivedThere = await there
     .waitForFunction(

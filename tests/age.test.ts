@@ -44,3 +44,8 @@ describe("what a jar says of its age", () => {
     expect(ageOf({ ...jar, layers })).toBe("only ground so far");
   });
 });
+
+it("doesn't call a jar empty while its plants are on their way", () => {
+  expect(ageOf({ age: 0, items: [], layers: [] })).toBe("still empty");
+  expect(ageOf({ age: 0, items: [], layers: [] }, true)).toBe("being planted");
+});

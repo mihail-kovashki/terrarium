@@ -1,39 +1,35 @@
-import { receive } from "./app/arrival";
-import { offers } from "./app/offers";
-import { modelsAtHome } from "./app/residents";
-import { peekJar } from "./app/storage";
-import { loadAgain, showTrouble, started } from "./app/trouble";
-import { FIRST_LANDSCAPE } from "./landscape";
-import { loadGlass } from "./render/glass";
-import { loadModels } from "./render/shape";
-import { JAR } from "./sim/jar";
+import { askHow, asksFirst, looksNew, questionShown } from "./app/beginning";
+import { fetched, showTrouble, started } from "./app/trouble";
+import { fetchPicture, melt, standIn, waitFor } from "./app/waiting";
 
-const load = async () => {
-  // Somebody may have sent a jar with the link. Otherwise it is the one that was here last.
-  const gift = await receive();
-  const jar = gift?.gift.state ?? peekJar(() => window.localStorage, Date.now());
-  const inJar = jar?.items.flatMap(({ model }) => model ?? []).concat(modelsAtHome(jar)) ?? [];
-  // What is in the jar has to be there before it is drawn. What is on offer is fetched once the jar is showing, or as soon as it is wanted.
-  await Promise.all([loadGlass(jar?.soil.vessel ?? JAR), loadModels(inJar)]);
-  const main = await import("./main").catch((error: unknown) => {
-    if (!loadAgain()) throw error;
+// This file and what it imports are all that a first visit waits for, so nothing large may come in here.
+
+// Somebody may also come with a link that says what there is to see.
+const asks = window.location.hash.length <= 1 && asksFirst(window.location.search) && looksNew();
+if (asks) {
+  const answer = askHow();
+  // The picture stays behind the question, so that nobody sees a bare jar after choosing a planted one.
+  waitFor(answer, "person");
+  void answer.then((way) => void (way === "planted" && standIn("planted")));
+  // What the question itself shows comes first.
+  void questionShown().then(() => {
+    void standIn("empty");
+    fetchPicture("planted");
   });
-  // The page is about to go.
-  if (!main) return undefined;
-  started();
-  return offers(jar?.landscape ?? FIRST_LANDSCAPE).first.flatMap(({ models }) => models);
-};
+}
 
-void load().then(
-  async (onOffer) => {
-    if (!onOffer) return;
-    document.querySelector("#coming")!.remove();
-    // Small parts that are needed later. A page can stay open for days, and after an update they could no longer be fetched.
-    void Promise.allSettled([import("./app/gift"), import("./app/filmBar")]);
-    await loadModels(onOffer);
-  },
-  (error: unknown) => {
-    console.error(error);
-    showTrouble();
-  },
-);
+void (asks ? questionShown() : Promise.resolve())
+  .then(() => fetched(import("./load")))
+  .then(({ load }) => load())
+  .then(
+    () => {
+      started();
+      return melt();
+    },
+    (error: unknown) => {
+      console.error(error);
+      document.querySelector<HTMLDialogElement>("#welcome")?.close();
+      document.querySelector("#coming")?.remove();
+      showTrouble();
+    },
+  );
