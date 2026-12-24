@@ -21,7 +21,7 @@ export interface Dab {
 export const TERRACE = 0.13;
 
 /** 1 in the middle of a brush and 0 at its edge, with a flat middle for brushes that make things flat. */
-const softly = (away: number) => (away >= 1 ? 0 : (1 - away * away) ** 2);
+export const softly = (away: number) => (away >= 1 ? 0 : (1 - away * away) ** 2);
 const broadly = (away: number) => climb((1 - away) / 0.55);
 
 /** Works on the ground around a point. */

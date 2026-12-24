@@ -79,12 +79,13 @@ export function createBench({ state, ground, hasWater, raise }: Options) {
   for (const button of document.querySelectorAll<HTMLElement>("#brushes button")) pictured(button, button.dataset.brush ?? "");
   const water = find("#water-label");
   const panes: Record<Drawer, HTMLElement> = {
-    plant: pane(find("#items"), seeAll),
+    plant: pane(find("#items")),
     ground: pane(find("#brushes"), pictured(find("#pour-layers"), "stick")),
     water: pane(pictured(find("#mist"), "mister"), water),
     time: pane(find("#hour"), find("#season"), find("[aria-label='Jump ahead']"), find("#watch")),
   };
-  ends.append(find("#undo"), find("#redo"), find("#steps").parentElement!);
+  // Beside the tray and not in it, because on a phone it would be out of sight.
+  ends.append(seeAll, find("#undo"), find("#redo"), find("#steps").parentElement!);
   oldBar.before(bench);
   oldBar.hidden = true;
 
@@ -185,6 +186,7 @@ export function createBench({ state, ground, hasWater, raise }: Options) {
     if (isInHand("#mist")) open = "water";
     else if (ground.inHand()) open = "ground";
     else if (open === "ground") open = "plant";
+    seeAll.hidden = open !== "plant";
     bench.dataset.brushing = String(isInHand("#shape-ground"));
     for (const { name, button } of drawers) {
       button.setAttribute("aria-pressed", String(name === open));

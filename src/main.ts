@@ -14,6 +14,7 @@ import { createDewAndMist } from "./app/extras/dew";
 import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
+import { createHands } from "./app/extras/hands";
 import { createSeasons } from "./app/extras/seasons";
 import { createVisitors } from "./app/extras/visitors";
 import { createGroundBar } from "./app/groundBar";
@@ -160,6 +161,8 @@ const arrange = createArrangeTool({
   record,
   snap: precise.snap,
   plan: precise.plan,
+  byHand: tryouts.on("hands"),
+  pressedIn: sounds.soil,
   change() {
     const chosen = findItem(state, arrange.selected ?? -1);
     rake();
@@ -179,6 +182,7 @@ const onGround = {
   view: soilView,
   pick,
   bed: bedNow,
+  spoon: tryouts.on("hands"),
   allows: (soil: Bed["soil"]) => itemsView.allows(soil),
   change({ soil, layers, scatter, lines }: Bed) {
     if (soil !== state.soil) {
@@ -322,7 +326,10 @@ const photoMode = createPhotoMode({
   orbit,
   state,
   under,
-  opening: () => ground.shape(false),
+  opening() {
+    ground.shape(false);
+    hands?.hide();
+  },
   filmed: filming,
 });
 
@@ -551,7 +558,12 @@ if (benched) {
 // None of them can swim.
 const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, scene, time.skipped) : undefined;
 
-const extras: readonly Extra[] = [seasons, visitors, dew, day, fish].filter((extra) => extra !== undefined);
+/** Tools that can be seen at work. */
+const hands = tryouts.on("hands")
+  ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, look: () => look.now, calm: () => calm.matches })
+  : undefined;
+
+const extras: readonly Extra[] = [seasons, visitors, dew, day, fish, hands].filter((extra) => extra !== undefined);
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;

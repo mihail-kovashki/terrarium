@@ -12,6 +12,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Aquarium | A long glass tank instead of the jar, chosen when starting a new one, with a few small fish. Behind the switch `tank` | Trying out |
 | Water | A level, set with a slider beside the brushes, from a small pool to a full jar. Behind the switch `water` | Trying out |
 | Mister | Spray the glass and the leaves, and wipe the glass with a finger. Fine dew gathers by itself in the morning. Behind the switch `dew` | Trying out |
+| By hand | Tweezers that plant, turn and press in with one press, and a spoon that carries ground. Behind the switch `hands` | Trying out |
 | Views | The whole jar, front, above and close-up, a double click to look closer, and views to come back to | Built |
 | Pictures | Soft focus, frames, a postcard with name and age, large files | Built |
 | Pose | Tilt freely, bury and lift | Built |
@@ -53,6 +54,12 @@ Pour adds a layer on top, and every layer shows through the glass. Paint changes
 Scatter strews small things, and sweep takes them away again. They lie on rocks and wood as well as on the ground, and follow both. A jar holds up to 1,500. A new kind is one line in `src/scatters.ts` and a shape in `src/render/scatter.ts`.
 
 With the experiment on, Water sets how high the water stands. Pressing the ground down then makes a pond, and leaving a hill makes an island. Water lilies float on it, and a ring spreads when something lands in it.
+
+## By hand
+
+With the switch `hands` on, tweezers hold whatever plant is in hand. A click plants as always. Pressing and holding sets it down, dragging sideways then turns it, dragging down presses it into the ground, and letting go is the end of it. Rocks and wood follow the same press without tweezers. Beside the jar, a drag still turns the view.
+
+The spoon is the first of the brushes. Dragging carries a spoonful from one place to another, a click adds one of the chosen material, and letting go beside the ground takes it out of the jar. Each is one step to undo. For whole hills the other brushes are quicker.
 
 ## Views
 

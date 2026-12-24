@@ -1,7 +1,7 @@
 import { MATERIALS } from "../materials";
 import { SCATTERS } from "../scatters";
 import { createMoreButton } from "./moreButton";
-import { BRUSHES, type Brush, type SoilTool } from "./soilTool";
+import { type Brush, type SoilTool } from "./soilTool";
 
 /** The bar with the brushes, which shows only while the ground is being shaped. */
 export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void) {
@@ -12,8 +12,8 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
   const strengthLabel = document.querySelector<HTMLElement>("#brush-strength-label")!;
 
   /** One button for each brush, or for several that are alike. */
-  const places = [...new Set(BRUSHES.map((brush) => brush.within ?? brush.name))].map((name) => {
-    const brushes = BRUSHES.filter((brush) => (brush.within ?? brush.name) === name);
+  const places = [...new Set(tool.brushes.map((brush) => brush.within ?? brush.name))].map((name) => {
+    const brushes = tool.brushes.filter((brush) => (brush.within ?? brush.name) === name);
     const [first] = brushes as [Brush];
     return { brushes, last: first, first, label: name === "flatten" ? "Flatten" : first.label };
   });
@@ -21,10 +21,13 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = place.label;
+    button.dataset.brush = place.brushes.length > 1 ? place.first.within! : place.first.name;
     button.classList.toggle("further", place.first.further ?? false);
     button.title = `${place.brushes.length > 1 && place.label === "Flatten" ? "Level the ground, lay a slope or cut terraces" : place.first.hint} (${i + 1})`;
     button.addEventListener("click", () => choose(place.last));
-    group.append(button);
+    // It has the last number, but is the first to be seen.
+    if (place.first.name === "spoon") group.prepend(button);
+    else group.append(button);
     return { place, button };
   });
 
@@ -73,17 +76,18 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
     () => (tool.brush.name === "sweep" ? undefined : tool.scatter),
     (scatter) => {
       tool.scatter = scatter;
-      choose(BRUSHES.find(({ name }) => name === "strew")!);
+      choose(tool.brushes.find(({ name }) => name === "strew")!);
     },
   );
 
   const flattening = document.querySelector<HTMLElement>("#flattening")!;
-  const kinds = BRUSHES.filter(({ within }) => within === "flatten" || within === "scatter")
+  const kinds = tool.brushes.filter(({ within }) => within === "flatten" || within === "scatter")
     .filter(({ name }) => name !== "strew")
     .map((brush) => {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = brush.label;
+      button.dataset.brush = brush.name;
       button.title = brush.hint;
       button.addEventListener("click", () => choose(brush));
       (brush.within === "flatten" ? flattening : document.querySelector("#scatters")!).append(button);
@@ -114,7 +118,7 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
   createMoreButton(document.querySelector<HTMLButtonElement>("#more-brushes")!, "terrarium.tools.ground", (open) => {
     bar.classList.toggle("all", open);
     // A brush that is no longer in sight should not go on being used.
-    if (!open && tool.brush.further) tool.brush = BRUSHES[0]!;
+    if (!open && tool.brush.further) tool.brush = tool.brushes[0]!;
     refresh();
   });
 

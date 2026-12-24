@@ -101,9 +101,13 @@
 
 #bench #more {
   height: 66px;
-  margin-right: 4px;
+  margin: 0 6px 0 2px;
   border: 1.5px dashed #b5af9a;
   border-radius: 18px;
+}
+
+#bench #more[hidden] {
+  display: none;
 }
 
 #bench .more {
@@ -281,7 +285,7 @@
 
 .benched #new-jar {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   padding: 8px 12px 10px;
 }
 
@@ -432,8 +436,32 @@
     min-width: 36px;
   }
 
-  #bench label input {
-    width: 104px;
+  #bench #more {
+    min-width: 0;
+    padding: 0 8px;
+  }
+
+  /* The hour, the seasons and growing ahead, each in a row of its own. */
+  #bench .pane:has(#hour):not([hidden]) {
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 2px;
+    min-width: 0;
+    padding: 0;
+  }
+
+  #bench-tray:has(#hour):has(.pane:last-child:not([hidden])) {
+    mask-image: none;
+  }
+
+  #bench .pane:has(#hour) > div:not([hidden]) {
+    width: 100%;
+    padding-left: 0;
+    border: 0;
+  }
+
+  #bench :is(#season button, [data-days]) {
+    padding: 0 9px;
   }
 
   #bench-drawers {
