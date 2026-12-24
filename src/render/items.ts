@@ -528,7 +528,9 @@ export class ItemsView {
   private add(item: Item): void {
     const shape = itemShape(item.kind, item.seed, looksAge(item), item.model);
     const geometry = shapeGeometry(shape);
-    const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(geometry, materialsFor(shape).plain);
+    const { plain, shadow } = materialsFor(shape);
+    const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(geometry, plain);
+    if (shadow) mesh.customDepthMaterial = shadow;
     mesh.castShadow = mesh.receiveShadow = true;
     castShade(mesh);
     mesh.userData.id = item.id;

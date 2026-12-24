@@ -4,6 +4,7 @@ import { waterLook, type Landscape } from "../landscape";
 import { RIPPLES_OF_LIGHT } from "./groundShader";
 import { addModel } from "../sim/shapes";
 import { addFlutter, clothOf } from "./flutter";
+import { addTurning, turningShadow, type Turning } from "./turning";
 import { shadeFoot } from "./shade";
 import type { InSeason } from "./seasons";
 import type { Shape } from "../sim/shapes/shape";
@@ -45,6 +46,7 @@ export function setShape(geometry: THREE.BufferGeometry, shape: Shape): void {
     if (shape.sways) geometry.setAttribute("sways", new THREE.BufferAttribute(new Float32Array(positions.length / 3).fill(shape.sways), 1));
     if (shape.turns) geometry.setAttribute("turns", new THREE.BufferAttribute(new Uint8Array(positions.length / 3).fill(TURNS[shape.turns]), 1));
     if (shape.hangs) geometry.setAttribute("hangs", new THREE.BufferAttribute(shape.hangs, 1));
+    if (shape.turning) geometry.setAttribute("turning", new THREE.BufferAttribute(shape.turning, 1));
     if (glow) geometry.setAttribute("glow", new THREE.BufferAttribute(glow.slice(), 1));
     if (shape.drapes) geometry.setAttribute("moss", new THREE.BufferAttribute(new Float32Array(positions.length / 3).fill(CUSHION), 1));
     geometry.setIndex(new THREE.BufferAttribute(indices.slice(), 1));
@@ -296,7 +298,10 @@ function material(brightness: number): THREE.Material {
   return shadeFoot(made);
 }
 
-export type Materials = Record<"plain" | "hovered" | "selected", THREE.Material>;
+export type Materials = Record<"plain" | "hovered" | "selected", THREE.Material> & {
+  /** For its shadow, when that moves too. */
+  shadow?: THREE.Material;
+};
 
 /** Everything made in code is coloured by its vertices, so these three cover it all. */
 export const MATERIALS: Materials = {
@@ -326,31 +331,60 @@ export async function loadModels(names: readonly string[]): Promise<void> {
   await Promise.all(names.map((name) => loading.get(name)));
 }
 
+/** Models with something that moves in the wind although it doesn't grow. */
+const stirring = new Set<string>();
+export const stirs = (model: string | null): boolean => model !== null && stirring.has(model);
+
+type Mesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+
 async function loadModel(name: string): Promise<Shape> {
   const { scene } = await loader.loadAsync(`models/${name}.glb`);
-  const mesh = scene.getObjectByProperty("type", "Mesh") as THREE.Mesh<
-    THREE.BufferGeometry,
-    THREE.MeshStandardMaterial
-  >;
-  const values = (name: string) => new Float32Array(mesh.geometry.getAttribute(name).array);
+  scene.updateMatrixWorld(true);
+  const meshes: Mesh[] = [];
+  scene.traverse((one) => void (one instanceof THREE.Mesh && meshes.push(one as Mesh)));
+  const mesh = meshes.find((one) => one.name !== "turning")!;
+  const moving = meshes.find((one) => one.name === "turning");
+  // It joins the rest at once, so that one thing in the jar stays one thing for whatever picks, measures or draws it.
+  const parts = [mesh, ...(moving ? [moving] : [])];
+  for (const { geometry, matrixWorld } of parts) geometry.applyMatrix4(matrixWorld);
+  const values = (attribute: string) => joined(parts.map(({ geometry }) => geometry.getAttribute(attribute).array));
   const positions = values("position");
+  const standing = mesh.geometry.getAttribute("position").count;
+  const turning: Turning | undefined = moving && {
+    hub: new THREE.Vector3().setFromMatrixPosition(moving.matrixWorld),
+    shaft: new THREE.Vector3(0, 0, 1).transformDirection(moving.matrixWorld),
+    part: Float32Array.from({ length: positions.length / 3 }, (_, i) => (i < standing ? 0 : 1)),
+  };
   const hangs = clothOf(name, positions);
+  if (turning || hangs) stirring.add(name);
   const shape: Shape = {
     positions,
     normals: values("normal"),
     colors: new Float32Array(positions.length).fill(1),
     uvs: values("uv"),
-    indices: new Uint32Array(mesh.geometry.index!.array),
+    indices: Uint32Array.from([...mesh.geometry.index!.array, ...(moving ? Array.from(moving.geometry.index!.array, (at) => at + standing) : [])]),
     ...(hangs && { hangs }),
+    ...(turning && { turning: turning.part }),
   };
   if (mesh.material.map) mesh.material.map.anisotropy = 8;
   const lit = (brightness: number) => {
     const copy = mesh.material.clone();
     copy.color.setScalar(brightness);
     if (hangs) addFlutter(copy, wind);
+    if (turning) addTurning(copy, turning, wind);
     addDusting(copy);
     return shadeFoot(copy);
   };
-  modelled.set(shape, { plain: lit(1), hovered: lit(1.14), selected: lit(1.2) });
+  modelled.set(shape, { plain: lit(1), hovered: lit(1.14), selected: lit(1.2), ...(turning && { shadow: turningShadow(turning, wind) }) });
   return shape;
+}
+
+function joined(parts: readonly ArrayLike<number>[]): Float32Array {
+  const all = new Float32Array(parts.reduce((sum, { length }) => sum + length, 0));
+  let at = 0;
+  for (const part of parts) {
+    all.set(part, at);
+    at += part.length;
+  }
+  return all;
 }

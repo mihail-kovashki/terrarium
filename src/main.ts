@@ -56,7 +56,7 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
-import { blow, loadModels, setItemsWater } from "./render/shape";
+import { blow, loadModels, setItemsWater, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
@@ -581,8 +581,8 @@ const STILL_MS = 1000;
 /** Snow, leaves and plants in the wind move for this long after the player last did something, and then rest. */
 const LIVELY_MS = 60_000;
 const SETTLE_MS = 6000;
-/** Fish beat their tails too quickly for fewer than 30 pictures a second. */
-const FISH_FRAME_MS = 32;
+/** Fish beat their tails, and sails turn, too quickly for fewer than 30 pictures a second. */
+const QUICK_FRAME_MS = 32;
 let touched = performance.now();
 let drawn = -Infinity;
 for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "keydown", "click", "resize", "focus"]) {
@@ -618,8 +618,9 @@ renderer.setAnimationLoop((now) => {
   lamps.follow(itemsView.group, state);
   stir(drift);
   const spreading = ripple.step(seconds);
-  const lively = air.lively || seasons?.lively || look.rains || fish?.out || (look.blows && plantsIn(state).length > 0);
-  if (lively && awake > 0) wanted.push(fish?.out ? FISH_FRAME_MS : look.every);
+  const stirred = look.blows && state.items.some(({ model }) => stirs(model));
+  const lively = air.lively || seasons?.lively || look.rains || fish?.out || stirred || (look.blows && plantsIn(state).length > 0);
+  if (lively && awake > 0) wanted.push(fish?.out || stirred ? QUICK_FRAME_MS : look.every);
   if (turning || falling || frame.busy || spreading || quiet <= AFTER_INPUT_MS) wanted.push(NOW);
   if (now - drawn < Math.min(STILL_MS, ...wanted)) return;
 
