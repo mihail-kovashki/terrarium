@@ -454,9 +454,13 @@ Only frames that follow each other at once are counted. Snow, fish and wind are 
 
 Without graphics, or when the game's files don't arrive, the page says so (`src/app/trouble.ts`). It used to show buttons that did nothing.
 
-## Safari's players hear once about copies
+## A quiet word about copies, now and then
 
-With the switch `copies`, a player in Safari reads one line about saving a copy, when their jar is three days old, and never again (`src/app/copyHint.ts`). It waits until nothing else is being said, which `src/app/quiet.ts` decides for every line that speaks up by itself. It doesn't suggest adding the game to the Dock, though such a web app is said to be spared from clearing: Safari [does not copy local storage](https://developer.apple.com/videos/play/wwdc2023/10120/) into it, so the player would find an empty jar there. Not tested in real Safari.
+Jars live in one browser alone, so with the switch `copies` one line offers to save all of them in a file (`src/app/copyHint.ts`). It speaks when there are several jars, or one that is two weeks old, and never in the first three days with the game. After that it is quiet for two weeks, and each time it is passed over the pause doubles, up to 16 weeks. After a copy of everything it is quiet for 30 days. Saving one jar doesn't count while others are on the shelf.
+
+In Safari any jar with something in it is reason enough, because Safari clears what a page has kept after seven days of use without a visit, and the line says so. It doesn't suggest adding the game to the Dock, though such a web app is said to be spared from clearing: Safari [does not copy local storage](https://developer.apple.com/videos/play/wwdc2023/10120/) into it, so the player would find an empty jar there. Not tested in real Safari.
+
+The line leaves by itself after a minute. It waits until nothing else is being said, which `src/app/quiet.ts` decides for every line that speaks up by itself.
 
 ## The bench moves the controls and makes none
 
@@ -582,6 +586,20 @@ At first every cut twig forked. After twelve weekly clippings that made 61,000 l
 
 "Save all jars" writes every jar into one file, as a list of what each would be in a file of its own (`packAll` in `src/app/beside.ts`). "Open a copy" takes both kinds. Jars from such a file go on the shelf and never in place of anything: one that is here exactly like that is passed over, and one that differs is kept beside the other. Either all that can be read are kept or none, and what came from a newer version stays in the file and is counted. A jar keeps its seed, because chance in it comes from there, so two versions of one jar share a name.
 
+## A hand that only passes over the jar changes nothing
+
+Every movement of the pointer used to count as something that may change the picture. The jar was then drawn as often as the screen can show, and the shade under things was worked out anew each time, also with the pointer beside the jar. Now the jar is drawn at full speed for 0.3 seconds after a press, a key, the wheel, or a movement with a button down or a tool in hand. Pointing at something lights it up, which takes one picture. Leaves, snow and fish go on at their own pace as before (`src/app/stir.ts`), and any movement still keeps them going for another minute.
+
+Pictures a second on 2026-12-24, on the owner's Mac in headless Chromium at 60 a second, with 30 grown things and all experiments on:
+
+| | Before | After |
+|---|---|---|
+| Forest, pointer moving over the jar | 60 | 17 |
+| Hot spring, pointer moving over the jar | 60 | 17 |
+| Either, pointer moving beside the jar | 60 | 15 |
+| Either, nothing moving but the wind | 15 | 15 |
+
+What follows the hand must never lag behind it. `src/app/hand.ts` holds the rule and `tests/hand.test.ts` keeps it. Counted in a browser, every frame still has its picture with a plant from the bar in hand, with the brush, the spoon, the rake and the spray, while a standing thing is dragged, and on a slider under Time.
 ## A better model keeps the old shape to lie on
 
 On 2026-12-24 four storybook models got better looks, with outlines and heights within 0.003 of the old ones. That was not enough: in 61 jars laid out by a script with the old and the new files, 20 of 243 things tilted differently by more than a degree, one stone by 50, because which way a leaning thing tips can hang on a hair. So the new files also hold the old shape as a part named `lying` (`assets-src/lying.py`), about 40 KB before packing. Things rest on that, and the footprint is measured from it. In the same jars nothing moved at all.
