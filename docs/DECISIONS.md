@@ -545,3 +545,9 @@ While something covers the page, all keys belong to that. Keys with Cmd used to 
 Two tries at leaves in code were not recognised as leaves, and waves in code were either huge or hardly there. So these two are cut from real recordings (`docs/ASSETS.md`). Each is about half a megabyte and is only fetched when a place needs it and sound is on, so the first download stays as it was. Until it has arrived, or without a connection, the rest of the place plays without it.
 
 A loop of 46 seconds would soon be known by heart. `src/app/recordings.ts` therefore plays pieces of 15 to 24 seconds from anywhere in the recording, and each melts into the next for four seconds. Loudness was set by comparing offline renders as an ear weighs them (dBA): the forest is as loud as the windy hill, and the sea about 3 dB louder.
+
+## Models are baked on the processor, on the PC too
+
+Tried on 2026-12-24 on the owner's PC (RTX 4070, Blender 5.3.1) with `ornament-door-round`. Baking on the graphics card changed nothing in the mesh and very little in the textures, but the whole build took 38 seconds either way, because nearly all of it is making and thinning the detailed model. So the scripts stay on the processor. For large renders the card is worth it.
+
+The PC does not give the Mac's models, even on the processor and with the scripts as they were when the model was made. The door has 2,894 corners instead of 2,918 and `ornament-step-a` 629 instead of 632, with the same number of triangles. Building twice on the PC gives the same file. Why the two differ was not looked into. `docs/MACHINES.md` says what follows from it.

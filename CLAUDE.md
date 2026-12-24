@@ -47,10 +47,11 @@ When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add 
 - To compare speed, draw the builds turn by turn in one session with the same jar. One build alone swings between 5 and 10 ms, so numbers from different sessions say nothing.
 - To tidy without changing anything, take pictures of the saved jars, the switches and the landscapes before and after, with the clock and chance held still, and compare them.
 - Ask the owner about anything that changes feel, scope or art direction. Decide routine technical matters yourself and record notable ones in `docs/DECISIONS.md`.
-- Cloud machines have no GPU, so take frame rate measurements on the owner's Mac.
+- Cloud machines have no GPU, so take frame rate measurements on the owner's Mac. Numbers from the PC can't be compared with them.
+- Work is shared between the Mac, a Windows PC and the cloud. Read `docs/MACHINES.md` before starting anything on the Mac or the PC.
 
 ## Assets
 
 - Plants are generated in code. Rocks, wood, ornaments and glass come from Blender as GLB files in `public/models/`, made by the scripts in `assets-src/`. They stay as Blender wrote them, and `npm run build` packs them for the finished game.
-- Blender work runs on the owner's Mac, never in a cloud thread. Follow the Blender method in the brief.
+- Blender work runs on the owner's Mac or Windows PC, never in a cloud thread. `docs/MACHINES.md` says which does what. Follow the Blender method in the brief.
 - Third-party assets are CC0 only, with the source recorded in `docs/ASSETS.md`. The first one creates that file.

@@ -119,7 +119,7 @@ On 2026-12-23, after the forest, the owner asked to go further: a list of 100 la
  
 - **GitHub is the source of truth.** Tasks are Issues, and changes arrive as small pull requests.
 - **Many threads may work at once** until about 2026-12-30, as the owner agreed on 2026-12-23. `CLAUDE.md` says how they take turns with the files they share. After that it is two at most again, on different parts of the code, unless the owner says otherwise.
-- **Blender work runs on the owner's Mac.** Cloud threads must not attempt it.
+- **Blender work runs on the owner's Mac and Windows PC**, shared as [MACHINES.md](MACHINES.md) says. Cloud threads must not attempt it.
 - **Visual changes** include a screenshot or short clip in the pull request.
 - **Ask the owner** about anything that changes the feel, scope or art direction. Decide routine technical matters yourself and record notable ones in `docs/DECISIONS.md`.
  
