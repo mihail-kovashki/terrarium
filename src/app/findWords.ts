@@ -76,11 +76,17 @@ export function wordsFor({ what, by, plant }: Find, items: readonly Item[], name
       return ["an acorn", `turned up${beside}`];
     case "snail":
       return ["a snail", `left its shell${beside}`];
+    case "shell":
+      return ["a shell", `turned up${beside}`];
+    case "cone":
+      return ["a pine cone", `fell${beside}`];
+    case "feather":
+      return ["a bird", `left a feather${beside}`];
   }
 }
 
 /** What is worth telling first. */
-const TOLD: readonly FindName[] = ["bloom", "mushrooms", "flower", "shoot", "snail", "leaves", "acorn"];
+const TOLD: readonly FindName[] = ["bloom", "mushrooms", "flower", "shoot", "feather", "shell", "snail", "cone", "leaves", "acorn"];
 /** In the order in which they are told and shown. */
 export const asTold = (finds: readonly Find[]): Find[] => [...finds].sort((a, b) => TOLD.indexOf(a.what) - TOLD.indexOf(b.what));
 
