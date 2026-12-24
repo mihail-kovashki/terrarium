@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import { fetchEarly, isEarly } from "./scripts/fetch-early.mjs";
+import { linkPicture } from "./scripts/link.mjs";
 import { packModels } from "./scripts/pack-models.mjs";
 import { version } from "./scripts/version.mjs";
 
@@ -7,7 +8,7 @@ export default defineConfig({
   // The built game finds its files from wherever it is put.
   base: "./",
   define: { "import.meta.env.VITE_VERSION": JSON.stringify(version()) },
-  plugins: [packModels(), fetchEarly()],
+  plugins: [packModels(), fetchEarly(), linkPicture()],
   // The bonsai is an experiment with a page of its own.
   build: {
     rollupOptions: {

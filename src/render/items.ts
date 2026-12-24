@@ -23,6 +23,7 @@ import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
 import type { Vessel } from "../sim/vessel";
 import { SPECIES } from "../sim/species";
+import type { Spot } from "../sim/whereabouts";
 import type { JarState } from "../sim/state";
 import { castShade } from "./shade";
 import { groundOf, isMoss, onWater, withMoss } from "../sim/surface";
@@ -105,6 +106,12 @@ interface Plant {
   fitted?: { place: Placement; cut: Cut | null; ground: Ground; water: number | undefined };
 }
 
+/** What something is shown as, and where when that is not its own place. */
+export interface Shown {
+  model: string;
+  at?: Spot | undefined;
+}
+
 export interface Attention {
   hovered?: number | undefined;
   /** Everything that is chosen. */
@@ -138,8 +145,8 @@ export class ItemsView {
   private back: { ages: ReadonlyMap<number, number>; part: number; days: boolean } | undefined;
   /** Plants that were just put in and are still opening, with the seconds since. Undoing and redoing gives back the same item, so it goes on from there. */
   private readonly settling = new WeakMap<Item, number>();
-  /** Things that are shown as another model than they are. */
-  private poses: ReadonlyMap<number, string> = new Map();
+  /** Things that are shown as another model than they are, or elsewhere. */
+  private poses: ReadonlyMap<number, Shown> = new Map();
   /** Where the next round of reshaping starts. */
   private turn = 0;
 
@@ -176,10 +183,12 @@ export class ItemsView {
     for (const [id, node] of this.nodes) if (!present.has(id)) node.leaving = true;
   }
 
-  /** Shows some things as another model than they are, on the same spot, without any movement. */
-  pose(state: JarState, poses: ReadonlyMap<number, string>): void {
-    this.poses = poses;
+  /** Shows some things as another model than they are, or in another place, without any movement. */
+  pose(state: JarState, poses: ReadonlyMap<number, Shown>): void {
     const before = new Map([...this.nodes].map(([id, { mesh }]) => [id, mesh]));
+    // What stands elsewhere now is put there anew, or it would be seen to turn and lean on its way.
+    for (const [id, node] of [...this.nodes]) if (!node.plant && !samePlace(this.poses.get(id)?.at, poses.get(id)?.at)) this.drop(id, node);
+    this.poses = poses;
     this.refresh(state);
     for (const [id, { mesh, size }] of this.nodes) if (before.has(id) && before.get(id) !== mesh) size.value = 1;
   }
@@ -671,9 +680,14 @@ function spread(from: Float32Array | undefined, to: Float32Array | undefined, pa
 const sameFoot = (a: Ground, b: Ground, item: Item) =>
   a.moss === b.moss || groundHeight(groundOf(item, a), item.x, item.z) === groundHeight(groundOf(item, b), item.x, item.z);
 
-/** The same item with another model. Everything else is read from the item itself, which may still be moved. */
-const posed = (item: Item, model: string | undefined): Item =>
-  model === undefined || model === item.model ? item : new Proxy(item, { get: (from, key) => (key === "model" ? model : Reflect.get(from, key)) });
+/** The same item with another model or in another place. Everything else is read from the item itself, which may still be moved. */
+function posed(item: Item, shown: Shown | undefined): Item {
+  if (!shown || (shown.model === item.model && !shown.at)) return item;
+  const instead: Partial<Item> = { model: shown.model, ...(shown.at && { ...shown.at, lift: 0, tilt: null }) };
+  return new Proxy(item, { get: (from, key) => Reflect.get(Object.hasOwn(instead, key) ? instead : from, key) });
+}
+
+const samePlace = (a: Spot | undefined, b: Spot | undefined) => a?.x === b?.x && a?.z === b?.z && a?.turn === b?.turn;
 
 const sameLook = (a: Look, b: Look) => a.kind === b.kind && a.seed === b.seed && a.model === b.model;
 

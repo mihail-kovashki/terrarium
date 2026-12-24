@@ -8,6 +8,8 @@ MiKo's idea, 2026-12-24: a bonsai is an open terrarium of a sort, so the game co
 
 The shapes in the picture were cut by a script that made six visits, nine days apart. They show what the tree can become, not how the tools feel in the hand.
 
+Players see the tree grow only in its own time. To try things out, `bonsai.html?try=hurry` shows "+ 1 day" and "+ 1 week" beside the tools.
+
 ## How it plays
 
 **The first five minutes.** The first tree was shaped once and then left alone for three months, so its shape is there to be found. Its top has shot up far above the crown and glows a little, and a line says that a click there cuts it off. Two more branches hide the trunk, and the tree asks for these next. A click anywhere on what glows takes all of it, so nobody has to aim at their first cut. After three cuts, wherever they were, it asks for nothing more. Whoever began before there was a first tree gets it as their next. After that, a new tree is a young one with too many branches, and you look for the tree in it yourself. Shears open over the place under the pointer, what would fall lights up, and a line says how long it took to grow. A click closes them, slower through thick wood, and the branch drops into the tray. Cutting away shows the trunk, which is a pleasure at once and needs no waiting.

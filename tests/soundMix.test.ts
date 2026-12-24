@@ -59,6 +59,13 @@ describe("the sound of a place", () => {
     expect(at("tide-pools", 23, true).frogs).toBe(0);
   });
 
+  it("hears a waterfall, and not the brook that feeds it", () => {
+    const { waterfall, stream } = at("maple-falls");
+    expect(waterfall).toBe(1);
+    expect(stream).toBe(0);
+    expect(at("mountain-stream").waterfall).toBe(0);
+  });
+
   it("follows the season", () => {
     expect(forestIn("spring", 13).birds).toBeGreaterThan(forestIn("autumn", 13).birds);
     expect(forestIn("autumn", 13).leaves).toBeGreaterThan(forestIn("summer", 13).leaves);
