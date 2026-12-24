@@ -29,6 +29,7 @@ export default {
       { to: 0.34, color: "#3c2c20", streaks: "#5a4331", wavy: 0.025 },
     ],
   },
+  indoors: "room",
   first: ["monstera", "vine", "fern", "rose", "calathea", "ornament-greenhouse", "ornament-pot"],
   sample: [
     ["ornament-greenhouse-gable", -0.06, -0.14, 1.7, 0.12],

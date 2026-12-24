@@ -23,6 +23,8 @@ interface Options {
   bend?: ((look: Landscape) => Landscape) | undefined;
   /** Puts it in the light of an hour, which happens after everything else. */
   light?: ((look: Landscape) => Daylight | undefined) | undefined;
+  /** Lets the place be heard. */
+  heard(look: Landscape): void;
   /** Whether the sounds stay as they are. */
   hushed(): boolean;
   /** Called whenever the light has been shown again. */
@@ -47,7 +49,7 @@ export interface Look {
 }
 
 /** How the jar's landscape shows: the ground, the light, the air and the sounds of it. */
-export function createLook({ canvas, state, stage, soil, air, lamps, sounds, bend, light, hushed, lit }: Options): Look {
+export function createLook({ canvas, state, stage, soil, air, lamps, sounds, bend, light, heard, hushed, lit }: Options): Look {
   const { vessel } = state.soil;
   let now = landscapeOf(state.landscape);
   let specks = 1;
@@ -90,7 +92,7 @@ export function createLook({ canvas, state, stage, soil, air, lamps, sounds, ben
       soil.dress(now);
       if (!hushed()) {
         sounds.setGround(now.ground.sound);
-        sounds.setPlace(now.sounds);
+        heard(now);
       }
       showLight();
     },
