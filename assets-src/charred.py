@@ -10,11 +10,11 @@ import numpy as np
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from kit import fractal, hashed, linear, run, smoothstep  # noqa: E402
-from limbs import Limb, dressed, grown, mix, ramp, reach, soiled, wrapped  # noqa: E402
-from solids import carve, common, cut, finish  # noqa: E402
+from limbs import Limb, dressed, grown, mix, mossy, ramp, reach, soiled, wrapped  # noqa: E402
+from solids import carve, common, cut, finish, join, tube  # noqa: E402
 
 FAMILIES = [
-    {"kind": "wood", "look": "charred", "label": "Burnt wood", "shapes": ["standing", "fallen"], "triangles": 3400, "cage": 0.016, "quality": 80},
+    {"kind": "wood", "look": "charred", "label": "Burnt wood", "shapes": ["standing", "fallen"], "triangles": 3480, "cage": 0.0065, "quality": 80},
 ]
 LIMBS = {
     "standing": [
@@ -60,6 +60,64 @@ def scales(m, here, wide=0.030, long=0.050):
     return np.minimum(side, end), who(step, nothing + 1)
 
 
+# Where young shoots come up: x, depth, height of the foot, how tall, and which way they lean (degrees).
+SHOOTS = {
+    "standing": [(0.075, -0.125, 0.0, 0.165, -40), (0.115, -0.115, 0.0, 0.110, 10), (-0.135, 0.02, 0.0, 0.140, 170), (-0.150, -0.015, 0.0, 0.090, -130), (0.03, 0.135, 0.0, 0.130, 80)],
+    "fallen": [(-0.02, -0.135, 0.0, 0.170, -60), (0.030, -0.145, 0.0, 0.115, -10), (0.36, -0.105, 0.0, 0.120, -50), (0.395, -0.085, 0.0, 0.085, 20), (-0.30, 0.15, 0.0, 0.130, 100)],
+}
+
+
+def leaf(foot, way, up, long, wide):
+    """A small, pointed leaf, folded a little along its middle."""
+    way = np.array([np.cos(way) * np.cos(up), np.sin(way) * np.cos(up), np.sin(up)])
+    side = np.cross([0, 0, 1.0], way)
+    side /= np.linalg.norm(side)
+    top = np.cross(way, side)
+
+    def field(p):
+        q = p - foot
+        along, across, high = q @ way / long, np.abs(q @ side), q @ top
+        within = np.clip(along, 0, 1)
+        half = wide * np.sin(np.pi * within**0.72) ** 0.70 + 0.002
+        droop = high + 0.30 * long * within**2 - across * 0.22
+        return np.maximum.reduce([np.abs(droop) - 0.0042, (across - half) * 0.8, (along - 1) * long, -along * long])
+
+    return field
+
+
+def shoots(shape, seed):
+    random = np.random.default_rng(seed)
+    stems, leaves = [], []
+    for x, y, z, tall, lean in SHOOTS[shape]:
+        lean = np.radians(lean)
+        out = np.array([np.cos(lean), np.sin(lean), 0]) * tall * 0.32
+        foot = np.array([x, y, z])
+        at = lambda t: foot + out * t**1.8 + np.array([0, 0, tall * t])
+        stems.append(tube([at(t) - [0, 0, 0.03 * (t == 0)] for t in (0, 0.35, 0.7, 1.0)], [0.0052, 0.0046, 0.0040, 0.0032]))
+        turn = random.uniform(0, 6)
+        for t in np.linspace(0.45, 1.0, 3 if tall > 0.125 else 2):
+            for half in (0, np.pi):
+                size = 0.066 * (1.12 - 0.36 * t) * random.uniform(0.85, 1.15) * (0.7 + tall * 2)
+                leaves.append((at(t), turn + half + random.normal() * 0.2, 0.25 + 0.75 * t**3, size, size * 0.33))
+            turn += np.pi / 2 + random.normal() * 0.15
+    blades = [leaf(*one) for one in leaves]
+    feet = np.array([one[0] for one in leaves])
+
+    def field(p):
+        found = np.full(len(p), 0.05)
+        for stem, (x, y, z, tall, _) in zip(stems, SHOOTS[shape]):
+            near = np.hypot(p[:, 0] - x, p[:, 1] - y) < tall * 0.4 + 0.02
+            if near.any():
+                found[near] = np.minimum(found[near], stem(p[near]))
+        for blade, foot in zip(blades, feet):
+            near = np.all(np.abs(p - foot) < 0.09, 1)
+            if near.any():
+                found[near] = np.minimum(found[near], blade(p[near]))
+        return found
+
+    return field
+
+
 def detailed(look, shape, draft):
     seed = 601 if shape == "standing" else 633
     limbs = [Limb(points) for points in LIMBS[shape]]
@@ -78,9 +136,11 @@ def detailed(look, shape, draft):
     if shape == "standing":
         teeth = lambda p: (p[:, 2] - 0.86 - 0.10 * fractal(np.c_[p[:, :2] * 34, p[:, 2] * 0], seed + 3, 2) - 0.5 * (p[:, 0] - 0.05)) * 0.5
         body = common(body, teeth)
-    low, high = reach(limbs, 0.015)
+    young = shoots(shape, seed + 5)
+    body = join(body, young)
+    low, high = reach(limbs, 0.05)
     low[2] = -0.055
-    obj, p, out = carve(body, low, high, 0.0042, 1 if draft else 2, draft)
+    obj, p, out = carve(body, low, high, 0.0034, 1, draft)
     hole = smoothstep(0.004, -0.004, rag(p) - 0.004)
 
     def bark(k, m, p, out):
@@ -96,11 +156,11 @@ def detailed(look, shape, draft):
         relief = (1 - bare) * (dome * 0.0052 - crack * 0.0065 + (own - 0.5) * 0.0060 * dome + grain * 0.0016) + bare * (grain * 0.003 - 0.004) + fractal(q * 8, here + 7, 2) * 0.010
         coal = ramp(0.30 + own * 0.24 + dome * 0.20 + fractal(q * 6, here + 12, 2) * 0.22 + grain * 0.42 - crack * 0.6, "#0b0b0c", "#1d1c1d", "#343335", "#535356")
         # Ash lies on the rims of the scales, and in drifts.
-        drift = smoothstep(0.0, 0.42, fractal(q * 7, here + 8, 3) + out[:, 2] * 0.24)
+        drift = smoothstep(-0.06, 0.36, fractal(q * 7, here + 8, 3) + out[:, 2] * 0.28)
         rim = np.exp(-(((edge - 0.0052) / 0.0022) ** 2))
         ash = np.clip(rim * 0.38 * drift + drift * (0.25 + 0.5 * own) * smoothstep(-0.1, 0.5, fractal(p * 60, here + 9, 3)), 0, 0.9) * (1 - crack)
         coal = mix(coal, ramp(0.5 + grain * 0.6, "#77757a", "#a9a6a2", "#cbc7be"), ash)
-        brown = ramp(0.45 + grain * 0.6 + fractal(q * 12, here + 10, 2) * 0.35, "#2a1a10", "#6a452b", "#9b6f47")
+        brown = ramp(0.45 + grain * 0.6 + fractal(q * 12, here + 10, 2) * 0.35, "#271a12", "#5b4230", "#8a6e52")
         border = np.exp(-(((bare - 0.35) / 0.3) ** 2))
         return relief * np.clip(m["radius"] / 0.06, 0.25, 1), mix(mix(coal, brown, bare), linear("#120e0c"), border * bare * 0.7)
 
@@ -108,12 +168,20 @@ def detailed(look, shape, draft):
     if shape == "fallen":
         hole = np.maximum(hole, smoothstep(0.55, 0.8, np.abs(out[:, 0])) * smoothstep(0.42, 0.46, np.abs(p[:, 0])))
     grain = fractal(p * (np.array([75, 75, 11]) if shape == "standing" else np.array([11, 75, 75])), seed + 40, 3)
-    colour = mix(colour, ramp(0.42 + grain * 0.7, "#0d0b0a", "#33241b", "#6d4a30"), hole)
+    colour = mix(colour, ramp(0.42 + grain * 0.7, "#0d0b0a", "#30241d", "#5f4938"), hole)
     relief += (grain * 0.005 - relief) * hole
     # A dusting of ash round the foot.
     dust = smoothstep(0.10, -0.02, p[:, 2] + fractal(p * 14, seed + 41, 3) * 0.05)
     colour = mix(colour, ramp(0.5 + grain * 0.4, "#4a4643", "#8b8781"), dust * 0.40)
+    # The first moss comes back at the foot, where it is damp.
+    low_ = smoothstep(0.16, 0.0, p[:, 2])
+    moss, raised, green_ = mossy(p, out, seed + 60, -0.40 + 0.50 * low_, 0.40, 8)
+    colour, relief = mix(colour, green_, moss), relief * (1 - moss * 0.5) + raised
     colour = soiled(colour, p, seed + 90, 0.0, 0.5)
+    fresh = smoothstep(0.0030, 0.0008, young(p)) * smoothstep(-0.002, 0.002, grown(limbs, 0.024)(p))
+    vein = fractal(p * 60, seed + 61, 2)
+    colour = mix(colour, ramp(0.35 + vein * 0.4 + p[:, 2] * 2.6, "#47632c", "#728f43", "#9bb161"), fresh)
+    relief = relief * (1 - fresh)
     return finish(obj, p + out * relief[:, None], colour)
 
 

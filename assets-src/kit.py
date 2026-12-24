@@ -6,7 +6,7 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 
 def linear(code):
@@ -106,6 +106,63 @@ def simplified(high, name, triangles):
     return low
 
 
+# A part of a model that the game turns, such as the sails of a mill. It is
+# built with the rest, on the same texture, and put into the file by itself.
+
+
+def with_turning(still, turning, hub, out):
+    """
+    One mesh of what stands still and what turns. `hub` is the point it turns
+    about, and `out` the way its shaft points, away from the model.
+    """
+    turning.vertex_groups.new(name="turning").add(range(len(turning.data.vertices)), 1.0, "REPLACE")
+    only(still)
+    turning.select_set(True)
+    bpy.ops.object.join()
+    still["hub"], still["out"] = [float(v) for v in hub], [float(v) for v in out]
+    return still
+
+
+def marked(model):
+    group = model.vertex_groups["turning"].index
+    return np.array([any(g.group == group and g.weight > 0.5 for g in v.groups) for v in model.data.vertices])
+
+
+APART = np.array([0.0, -4.0, 0.0])
+
+
+def set_apart(high):
+    """Takes the turning part away while baking, or its shadow at rest would be painted on the model."""
+    points = np.empty(len(high.data.vertices) * 3)
+    high.data.vertices.foreach_get("co", points)
+    points = points.reshape(-1, 3) + marked(high)[:, None] * APART
+    high.data.vertices.foreach_set("co", points.ravel())
+    high.data.update()
+
+
+def split(low):
+    """Makes the turning part an object of its own, whose origin is its hub and whose -y points along its shaft."""
+    chosen = marked(low)
+    only(low)
+    low.data.vertices.foreach_set("select", chosen)
+    low.data.edges.foreach_set("select", [bool(chosen[list(edge.vertices)].all()) for edge in low.data.edges])
+    low.data.polygons.foreach_set("select", [bool(chosen[list(face.vertices)].all()) for face in low.data.polygons])
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.separate(type="SELECTED")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    turning = next(o for o in bpy.context.selected_objects if o != low)
+    turning.name = turning.data.name = "turning"
+    place = Vector((0, -1, 0)).rotation_difference(Vector(low["out"])).to_matrix().to_4x4()
+    place.translation = Vector(low["hub"])
+    turning.data.transform(place.inverted() @ Matrix.Translation(Vector(-APART)))
+    turning.matrix_world = place
+    for part in (low, turning):
+        part.vertex_groups.clear()
+        for key in ("hub", "out"):
+            del part[key]
+    return turning
+
+
 def new_material(name):
     material = bpy.data.materials.new(name)
     material.use_nodes = True
@@ -123,7 +180,8 @@ def paint(high):
     high.data.materials.append(material)
 
 
-def bake(high, low, texture, roughness, cage):
+def bake(high, low, texture, roughness, cage, shine=None):
+    """`shine` is the size of a texture for the roughness, for a model that has one for each vertex (see `roughened`)."""
     scene = bpy.context.scene
     material, nodes, links, shader = new_material("detailed")
     source = nodes.new("ShaderNodeVertexColor")
@@ -171,6 +229,33 @@ def bake(high, low, texture, roughness, cage):
     nodes.remove(images["AO"][1])
     shader.inputs["Roughness"].default_value = roughness
     shader.inputs["Metallic"].default_value = 0
+    if not shine:
+        return
+
+    # The same once more for the roughness. The file keeps it in green, and metal, of which there is none, in blue.
+    detailed = high.data.materials[-1].node_tree
+    value = detailed.nodes.new("ShaderNodeAttribute")
+    value.attribute_name = "roughness"
+    detailed.links.new(value.outputs["Fac"], next(n for n in detailed.nodes if n.type == "EMISSION").inputs["Color"])
+    image = bpy.data.images.new("roughness", shine, shine, float_buffer=True)
+    image.colorspace_settings.name = "Non-Color"
+    node = nodes.new("ShaderNodeTexImage")
+    node.image = image
+    nodes.active = node
+    scene.cycles.samples = 4
+    only(low)
+    high.select_set(True)
+    bpy.ops.object.bake(type="EMIT", use_selected_to_active=True, cage_extrusion=cage, max_ray_distance=cage * 2.67, margin=6)
+    baked = read(image)
+    final = bpy.data.images.new(f"{low.name}-roughness", shine, shine)
+    final.colorspace_settings.name = "Non-Color"
+    final.pixels[:] = np.c_[np.ones(len(baked)), np.clip(baked[:, 0], 0.05, 1), np.zeros(len(baked)), np.ones(len(baked))].ravel().tolist()
+    final.pack()
+    node.image = final
+    apart = nodes.new("ShaderNodeSeparateColor")
+    links.new(node.outputs["Color"], apart.inputs["Color"])
+    links.new(apart.outputs["Green"], shader.inputs["Roughness"])
+    links.new(apart.outputs["Blue"], shader.inputs["Metallic"])
 
 
 def render(model, path, samples=96, away=2.0):
@@ -223,6 +308,12 @@ def coloured(mesh, colour):
     attribute.data.foreach_set("color", np.c_[colour, np.ones(len(colour))].ravel())
     mesh.shade_smooth()
     mesh.update()
+
+
+def roughened(mesh, values):
+    """How rough each vertex is, from 0 to 1. A family asks for it with "shine", the size of its texture."""
+    attribute = mesh.attributes.new("roughness", "FLOAT", "POINT")
+    attribute.data.foreach_set("value", np.asarray(values, np.float32))
 
 
 def thumbnail(model, path):
@@ -292,12 +383,18 @@ def run(families, detailed, away=2.0):
         paint(high)
         render(high, picture, 24, away)
         return
+    turns = "turning" in high.vertex_groups
+    if turns:
+        set_apart(high)
     low = simplified(high, kind, family["triangles"])
-    bake(high, low, family.get("texture", 1024), family.get("roughness", 0.88), family.get("cage", 0.03))
+    bake(high, low, family.get("texture", 1024), family.get("roughness", 0.88), family.get("cage", 0.03), family.get("shine"))
     bpy.data.objects.remove(high)
+    turning = split(low) if turns else None
 
     os.makedirs(os.path.dirname(os.path.abspath(options.glb)), exist_ok=True)
     only(low)
+    if turning:
+        turning.select_set(True)
     bpy.ops.export_scene.gltf(
         filepath=os.path.abspath(options.glb),
         export_format="GLB",

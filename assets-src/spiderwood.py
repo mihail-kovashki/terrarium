@@ -22,7 +22,7 @@ SHAPES = {
     "reaching": dict(
         seed=6, heart=[(-0.07, 0.0, 0.035, 0.040), (0.0, 0.0, 0.070, 0.054), (0.06, 0.01, 0.10, 0.042)], room=(0.42, 0.26, 0.74), lift=0.55,
         mains=[((-0.55, 0.15, 1.0), 0.031, 0.30, 2), ((0.05, -0.2, 1.0), 0.035, 0.34, 2), ((0.65, 0.15, 0.9), 0.030, 0.29, 2), ((-1.0, -0.45, 0.60), 0.023, 0.24, 1), ((0.95, -0.55, 0.50), 0.022, 0.23, 1), ((0.0, 0.9, 0.8), 0.022, 0.26, 1)],
-        legs=[(-0.34, -0.10, 0.026), (0.31, -0.17, 0.024), (0.34, 0.12, 0.022), (-0.18, 0.21, 0.024), (0.0, -0.24, 0.018)],
+        legs=[(-0.34, -0.10, 0.021), (0.31, -0.17, 0.019), (0.34, 0.12, 0.018), (-0.18, 0.21, 0.019), (0.0, -0.24, 0.015)],
     ),
     "arching": dict(
         seed=3, heart=[(-0.09, 0.0, 0.045, 0.029), (-0.02, 0.01, 0.085, 0.041), (0.06, 0.0, 0.070, 0.031)], room=(0.49, 0.26, 0.52), lift=0.50,
@@ -99,10 +99,10 @@ def detailed(look, shape, draft):
         cords = fractal(np.c_[q[:, :2] * 34, q[:, 2] * 4.5] + fractal(q * 9, here + 3, 2)[:, None] * 0.3, here + 4, 2, ridged=True)
         size = np.clip(m["radius"] / 0.04, 0.12, 1.2)
         knots = smoothstep(0.35, 0.65, fractal(q * 17, here + 5, 2))
-        relief = (cords * 0.0060 + grain * 0.0022 + knots * 0.0060 + fractal(q * 14, here + 6, 2) * 0.006) * size
+        relief = (cords * 0.0080 + grain * 0.0028 + knots * 0.0060 + fractal(q * 14, here + 6, 2) * 0.006) * size
         # The thin ends are paler, where the bark has come off.
-        tone = 0.44 + cords * 0.26 + grain * 0.32 + knots * 0.10 + fractal(q * 8, here + 7, 2) * 0.22 + smoothstep(0.022, 0.006, m["radius"]) * 0.20
-        return relief, ramp(tone, "#28130e", "#582c1d", "#884f33", "#b98657")
+        tone = 0.44 + cords * 0.34 + grain * 0.44 + knots * 0.10 + fractal(q * 8, here + 7, 2) * 0.22 + smoothstep(0.022, 0.006, m["radius"]) * 0.20
+        return relief, ramp(tone, "#20120e", "#42271e", "#694435", "#97775d")
 
     relief, colour, _ = dressed(limbs, p, out, finish_, 0.005)
     # Scraps of dark bark are left on the thick parts.

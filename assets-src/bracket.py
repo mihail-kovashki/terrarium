@@ -3,18 +3,21 @@ Dark, rotting wood with shelves of bracket fungus in cream and ochre.
 
   python3 assets-src/build.py wood-fungus
 """
+import math
 import os
 import sys
 
+import bpy
 import numpy as np
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import kit  # noqa: E402
 from kit import fractal, linear, run, smoothstep  # noqa: E402
 from limbs import Limb, dressed, face, grown, mix, mossy, ramp, reach, soiled, wrapped  # noqa: E402
 from solids import carve, common, cut, finish, join  # noqa: E402
 
 FAMILIES = [
-    {"kind": "wood", "look": "fungus", "label": "Bracket fungus log", "shapes": ["standing", "fallen"], "triangles": 3400, "cage": 0.016, "quality": 80},
+    {"kind": "wood", "look": "fungus", "label": "Bracket fungus log", "shapes": ["standing", "fallen"], "triangles": 3490, "cage": 0.008, "quality": 80},
 ]
 
 SHAPES = {
@@ -41,8 +44,8 @@ SHAPES = {
         ],
         shelves=[
             (0.10, -92, 0.062, 0.076, 0.10), (0.17, -88, 0.088, 0.105, 0.045), (0.24, -90, 0.072, 0.086, 0.105), (0.215, -90, 0.050, 0.060, 0.155),
-            (0.45, -90, 0.052, 0.064, 0.075), (0.53, -92, 0.080, 0.096, 0.11), (0.61, -88, 0.066, 0.080, 0.055), (0.57, -90, 0.046, 0.056, 0.165),
-            (0.86, -90, 0.058, 0.070, 0.085), (0.925, -92, 0.044, 0.054, 0.125),
+            (0.45, -90, 0.052, 0.064, 0.075), (0.53, -92, 0.080, 0.096, 0.11), (0.61, -88, 0.066, 0.080, 0.055), (0.56, -91, 0.053, 0.062, 0.158),
+            (0.85, -89, 0.063, 0.075, 0.078), (0.925, -92, 0.044, 0.054, 0.125),
             (0.33, 90, 0.076, 0.088, 0.09), (0.42, 90, 0.056, 0.064, 0.13), (0.78, 90, 0.066, 0.076, 0.075),
         ],
     ),
@@ -65,12 +68,12 @@ class Shelf:
         u, v = q @ self.toward, q @ self.side
         z = q[:, 2] - v * self.lean
         turn = np.arctan2(v / self.wide, u / self.far)
-        edge = 1 + 0.045 * np.sin(turn * 5 + self.phase) + 0.03 * np.sin(turn * 9 + self.phase * 2)
+        edge = 1 + 0.040 * np.sin(turn * 3 + self.phase) + 0.018 * np.sin(turn * 7 + self.phase * 2)
         rho = np.hypot(u / self.far, v / self.wide) / edge
         within = np.clip(rho, 0, 1)
         # Domed above, with a lip that turns down a little, and hollowed below.
         top = self.thick * (0.75 * (1 - within**1.7)) - 0.10 * self.thick * within + 0.02 * self.thick * np.cos(within * 30)
-        under = -self.thick * (0.62 * (1 - within) ** 0.8) - 0.0055 - 0.12 * self.thick * within
+        under = -self.thick * (0.62 * (1 - within) ** 0.8) - 0.0085 - 0.12 * self.thick * within
         return rho, z - top, under - z, turn
 
     def solid(self, p):
@@ -79,7 +82,45 @@ class Shelf:
         return np.maximum.reduce([above * 0.75, below_ * 0.8, (rho - 1) * near * 0.85])
 
 
+# Whether points are on a shelf, once a model is made.
+on_shelf = None
+plainly = kit.simplified
+
+
+def simplified(high, name, triangles):
+    """
+    As in the kit, but shelves and wood get their own parts of the texture. Laid
+    out together, a shelf can lie over the bark behind it, and takes its colour.
+    """
+    low = plainly(high, name, triangles)
+    mesh = low.data
+    middles = np.array([face.center for face in mesh.polygons])
+    shelf = on_shelf(middles)
+    corners = np.repeat(shelf, [face.loop_total for face in mesh.polygons])
+    for group, start, size in ((~shelf, 0.0, 0.70), (shelf, 0.705, 0.295)):
+        # By face, or the faces between chosen corners would be chosen too.
+        bpy.context.tool_settings.mesh_select_mode = (False, False, True)
+        mesh.vertices.foreach_set("select", np.zeros(len(mesh.vertices), bool))
+        mesh.edges.foreach_set("select", np.zeros(len(mesh.edges), bool))
+        mesh.polygons.foreach_set("select", group)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.012)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        layout = mesh.uv_layers.active
+        at = np.empty(len(mesh.loops) * 2)
+        layout.data.foreach_get("uv", at)
+        at = at.reshape(-1, 2)
+        mine = corners if start else ~corners
+        at[mine, 1] = start + at[mine, 1] * size
+        layout.data.foreach_set("uv", at.ravel())
+    return low
+
+
+kit.simplified = simplified
+
+
 def detailed(look, shape, draft):
+    global on_shelf
     plan, seed = SHAPES[shape], 401 if shape == "standing" else 423
     standing = shape == "standing"
     limbs = [Limb(points, slant=(0.15, 0.2) if not standing else (0, 0)) for points in plan["limbs"]]
@@ -136,9 +177,9 @@ def detailed(look, shape, draft):
             smoothstep(0.62, 0.90, fractal(np.c_[q[:, :2] * 6, q[:, 2] * 34], here + 9, 2, ridged=True)),
         )
         strand = fractal(np.c_[q[:, :2] * 80, q[:, 2] * 12], here + 10, 3)
-        relief = (-furrow * 0.012 + flake * 0.003) * (1 - bare) - bare * (0.009 + block * 0.0065 - strand * 0.0015) + fractal(q * 9, here + 7, 2) * 0.009
+        relief = (-furrow * 0.0080 + flake * 0.0015) * (1 - bare) - bare * (0.006 + block * 0.0045 - strand * 0.0010) + fractal(q * 9, here + 7, 2) * 0.006
         dark = ramp(0.55 - furrow * 0.55 + flake * 0.36 + fractal(q * 7, here + 11, 2) * 0.2, "#17120f", "#3a2d24", "#5f4c3c", "#7a6550")
-        red = ramp(0.58 - block * 0.55 + strand * 0.42 + fractal(q * 10, here + 12, 2) * 0.2, "#2c1810", "#6a3f27", "#93623f")
+        red = ramp(0.58 - block * 0.55 + strand * 0.42 + fractal(q * 10, here + 12, 2) * 0.2, "#2a1a12", "#5a3b29", "#835f45")
         # Broken ends: soft wood, darker toward the middle.
         end = face(m, out, 0.02)
         fibre = fractal(p * np.array([30, 85, 85]), here + 13, 3)
@@ -156,6 +197,7 @@ def detailed(look, shape, draft):
         moss, raised = (x * smoothstep(0.42, 0.10, p[:, 2]) for x in (moss, raised))
 
     # The shelves: rings of ochre and brown above, a pale edge, and cream below.
+    on_shelf = lambda at: np.min([s.solid(at) for s in shelves], 0) < np.min([limb.solid(at) for limb in limbs], 0)
     all_ = np.array([s.solid(p) for s in shelves])
     own, near = np.argmin(all_, 0), all_.min(0)
     fungus = smoothstep(0.0045, 0.0015, near) * smoothstep(-0.007, -0.002, near)
@@ -168,11 +210,11 @@ def detailed(look, shape, draft):
     soft_ = fractal(p * 22, seed + 230, 3)
     zone = rho + soft_ * 0.07
     bands = np.sin(zone * 27 + own * 1.7) * 0.5 + 0.5
-    upper = ramp(zone * 0.97 + (bands - 0.5) * 0.13, "#4b2f1d", "#6f4325", "#a86f35", "#c2914f", "#d9bd86", "#eee2c4")
+    upper = ramp(zone * 0.97 + (bands - 0.5) * 0.13, "#4b2f1d", "#6f4325", "#a86f35", "#c2914f", "#ceb27e", "#dccfae")
     upper = mix(upper, ramp(0.5 + fractal(p * 90, seed + 231, 2) * 0.6, "#8a5d32", "#c79c62"), (1 - smoothstep(0.75, 0.9, zone)) * 0.22)
-    lower = ramp(0.75 + fractal(p * 150, seed + 232, 1) * 0.35 + soft_ * 0.2 - smoothstep(0.35, 0.0, rho) * 0.4, "#a48a66", "#d8c8a4", "#ece2c8")
+    lower = ramp(0.75 + fractal(p * 150, seed + 232, 1) * 0.35 + soft_ * 0.2 - smoothstep(0.35, 0.0, rho) * 0.4, "#9a8260", "#c8b894", "#dacdb0")
     body_ = mix(lower, upper, smoothstep(-0.15, 0.15, out[:, 2]))
-    colour, relief = mix(colour, green, moss * (1 - fungus)), relief * (1 - moss * 0.5) + raised
+    colour, relief = mix(colour, green, moss * (1 - fungus)), relief * (1 - moss * 0.5) + raised * 0.6
     colour = mix(colour, body_, fungus)
     ridge = (bands - 0.5) * 0.0022 * smoothstep(0, 0.3, out[:, 2]) + soft_ * 0.0022 + np.sin(turn * 26) * 0.0004
     relief += (ridge - relief) * fungus
