@@ -32,6 +32,11 @@ export type Coming =
 export function workMark(state: JarState): string {
   const items = state.items.map(({ id: _, ...item }) => ({ ...item, age: 0 }));
   const text = JSON.stringify(items) + serialize({ ...state, items: [], nextId: 0, pages: [], words: "", finds: [], hands: [], aside: false, age: 0, livedTo: 0, lastSeen: 0, view: state.soil.vessel.view });
+  return markOf(text);
+}
+
+/** A few letters that stand for a text, to know it again. */
+export function markOf(text: string): string {
   let [a, b] = [5381, 52711];
   for (let i = 0; i < text.length; i++) {
     a = (Math.imul(a, 33) ^ text.charCodeAt(i)) >>> 0;

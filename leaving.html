@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Terrarium has moved</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/moving/moving.css" />
+  </head>
+  <body>
+    <!-- Stands at the old address once the game has a new one. `npm run moving` builds it, and docs/HOSTING.md says when. -->
+    <main>
+      <h1 id="title">Terrarium has a new address</h1>
+      <p id="says" role="status">Your jars can come along to <b class="place"></b>. The ones here stay as they are.</p>
+      <div>
+        <button id="bring" type="button">Bring my jars along</button>
+        <a id="open" hidden>Open Terrarium</a>
+        <button id="file" type="button" class="quiet" hidden>Save them as a file</button>
+      </div>
+      <p id="hint" hidden>If it goes on failing, save them as a file. At the new address, the Jar menu opens it.</p>
+      <noscript>This page needs JavaScript to bring your jars along.</noscript>
+    </main>
+    <script type="module" src="/src/moving/leave.ts"></script>
+  </body>
+</html>
