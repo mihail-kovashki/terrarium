@@ -556,7 +556,7 @@ renderer.setAnimationLoop((now) => {
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
   const shaping = (layerTool?.step(seconds) ?? false) || soilTool.step(seconds);
-  comeBack?.step(seconds);
+  comeBack?.step(now);
   const moving = itemsView.step(state.soil, seconds) || !!comeBack?.on;
   // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
   const quiet = now - touched;

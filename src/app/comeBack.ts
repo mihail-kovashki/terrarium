@@ -6,6 +6,8 @@ const AWAY_MS = 60 * 60_000;
 /** The jar stands as it was left for a moment, so that it is seen before it grows. */
 const REST_S = 0.7;
 const GROWS_S = 3.6;
+/** A slow computer shows fewer steps on the way and takes no longer. One long wait, as for the first picture, does not swallow the show. */
+const LONGEST_S = 0.5;
 
 /**
  * The experiment "return": the jar opens as it was left, and grows to today
@@ -14,6 +16,7 @@ const GROWS_S = 3.6;
  */
 export function createComeBack(items: ItemsView, away: number, still: boolean) {
   let seconds = 0;
+  let last: number | undefined;
   let on = away >= AWAY_MS && !still;
   const stop = () => {
     if (!on) return;
@@ -29,9 +32,11 @@ export function createComeBack(items: ItemsView, away: number, still: boolean) {
     get on() {
       return on;
     },
-    step(passed: number): void {
+    /** `now` is in milliseconds, as `performance.now()` counts. */
+    step(now: number): void {
       if (!on) return;
-      seconds += passed;
+      seconds += Math.min((now - (last ?? now)) / 1000, LONGEST_S);
+      last = now;
       const part = (seconds - REST_S) / GROWS_S;
       if (part >= 1) stop();
       else items.comeBack(smooth(Math.max(part, 0)));
