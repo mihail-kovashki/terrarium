@@ -1,0 +1,43 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Frog harbour",
+  group: "Storybook",
+  feel: "The last boat is home",
+  vessel: "bowl",
+  terrain: [
+    { kind: "level", height: -0.2 },
+    { kind: "mound", x: -0.62, z: -0.36, height: 0.42, width: 0.52 },
+    { kind: "mound", x: 0.66, z: -0.52, height: 0.34, width: 0.3 },
+  ],
+  backdrop: { top: "#1f3a4f", bottom: "#e9a873" },
+  sky: { horizon: { shape: "hills", color: "#34525c", height: 0.1, shows: 0.7, from: 0.38 } },
+  light: { color: "#ffc58a", strength: 1.9, from: [3.6, 3, 1.8] },
+  fill: 0.3,
+  tint: { sky: "#6f96a8", ground: "#7a6a44", strength: 0.55 },
+  wind: { strength: 0.3 },
+  ground: {
+    color: "#54452f",
+    crumbs: "#836d4c",
+    crumbsShow: 0.35,
+    gloss: 0.2,
+    patches: [{ color: "#55773a", amount: 0.95, size: 0.4, fuzzy: true, between: [0.42, 1] }],
+    layers: [{ to: 0.5, color: "#43382a", streaks: "#66553c", wavy: 0.03 }],
+  },
+  water: { level: 0.41, shallow: "#5f9a8c", deep: "#17434f", clear: 0.25, mirror: 0.35 },
+  specks: { color: "#ffe28a", count: 16, size: 0.02, from: 0.5, to: 1.1, glow: 1 },
+  sounds: ["crickets"],
+  first: ["water-lily", "ornament-paperboat", "reed", "ornament-bridge", "ornament-lighthouse", "ornament-lantern"],
+  sample: [
+    ["ornament-lighthouse-standing", 0.64, -0.52, 0.85, 0.2],
+    ["ornament-cottage-thatched", -0.62, -0.42, 0.95, 0.5],
+    ["ornament-bridge-planks", -0.16, 0.02, 1.15, -0.2],
+    ["ornament-paperboat-plain", 0.48, 0.02, 0.6, 0.5],
+    ["ornament-paperboat-written", 0.12, 0.52, 0.75, -0.4],
+    ["water-lily", 0.62, 0.36, 0.85],
+    ["water-lily", -0.4, 0.5, 0.8],
+    ["reed", -0.86, 0.08, 0.95],
+    ["reed", 0.14, -0.78, 1.05],
+    ["ornament-lantern-snow", -0.72, 0.02, 0.6],
+  ],
+} satisfies Landscape;

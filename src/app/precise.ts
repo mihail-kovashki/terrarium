@@ -28,6 +28,8 @@ interface Mark {
   offer: string;
   x: number;
   z: number;
+  /** The shape somebody asked for, instead of any. */
+  model?: string | undefined;
 }
 
 const OPEN_KEY = "terrarium.tools.precise";
@@ -108,9 +110,9 @@ export function createPrecise(options: Options) {
   });
   button("plan-clear").addEventListener("click", () => setMarks([]));
   button("plan-plant").addEventListener("click", async () => {
-    const wanted = marks.flatMap(({ offer, x, z }) => {
+    const wanted = marks.flatMap(({ offer, x, z, model }) => {
       const found = options.offer(offer);
-      return found ? [{ offer: found, x, z }] : [];
+      return found ? [{ offer: found, x, z, model: found.models.find((one) => one === model) }] : [];
     });
     await options.fetch(wanted.flatMap(({ offer }) => offer.models));
     planning = false;
@@ -174,9 +176,9 @@ export function createPrecise(options: Options) {
     snapTurn: () => (open && snapping ? SNAP.turn : 0),
     toggle: () => set(!open),
     /** Takes what is put down if only a plan is being made. */
-    plan(offer: Offer, { x, z }: Item): boolean {
+    plan(offer: Offer, { x, z }: Item, model?: string): boolean {
       if (!open || !planning) return false;
-      setMarks([...marks, { offer: offer.name, x, z }]);
+      setMarks([...marks, { offer: offer.name, x, z, model }]);
       return true;
     },
     /** Returns whether the press began a measurement. */

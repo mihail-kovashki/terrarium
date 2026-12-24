@@ -125,7 +125,7 @@ On 2026-12-23, after the forest, the owner asked to go further: a list of 100 la
  
 ## Later ideas (not commitments)
  
-[IDEAS.md](IDEAS.md) has the list. Of the first ones, photo mode is built, water, an aquarium, day and night and small creatures are being tried, and more vessels and a shelf of jars are being built. A desktop version is still only an idea.
+[ROADMAP.md](ROADMAP.md) proposes what comes next and in which order. [IDEAS.md](IDEAS.md) has the list of ideas. Of the first ones, photo mode is built, water, an aquarium, day and night and small creatures are being tried, and more vessels and a shelf of jars are being built. A desktop version is still only an idea.
  
 ## Open questions for the owner
  
