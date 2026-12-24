@@ -3,6 +3,7 @@ import type { OrbitCamera } from "../render/camera";
 import { createPhoto } from "../render/photo";
 import type { JarState } from "../sim/state";
 import { ageOf } from "./age";
+import { download, share, sharesPictures } from "./download";
 import type { FilmBar, Filmed } from "./filmBar";
 import { nameOfJar, renameJar } from "./names";
 import { tint } from "./tint";
@@ -24,11 +25,13 @@ interface Options {
 const FRAMES = { free: undefined, square: 1, portrait: 4 / 5, card: 3 / 2 } as const;
 type FrameName = keyof typeof FRAMES;
 
-/** The longer side of a saved picture, in pixels. */
-const LARGE = 3840;
+/** The longer side of a saved picture, in pixels. A phone has less memory, and less to show it on. */
+const LARGE = { computer: 3840, phone: 2880 } as const;
 /** The widest the lens opens, in units of the jar. */
 const WIDEST = 0.16;
 const FURTHER = 3;
+/** Below the frame of a postcard is its paper, in pixels. */
+const CAPTION = 24;
 /** Time for each frame of the preview, in milliseconds. */
 const BUDGET = 10;
 /** A postcard's paper, for each pixel of the picture's width: around it, and below. */
@@ -50,14 +53,25 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
   let open = false;
   let chosen: FrameName = "free";
   const focus = new THREE.Vector3();
+  /** A picture that is ready to be shared, until something about it changes. */
+  let ready: File | undefined;
   let press: { x: number; y: number } | undefined;
 
+  /** Begins the picture on the screen again, because something about it changed. */
+  const restart = () => {
+    ready = undefined;
+    photo?.restart();
+  };
+
   /** Where the picture is in the window. The bar below is left out of it, and so is a little space around. */
+  let below = 0;
   const area = () => {
     const [width, height] = [canvas.clientWidth, canvas.clientHeight];
     const ratio = FRAMES[chosen];
     if (!ratio) return { x: 0, y: 0, width, height };
-    const [most, tall] = [width - 48, height - 150];
+    // On a phone the bar has several rows. While a film is chosen there is another bar, and the picture stays where it was.
+    if (!bar.hidden) below = height - bar.getBoundingClientRect().top + (chosen === "card" ? CAPTION : 0);
+    const [most, tall] = [width - 48, height - 48 - Math.max(below, 102)];
     const wide = Math.min(most, tall * ratio);
     return { x: (width - wide) / 2, y: 24 + (tall - wide / ratio) / 2, width: wide, height: wide / ratio };
   };
@@ -100,6 +114,8 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
   };
   /** Brings a jar that is seen whole into the frame as a whole. A close-up is left as it is. */
   const fit = () => {
+    // The bar has another row with it, which leaves less room.
+    name.hidden = chosen !== "card";
     undoFit();
     if (chosen === "free") return;
     const seen = outline();
@@ -123,9 +139,9 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     frame.hidden = chosen === "free";
     Object.assign(frame.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
     for (const button of frameButtons) button.setAttribute("aria-pressed", String(button.dataset.frame === chosen));
-    name.hidden = caption.hidden = chosen !== "card";
+    caption.hidden = chosen !== "card";
     caption.textContent = [name.value.trim(), ageOf(state)].filter(Boolean).join(", ");
-    photo?.restart();
+    restart();
   };
 
   const show = (next: boolean) => {
@@ -146,7 +162,12 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     }
     photo ??= createPhoto(renderer, scene);
     // Without it, taking pictures works as ever.
-    prepareFilm().catch(() => {});
+    prepareFilm().then(() => {
+      // One more button may have changed the height of the bar.
+      if (!open || chosen === "free") return;
+      fit();
+      layOut();
+    }, () => {});
     focus.copy(orbit.controls.target);
     name.value = nameOfJar(state.seed);
     fit();
@@ -159,7 +180,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     // Lets the words appear before the graphics card is busy.
     await new Promise((done) => window.setTimeout(done, 60));
     const part = area();
-    const most = Math.min(LARGE, renderer.capabilities.maxTextureSize);
+    const most = Math.min(LARGE[window.matchMedia("(pointer: coarse)").matches ? "phone" : "computer"], renderer.capabilities.maxTextureSize);
     const scale = most / Math.max(part.width, part.height);
     const [width, height] = [Math.round(part.width * scale), Math.round(part.height * scale)];
     const image = photo!.take({ ...shot(), frame: part }, width, height);
@@ -267,11 +288,15 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
 
   const save = async () => {
     try {
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(await picture());
-      link.download = `${title()}.png`;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      const file = ready ?? new File([await picture()], `${title()}.png`, { type: "image/png" });
+      if (sharesPictures(file)) {
+        ready = file;
+        message.textContent = "";
+        const went = await share(file);
+        if (went === "late") message.textContent = "Ready. Press Save again to keep or send it";
+        if (went !== "failed") return;
+      }
+      download(file.name, file);
       message.textContent = "Saved to your downloads";
     } catch {
       message.textContent = "This picture couldn't be made";
@@ -287,7 +312,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     }
   };
 
-  blur.addEventListener("input", () => photo?.restart());
+  blur.addEventListener("input", restart);
   name.addEventListener("input", () => {
     renameJar(state.seed, name.value);
     layOut();
@@ -319,7 +344,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     const point = under(event);
     if (!point) return;
     focus.copy(point);
-    photo?.restart();
+    restart();
   });
 
   let pace = 2;
@@ -331,7 +356,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     /** Draws the picture while it is open. The jar itself stands still. */
     step(moved: boolean) {
       if (!photo || film?.busy) return;
-      if (moved) photo.restart();
+      if (moved) restart();
       if (photo.done) return;
       const began = performance.now();
       photo.preview(shot(), moved ? 1 : Math.round(pace));
