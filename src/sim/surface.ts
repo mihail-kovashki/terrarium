@@ -1,4 +1,4 @@
-import { emptyLift, fineAt, footing, groundHeight, layOut, raise, type Ground, type Layout } from "./ground";
+import { emptyLift, fineAt, footing, groundHeight, layOut, raise, rooted, type Ground, type Layout } from "./ground";
 import { looksAge } from "./growth";
 import { isPlant, type Item } from "./items";
 import { itemShape } from "./shapes";
@@ -15,9 +15,11 @@ export interface Surface extends Ground {
   cushions?: Uint8Array;
 }
 
-/** The ground a plant is shaped to. Plants that cling follow every slope, and the others stand on their foot. */
-export const groundOf = (item: Item, ground: Ground): Ground =>
-  SPECIES.get(item.kind)?.clings ? ground : footing(ground, item);
+/** The ground a plant is shaped to. Moss and vines follow every slope, ferns lean up it, and the others stand on their foot. */
+export const groundOf = (item: Item, ground: Ground): Ground => {
+  const clings = SPECIES.get(item.kind)?.clings;
+  return clings === "rooted" ? rooted(ground, item) : clings ? ground : footing(ground, item);
+};
 
 /** A plant with floating leaves, drawn for where the water really stands. Any other is left as it is. */
 export function onWater(shape: Shape, item: Item, under: Ground, water: number | undefined): Shape {

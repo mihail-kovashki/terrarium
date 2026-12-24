@@ -17,6 +17,8 @@ export interface Ground {
   bare?: Float32Array | undefined;
   /** Level ground at this height everywhere, in place of all the rest. */
   level?: number | undefined;
+  /** The foot of a plant that climbs: its ground rises from here no more steeply than plants can follow. */
+  root?: { x: number; y: number; z: number } | undefined;
   /** How high water stands, for things that float. */
   water?: number | undefined;
 }
@@ -28,8 +30,36 @@ export interface Ground {
  */
 export function footing(ground: Ground, { x, z }: Placement): Ground {
   if (!ground.bare) return ground;
-  const raised = groundHeight({ soil: ground.soil, lift: ground.bare }, x, z);
+  const raised = standsAt(ground, x, z);
   return raised - soilHeight(ground.soil, x, z) < 0.012 ? { soil: ground.soil } : { soil: ground.soil, level: raised };
+}
+
+/**
+ * The ground as a climbing plant with one foot feels it, such as a fern. The
+ * filled-in side of a tall stone is mostly air, so the foot stands on what is
+ * really there and the plant leans up the slope from that.
+ */
+export function rooted(ground: Ground, { x, z }: Placement): Ground {
+  if (!ground.bare) return ground;
+  const y = standsAt(ground, x, z);
+  // Most plants stand clear of anything steep.
+  return groundHeight(ground, x, z) - y < 0.012 ? ground : { ...ground, root: { x, y, z } };
+}
+
+/** Beyond this, the corners of one square of the grid lie on two different things. */
+const EDGE = 0.25;
+
+/** How high a foot stands. At the edge of something tall that is on top of it or beside it, never halfway up. */
+function standsAt({ soil, bare }: Ground, x: number, z: number): number {
+  const lift = bare!;
+  const { half } = soil.vessel;
+  const { columns, rows } = fineGrid(soil.vessel);
+  const c = Math.floor(Math.min(Math.max((x + half.x) / CELL, 0), columns - 1.001));
+  const r = Math.floor(Math.min(Math.max((z + half.z) / CELL, 0), rows - 1.001));
+  const at = r * columns + c;
+  const corners = [lift[at]!, lift[at + 1]!, lift[at + columns]!, lift[at + columns + 1]!];
+  if (Math.max(...corners) - Math.min(...corners) < EDGE) return groundHeight({ soil, lift }, x, z);
+  return soilHeight(soil, x, z) + lift[fineAt(soil.vessel, x, z)]!;
 }
 
 /** A finer grid over the soil, with nothing on it yet. */
@@ -61,6 +91,8 @@ const HEADROOM = 0.3;
 
 /** Plants reach a steep side by climbing at most this steeply, because no plant clings to a wall. */
 const CLIMB = 1.8;
+/** The filled-in slopes are up to this much steeper, because the grid goes only eight ways and lies on uneven soil. */
+const SLACK = 1.15;
 
 /** How stiff things lie on a slope: how far out they touch the ground, and how much they lean with it. */
 const STANCES: Record<StiffKind, { x: number; z: number; lean: number; sink: number }> = {
@@ -472,8 +504,13 @@ function shapeMiddle(points: Float32Array): number {
   return highest;
 }
 
-export function groundHeight({ soil, lift, level }: Ground, x: number, z: number): number {
+export function groundHeight(ground: Ground, x: number, z: number): number {
+  const { soil, lift, level, root } = ground;
   if (level !== undefined) return level;
+  if (root) {
+    const highest = root.y + Math.hypot(x - root.x, z - root.z) * CLIMB * SLACK;
+    return Math.max(Math.min(groundHeight({ soil, lift }, x, z), highest), soilHeight(soil, x, z));
+  }
   const height = soilHeight(soil, x, z);
   if (!lift) return height;
   const { half } = soil.vessel;

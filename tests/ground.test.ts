@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { MATURE_MS } from "../src/sim/growth";
-import { footing, groundHeight, layOut, placeOnTop, restingPose, sameGround, settledPose, topples, type Thing } from "../src/sim/ground";
+import { footing, groundHeight, layOut, placeOnTop, restingPose, rooted, sameGround, settledPose, topples, type Ground, type Thing } from "../src/sim/ground";
 import { placementOf, nextItem, type Item, type ItemKind } from "../src/sim/items";
 import { itemShape } from "../src/sim/shapes";
 import type { Shape } from "../src/sim/shapes/shape";
@@ -151,6 +151,35 @@ describe("plants that stand on their own foot", () => {
     const top = footing(ground, put("grass", 0, 0));
     expect(groundHeight(top, 0, 0)).toBeGreaterThan(soilHeight(soil, 0, 0) + 0.3);
     expect(groundHeight(top, 0.3, 0.2)).toBe(groundHeight(top, 0, 0));
+  });
+});
+
+describe("ferns, which lean up what they stand beside", () => {
+  const rock = thing(put("rock", 0, 0, 1.6));
+  const ground = laid(soil, [rock]);
+  const above = (on: Ground, x: number) => groundHeight(on, x, 0) - soilHeight(soil, x, 0);
+  const at = (x: number) => rooted(ground, { ...put("fern", 0, 0), x });
+  let edge = 0;
+  while (above({ soil, lift: ground.bare }, edge) > 0.001) edge += 0.01;
+
+  it("have their foot on the soil beside a rock, and still climb towards it", () => {
+    expect(above(ground, edge)).toBeGreaterThan(0.05);
+    expect(above(at(edge), edge)).toBeCloseTo(0, 5);
+    expect(above(at(edge), edge - 0.1)).toBeGreaterThan(0.1);
+  });
+
+  it("never stand halfway up its side", () => {
+    for (let x = 0; x < edge + 0.2; x += 0.005) {
+      const foot = above(at(x), x);
+      const near = [-0.03, -0.015, 0, 0.015, 0.03].map((by) => above({ soil, lift: ground.bare }, x + by));
+      expect(foot).toBeGreaterThanOrEqual(Math.min(...near) - 0.02);
+      expect(foot).toBeLessThanOrEqual(Math.max(...near) + 0.02);
+    }
+  });
+
+  it("feel the same ground as before where nothing is steep", () => {
+    expect(rooted(ground, put("fern", 0, 0))).toBe(ground);
+    expect(rooted(ground, { ...put("fern", 0, 0), x: 0.9 })).toBe(ground);
   });
 });
 
