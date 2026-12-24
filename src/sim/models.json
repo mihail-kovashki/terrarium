@@ -29,6 +29,8 @@
   {"kind": "ornament", "look": "lantern", "label": "Stone lantern", "shapes": ["tall", "snow"]},
   {"kind": "ornament", "look": "lighthouse", "label": "Lighthouse", "shapes": ["standing", "ruined"]},
   {"kind": "ornament", "look": "lights", "label": "String of lanterns", "shapes": ["posts", "jars"]},
+  {"kind": "ornament", "look": "mole", "label": "Mole", "shapes": ["spade", "peeking", "bulb"]},
+  {"kind": "ornament", "look": "molehill", "label": "Molehill", "shapes": ["home", "open"]},
   {"kind": "ornament", "look": "mouse", "label": "Mouse", "shapes": ["scarf", "reading", "sipping"]},
   {"kind": "ornament", "look": "paperboat", "label": "Paper boat", "shapes": ["plain", "written"]},
   {"kind": "ornament", "look": "pot", "label": "Clay pot", "shapes": ["up", "tipped", "broken"]},

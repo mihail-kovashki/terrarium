@@ -10,7 +10,9 @@ The same forest three times. In the middle a door, a step and a sleeper are enou
 
 ## Who and what adds most
 
-**Four figures, each at home in one kind of place.** Hedgehog for the woods, mouse for meadows and houses, frog for water, and one new one, a **tortoise** for the dry places, which have nobody yet. It is slow, carries its house and suits the pace of the game. No fifth until somebody misses one.
+**Four figures, each at home in one kind of place.** Hedgehog for the woods, mouse for meadows and houses, frog for water, and one new one, a **tortoise** for the dry places, which have nobody yet. It is slow, carries its house and suits the pace of the game.
+
+**A fifth, for the ground itself:** a **mole**, a gardener in blue dungarees. A jar shows its earth from the side, and nobody lived in it. It leans on its spade, comes up out of a heap, or looks at a bulb that sprouts. It is proposed, and MiKo decides whether it stays. No sixth until somebody misses one.
 
 **They are figurines.** Clay, felt and wood, made by hand, as MiKo asked. So nobody ever sees one move. It is only found doing something else when you come back. That keeps the magic, and it keeps them ornaments instead of pets.
 
@@ -19,7 +21,7 @@ The same forest three times. In the middle a door, a step and a sleeper are enou
 ## What would tip it into toy clutter
 
 - More figures, more outfits, or a choice of hats. One figure has one outfit.
-- More houses. There are three cottages, two doors, two windmills and a lighthouse, which is enough.
+- More houses. There are three cottages, two doors, two windmills and a lighthouse, which is enough. The molehill is a burrow, not one more house.
 - Faces on plants or buildings, speech bubbles, names we give them, figures that walk, wave or want something.
 - Holiday sets, and vehicles.
 - Our own scenes being full. **A scene we make has at most two figures and one warm light.** The player may put in as many as they like.
@@ -41,6 +43,7 @@ A story is made of **somebody, something left behind, and a light**. The game of
 - *Somebody is late.* Two cups on the table, one mouse.
 - *Gone fishing.* Boots at the end of the bridge, and nobody there.
 - *The long sleep.* A hedgehog under a leaf. In a year the moss has grown up to its door.
+- *Back in a moment.* An open molehill with the spade left in it. It is the same heap that the mole looks out of.
 - *Who lives up there?* A ladder against a toadstool, and a lamp at the top.
 
 The third one can only be told here, because it takes real time. The pages of what a jar remembers then show it without a word from us.

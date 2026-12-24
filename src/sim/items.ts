@@ -155,7 +155,7 @@ function pickModel(state: JarState, seed: number, models: readonly string[]): st
 }
 
 /** Models with a face, a door or another side to be seen from. All of them are made to look along z. */
-const FRONTS = /^ornament-(barrow|beehive|boots|cottage|door|frog|hedgehog|lighthouse|mouse|signpost|skull|tent|tortoise|windmill)-/;
+const FRONTS = /^ornament-(barrow|beehive|boots|cottage|door|frog|hedgehog|lighthouse|mole|molehill|mouse|signpost|skull|tent|tortoise|windmill)-/;
 
 /** How something turns to be seen from its front by whoever looks from this side, or nothing when it has none. Each turns a little differently. */
 export function turnTowards({ model, seed }: Pick<Item, "model" | "seed">, azimuth: number): number | undefined {

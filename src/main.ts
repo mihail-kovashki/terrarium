@@ -96,7 +96,7 @@ import { askCalm } from "./render/calm";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 /** Figures strike a pose, and everything else has a shape. */
-const POSES = /^ornament-(frog|hedgehog|mouse|tortoise)-/;
+const POSES = /^ornament-(frog|hedgehog|mole|mouse|tortoise)-/;
 
 /** A jar that somebody sent, still wrapped. */
 const arrival = arrived();

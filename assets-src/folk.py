@@ -23,6 +23,8 @@ FAMILIES = [
     {"kind": "ornament", "look": "mouse", "label": "Mouse", "shapes": ["scarf", "reading", "sipping"], "triangles": 3490, "cage": 0.006, "shine": 512, "quality": 76},
     {"kind": "ornament", "look": "frog", "label": "Frog", "shapes": ["umbrella", "fishing"], "triangles": 3490, "cage": 0.006, "shine": 512, "quality": 76},
     {"kind": "ornament", "look": "tortoise", "label": "Tortoise", "shapes": ["looking", "resting"], "triangles": 3490, "cage": 0.007, "shine": 512, "quality": 76},
+    {"kind": "ornament", "look": "molehill", "label": "Molehill", "shapes": ["home", "open"], "triangles": 3000, "cage": 0.008, "shine": 512, "quality": 76},
+    {"kind": "ornament", "look": "mole", "label": "Mole", "shapes": ["spade", "peeking", "bulb"], "triangles": 3490, "cage": 0.006, "shine": 512, "quality": 76},
 ]
 SEED = 607
 # Where the flame of the hedgehog's lantern is, with z up. The model is turned by TURN about the upright axis.
@@ -1090,10 +1092,342 @@ def tortoise(shape, draft):
     return figure(parts, (-0.13, -0.225, -0.025), (0.13, 0.165, 0.27), draft, details, 38, fine=0.0023)
 
 
+# The mole. A gardener in blue dungarees, with small eyes, a long pink nose and paws like shovels.
+
+
+VELVET = ("#453c44", "#7b6d73")
+MOLE_PINK = ("#b98078", "#e0b0a2")
+
+
+def mole_head(at, nod=0.0, turn=0.0, awake=True):
+    """The parts of the head, and a way to paint its face. It is made around the origin and looks along -y."""
+    at, m = np.array(at, float), turning((0, 0, 1), turn) @ turning((1, 0, 0), nod)
+    into = lambda p: (p - at) @ m
+    put = lambda solid: lambda p: solid(into(p))
+    # Broad at the cheeks, and drawn out into a snout that turns up a little.
+    skull = put(join(
+        egg((0.0650, 0.0610, 0.0560), (0, 0, 0)), both(egg((0.0300, 0.0300, 0.0260), (0.0300, -0.0300, -0.0160))),
+        bend([(0, -0.036, -0.006), (0, -0.074, -0.014), (0, -0.108, -0.007)], [0.0370, 0.0245, 0.0150]), soft=0.024,
+    ))
+    # A nose with two sides, as if somebody had pinched the clay.
+    nose = put(join(both(ball((0.0112, 0.0095, 0.0105), (0.0056, -0.1190, -0.0050))), ball((0.0070, 0.0080, 0.0095), (0, -0.1180, -0.0040)), soft=0.005))
+    look, size = np.array([0.0315, -0.0510, 0.0120]), 0.0094
+    shine = eye(look, size, light=0.24)
+    bead = made_of(lambda p, out: shine(into(p), out @ m), 0.30)
+    bead.bead = True
+    parts = [(skull, cared(brushed(*VELVET, (75, 75, 24), 0.0009, 200, 0.62, "#a3949a"), 0.75)), (nose, cared(brushed("#b9685f", "#e39a8c", seed=203, shine=0.32, worn=None), 1.0))]
+    if awake:
+        parts.append((put(both(ball(size, look))), cared(bead, 1.1)))
+
+    def face(p, colour, mine):
+        q = into(p)
+        # The bare skin of the snout, paler below, and a mouth that is about to smile.
+        bare = smoothstep(-0.070, -0.100, q[:, 1] + 0.10 * np.maximum(q[:, 2] + 0.01, 0)) * mine
+        colour = mix(colour, "#d79c90", bare * 0.85)
+        below = smoothstep(-0.010, -0.026, q[:, 2] - 0.10 * (q[:, 1] + 0.05)) * smoothstep(-0.020, -0.046, q[:, 1]) * mine
+        colour = mix(colour, "#cdb6ab", below * 0.75)
+        wide = np.abs(q[:, 0])
+        smile = smoothstep(0.0025, 0.0012, np.abs(q[:, 2] + 0.0265 - 0.32 * np.maximum(wide - 0.006, 0) + 0.10 * (q[:, 1] + 0.085))) * smoothstep(0.0290, 0.0255, wide) * (q[:, 1] < -0.036)
+        colour = mix(colour, "#3a2628", smile * mine * 0.85)
+        cheeks = np.maximum(spot(q, (0.0455, -0.040, -0.0120), (0.0150, 0.03, 0.0110), 0.7), spot(q, (-0.0455, -0.040, -0.0120), (0.0150, 0.03, 0.0110), 0.7))
+        colour = mix(colour, "#c07f7b", cheeks * mine * 0.55)
+        # A lighter ring, or eyes this small and dark would be lost in dark fur.
+        side = np.stack([wide, q[:, 1], q[:, 2]], -1)
+        far = np.linalg.norm(side - look, axis=1)
+        if awake:
+            return mix(colour, "#a08d91", smoothstep(0.0215, 0.0105, far) * mine * 0.55)
+        r = np.hypot(wide - 0.0330, q[:, 2] - 0.0165)
+        arc = smoothstep(0.0034, 0.0018, np.abs(r - 0.0100)) * (q[:, 2] < 0.0165) * (q[:, 1] < -0.02) * mine
+        colour = mix(colour, "#b3a0a2", smoothstep(0.0200, 0.0120, far) * mine * 0.55)
+        return mix(colour, "#1c1416", arc)
+
+    return parts, face
+
+
+def shovel(at, across, out_, palm=0.0215):
+    """One of its big paws: a round flat palm, with four blunt nails on the side it points to."""
+    at, a, o = np.array(at, float), np.array(across, float), np.array(out_, float)
+    o /= np.linalg.norm(o)
+    a = a - o * (a @ o)
+    a /= np.linalg.norm(a)
+    m = np.stack([a, o, np.cross(a, o)], 1)
+    hand = lambda p: ball((palm * 1.05, palm * 0.95, palm * 0.56))((p - at) @ m)
+    nails = []
+    for k in range(4):
+        side = (k - 1.5) / 1.5
+        way = m @ np.array([side * 0.50, 1.0, 0.0])
+        root = at + m @ np.array([side * palm * 0.74, palm * (0.72 - 0.20 * side * side), 0.0])
+        nails.append(rod(root, root + way * palm * 0.52, palm * 0.225, palm * 0.105))
+    return hand, join(*nails)
+
+
+def dungarees(body, legs, bib=0.158, waist=0.118):
+    """
+    Trousers with a bib and two straps. They lie around `body`. Returns the solid
+    and how far a point is within their edge, for the seams.
+    """
+    def within(p):
+        wide = np.abs(p[:, 0])
+        front = np.minimum(bib - p[:, 2], (0.0410 - wide) * 0.95)
+        front = np.where(p[:, 1] < 0, front, -0.05)
+        strap = np.minimum(0.0082 - np.abs(wide - 0.0330 - 0.10 * np.clip(p[:, 1], -0.03, 0.05)), 0.03)
+        return np.maximum.reduce([waist - p[:, 2] - 0.012 * np.cos(np.arctan2(p[:, 0], -p[:, 1])), front, strap])
+
+    skin = lambda p: np.maximum(body(p) - 0.0062 - 0.0014 * smoothstep(0.0110, 0.0075, within(p)), -within(p) * 0.9)
+    return join(skin, legs, soft=0.010), within
+
+
+def denim(within, bib=0.158):
+    weave = cloth("#40566f", "#8097ae", 210)
+
+    def paint(p, out):
+        colour, relief = weave(p, out)
+        broad = fractal(p * 15, SEED + 214, 3)
+        colour = mix(colour, "#a3b4c2", smoothstep(0.10, 0.55, broad) * 0.35)
+        a = np.arctan2(p[:, 0], -p[:, 1]) * 0.078
+        colour, relief = stitched(p, colour, relief, a + p[:, 2], within(p), "#e2c98f")
+        # One pocket on the bib, sewn on.
+        q = np.stack([np.abs(p[:, 0]), p[:, 2]], -1)
+        pocket = np.maximum(q[:, 0] - 0.0205, np.abs(q[:, 1] - 0.1160) - 0.0165 + 0.25 * np.maximum(q[:, 0] - 0.010, 0) * (q[:, 1] < 0.116)) * 1.0
+        front = p[:, 1] < -0.02
+        c2, r2 = stitched(p, colour, relief, p[:, 0] + p[:, 2], np.where(front, -pocket, 0.05), "#e2c98f", 0.0040)
+        edge = smoothstep(0.0022, 0.0008, np.abs(pocket)) * front
+        inside = (pocket < 0) & front
+        colour = np.where(inside[:, None], c2 * 1.07, colour)
+        relief = np.where(inside, r2 + 0.0016, relief)
+        return mix(colour, "#2f4055", edge * 0.55), relief
+
+    return cared(made_of(paint, 0.94), 0.6)
+
+
+def mole_buttons(y=-0.0755, z=0.1470):
+    return both(ball((0.0074, 0.0050, 0.0074), (0.0330, y, z))), cared(plain("#c9a052", shine=0.34), 0.8)
+
+
+CLAW = cared(brushed("#cbb79a", "#f1e6cf", seed=206, shine=0.42, worn=None), 1.0)
+
+
+def mole_paint(k=0):
+    return cared(brushed(*VELVET, (75, 75, 24), 0.0009, 200 + k, 0.62, "#a3949a"), 0.55)
+
+
+def pink(k=0):
+    return cared(brushed(*MOLE_PINK, seed=204 + k), 1.0)
+
+
+def earthen(p, out):
+    """Dug ground: dark, in crumbs of every size, with small stones and pale bits of root."""
+    way = np.stack([fractal(p * 34 + 5 * k, SEED + 217 + k, 2) for k in range(3)], -1) * 0.010
+    lumps, own, gap = chips((p + way) * 44, SEED + 220)
+    _, small, close = chips((p + way) * 118, SEED + 223)
+    fine, broad = fractal(p * 190, SEED + 221, 3), fractal(p * 17, SEED + 222, 3)
+    crumb, bit = smoothstep(0.0, 0.40, gap), smoothstep(0.0, 0.34, close)
+    colour = mix("#2f211a", "#6b5241", 0.40 + broad * 0.60 + fine * 0.35 + (own - 0.5) * 0.22 + (small - 0.5) * 0.30 + out[:, 2] * 0.12)
+    colour = mix(colour, "#24170f", (1 - crumb) * 0.30 + (1 - bit) * 0.26)
+    stones = smoothstep(0.955, 0.965, small) * bit
+    colour = mix(colour, mix("#8b8477", "#c3baa8", 0.5 + fine), stones * 0.9)
+    return colour, crumb * 0.0022 + bit * 0.0016 + fine * 0.0010 + stones * 0.0008
+
+
+def clods(count, low, high, sizes, seed, squash=0.8):
+    """Loose lumps that have rolled down, on a ring around the heap."""
+    random = np.random.default_rng(SEED + seed)
+    each = []
+    for k in range(count):
+        a = k * 2.39996 + random.uniform(-0.3, 0.3)
+        r, size = random.uniform(low, high), random.uniform(*sizes)
+        each.append(ball((size, size * random.uniform(0.75, 1.0), size * squash), (np.cos(a) * r, np.sin(a) * r * 0.93, size * 0.35)))
+    return join(*each)
+
+
+def dug_out(crater=0.050, high=0.088, mouth=0.078):
+    """A heap with a hollow in the middle. Its lower edge is uneven, as it fell."""
+    def heap(p):
+        a = np.arctan2(p[:, 1] - 0.004, p[:, 0])
+        r = np.hypot(p[:, 0], (p[:, 1] - 0.004) * 1.06)
+        reach = 0.158 + 0.007 * np.sin(a * 3 + 0.8) + 0.005 * np.sin(a * 5 + 2.0)
+        slope = high * smoothstep(reach, mouth, r) ** 0.85 - 0.006 - 0.6 * np.maximum(r - reach, 0) + fractal(p * 26, SEED + 224, 3) * 0.0050
+        return (p[:, 2] - slope + crater * smoothstep(mouth + 0.010, mouth - 0.020, r)) * 0.62
+
+    return heap
+
+
+def stands(foot, top):
+    """Its spade, as shaft and iron, with the blade in the ground at `foot`."""
+    shaft = join(rod(foot + (0, 0, 0.040), top, 0.0072, 0.0066), rod(top + (-0.0210, 0, 0.006), top + (0.0210, 0, 0.006), 0.0076), soft=0.007)
+    blade = moved(lambda p: np.maximum(box((0.0270, 0.0036, 0.0420), (0, 0, 0), 0.0030)(p + np.stack([p[:, 2] * 0, -6.0 * p[:, 0] ** 2, p[:, 2] * 0], -1)), np.abs(p[:, 0]) - 0.0270 + 0.9 * np.maximum(-p[:, 2] - 0.022, 0)) * 0.9, foot + np.array([0, 0, 0.0200]))
+    collar = rod(foot + (0, 0, 0.052), foot + (0, 0.001, 0.080), 0.0118, 0.0098)
+    return shaft, join(blade, collar, soft=0.004)
+
+
+def iron(p, out):
+    colour, relief = brushed("#565c5e", "#9da3a1", (40, 40, 90), 0.0004, 215)(p, out)
+    dirt = smoothstep(0.030, 0.004, p[:, 2] + fractal(p * 45, SEED + 216, 3) * 0.022)
+    return mix(colour, "#4d3625", dirt * 0.95), relief + dirt * 0.0012
+
+
+def mole_spade(draft):
+    head, face = mole_head((0, -0.014, 0.205), 3, -7)
+    body = join(egg((0.0780, 0.0700, 0.0920), (0, 0.004, 0.100)), egg((0.0600, 0.0540, 0.0520), (0, -0.002, 0.152)), soft=0.022)
+    arm = bend([(0.056, -0.008, 0.156), (0.094, -0.030, 0.146), (0.112, -0.064, 0.166)], [0.0225, 0.0195, 0.0180])
+    rest = bend([(-0.056, -0.008, 0.156), (-0.112, -0.014, 0.130), (-0.078, -0.047, 0.098)], [0.0225, 0.0195, 0.0180])
+    held, held_nails = shovel((0.1165, -0.0800, 0.1800), (0.4, 0.1, 1), (-0.70, -0.75, 0.12))
+    hip, hip_nails = shovel((-0.0640, -0.0590, 0.0930), (0.25, 0.35, 1), (0.86, -0.42, -0.24))
+    shorts = both(bend([(0.036, 0.000, 0.052), (0.041, -0.008, 0.028), (0.042, -0.012, 0.014)], [0.0340, 0.0305, 0.0300]))
+    feet = both(egg((0.0265, 0.0400, 0.0150), (0.0440, -0.0400, 0.0030), (0, 0, 1), 12))
+    toes = both(join(*[rod((0.0440 + 0.0110 * k + 0.004, -0.0720 + 0.002 * abs(k), 0.0040), (0.0440 + 0.0145 * k + 0.007, -0.0845 + 0.003 * abs(k), 0.0010), 0.0052, 0.0026) for k in (-1, 0, 1)]))
+    tail = bend([(0, 0.066, 0.052), (0.004, 0.088, 0.058), (0.010, 0.102, 0.074)], [0.0105, 0.0085, 0.0050])
+    worn, within = dungarees(body, shorts)
+    # The spade stands in the ground, and its owner leans on it.
+    shaft, blade = stands(np.array([0.1240, -0.0980, 0.0]), np.array([0.1220, -0.0880, 0.2080]))
+
+    def details(p, out, colour, nearest):
+        return face(p, colour, nearest == 0)
+
+    parts = head + [
+        (join(body, tail, soft=0.006), mole_paint(1)), (join(arm, rest), mole_paint(2)), (worn, denim(within)), mole_buttons(),
+        (join(held, hip), pink()), (join(held_nails, hip_nails, toes), CLAW), (feet, pink(1)), (shaft, wood()), (blade, cared(made_of(iron, 0.44), 0.9)),
+    ]
+    return figure(parts, (-0.145, -0.160, -0.025), (0.165, 0.115, 0.285), draft, details, 8)
+
+
+def mole_peeking(draft):
+    """Just come up. Around it lies what was dug out, and some of that is still on its head."""
+    lift = -0.052
+    head, face = mole_head((0, -0.006, 0.205 + lift), -9, 12)
+    shift = lambda solid: lambda p: solid(p - np.array([0, 0.010, lift]))
+    body = join(egg((0.0780, 0.0700, 0.0920), (0, 0.004, 0.100)), egg((0.0600, 0.0540, 0.0520), (0, -0.002, 0.152)), soft=0.022)
+    worn, within = dungarees(body, lambda p: np.full(len(p), 0.05))
+    arms = both(bend([(0.054, 0.000, 0.104), (0.090, -0.030, 0.104), (0.082, -0.068, 0.092)], [0.0225, 0.0195, 0.0180]))
+    hand, nails = shovel((0.0750, -0.0860, 0.0850), (1, 0.25, 0.0), (-0.22, -0.85, -0.52), 0.0230)
+    ground = join(dug_out(), clods(17, 0.118, 0.158, (0.0075, 0.0155), 225), clods(9, 0.080, 0.100, (0.0080, 0.0125), 226, 0.8), soft=0.006)
+    crumbs = join(ball((0.0165, 0.0140, 0.0100), (0.014, 0.002, 0.2115)), ball(0.0075, (-0.010, -0.008, 0.2110)), ball(0.0060, (0.034, 0.008, 0.2040)), soft=0.003)
+    sprig = bend([(0.012, 0.002, 0.214), (0.010, 0.004, 0.236), (0.020, 0.002, 0.252)], [0.0030, 0.0026, 0.0024])
+    leaves = join(moved(ball((0.0150, 0.0040, 0.0085), (0.0140, 0, 0)), (0.020, 0.002, 0.251), (0, 1, 0), -24), moved(ball((0.0130, 0.0040, 0.0075), (-0.0120, 0, 0)), (0.019, 0.002, 0.250), (0, 1, 0), 36))
+
+    def details(p, out, colour, nearest):
+        return face(p, colour, nearest == 0)
+
+    soil = cared(made_of(earthen, 0.96), 0.25)
+    parts = head + [
+        (shift(body), mole_paint(1)), (arms, mole_paint(2)), (shift(worn), denim(lambda p: within(p))), (both(hand), pink()), (both(nails), CLAW),
+        (ground, soil), (crumbs, cared(made_of(earthen, 0.96), 0.6)), (join(sprig, leaves, soft=0.003), cared(brushed("#5f7c3a", "#a5bf67", seed=228), 1.0)),
+    ]
+    # The paint of what it wears is made for where it stands.
+    solid, _ = parts[len(head) + 2]
+    dress, own = denim(within), np.array([0, 0.010, lift])
+    parts[len(head) + 2] = (solid, cared(made_of(lambda p, out: dress(p - own, out), 0.94), 0.6))
+    button, brass = mole_buttons()
+    parts.append((shift(button), brass))
+    return figure(parts, (-0.185, -0.185, -0.025), (0.185, 0.180, 0.275), draft, details, -6, soil=0.0, floor=-0.012)
+
+
+def mole_bulb(draft):
+    """Sits with its legs out, and looks at a bulb that has begun to sprout."""
+    head, face = mole_head((0, -0.008, 0.172), 13, 5, awake=False)
+    body = join(egg((0.0800, 0.0720, 0.0860), (0, 0.010, 0.066)), egg((0.0600, 0.0540, 0.0520), (0, 0.002, 0.116)), soft=0.022)
+    legs = both(bend([(0.040, -0.020, 0.030), (0.054, -0.064, 0.030), (0.057, -0.092, 0.026)], [0.0330, 0.0285, 0.0265]))
+    drop = np.array([0, -0.006, 0.034])
+    worn, within = dungarees(lambda p: body(p - drop), lambda p: legs(p - drop))
+    dress = denim(within)
+    feet = both(egg((0.0225, 0.0150, 0.0350), (0.0600, -0.1160, 0.0330), (1, 0, 0), 14))
+    toes = both(join(*[rod((0.0600 + 0.0100 * k, -0.1190, 0.0620 - 0.002 * abs(k)), (0.0600 + 0.0135 * k, -0.1200, 0.0745 - 0.003 * abs(k)), 0.0050, 0.0026) for k in (-1, 0, 1)]))
+    arms = both(bend([(0.056, -0.002, 0.118), (0.090, -0.046, 0.090), (0.060, -0.094, 0.072)], [0.0225, 0.0190, 0.0175]))
+    hand, nails = shovel((0.0420, -0.1120, 0.0650), (0.1, -0.5, 0.9), (-0.80, -0.50, -0.05), 0.0200)
+    at = np.array([-0.0020, -0.1300, 0.0680])
+    onion = lambda p: turned([(0.0060, -0.0230), (0.0190, -0.0170), (0.0262, -0.0030), (0.0225, 0.0120), (0.0100, 0.0225), (0.0060, 0.0290)], 0.0018)(p - at)
+    shoots = join(bend([at + (0.001, 0, 0.026), at + (-0.004, -0.010, 0.044), at + (-0.016, -0.018, 0.060)], [0.0058, 0.0055, 0.0026]), bend([at + (-0.002, 0, 0.026), at + (0.007, -0.008, 0.038), at + (0.017, -0.013, 0.048)], [0.0048, 0.0046, 0.0024]))
+    roots = join(*[bend([at + (np.cos(a) * 0.004, np.sin(a) * 0.004, -0.022), at + (np.cos(a) * 0.010, np.sin(a) * 0.010, -0.031), at + (np.cos(a) * 0.012, np.sin(a) * 0.012, -0.040)], [0.0028, 0.0024, 0.0020]) for a in np.arange(5) * 1.257 + 0.4])
+
+    def papery(p, out):
+        q = p - at
+        a = np.arctan2(q[:, 1], q[:, 0])
+        lines = np.sin(a * 17 + fractal(p * 30, SEED + 230, 2) * 2.0) * 0.5 + 0.5
+        colour = mix("#8a5230", "#d9a262", 0.30 + lines * 0.45 + fractal(p * 55, SEED + 231, 3) * 0.4)
+        colour = mix(colour, "#e9ddb8", smoothstep(0.014, 0.028, q[:, 2]) * 0.8)
+        return colour, lines * 0.0008
+
+    def details(p, out, colour, nearest):
+        return face(p, colour, nearest == 0)
+
+    button, brass = mole_buttons()
+    moved_to = lambda solid: lambda p: solid(p + drop)
+    parts = head + [
+        (body, mole_paint(1)), (arms, mole_paint(2)), (moved_to(lambda p: worn(p)), cared(made_of(lambda p, out: dress(p + drop, out), 0.94), 0.6)), (both(hand), pink()), (join(both(nails), toes), CLAW), (feet, pink(1)),
+        (onion, cared(made_of(papery, 0.58), 0.9)), (shoots, cared(brushed("#6d8a3c", "#b9cf74", seed=232), 1.0)), (roots, cared(plain("#e4d8bb", shine=0.8), 0.5)), (moved_to(button), brass),
+    ]
+    return figure(parts, (-0.130, -0.175, -0.025), (0.130, 0.115, 0.245), draft, details, -10, middle=(0, -0.010))
+
+
+def molehill_open(draft):
+    """The heap of the mole that looks out, on the same spot, when nobody is in. Its spade is left in it."""
+    ground = join(cut(dug_out(0.062), ball((0.064, 0.060, 0.090), (0, 0.004, 0.034)), soft=0.010), clods(17, 0.118, 0.158, (0.0075, 0.0155), 225), clods(9, 0.080, 0.100, (0.0080, 0.0125), 226, 0.8), soft=0.006)
+    way = lambda solid: moved(solid, (0.090, 0.050, 0.030), (0.25, 1, 0), 13)
+    shaft, blade = stands(np.array([0, 0, 0.0]), np.array([-0.0020, 0.0100, 0.1750]))
+
+    def soil(p, out):
+        colour, relief = earthen(p, out)
+        deep = smoothstep(0.066, 0.040, np.hypot(p[:, 0], p[:, 1] - 0.004)) * smoothstep(0.066, 0.020, p[:, 2])
+        return mix(colour, "#120b07", deep * 0.88), relief
+
+    parts = [(ground, cared(made_of(soil, 0.96), 0.4)), (way(shaft), wood()), (way(blade), cared(made_of(lambda p, out: brushed("#565c5e", "#9da3a1", (40, 40, 90), 0.0004, 215)(p, out), 0.44), 0.9))]
+    return figure(parts, (-0.185, -0.185, -0.025), (0.195, 0.180, 0.275), draft, None, -6, soil=0.0, floor=-0.012)
+
+
+def molehill_home(draft):
+    """A hill that has been lived in for a while: grown over with moss, with a round way in under bent roots, and a flat stone before it."""
+    way_in, slant = np.array([0.0, -0.138, 0.060]), turning((1, 0, 0), -20)
+
+    def hill(p):
+        a = np.arctan2(p[:, 1], p[:, 0])
+        q = np.stack([p[:, 0] / (0.176 + 0.008 * np.sin(a * 3 + 1)), (p[:, 1] - 0.010) / (0.158 + 0.007 * np.sin(a * 4)), (p[:, 2] + 0.012) / 0.172], -1)
+        return (np.sum(np.abs(q) ** 2.2, axis=1) ** (1 / 2.2) - 1) * 0.150 - fractal(p * 15, SEED + 240, 3) * 0.0075
+
+    inside = lambda p: (p - way_in) @ slant
+    hole = lambda p: np.maximum.reduce([0.012 - p[:, 2], np.hypot(inside(p)[:, 0], inside(p)[:, 2]) - 0.0520, np.abs(inside(p)[:, 1] - 0.030) - 0.075])
+    # Two roots bend around the way in and cross above it.
+    circle = lambda angles, wide, out: [way_in + slant @ np.array([np.sin(a) * wide, out, -np.cos(a) * wide]) for a in np.radians(angles)]
+    frame = join(
+        bend(circle((22, 65, 110, 155, 196), 0.0560, -0.002), [0.0120, 0.0108, 0.0100, 0.0092, 0.0060]),
+        bend(circle((-20, -62, -108, -152, -205), 0.0590, -0.006), [0.0112, 0.0104, 0.0094, 0.0086, 0.0052]),
+        bend(circle((150, 170, 186), 0.0660, -0.008) + [way_in + slant @ np.array([0.012, -0.030, 0.092])], [0.0070, 0.0062, 0.0052, 0.0036]), soft=0.004,
+    )
+    step = lambda p: egg((0.0560, 0.0340, 0.0140), (0.004, -0.170, 0.006))(p) + fractal(p * 20, SEED + 241, 3) * 0.004
+    mat = clods(8, 0.150, 0.172, (0.0070, 0.0125), 242)
+    stalks, caps = [], []
+    for x, y, z, tall, size, lean in ((0.090, -0.082, 0.082, 0.044, 0.0205, 14), (0.112, -0.066, 0.068, 0.030, 0.0150, 24), (0.076, -0.104, 0.070, 0.022, 0.0118, 4)):
+        foot = np.array([x, y, z])
+        tip = foot + turning((0, 1, 0), lean) @ np.array([0, 0, tall])
+        stalks.append(rod(foot, tip, size * 0.34, size * 0.26))
+        caps.append(moved(cut(ball((size, size, size * 0.95)), lambda p, s=size: p[:, 2] + s * 0.12, soft=0.004), tip, (0, 1, 0), lean))
+
+    def grown(p, out):
+        ground, relief = earthen(p, out)
+        tufts, blades = fractal(p * 62, SEED + 243, 3), fractal(p * 240, SEED + 244, 2, ridged=True)
+        green = mix("#2e3b1b", "#72843f", 0.38 + fractal(p * 9, SEED + 238, 2) * 0.45 + tufts * 0.75 + blades * 0.38 + out[:, 2] * 0.10)
+        # Bare where feet go in and out, and low down where it is still falling.
+        near = np.hypot(inside(p)[:, 0], inside(p)[:, 2])
+        moss = smoothstep(-0.10, 0.12, out[:, 2] - 0.10 + fractal(p * 13, SEED + 245, 3) * 0.75) * np.maximum(smoothstep(0.066, 0.084, near), smoothstep(-0.085, -0.050, p[:, 1])) * smoothstep(0.012, 0.034, p[:, 2])
+        colour = mix(ground, green, moss)
+        deep = inside(p)[:, 1]
+        dark = smoothstep(0.0580, 0.0490, near) * smoothstep(0.000, 0.040, deep) * (deep < 0.112) * (p[:, 2] < 0.115)
+        return mix(colour, "#120b07", dark * 0.94), relief * (1 - moss) + moss * (tufts * 0.0035 + blades * 0.0013 + 0.0015)
+
+    def stone(p, out):
+        worn, grain = fractal(p * 18, SEED + 246, 4), fractal(p * 95, SEED + 247, 2)
+        return mix("#77736a", "#b3ac9c", 0.5 + worn * 0.55 + grain * 0.35), worn * 0.0018 + grain * 0.0005
+
+    parts = [(cut(hill, hole, soft=0.012), cared(made_of(grown, 0.95), 0.35)), (frame, cared(brushed("#5a4130", "#9a7955", (60, 60, 60), 0.0014, 248, 0.80), 0.9)), (step, cared(made_of(stone, 0.86), 0.5)), (mat, cared(made_of(earthen, 0.96), 0.2)), (join(*stalks), cared(plain("#e6d8bb", shine=0.7), 0.6)), (join(*caps), cared(brushed("#9c5b35", "#d08e58", seed=249, shine=0.55), 0.9))]
+    return figure(parts, (-0.205, -0.220, -0.025), (0.205, 0.190, 0.190), draft, None, 4, soil=0.0, floor=-0.012, size=1.4)
+
+
 def detailed(look, shape, draft):
+    if look == "molehill":
+        return {"home": molehill_home, "open": molehill_open}[shape](draft)
     return {
         "lantern": hedgehog_awake, "asleep": hedgehog_asleep, "scarf": mouse_scarf, "reading": mouse_reading, "sipping": mouse_sipping, "umbrella": frog_umbrella, "fishing": frog_fishing,
         "looking": lambda draft: tortoise("looking", draft), "resting": lambda draft: tortoise("resting", draft),
+        "spade": mole_spade, "peeking": mole_peeking, "bulb": mole_bulb,
     }[shape](draft)
 
 

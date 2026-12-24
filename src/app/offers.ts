@@ -22,8 +22,8 @@ const GROUPS: Record<string, string> = { rock: "rocks", wood: "wood", ornament: 
 const ORNAMENTS: Record<string, readonly string[]> = {
   garden: ["bridge", "cairn", "gate", "greenhouse", "lantern", "pot", "step", "well"],
   "buildings and ruins": ["arch", "block", "cog", "column", "lighthouse", "rail", "wall"],
-  storybook: ["beehive", "cottage", "door", "frog", "hedgehog", "mouse", "signpost", "swing", "tent", "tortoise", "weathercock", "windmill"],
-  "storybook belongings": ["barrow", "basket", "bench", "boots", "campfire", "ladder", "lights", "tea", "washing"],
+  storybook: ["beehive", "cottage", "door", "frog", "hedgehog", "mole", "mouse", "signpost", "swing", "tent", "tortoise", "weathercock", "windmill"],
+  "storybook belongings": ["barrow", "basket", "bench", "boots", "campfire", "ladder", "lights", "molehill", "tea", "washing"],
   "sea and shore": ["boat", "coral", "paperboat", "shell", "starfish", "urchin", "whale"],
   "fossils and crystals": ["amethyst", "ammonite", "bones", "crystal", "fossil", "geode", "skull"],
 };
@@ -55,6 +55,8 @@ const ALSO: Record<string, string> = {
   "ornament-ladder": "climb steps",
   "ornament-lantern": "lamp light japanese",
   "ornament-lighthouse": "tower lamp light",
+  "ornament-mole": "character animal gardener garden spade dig",
+  "ornament-molehill": "mole home house burrow earth heap hole",
   "ornament-mouse": "character animal book scarf",
   "ornament-lights": "lantern lamp fairy light garland party candle",
   "ornament-paperboat": "ship origami",
