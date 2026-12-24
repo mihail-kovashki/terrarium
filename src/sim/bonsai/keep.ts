@@ -5,7 +5,10 @@ import { STARTS_AT, type Cut, type Deed } from "./tree";
 /** Everything about a bonsai that is worth keeping. As with a jar's plants, its shape is never saved. */
 export interface Bonsai {
   kind: TreeKind;
+  /** Its shape. The first tree has the same one for everybody. */
   seed: number;
+  /** Which of the player's trees it is. What is kept beside it, such as its name, goes by this. */
+  id: number;
   /** In milliseconds. */
   age: number;
   /** What the player did to it, oldest first. */
@@ -24,7 +27,7 @@ export const rounded = (value: number): number => Math.round(value * PRECISION) 
 
 export const newBonsai = (seed: number, now: number, kind: TreeKind = "elm"): Bonsai => {
   const age = STARTS_AT * HABITS[kind].older;
-  return { kind, seed: seed >>> 0, age, deeds: [], lastSeen: now, since: age };
+  return { kind, seed: seed >>> 0, id: seed >>> 0, age, deeds: [], lastSeen: now, since: age };
 };
 
 /**
@@ -34,7 +37,7 @@ export const newBonsai = (seed: number, now: number, kind: TreeKind = "elm"): Bo
  */
 type Packed = readonly [at: number, cuts: readonly number[], season?: number] | readonly [at: number, limb: number, turn: number, rise: number];
 
-export function writeBonsai({ kind, seed, age, deeds, lastSeen, since }: Bonsai): string {
+export function writeBonsai({ kind, seed, id, age, deeds, lastSeen, since }: Bonsai): string {
   const names = [...new Set(deeds.map(({ limb }) => limb))].sort();
   const place = new Map(names.map((name, i) => [name, i]));
   const limbs = names.map((name, i) => {
@@ -58,7 +61,7 @@ export function writeBonsai({ kind, seed, age, deeds, lastSeen, since }: Bonsai)
     }
     stroke.cuts.push(limb, whole(deed.from));
   }
-  return JSON.stringify({ version: VERSION, kind, seed, age, lastSeen, since, limbs, deeds: packed });
+  return JSON.stringify({ version: VERSION, kind, seed, id, age, lastSeen, since, limbs, deeds: packed });
 }
 
 const whole = (value: number) => Math.round(value * PRECISION);
@@ -76,11 +79,11 @@ function unpack(limbs: readonly string[], packed: readonly Packed[]): unknown[] 
 /** Undefined when it is not a bonsai that this version can read. */
 export function readBonsai(text: string): Bonsai | undefined {
   try {
-    const { version, kind = "elm", seed, age, deeds: kept, limbs, lastSeen, since = STARTS_AT } = JSON.parse(text) as Record<string, unknown>;
+    const { version, kind = "elm", seed, id = seed, age, deeds: kept, limbs, lastSeen, since = STARTS_AT } = JSON.parse(text) as Record<string, unknown>;
     if (![1, 2, VERSION].includes(version as number) || !TREE_KINDS.includes(kind as TreeKind)) return undefined;
     const deeds = version === 1 ? kept : unpack(limbs as string[], kept as Packed[]);
-    if (!Array.isArray(deeds) || ![seed, age, lastSeen, since].every(Number.isFinite) || !deeds.every(isDeed)) return undefined;
-    return { kind: kind as TreeKind, seed: seed as number, age: age as number, deeds, lastSeen: lastSeen as number, since: since as number };
+    if (!Array.isArray(deeds) || ![seed, id, age, lastSeen, since].every(Number.isFinite) || !deeds.every(isDeed)) return undefined;
+    return { kind: kind as TreeKind, seed: seed as number, id: id as number, age: age as number, deeds, lastSeen: lastSeen as number, since: since as number };
   } catch {
     return undefined;
   }
