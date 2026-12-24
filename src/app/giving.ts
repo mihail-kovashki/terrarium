@@ -1,21 +1,34 @@
 import "../gift.css";
-import { MOST_LINE, MOST_NAME, type Gift } from "../sim/parcel";
-import type { Extra } from "./extras/extra";
+import { MOST_LINE, MOST_NAME, plain } from "../sim/hands";
+import type { Hand } from "../sim/hands";
+import { noteSent, sentHere } from "./comingBack";
 import type { Game } from "./game";
-import { keep, readKept } from "./kept";
+import { browserStore, keep, readKept } from "./kept";
 import { nameOfJar } from "./names";
 
 const FROM = "terrarium.from";
 /** Some messengers cut a longer link than this. */
 const SHORT = 2000;
 
-/** "Give this jar to somebody" in the Jar menu: a name, a line if you like, and a link to send. */
-export function createGiving({ state, putDown }: Game): Extra {
+/**
+ * "Give this jar to somebody" in the Jar menu: a name, a line if you like, and
+ * a link to send. A jar that somebody gave can be sent back to them.
+ */
+export function createGiving({ state, putDown, changed }: Pick<Game, "state" | "putDown" | "changed">): void {
   const button = document.createElement("button");
   button.type = "button";
   button.id = "give";
   button.title = "Make a link that opens this jar for somebody else, wrapped. Yours stays with you.";
-  button.textContent = "Give this jar to somebody";
+  /** Who had it last, if that wasn't the player. */
+  const theirs = (): Hand | undefined => {
+    const last = state.hands.at(-1);
+    return last && !sentHere(browserStore()).includes(last.mark) ? last : undefined;
+  };
+  const title = () => {
+    const last = theirs();
+    return last ? (last.name ? `Send it back to ${last.name}` : "Send it back") : state.hands.length > 0 ? "Send it once more" : "Give this jar to somebody";
+  };
+  button.textContent = title();
   document.querySelector("#open-copy")!.after(button);
 
   const dialog = document.createElement("dialog");
@@ -24,6 +37,7 @@ export function createGiving({ state, putDown }: Game): Extra {
   dialog.innerHTML = `
     <h2 id="giving-title">Give this jar to somebody</h2>
     <p>They get a link. It opens the jar for them, wrapped, and it grows on as theirs. Yours stays with you.</p>
+    <p id="giving-seen" hidden>They also see the names and lines it has collected so far.</p>
     <label>From <input id="giving-from" type="text" autocomplete="off" placeholder="Your name, if you like" /></label>
     <label>A line for them <textarea id="giving-words" rows="2" placeholder="If you like"></textarea></label>
     <p id="giving-says" role="status"></p>
@@ -37,11 +51,21 @@ export function createGiving({ state, putDown }: Game): Extra {
   send.hidden = typeof navigator.share !== "function";
 
   let link: string | undefined;
+  let hands: readonly Hand[] = state.hands;
+  /** The mark of this sending, if it becomes one. */
+  let mark = 0;
+  /** The jar has it from the moment the link leaves this page. */
+  const sent = () => {
+    state.hands = hands;
+    noteSent(browserStore(), state);
+    changed();
+    button.textContent = title();
+  };
   /** Asks again and again while somebody writes, but a jar takes only a few milliseconds to pack. */
   const wrap = async () => {
-    const { linkFor } = await import("./gift");
-    const gift: Gift = { state, name: nameOfJar(state.seed), from: from.value.trim(), words: words.value.trim().replace(/\s+/g, " ") };
-    link = linkFor(gift);
+    const { handsToSend, linkFor } = await import("./gift");
+    hands = handsToSend(browserStore(), state, { name: plain(from.value, MOST_NAME), words: plain(words.value, MOST_LINE) }, mark);
+    link = linkFor({ state: { ...state, hands }, name: plain(nameOfJar(state.seed), MOST_NAME), sent: Date.now() });
     send.disabled = copy.disabled = link === undefined;
     file.hidden = link !== undefined && link.length <= SHORT;
     says.textContent =
@@ -59,24 +83,32 @@ export function createGiving({ state, putDown }: Game): Extra {
     button.closest("details")!.open = false;
     from.value = readKept(FROM) ?? "";
     says.textContent = "";
+    mark = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    dialog.querySelector("h2")!.textContent = title();
+    find("seen").hidden = !state.hands.some(({ name, words }) => name || words);
     dialog.showModal();
     void wrap();
   });
   send.addEventListener("click", async () => {
     if (!link) return;
-    // Closing the window for sending is no error.
+    // Closing the window for sending is no error, and nobody can tell whether it was sent.
+    sent();
     await navigator.share({ title: "A jar for you", url: link }).catch(() => undefined);
   });
   copy.addEventListener("click", async () => {
     if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
+      sent();
       says.textContent = "Copied. Paste it into a message. Whoever opens it gets a jar of their own.";
     } catch {
       window.prompt("Copy this link", link);
+      sent();
     }
   });
-  file.addEventListener("click", () => document.querySelector<HTMLButtonElement>("#save-copy")!.click());
+  file.addEventListener("click", () => {
+    sent();
+    document.querySelector<HTMLButtonElement>("#save-copy")!.click();
+  });
   find("close").addEventListener("click", () => dialog.close());
-  return {};
 }

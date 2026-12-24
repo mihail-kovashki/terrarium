@@ -3,7 +3,10 @@ import type { Scene } from "three";
 import type { OrbitCamera } from "../render/camera";
 import { climb } from "../sim/math";
 import type { Vessel } from "../sim/vessel";
-import type { Arrival } from "./arrival";
+import { senderOf } from "../sim/parcel";
+import type { Accepted, Arrival } from "./arrival";
+import { keepMineToo } from "./comingBack";
+import { browserStore } from "./kept";
 import { NOW, RESTS, type Extra } from "./extras/extra";
 
 export interface Table {
@@ -52,19 +55,32 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, warm,
   const touch = element("button", "gift");
   touch.type = "button";
   const tag = element("span", "gift-tag");
-  tag.append(element("strong", "", "For you"), element("span", "", gift.from ? `a jar from ${gift.from}` : "a jar from somebody who thought of you"), element("small", "", "Touch it to open"));
+  const { name } = senderOf(gift);
+  const lines = {
+    new: ["For you", name ? `a jar from ${name}` : "a jar from somebody who thought of you", ""],
+    takes: ["Your jar is back", name ? `from ${name}` : "", "You haven't changed yours meanwhile, so this one takes its place."],
+    beside: ["Your jar is back", name ? `from ${name}` : "", "You have changed yours meanwhile, so you will have both."],
+    own: ["Your own link", "", "This is how it looks to whoever opens it."],
+    older: ["Your jar is back", "", ""],
+  }[arrival.how];
+  tag.append(element("strong", "", lines[0]), ...(lines[1] ? [element("span", "", lines[1])] : []), ...(lines[2] ? [element("em", "", lines[2])] : []), element("small", "", "Touch it to open"));
   touch.append(tag);
   document.body.append(touch);
   touch.focus({ preventScroll: true });
 
   let wrapped = true;
+  /** It was only looked at, so nothing can be done with it. */
+  let only = false;
   let since = 0;
   let shown = 0;
   const open = () => {
     if (!wrapped) return;
     wrapped = false;
     const kept = arrival.accept();
-    accepted(kept !== "not kept");
+    const looked = kept === "own" || kept === "older";
+    // Nothing of a jar that was only looked at is saved, so its tools stay away as well.
+    only = looked;
+    if (!looked) accepted(kept !== "not kept");
     wrapping.open(calm());
     touch.classList.add("opened");
     window.setTimeout(() => {
@@ -72,6 +88,7 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, warm,
       touch.remove();
       document.body.append(noteOf(gift, kept));
     }, calm() ? 0 : WORDS_MS);
+    if (looked) return;
     window.setTimeout(() => {
       document.body.classList.replace("wrapped", "unwrapped");
       window.setTimeout(() => document.body.classList.remove("unwrapped"), 1500);
@@ -96,31 +113,53 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, warm,
     cover: {
       shows: true,
       get open() {
-        return wrapped;
+        return wrapped || only;
       },
       key({ key }) {
         if (wrapped && (key === "Enter" || key === " ")) open();
-        return wrapped;
+        return wrapped || only;
       },
     },
   };
 }
 
-function noteOf({ from, words }: Arrival["gift"], kept: ReturnType<Arrival["accept"]>): HTMLElement {
+function noteOf(gift: Arrival["gift"], kept: Accepted): HTMLElement {
+  const { name, words } = senderOf(gift);
   const note = element("div", "gift-note");
   note.setAttribute("role", "status");
   if (words) {
     note.append(element("p", "gift-words", words));
-    if (from) note.append(element("p", "gift-from", from));
+    if (name) note.append(element("p", "gift-from", name));
   }
   const now = {
-    kept: "It is yours now, and goes on growing here while you are away.",
-    "kept beside others": "It is yours now, and goes on growing here. The jar you had is on your shelf.",
+    new: "It is yours now, and goes on growing here while you are away.",
+    "new, with others": "It is yours now, and goes on growing here. The jar you had is on your shelf.",
+    takes: "It has taken the place of yours.",
+    beside: "Yours, as you had it, is on your shelf.",
+    own: "Nothing has changed here. Your jar is as you left it.",
+    older: "The jar has gone on meanwhile, so nothing has changed here.",
     "not kept": "This browser can't keep it, so it will be gone when you leave. The link still works in another browser.",
   }[kept];
-  const close = element("button", "", "Thank you");
-  close.type = "button";
-  close.addEventListener("click", () => note.remove());
-  note.append(element("p", "", now), close);
+  const says = element("p", "", now);
+  const press = (text: string, does: () => void) => {
+    const button = element("button", "", text);
+    button.type = "button";
+    button.addEventListener("click", does);
+    return button;
+  };
+  note.append(says);
+  if (kept === "takes") {
+    const both = press("Keep mine as well", () => {
+      const done = keepMineToo(browserStore(), Date.now());
+      says.textContent = done ? "Yours, as you had it, is on your shelf." : "This browser has no room for both. Yours is still kept, and the Jar menu has it.";
+      both.remove();
+    });
+    note.append(both, " ");
+  }
+  if (kept === "own" || kept === "older") note.append(press("Back to my jar", () => {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    window.location.reload();
+  }));
+  else note.append(press("Thank you", () => note.remove()));
   return note;
 }

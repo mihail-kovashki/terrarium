@@ -15,6 +15,7 @@ import { createDay } from "./app/extras/day";
 import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
+import { createGiving } from "./app/giving";
 import { createFullSize } from "./app/extras/fullSize";
 import { createHands } from "./app/extras/hands";
 import { createLife } from "./app/extras/life";
@@ -313,10 +314,7 @@ const found = makeExtras(tryouts, {
   hour: () => day?.hour() ?? hourOf(new Date()),
   covers,
   dragging: () => arrange.dragging || ground.dragging,
-  putDown() {
-    settle();
-    ground.shape(false);
-  },
+  putDown,
   dress: showLandscape,
   changed: () => autosave.changed(),
 });
@@ -435,6 +433,12 @@ function refreshBar() {
   otherShape.textContent = POSES.test(arrange.carrying?.models[0] ?? "") ? "Another pose" : "Another shape";
   bench?.refresh();
   welcome?.refresh();
+}
+
+/** Puts down every tool and whatever is being dragged. */
+function putDown() {
+  settle();
+  ground.shape(false);
 }
 
 /** Whether there is something in the jar, or on its way there. */
@@ -706,6 +710,8 @@ const gift = arrival?.lay({
   },
 });
 if (gift?.cover) covers.add(gift.cover);
+// Whoever was given a jar can send it back, also without the switch.
+if (tryouts.on("gift") || state.hands.length > 0) createGiving({ state, putDown, changed: autosave.changed });
 
 const fullSize = tryouts.on("fullsize") ? createFullSize({ scene, items: itemsView, arrange }) : undefined;
 

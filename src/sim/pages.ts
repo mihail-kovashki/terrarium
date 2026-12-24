@@ -64,5 +64,5 @@ export function guessPages(state: JarState): Page[] {
 /** A page as a jar of its own, to be drawn. What came by itself is not on it. */
 export function jarOn(page: Page, state: JarState): JarState {
   const { landscape, soil, layers, scatter, lines, furrows, water, items, day } = page;
-  return { ...state, landscape, soil, layers, scatter, lines, furrows, water, items, age: day * DAY_MS, finds: [], livedTo: 0, pages: [], words: "" };
+  return { ...state, landscape, soil, layers, scatter, lines, furrows, water, items, age: day * DAY_MS, finds: [], livedTo: 0, pages: [], words: "", hands: [], aside: false };
 }

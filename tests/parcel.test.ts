@@ -28,7 +28,8 @@ function giftFrom(landscape = "raked-garden", vesselName = "jar", chance = 1, th
   state.age = 90 * DAY_MS;
   state.water = 0.42;
   state.words = "only for me";
-  return { state, name: "Под старата стена", from: "MiKo 🌱", words: "For your windowsill." };
+  state.hands = [{ mark: 11, name: "Ana", words: "Hello" }, { mark: 4_000_000_000, name: "MiKo 🌱", words: "For your windowsill." }];
+  return { state, name: "Под старата стена", sent: 999 * DAY_MS };
 }
 const received = (letters: string | undefined) => {
   const result = unpack(letters!, NOW);
@@ -56,8 +57,8 @@ describe("the coder", () => {
 describe("a jar in a link", () => {
   it("arrives as it was sent, as far as anybody can see", () => {
     const gift = giftFrom();
-    const { state, name, from, words } = received(pack(gift));
-    expect([name, from, words]).toEqual([gift.name, gift.from, gift.words]);
+    const { state, name, sent } = received(pack(gift));
+    expect([name, sent, state.hands]).toEqual([gift.name, gift.sent, gift.state.hands]);
     expect([state.seed, state.landscape, state.soil.vessel.name]).toEqual([gift.state.seed, gift.state.landscape, "jar"]);
     expect(state.water).toBeCloseTo(0.42, 3);
     expect(state.items).toHaveLength(12);
@@ -118,6 +119,6 @@ describe("a link from anywhere", () => {
   });
 
   it("may come from a newer version", () => {
-    expect(unpack(`b${letters.slice(1)}`, NOW)).toEqual({ ok: false, why: "newer" });
+    expect(unpack(`c${letters.slice(1)}`, NOW)).toEqual({ ok: false, why: "newer" });
   });
 });

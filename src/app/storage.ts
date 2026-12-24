@@ -94,16 +94,7 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
   /** When this tab last wrote. */
   let wrote = -Infinity;
 
-  /** Writes a jar. When there is no room, copies from before an update give way first. */
-  const write = (key: string, value: string): void => {
-    for (;;) {
-      try {
-        return store!.setItem(key, value);
-      } catch (error) {
-        if (!giveUpOldest(store!)) throw error;
-      }
-    }
-  };
+  const write = (key: string, value: string): void => writeTo(store!, key, value);
 
   try {
     // Even asking for the storage throws when the browser blocks it.
@@ -316,8 +307,19 @@ function workIn(state: JarState): string {
   return JSON.stringify(words) + serialize({ ...state, items, pages: [], finds: [], age: 0, livedTo: 0, lastSeen: 0, nextId: 0, view: state.soil.vessel.view });
 }
 
+/** Writes a jar. When there is no room, copies from before an update give way first. */
+export function writeTo(store: Store, key: string, value: string): void {
+  for (;;) {
+    try {
+      return store.setItem(key, value);
+    } catch (error) {
+      if (!giveUpOldest(store)) throw error;
+    }
+  }
+}
+
 /** Whether a jar is still exactly as it started, apart from its age and where it is looked at from. */
-function isUntouched(state: JarState): boolean {
+export function isUntouched(state: JarState): boolean {
   // A page without words says nothing that the jar itself doesn't.
   const pages = state.pages.some(({ words }) => words !== "") ? state.pages : [];
   // Jars used to have a ground of their own, made from their own seed.
@@ -329,7 +331,7 @@ function isUntouched(state: JarState): boolean {
   );
 }
 
-function readBefore(store: Store): string[] {
+export function readBefore(store: Store): string[] {
   const text = store.getItem(BEFORE_KEY);
   const list: unknown = text === null ? [] : JSON.parse(text);
   if (!Array.isArray(list) || !list.every((jar) => typeof jar === "string")) {

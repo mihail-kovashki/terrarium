@@ -1,19 +1,25 @@
 import { createWrapping } from "../render/wrapping";
-import { MOST_WORDS } from "../sim/pages";
+import type { Hand } from "../sim/hands";
 import { pack, unpack, type Gift } from "../sim/parcel";
 import { serialize } from "../sim/save";
-import { GIFT, type Arrival } from "./arrival";
+import type { JarState } from "../sim/state";
+import { GIFT, type Accepted, type Arrival } from "./arrival";
+import { carryOver, howItComes, isAsSent, letIn, sentHere } from "./comingBack";
 import { nameOfJar, renameJar } from "./names";
-import { openJar, SAVE_KEY, type Store } from "./storage";
+import { readBefore, SAVE_KEY, type Store } from "./storage";
 import { layOnTable } from "./unwrapping";
 
 /** Unwraps what a link carries, as far as the table. Nothing is kept yet. Says why when it can't be opened. */
-export function openGift(letters: string, { kept }: { kept(): void }, getStore: () => Store = () => window.localStorage): Arrival | "cut" | "newer" {
-  const result = unpack(letters, Date.now());
+export function openGift(letters: string, { kept }: { kept(): void }, getStore: () => Store = () => window.localStorage): Arrival | "cut" | "newer" | "older" {
+  const now = Date.now();
+  const result = unpack(letters, now);
   if (!result.ok) return result.why;
   const { gift } = result;
-  // The line stays with the jar, on the page it is on when it gets there.
-  gift.state.words = lineOf(gift).slice(0, MOST_WORDS);
+  const coming = comingTo(getStore, gift.state, now);
+  if (coming.how === "older") return "older";
+  // A gift is opened as it was wrapped. One that comes back went on growing meanwhile, like everything here.
+  if (coming.how === "takes" || coming.how === "beside") gift.state.lastSeen = gift.sent;
+  if (coming.how === "takes") carryOver(coming.mine, gift.state);
 
   let text = serialize(gift.state);
   let accepted = false;
@@ -26,33 +32,52 @@ export function openGift(letters: string, { kept }: { kept(): void }, getStore: 
   };
   const arrival: Arrival = {
     gift,
+    how: coming.how,
     store,
     createWrapping,
     lay: (table) => layOnTable(arrival, table),
-    accept() {
-      const now = Date.now();
-      const here = openJar(getStore, now, 0);
-      // As with a jar from a file, the one that was here goes on the shelf.
-      const swap = here.open(text, here.state, now);
-      accepted = true;
-      if (swap !== "opened") return "not kept";
+    accept(): Accepted {
+      let how: Accepted;
       try {
-        // Exactly what the page knows, or it would take this for the work of another window.
-        getStore().setItem(SAVE_KEY, text);
-      } catch {
+        // Asked again now, because another window may have changed something since.
+        how = letIn(getStore(), text, Date.now());
+      } catch (error) {
+        console.warn("This browser can't keep the jar.", error);
+        // From here on, nothing of this page may be saved over what is there.
+        accepted = true;
         return "not kept";
       }
+      // One's own link, or a jar that has gone on in another window: this one was only looked at.
+      if (how === "own" || how === "older") return how;
+      accepted = true;
       if (gift.name && !nameOfJar(gift.state.seed)) renameJar(gift.state.seed, gift.name);
       kept();
-      return here.hasBefore() ? "kept beside others" : "kept";
+      if (how !== "new") return how;
+      return readBefore(getStore()).length > 0 ? "new, with others" : "new";
     },
   };
   return arrival;
 }
 
-/** The sender's line with their name. */
-export const lineOf = ({ from, words }: Pick<Gift, "from" | "words">): string =>
-  words ? (from ? `${words} — ${from}` : words) : from ? `From ${from}` : "";
+function comingTo(getStore: () => Store, state: JarState, now: number): ReturnType<typeof howItComes> {
+  try {
+    return howItComes(getStore(), state, now);
+  } catch {
+    // Without storage, no jar can be here.
+    return { how: "new" };
+  }
+}
+
+/**
+ * The hands of a jar that is about to be sent. As long as nothing was changed
+ * since the last time, it is the same sending once more, perhaps with another
+ * line, and not a new one.
+ */
+export function handsToSend(store: Store, state: JarState, by: Pick<Hand, "name" | "words">, mark: number): Hand[] {
+  const last = state.hands.at(-1);
+  const again = last !== undefined && sentHere(store).includes(last.mark) && isAsSent(store, state);
+  return again ? [...state.hands.slice(0, -1), { mark: last.mark, ...by }] : [...state.hands, { mark, ...by }];
+}
 
 /** A link that gives this jar to whoever opens it, or nothing when the jar is too full for one. */
 export function linkFor(gift: Gift, page = window.location.origin + window.location.pathname): string | undefined {

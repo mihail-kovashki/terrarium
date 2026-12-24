@@ -1,4 +1,3 @@
-import { createGiving } from "../giving";
 import type { Try } from "../tryouts";
 
 export default {
@@ -6,5 +5,4 @@ export default {
   label: "Give a jar to somebody",
   where: "In the Jar menu: a link that opens your jar for somebody else, wrapped",
   apart: true,
-  make: createGiving,
 } satisfies Try;

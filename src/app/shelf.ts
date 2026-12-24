@@ -177,7 +177,7 @@ export function createShelf(options: Options) {
       event.stopPropagation();
     });
     const age = document.createElement("span");
-    age.textContent = ageOf(state);
+    age.textContent = state.aside ? `${ageOf(state)}, as you had it` : ageOf(state);
     tag.append(name, age);
     card.append(button, tag);
     return { card, image, place };
