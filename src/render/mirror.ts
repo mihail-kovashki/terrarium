@@ -12,6 +12,8 @@ const TURNING_MS = 24;
 const RESTING_MS = 48;
 /** How long the reflection takes to appear once it can be drawn. */
 const APPEARS_MS = 900;
+/** One that is there this soon has been made on an earlier visit, and shows at once. */
+const AT_ONCE_MS = 250;
 
 /** three.js has this, and its types don't. */
 type Program = THREE.WebGLProgram & { isReady(): boolean };
@@ -52,18 +54,19 @@ export function createMirror(patient = false): Mirror {
     renderer.setRenderTarget(current);
     coming = ((renderer.info.programs ?? []) as Program[]).filter((program) => !before.has(program));
   };
-  let asked = false;
+  let asked: number | undefined;
   /** Whether the reflection can be drawn without a halt. */
   const ready = (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): boolean => {
     if (!patient) return true;
-    if (!asked) {
-      asked = true;
+    if (asked === undefined) {
+      asked = performance.now();
       // Not from here, because this is in the middle of a picture.
       window.setTimeout(() => prepare(renderer, scene, camera));
     }
     if (since === undefined) {
       if (!coming?.every((program) => program.isReady())) return false;
-      since = performance.now();
+      const now = performance.now();
+      since = now - asked < AT_ONCE_MS ? -Infinity : now;
     }
     shown.value = Math.min((performance.now() - since) / APPEARS_MS, 1);
     return true;

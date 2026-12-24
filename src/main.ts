@@ -62,7 +62,7 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
-import { blow, loadModels, setItemsWater, stirs } from "./render/shape";
+import { blow, loadModels, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
@@ -655,6 +655,8 @@ window.addEventListener("keydown", ({ key }) => void (key === "Tab" && (document
 window.addEventListener("pointerdown", () => void delete document.body.dataset.tabbing, { capture: true });
 
 // All at once, before the first picture asks for them one after the other. The browser then makes them side by side.
+// What is still to be put in the jar comes along, because one shader takes longer than all the others.
+scene.add(standIns());
 renderer.compile(scene, orbit.camera);
 
 let last = performance.now();
