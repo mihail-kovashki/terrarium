@@ -10,6 +10,7 @@ export default {
     { kind: "ridge", x: 0, z: 0, angle: 82, height: -0.18, width: 0.26, winding: 0.08 },
     { kind: "rough", height: 0.025, size: 0.45 },
   ],
+  daylit: true,
   backdrop: { top: "#5f7253", bottom: "#d8c98c" },
   sky: { horizon: { shape: "trees", color: "#5f7350", height: 0.28, shows: 0.55, from: 0.4 } },
   light: { color: "#ffe2a0", strength: 3.6, from: [-4.4, 3, -1.4] },

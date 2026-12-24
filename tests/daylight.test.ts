@@ -24,7 +24,7 @@ it("shows every landscape as it was made in the middle of the day, and never cha
 });
 
 it("is a warm evening and a dark, blue night with enough light to see by", () => {
-  for (const look of all.filter((look) => !isDark(look))) {
+  for (const look of all.filter((look) => !isDark(look) || look.daylit)) {
     const evening = new Color(atHour(look, 18.5).look.light.color);
     expect(evening.r).toBeGreaterThan(evening.b);
     const night = atHour(look, 23);
@@ -37,7 +37,7 @@ it("is a warm evening and a dark, blue night with enough light to see by", () =>
 });
 
 it("has a moon and stars at night, and no sun of a landscape's own", () => {
-  for (const look of all.filter((look) => !isDark(look))) {
+  for (const look of all.filter((look) => !isDark(look) || look.daylit)) {
     const { sky } = atHour(look, 23).look;
     expect(sky?.stars).toBeGreaterThan(0);
     expect(sky?.moon?.size).toBeGreaterThan(0);
@@ -52,7 +52,7 @@ it("brings no fireflies to the snow", () => {
 });
 
 it("leaves a landscape alone that is dark by design, and still brings out what comes at night", () => {
-  for (const look of all.filter((one) => isDark(one) && !one.dusk)) {
+  for (const look of all.filter((one) => isDark(one) && !one.dusk && !one.daylit)) {
     expect(atHour(look, 18.5).look).toBe(look);
     expect(atHour(look, 23)).toMatchObject({ look, night: 1 });
   }
@@ -132,4 +132,14 @@ it("lets a night come after a landscape that is a dusk, and leaves other dark on
   expect(atHour(dusk, 23).look.light.strength).not.toBe(dusk.light.strength);
   const always = LANDSCAPES.get("lighthouse-rock")!;
   expect(atHour(always, 23).look).toBe(always);
+});
+
+it("gives a night to a day whose sky is dark, and to nothing that is dark by design", () => {
+  const daylit = all.filter((look) => look.daylit);
+  expect(daylit.length).toBeGreaterThan(5);
+  // The word is only for places that would be taken for night, and not for caves or stars.
+  for (const look of daylit) {
+    expect(isDark(look), look.label).toBe(true);
+    expect([look.sky?.stars, look.indoors === "cave"], look.label).toEqual([undefined, false]);
+  }
 });

@@ -9,6 +9,7 @@ export default {
     { kind: "level", height: -0.14 },
     { kind: "table", x: -0.5, z: -0.3, height: 0.62, width: 0.72 },
   ],
+  daylit: true,
   backdrop: { top: "#343f4b", bottom: "#d8c98f" },
   sky: { horizon: { shape: "sea", color: "#4d5f68", height: 0.02, shows: 0.8, from: 0.45 } },
   light: { color: "#ffe7a8", strength: 3, from: [4.6, 2.8, 1.8] },

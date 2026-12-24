@@ -48,8 +48,10 @@ export interface Landscape {
   terrain: readonly Feature[];
   /** One colour, or one at the top that turns into another at the bottom. */
   backdrop: string | { top: string; bottom: string };
-  /** It is dark, but only from dusk, so that a night still comes. Without it, a dark place is the same at any hour. */
+  /** It is dark, but only from dusk, so that a night still comes. */
   dusk?: true;
+  /** Its sky is dark, as under trees or before a storm, but it is day there. Evening and night come as anywhere. Without it or `dusk`, a dark place is the same at any hour. */
+  daylit?: true;
   /** What is far behind the jar. Keep it faint: the jar is the only sharp thing in the picture. */
   sky?: {
     /** A skyline in three rows, each paler than the one before it. Heights are parts of the screen. */
