@@ -1,0 +1,46 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "White atoll",
+  group: "Coasts",
+  feel: "Look down, and keep looking",
+  vessel: "bowl",
+  terrain: [
+    { kind: "level", height: -0.06 },
+    { kind: "table", x: 0, z: -0.02, height: 0.18, width: 0.78 },
+    { kind: "table", x: 0.04, z: 0.02, height: -0.52, width: 0.46 },
+    { kind: "mound", x: 0.66, z: 0.42, height: -0.16, width: 0.24 },
+    { kind: "mound", x: -0.5, z: -0.42, height: 0.1, width: 0.3 },
+    { kind: "rough", height: 0.015, size: 0.4 },
+  ],
+  backdrop: { top: "#3fa9d8", bottom: "#c4f0e8" },
+  sky: { horizon: { shape: "sea", color: "#3fa6c0", height: 0.02, shows: 0.8, from: 0.46 } },
+  light: { color: "#fff6e4", strength: 3.6, from: [2.4, 6, 2] },
+  fill: 0.74,
+  tint: { sky: "#b8e8f4", ground: "#f0e4c4", strength: 0.5 },
+  seasons: "tropics",
+  ground: {
+    sound: "sand",
+    color: "#f0e6ca",
+    crumbs: "#ffffff",
+    crumbsShow: 0.2,
+    fine: 3,
+    ripples: { size: 0.05, depth: 0.3, towards: 40 },
+    patches: [{ color: "#7f9a4c", amount: 0.6, size: 0.2, fuzzy: true, between: [0.56, 1.2] }],
+    layers: [
+      { to: 0.1, color: "#cfc6ac", stones: { size: 0.05, dark: "#c9b9a4", light: "#f7f1e4" } },
+      { to: 0.2, color: "#f0e9d6", streaks: "#e0cdb6" },
+    ],
+  },
+  water: { level: 0.43, shallow: "#4ff0dc", deep: "#02256b", clear: 0.15, ripples: 0.5 },
+  sounds: ["waves"],
+  first: ["palm", "ornament-tent", "ornament-campfire", "ornament-shell", "coral", "wood-driftwood"],
+  sample: [
+    ["palm", -0.56, -0.42, 1.6],
+    ["palm", -0.3, -0.64, 1.25],
+    ["palm", -0.72, -0.12, 1],
+    ["ornament-boat-beached", 0.12, 0.08, 0.8, 0.5],
+    ["ornament-shell-b", 0.06, 0.64, 0.7, 0.3],
+    ["coral", 0.86, -0.2, 0.6],
+  ],
+} satisfies Landscape;

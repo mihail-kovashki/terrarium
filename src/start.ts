@@ -1,3 +1,4 @@
+import { receive } from "./app/arrival";
 import { offers } from "./app/offers";
 import { modelsAtHome } from "./app/residents";
 import { peekJar } from "./app/storage";
@@ -7,20 +8,24 @@ import { loadGlass } from "./render/glass";
 import { loadModels } from "./render/shape";
 import { JAR } from "./sim/jar";
 
-const jar = peekJar(() => window.localStorage, Date.now());
-const inJar = jar?.items.flatMap(({ model }) => model ?? []).concat(modelsAtHome(jar)) ?? [];
-const onOffer = offers(jar?.landscape ?? FIRST_LANDSCAPE).first.flatMap(({ models }) => models);
+const load = async () => {
+  // Somebody may have sent a jar with the link. Otherwise it is the one that was here last.
+  const gift = await receive();
+  const jar = gift?.gift.state ?? peekJar(() => window.localStorage, Date.now());
+  const inJar = jar?.items.flatMap(({ model }) => model ?? []).concat(modelsAtHome(jar)) ?? [];
+  // What is in the jar has to be there before it is drawn. What is on offer is fetched once the jar is showing, or as soon as it is wanted.
+  await Promise.all([loadGlass(jar?.soil.vessel ?? JAR), loadModels(inJar)]);
+  await import("./main");
+  return offers(jar?.landscape ?? FIRST_LANDSCAPE).first.flatMap(({ models }) => models);
+};
 
-// What is in the jar has to be there before it is drawn. What is on offer is fetched once the jar is showing, or as soon as it is wanted.
-void Promise.all([loadGlass(jar?.soil.vessel ?? JAR), loadModels(inJar)])
-  .then(() => import("./main"))
-  .then(
-    () => {
-      document.querySelector("#coming")!.remove();
-      return loadModels(onOffer);
-    },
-    (error: unknown) => {
-      console.error(error);
-      showTrouble();
-    },
-  );
+void load().then(
+  (onOffer) => {
+    document.querySelector("#coming")!.remove();
+    return loadModels(onOffer);
+  },
+  (error: unknown) => {
+    console.error(error);
+    showTrouble();
+  },
+);
