@@ -744,7 +744,9 @@ const gift = arrival?.lay({
     warmth = amount;
     look.showLight();
   },
-  accepted(kept) {
+  accepted(kept, as) {
+    // What was written in another window while this one was still wrapped.
+    if (as) Object.assign(state, { pages: as.pages, words: as.words, hands: as.hands, finds: as.finds, livedTo: as.livedTo });
     jarMenu.saved(kept);
     if (kept) autosave.changed();
   },

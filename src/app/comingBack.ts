@@ -19,6 +19,8 @@ export type Coming =
   | { how: "new" }
   /** It is here just like that, because it was sent from here. */
   | { how: "own" }
+  /** It arrived before, and was sent once more, perhaps with another line. */
+  | { how: "again" }
   /** The one here has gone on since. */
   | { how: "older" }
   /** It comes back to one that nobody has changed meanwhile, and takes its place. `at` is where that is on the shelf. */
@@ -81,7 +83,7 @@ export function howItComes(store: Store, arrives: JarState, now: number): Coming
   ].map((one) => ({ ...one, kin: one.state.seed === arrives.seed ? kinship(one.state.hands, arrives.hands) : ("strangers" as const) }));
 
   if (here.some(({ kin }) => kin === "older")) return { how: "older" };
-  if (here.some(({ kin }) => kin === "same")) return { how: "own" };
+  if (here.some(({ kin }) => kin === "same")) return { how: sentHere(store).includes(arrives.hands.at(-1)!.mark) ? "own" : "again" };
   const family = here.filter(({ kin }) => kin !== "strangers");
   const untouched = family.find(({ kin, state }) => kin === "comes back" && !state.aside && isAsSent(store, state));
   if (untouched) return { how: "takes", mine: untouched.state, at: untouched.at };
@@ -94,12 +96,22 @@ export function howItComes(store: Store, arrives: JarState, now: number): Coming
  * Nothing here is given up before it is safe somewhere else, so being cut short
  * may leave a jar in two places and never in none. When that can't be done, it
  * throws and everything is as it was.
+ *
+ * What only the owner has goes over to it here, and from the jar that is there
+ * at this moment. Another window may have written something since the page was
+ * loaded. So it gives back the jar as it is kept, with the text of that.
+ * `carried` says that the page has done so once already.
  */
-export function letIn(store: Store, text: string, now: number): Coming["how"] {
+export function letIn(store: Store, text: string, now: number, carried = false): { how: Coming["how"]; kept?: { state: JarState; text: string } } {
   const arrives = deserialize(text, now);
   if (!arrives.ok) throw new Error(arrives.reason);
   const coming = howItComes(store, arrives.state, now);
-  if (coming.how === "own" || coming.how === "older") return coming.how;
+  if (coming.how === "own" || coming.how === "again" || coming.how === "older") return { how: coming.how };
+  if (coming.how === "takes") {
+    if (carried) catchUpWords(coming.mine, arrives.state);
+    else carryOver(coming.mine, arrives.state);
+    text = serialize(arrives.state);
+  }
 
   const [saved, listed, keptBack] = [store.getItem(SAVE_KEY), store.getItem(BEFORE_KEY), store.getItem(KEPT_KEY)];
   const before = readBefore(store);
@@ -127,7 +139,7 @@ export function letIn(store: Store, text: string, now: number): Coming["how"] {
     throw error;
   }
   noteWork(store, arrives.state);
-  return coming.how;
+  return { how: coming.how, kept: { state: arrives.state, text } };
 }
 
 /** The jar that last gave up its place, if it is still kept. */
@@ -164,4 +176,19 @@ export function carryOver(mine: JarState, arrives: JarState): void {
     const by = then.get(find.by);
     return by === undefined ? [] : [{ ...find, by }];
   });
+}
+
+/**
+ * The same a little later, for what was written in the meantime. The jar may
+ * have reached another page since, which took its words along and stays.
+ */
+function catchUpWords(mine: JarState, arrives: JarState): void {
+  const days = new Set(mine.pages.map(({ day }) => day));
+  const reached = arrives.pages.filter(({ day }) => !days.has(day));
+  if (reached.length === 0) arrives.words = mine.words;
+  else if (mine.words !== "") {
+    // The words were for the first page that came after them.
+    reached[0] = { ...reached[0]!, words: mine.words };
+  }
+  arrives.pages = [...mine.pages, ...reached];
 }

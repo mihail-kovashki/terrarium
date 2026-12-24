@@ -8,7 +8,7 @@ import { hourOf } from "../app/hourControl";
 import { keep, readKept } from "../app/kept";
 import { isWhole } from "../app/release";
 import { toolPicture } from "../app/toolPictures";
-import { allTrees, grownTo, putInTray, saveTree, treeInTray } from "../app/trees";
+import { grownTo, keptTree, putInTray, saveTree, treeInTray } from "../app/trees";
 import { isTried } from "../app/tried";
 import { askCalm } from "../render/calm";
 import { createOrbitCamera } from "../render/camera";
@@ -25,7 +25,8 @@ import { createPictures } from "./pictures";
 import { createSeasons, SAYS } from "./season";
 import { createStory } from "./story";
 import { createTreeView, type Spot } from "./treeView";
-import { AFTER_IN, answersBetween, answerWords, ASKED, askWords } from "./words";
+import { newsBetween, type News } from "./news";
+import { AFTER_IN, ASKED, askWords, WAKING } from "./words";
 import { createWork, type Tool } from "./work";
 
 /** Kept once the player has met the first tree. Whoever began before there was one gets it as their next elm. */
@@ -43,8 +44,9 @@ const FILLS = 0.86;
 const LIGHT_MS = 10_000;
 /** Growing takes at most this part of the time while it plays, so that looking around stays smooth. */
 const GROWING_TAKES = 0.45;
-/** New shoots at old cuts are lit for this long, in seconds. */
+/** What came of the player's work is lit for this long, in seconds, and the line about it stays until then. */
 const GLOWS = 3.2;
+const READS = 9;
 /** What the first tree asks for is lit this much. It breathes for some seconds, until it was surely seen. */
 const ASKS = { lit: 0.42, breathes: 0.36, every: 3, lasts: 12 };
 
@@ -72,7 +74,7 @@ const wantedTree = (): { tree: Bonsai; full: boolean } => {
   window.history.replaceState(null, "", window.location.pathname + window.location.search);
   const last = treeInTray();
   const kind = TREE_KINDS.find((one) => one === asked.get("new"));
-  const chosen = kind ? undefined : allTrees(now).find(({ id }) => String(id) === asked.get("tree"));
+  const chosen = kind ? undefined : keptTree(Number(asked.get("tree") ?? NaN));
   if (last && !kind && (!chosen || chosen.id === last.id)) return { tree: last, full: false };
   let tree = chosen;
   if (!tree && kind !== "maple" && !readKept(MET)) {
@@ -102,8 +104,8 @@ const calm = askCalm();
 
 /** From one age to another, over some seconds. */
 let play: { from: number; to: number; seconds: number; lasts: number; answers: boolean } | undefined;
-/** The shoots that came since the player last looked, and how long they have been lit. */
-let answers: { which: ReadonlySet<number>; seconds: number } | undefined;
+/** What came of their work since the player last looked, and for how long it has been shown. */
+let answers: (News & { seconds: number }) | undefined;
 let shown = bonsai.age;
 let dirty = true;
 let drawAgain = true;
@@ -115,10 +117,10 @@ const playTo = (from: number, lasts: number, passes = true) => {
   dirty = true;
 };
 const showAnswers = (from: number, to: number) => {
-  const which = answersBetween(tree.limbs, from, to);
-  if (which.size === 0) return;
-  answers = { which, seconds: 0 };
-  say(answerWords(which.size));
+  const news = newsBetween(bonsai, tree.limbs, from, to);
+  if (!news) return;
+  answers = { ...news, seconds: 0 };
+  say(news.words);
 };
 /** Lets the tree grow up to the present. */
 const catchUp = () => void (bonsai = grownTo(bonsai, Date.now()));
@@ -204,7 +206,8 @@ const work = createWork({
     const asked = askOf(bonsai);
     setDeeds(deeds);
     redraw();
-    if (what === "cut" && asked) say(askOf(bonsai) ? hint() : ASKED);
+    if (deeds.at(-1)?.do === "sprout") say(WAKING);
+    else if (what === "cut" && asked) say(askOf(bonsai) ? hint() : ASKED);
     else if (AFTER[what]) say(seasons.season ? AFTER_IN[seasons.season] : AFTER[what]);
   },
   redraw,
@@ -385,9 +388,14 @@ renderer.setAnimationLoop((time) => {
   if (answers) {
     answers.seconds += seconds;
     const part = Math.min(answers.seconds / GLOWS, 1);
-    tree.glow(answers.which, Math.sin(Math.PI * part) * 0.8);
-    if (part === 1) answers = undefined;
-    drawAgain = true;
+    if (part < 1 || answers.seconds - seconds < GLOWS) {
+      tree.glow(answers.which, Math.sin(Math.PI * part) * 0.8);
+      drawAgain = true;
+    }
+    if (answers.seconds > READS) {
+      if (words.textContent === answers.words) say(hint());
+      answers = undefined;
+    }
   }
   ask(seconds);
   if (seasons.step(seconds) || (evening && time - lit > LIGHT_MS)) {

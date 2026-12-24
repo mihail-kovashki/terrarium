@@ -244,6 +244,66 @@ describe("a jar that comes back", () => {
     expect(carried.gift.state.hands.at(-1)!.words).toBe(long("8"));
   });
 
+  it("takes over what was written in another window until the moment it is unwrapped", () => {
+    const [miko, ana] = [new Person("MiKo"), new Person("Ana")];
+    miko.begin(1);
+    ana.open(miko.send());
+    ana.add("clover");
+    const link = ana.send();
+    miko.here(() => {
+      const arrival = openGift(link.slice(`${PAGE}#jar=`.length), { kept() {} });
+      if (typeof arrival === "string") throw new Error(arrival);
+      const page = openJar(() => arrival.store, NOW, 5);
+      page.save(page.state);
+      // Meanwhile, in the other window.
+      const other = miko.jar;
+      other.words = "written at the last moment";
+      miko.save(other);
+      expect(arrival.accept()).toBe("takes");
+      expect(miko.jar.words).toBe("written at the last moment");
+      // The page goes on from there, and doesn't take it for the work of somebody else.
+      page.state.words = arrival.kept!.words;
+      placeItem(page.state, nextItem(page.state, "pine", { x: -0.3, z: 0 }));
+      expect(page.save(page.state)).toBe(true);
+      expect([miko.jar.words, kinds(miko.jar)]).toEqual(["written at the last moment", ["fern", "clover", "pine"]]);
+    });
+  });
+
+  it("keeps a page that the jar reached while it was still wrapped", () => {
+    const [miko, ana] = [new Person("MiKo"), new Person("Ana")];
+    miko.begin(1);
+    ana.open(miko.send());
+    ana.add("clover");
+    const link = ana.send();
+    miko.here(() => {
+      const mine = miko.jar;
+      mine.words = "for its first day";
+      miko.save(mine);
+      const arrival = openGift(link.slice(`${PAGE}#jar=`.length), { kept() {} });
+      if (typeof arrival === "string") throw new Error(arrival);
+      const page = openJar(() => arrival.store, NOW, 5);
+      grow(page.state, 2 * DAY_MS);
+      page.save(page.state);
+      const other = miko.jar;
+      other.words = "better words";
+      miko.save(other);
+      arrival.accept();
+      expect(miko.jar.pages.map(({ day, words }) => [day, words])).toEqual([[1, "better words"]]);
+      expect(miko.jar.words).toBe("");
+    });
+  });
+
+  it("isn't taken for one's own when somebody sends it once more", () => {
+    const [ben, ana] = [new Person("Ben"), new Person("Ana")];
+    ben.begin(1);
+    const [first, second] = [ben.send("Look"), ben.send("Look closely")];
+    expect(ana.open(first)).toBe("new");
+    const before = [...ana.items];
+    expect(ana.open(second)).toBe("again");
+    expect([...ana.items]).toEqual(before);
+    expect(ben.open(second)).toBe("own");
+  });
+
   it("is the same sending when nothing was changed, and another once something was", () => {
     const miko = new Person("MiKo");
     miko.begin(1);
@@ -305,7 +365,7 @@ it("never loses a jar, whatever three people do with theirs", () => {
       later(random());
     }
   }
-  expect([...seen60].sort()).toEqual(["beside", "cut", "new, with others", "not kept", "older", "own", "takes"]);
+  expect([...seen60].sort()).toEqual(["again", "beside", "cut", "new, with others", "not kept", "older", "own", "takes"]);
 });
 
 describe("what a stranger can put in a link", () => {
@@ -376,7 +436,7 @@ describe("what a stranger can put in a link", () => {
     const miko = new Person("MiKo");
     miko.begin(1);
     expect(miko.open(`${PAGE}#jar=${OLD_LINK.trim()}`)).toBe("new, with others");
-    expect(miko.open(`${PAGE}#jar=${OLD_LINK.trim()}`)).toBe("own");
+    expect(miko.open(`${PAGE}#jar=${OLD_LINK.trim()}`)).toBe("again");
   });
 });
 

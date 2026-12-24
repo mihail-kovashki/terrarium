@@ -1,6 +1,7 @@
 import type { Wrapping } from "../render/wrapping";
 import type { Vessel } from "../sim/vessel";
 import type { Gift } from "../sim/parcel";
+import type { JarState } from "../sim/state";
 import type { Changes } from "../sim/whatChanged";
 import { keep, readKeptJson } from "./kept";
 import type { Coming } from "./comingBack";
@@ -14,8 +15,8 @@ export const GIFT = "#jar=";
 const OPENED = "terrarium.opened";
 const MOST_OPENED = 200;
 
-/** What became of a jar that was unwrapped. The first two are a gift, and `own` and `older` were only looked at. */
-export type Accepted = "new" | "new, with others" | "takes" | "beside" | "own" | "older" | "not kept";
+/** What became of a jar that was unwrapped. The first two are a gift, and `own`, `again` and `older` were only looked at. */
+export type Accepted = "new" | "new, with others" | "takes" | "beside" | "own" | "again" | "older" | "not kept";
 
 /** A jar that came with the link and is still wrapped. */
 export interface Arrival {
@@ -33,6 +34,8 @@ export interface Arrival {
   lay(table: Table): Extra;
   /** Puts the jar in this browser, without giving up any that is there. */
   accept(): Accepted;
+  /** The jar as it is kept, once it was accepted. The page has it from before, without what was written in another window since. */
+  readonly kept: JarState | undefined;
 }
 
 let arrival: Arrival | undefined;

@@ -7,6 +7,9 @@ import { bendTowards } from "../src/bonsai/bend";
 import { fallen, hangs } from "../src/bonsai/year";
 import { deedWords } from "../src/bonsai/words";
 import { beyond, growLimbs, LEAST_TRUNK, pointAt, radiusAt, STARTS_AT, STEP, WIRE_STAYS, type Deed, type Limb } from "../src/sim/bonsai/tree";
+import { newsBetween } from "../src/bonsai/news";
+import { sproutsAfter } from "../src/sim/bonsai/sprout";
+import { TREE_KINDS, type TreeKind } from "../src/sim/bonsai/kinds";
 import { DAY_MS } from "../src/sim/growth";
 import { SEASONS, type SeasonName } from "../src/sim/season";
 
@@ -307,5 +310,93 @@ describe("a bonsai", () => {
     expect(share(2)).toBeLessThan(0.9);
     // Nothing is caught in the air while a season stands still.
     expect([0, 1].map(fallen)).toEqual([0, 0]);
+  });
+});
+
+describe("a tree that lost nearly everything", () => {
+  const start = (kind: TreeKind) => newBonsai(SEED, 0, kind).age;
+  const grown = (kind: TreeKind, deeds: readonly Deed[], at: number) => growLimbs(SEED, deeds, at, undefined, kind);
+  const offAt = (limbs: readonly Limb[], at: number): Deed[] => limbs.map(({ name, full }) => cut(name, Math.min(0.012, full * 0.15), at));
+  const withAnswer = (kind: TreeKind, deeds: readonly Deed[], at: number): Deed[] => [...deeds, ...sproutsAfter({ seed: SEED, kind }, deeds, at)];
+  const branches = (kind: TreeKind) => grown(kind, [], start(kind)).filter(({ order }) => order === 1);
+
+  it.each(TREE_KINDS)("has a crown again after the worst that can be done to it: %s", (kind) => {
+    const at = start(kind);
+    const all = grown(kind, [], at);
+    const worst: Record<string, Deed[]> = {
+      "every branch off": offAt(branches(kind), at),
+      "every branch off, and the tip": [...offAt(branches(kind), at), cut("0", 1, at)],
+      "down to a stump": [cut("0", LEAST_TRUNK, at)],
+      "every twig off": offAt(all.filter(({ order }) => order === 2), at),
+    };
+    for (const [what, deeds] of Object.entries(worst)) {
+      const answered = withAnswer(kind, deeds, at);
+      const left = grown(kind, answered, at + 1).length;
+      const later = [2, 6, 12].map((weeks) => grown(kind, answered, at + weeks * 7 * DAY_MS).length);
+      expect(later[0]! - left, what).toBeGreaterThan(80);
+      expect(later[1]!, what).toBeGreaterThanOrEqual(later[0]!);
+      expect(later[2]!, what).toBeGreaterThanOrEqual(later[1]!);
+    }
+  });
+
+  it("wakes each time it is stripped, and never twice for the same loss", () => {
+    const at = start("elm");
+    let deeds = withAnswer("elm", offAt(branches("elm"), at), at);
+    const first = deeds.filter((deed) => deed.do === "sprout").length;
+    expect(first).toBeGreaterThan(4);
+    // Another cut before the shoots are there.
+    const top = grown("elm", deeds, at + DAY_MS).findLast(({ order, length }) => order === 1 && length > 0.02);
+    if (top) expect(sproutsAfter({ seed: SEED, kind: "elm" }, [...deeds, ...offAt([top], at + DAY_MS)], at + DAY_MS)).toEqual([]);
+    const later = at + 21 * DAY_MS;
+    deeds = withAnswer("elm", [...deeds, ...offAt(grown("elm", deeds, later).filter(({ order, cutAt }) => order === 1 && cutAt === undefined), later)], later);
+    expect(deeds.filter((deed) => deed.do === "sprout").length).toBeGreaterThan(first + 4);
+    const names = grown("elm", deeds, later + 60 * DAY_MS).map(({ name }) => name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("keeps a bare trunk when a real crown is left on top", () => {
+    const at = start("elm");
+    expect(sproutsAfter({ seed: SEED, kind: "elm" }, offAt(branches("elm").filter(({ foot }) => foot < 0.8), at), at)).toEqual([]);
+    expect(sproutsAfter({ seed: SEED, kind: "elm" }, [cut(branches("elm")[3]!.name, 0.01, at)], at)).toEqual([]);
+  });
+
+  it("is saved with what woke, moves nothing else, and takes both back at once", () => {
+    const at = start("maple");
+    const deeds = withAnswer("maple", offAt(branches("maple"), at).map((deed): Deed => ({ ...deed, in: "autumn" }) as Deed), at);
+    const bonsai = { ...newBonsai(SEED, 0, "maple"), deeds };
+    expect(readBonsai(writeBonsai(bonsai))).toEqual(bonsai);
+    const plain = byName(grown("maple", deeds.filter(({ do: what }) => what === "cut"), at + 40 * DAY_MS));
+    const woken = byName(grown("maple", deeds, at + 40 * DAY_MS));
+    for (const [name, { path }] of plain) expect(woken.get(name)?.path, name).toEqual(path);
+    expect(takeBack(deeds).left).toEqual([]);
+    expect(deedWords(deeds)).toMatch(/clipped$/);
+  });
+});
+
+describe("what a player sees on coming back", () => {
+  const tree = (deeds: readonly Deed[]) => ({ seed: SEED, kind: "elm" as const, deeds });
+  const newsOf = (deeds: readonly Deed[], from: number, to: number) => newsBetween(tree(deeds), growLimbs(SEED, deeds, to), from, to);
+  const branch = branchOf(growLimbs(SEED, [], NOW));
+
+  it("is what the last cut did, once", () => {
+    const deeds = [cut(branch.name, 0.2)];
+    const news = newsOf(deeds, NOW + 1, NOW + 6 * DAY_MS)!;
+    expect(news.words).toMatch(/^\d+ new shoots have come where you cut$/);
+    const limbs = growLimbs(SEED, deeds, NOW + 6 * DAY_MS);
+    for (const i of news.which) expect(limbs[i]!.name.startsWith(branch.name)).toBe(true);
+    expect(newsOf(deeds, NOW + 6 * DAY_MS, NOW + 7 * DAY_MS)?.words ?? "").not.toMatch(/shoot/);
+  });
+
+  it("is a branch that stays as it was bent, when the wire comes off", () => {
+    const deeds: Deed[] = [{ do: "wire", at: NOW, limb: branch.name, turn: 0.3, rise: -0.2 }];
+    expect(newsOf(deeds, NOW + 1, NOW + 5 * DAY_MS)?.words ?? "").not.toMatch(/wire/);
+    const news = newsOf(deeds, NOW + 5 * DAY_MS, NOW + WIRE_STAYS + DAY_MS)!;
+    expect(news.words).toBe("The wire came off, and the branch stayed as you bent it");
+    expect(news.which.size).toBe(1);
+  });
+
+  it("is wood that got thicker when nothing else happened, and nothing after a day", () => {
+    expect(newsOf([], NOW, NOW + 60 * DAY_MS)?.words).toMatch(/is thicker than when you last saw it$/);
+    expect(newsOf([], NOW, NOW + DAY_MS)).toBeUndefined();
   });
 });
