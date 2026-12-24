@@ -8,8 +8,8 @@ import { doingAt, drawOf, foundAt, isAbout, posesOf } from "../sim/residents";
 import type { JarState } from "../sim/state";
 import { Room, type Spot } from "../sim/whereabouts";
 import { RESTS, type Extra } from "./extras/extra";
+import { householdOf, isAt, keepHousehold, type Living } from "./atHome";
 import type { Hearsay } from "./comeBack";
-import { keptPerJar } from "./kept";
 import type { Notice } from "./notice";
 import type { Picker } from "./pointer";
 import { sayLives, sayLooking, sayOwnPlace } from "./tidingWords";
@@ -23,35 +23,6 @@ const DUSK = 18.7;
 /** So long nobody looks at another one. */
 const NOTICES_MS = 1.5 * DAY_MS;
 
-/** Somebody who may live in a jar. */
-interface Living {
-  /** What they were last found doing. */
-  model: string;
-  /** Where, when that was not at home. */
-  at?: Spot | undefined;
-  /** The place they have picked for themselves, what it is beside, and where that stood. */
-  own?: { by: number; x: number; z: number; spot: Spot; /** Whether the player has been told of it. */ told?: boolean } | undefined;
-  /** Their home, while the player has chosen them somewhere else. */
-  home?: Spot | undefined;
-}
-interface Household {
-  living: Record<string, Living>;
-  /** The newest plant that somebody has looked at, or that was there before anybody was. */
-  seen?: number;
-  /** How old the jar was then. */
-  seenAt?: number;
-}
-/** For each jar: the figures that may live there. */
-const kept = keptPerJar("terrarium.residents");
-
-function householdOf({ seed }: Pick<JarState, "seed">): Household {
-  const read = kept.read(seed);
-  if (typeof read !== "object" || read === null) return { living: {} };
-  if ("living" in read) return read as Household;
-  // At first only what they were doing was kept.
-  return { living: Object.fromEntries(Object.entries(read as Record<string, string>).map(([id, model]) => [id, { model }])) };
-}
-
 /** The models that may be needed to show who lives in a jar. */
 export const modelsAtHome = (state: Pick<JarState, "seed" | "items">): string[] => {
   const { living } = householdOf(state);
@@ -59,7 +30,6 @@ export const modelsAtHome = (state: Pick<JarState, "seed" | "items">): string[] 
 };
 
 const spotOf = ({ x, z, turn }: Spot): Spot => ({ x, z, turn });
-const isAt = (item: Item, spot: Spot): boolean => item.x === spot.x && item.z === spot.z && item.turn === spot.turn;
 const newest = (items: readonly Item[]): number => Math.max(0, ...items.filter(({ kind }) => isPlant(kind)).map(({ id }) => id));
 
 interface Options {
@@ -95,7 +65,7 @@ export function createResidents({ state, items, away, hour, fetch, look, scene, 
   /** Who has come to look at a plant this time. */
   let looking: number | undefined;
   const itemOf = (id: string | number) => state.items.find((item) => item.id === Number(id));
-  const save = () => kept.keep(state.seed, house);
+  const save = () => keepHousehold(state, house);
   const show = () => {
     items.pose(state, new Map(Object.entries(living).map(([id, { model, at, home }]) => [Number(id), { model, at: home ? undefined : at }])));
     const { sound } = look().ground;
@@ -223,12 +193,31 @@ export function createResidents({ state, items, away, hour, fetch, look, scene, 
     { capture: true },
   );
   for (const end of ["pointerup", "pointercancel"]) window.addEventListener(end, () => void (pressed = false));
+  /** For who was given another home while they were out: how it was before, and where they were put. Undo and redo lead there. */
+  const moved = new Map<number, { at: Spot; own: Living["own"]; home: Spot; to: Spot }>();
   /** When nothing was done with them, they still live where they did. Otherwise this is their home now. */
   const letGo = (id: string, one: Living) => {
     const item = itemOf(id);
     if (item && isAt(item, one.at!)) Object.assign(item, one.home);
-    else one.at = one.own = undefined;
+    else {
+      if (item) moved.set(item.id, { at: one.at!, own: one.own, home: one.home!, to: spotOf(item) });
+      one.at = one.own = undefined;
+    }
     delete one.home;
+    save();
+    show();
+  };
+
+  /** After undo, the jar has them where they were seen then, and they live at home again. After redo, they live where they were put. */
+  const follow = (item: Item, one: Living) => {
+    const then = moved.get(item.id);
+    if (!then || one.home) return;
+    if (isAt(item, then.at)) {
+      Object.assign(item, then.home);
+      one.at = then.at;
+      one.own = then.own;
+    } else if (one.at && isAt(item, then.to)) one.at = one.own = undefined;
+    else return;
     save();
     show();
   };
@@ -259,10 +248,12 @@ export function createResidents({ state, items, away, hour, fetch, look, scene, 
       button.hidden = !item;
       if (item) button.setAttribute("aria-pressed", String(!!living[item.id]));
       const { held, carried, selected } = items.attention;
-      for (const { id, model } of state.items) {
+      for (const item of state.items) {
+        const { id, model } = item;
         const one = living[id];
         if (!one) continue;
         const inHand = id === held || !!carried?.has(id);
+        if (!inHand) follow(item, one);
         if (inHand || selected?.has(id)) {
           takeHold(id);
         } else if (one.home && !pressed) letGo(String(id), one);

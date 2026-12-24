@@ -63,16 +63,17 @@ export function putInTray(bonsai: Bonsai, now: number): boolean {
   return true;
 }
 
-/** Keeps a tree where it is. In another window, another one may have been put in the tray meanwhile. */
-export function saveTree(bonsai: Bonsai): void {
+/** Keeps a tree where it is, and says whether the browser really did. In another window, another one may have been put in the tray meanwhile. */
+export function saveTree(bonsai: Bonsai): boolean {
   const there = readKept(TRAY_KEY);
   const text = writeBonsai(bonsai);
-  if (there === null || isTree(bonsai.id)(there)) return keep(TRAY_KEY, text);
+  if (there === null || isTree(bonsai.id)(there)) return write(TRAY_KEY, text);
   const others = readShelf();
   const at = others.findIndex(isTree(bonsai.id));
   if (at >= 0) others[at] = text;
   else if (worth(text, bonsai.lastSeen)) others.unshift(text);
-  writeShelf(others);
+  else return true;
+  return writeShelf(others);
 }
 
 /**

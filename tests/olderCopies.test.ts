@@ -64,7 +64,7 @@ describe("a jar from before an update", () => {
     const store = storage({ [BEFORE_KEY]: JSON.stringify([old.text]) });
     const jar = open(store);
     expect(jar.older()).toBeUndefined();
-    expect(jar.takeFromShelf(0, jar.state, NOW)).toBe("opened");
+    expect(jar.takeFromShelf(jar.shelf(NOW)[0]!, jar.state, NOW)).toBe("opened");
     expect(open(store).older()?.text).toBe(old.text);
   });
 

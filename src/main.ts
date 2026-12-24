@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { groundAt, type Bed } from "./sim/layers";
 import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
+import { atHome } from "./app/atHome";
 import { createAutosave } from "./app/autosave";
 import { askedHow } from "./app/beginning";
 import { createBench } from "./app/bench";
@@ -100,16 +101,16 @@ const jar = openJar(() => arrival?.store ?? window.localStorage, Date.now(), new
 const { state } = jar;
 const away = Date.now() - state.lastSeen;
 const { vessel } = state.soil;
-const autosave = createAutosave(() => jarMenu.saved(jar.save(state)));
+const autosave = createAutosave(() => jarMenu.saved(jar.save(atHome(state))));
 const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   settle();
   if (name === state.landscape) return;
   record(setLandscape(state, name), "Changed the landscape");
   showLandscape();
 }, () => tryouts.on("tank"), () => shelf.see(), () => tryouts.on("layers"), () => tryouts.on("young"));
-jarMenu.saved(jar.save(state));
+jarMenu.saved(jar.save(atHome(state)));
 followOtherTabs(autosave.stop, (since) => {
-  const kept = jar.keepAside(state, since);
+  const kept = jar.keepAside(atHome(state), since);
   if (kept === "not kept") jarMenu.saved(false);
   return kept;
 });

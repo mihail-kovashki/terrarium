@@ -27,7 +27,7 @@ interface Options {
   /** The other jars. */
   shelf(): Shelved[];
   /** Opens another jar. The page loads again if that works, and otherwise it says why not. */
-  take(at: number): string | undefined;
+  take(jar: Shelved): string | undefined;
   startNew(): void;
   /** Called before it opens, to put everything down. */
   opening(): void;
@@ -232,8 +232,8 @@ export function createShelf(options: Options) {
     }
   };
 
-  /** `at` is where it is in the list of other jars, or nothing for the one that is open. */
-  const placeOfJar = (state: JarState, at?: number): Place => {
+  /** `shelved` is the jar as it stands on the shelf, or nothing for the one that is open. */
+  const placeOfJar = (state: JarState, shelved?: Shelved): Place => {
     const { half, rim } = state.soil.vessel;
     return {
       id: state.seed,
@@ -242,8 +242,8 @@ export function createShelf(options: Options) {
       names: "Name of the jar",
       size: { wide: 2 * (half.x + 0.5), high: rim + 0.42 },
       key: keyOf(state),
-      isOpen: at === undefined,
-      open: () => (at === undefined ? undefined : options.take(at)),
+      isOpen: !shelved,
+      open: () => shelved && options.take(shelved),
       async draw(wanted) {
         await Promise.all([loadModels(state.items.flatMap(({ model }) => model ?? [])), loadGlass(state.soil.vessel)]);
         if (!wanted()) return undefined;
@@ -438,9 +438,9 @@ export function createShelf(options: Options) {
       options.closed();
       return;
     }
-    const others = options.shelf().reverse().map(({ at, state }): Place => {
-      catchUp(state, Date.now());
-      return placeOfJar(state, at);
+    const others = options.shelf().reverse().map((shelved): Place => {
+      catchUp(shelved.state, Date.now());
+      return placeOfJar(shelved.state, shelved);
     });
     const trees = options.hasTrees ? allTrees(Date.now()) : [];
     message.textContent = "";
