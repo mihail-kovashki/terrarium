@@ -53,6 +53,7 @@ import { createPace } from "./app/pace";
 import { createPicker } from "./app/pointer";
 import { showFirstShelf } from "./app/firstShelf";
 import { createShelf } from "./app/shelf";
+import { extentsNow } from "./app/sight";
 import { createLayerBar } from "./app/layerBar";
 import { createLayerTool } from "./app/layerTool";
 import { VERSION } from "./app/release";
@@ -440,6 +441,7 @@ const photoMode = createPhotoMode({
   },
   filmed: filming,
   things: () => itemsView.group.children,
+  extents: tryouts.on("angles") ? () => extentsNow(itemsView) : undefined,
   light: day && {
     hour: () => day.hour() ?? hourOf(new Date()),
     // Some places are dark at any hour.

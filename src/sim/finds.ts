@@ -207,11 +207,11 @@ export function promise(state: JarState, climate: Climate, water: number | undef
   for (;;) {
     const here = kept.filter((find) => belongs(find, state));
     let best: { find: Find; near: number } | undefined;
-    // Of a few, the one nearest to where the player looks from is the easiest to come upon. In a full jar it takes many to find room for one.
-    for (let i = 0; i < 40 && !(best && i >= 3) && here.filter(passes).length < MOST; i++) {
+    // Of many places for the same thing, it takes the one where somebody is most likely to see it. In a full jar it takes as many to find room for one.
+    for (let i = 0; i < 40 && !(best && i >= TRIES) && here.filter(passes).length < MOST; i++) {
       const find = happen(state, climate, water, here, random, Math.round(age + OPENS_BY_ITSELF), season, lately, i < 6 ? "ahead" : "anywhere");
-      if (!find) continue;
-      const near = find.x * Math.sin(view.azimuth) + find.z * Math.cos(view.azimuth);
+      if (!find || (best && find.what !== best.find.what)) continue;
+      const near = inView(state, find, view.azimuth);
       if (!best || near > best.near) best = { find, near };
     }
     if (best) {
@@ -223,6 +223,29 @@ export function promise(state: JarState, climate: Climate, water: number | undef
     if (!oldest) return undefined;
     kept = kept.filter((find) => find !== oldest);
   }
+}
+
+const TRIES = 10;
+/** What stands before something hides it as far as this many times its own reach, because the player looks down on it. */
+const HIDES = 2.4;
+
+/**
+ * How likely somebody is to notice what stands there, who looks from this side:
+ * far in front, near what they planted last, and with nothing before it.
+ */
+export function inView({ items, soil }: JarState, { x, z }: Find, azimuth: number): number {
+  const [towardsX, towardsZ] = [Math.sin(azimuth), Math.cos(azimuth)];
+  const last = items.reduce<Item | undefined>((latest, item) => (latest && latest.id > item.id ? latest : item), undefined);
+  let worth = (x * towardsX + z * towardsZ) / soil.vessel.innerRadius;
+  if (last) worth -= Math.min(Math.hypot(last.x - x, last.z - z), 1) * 0.5;
+  for (const item of items) {
+    const [dx, dz] = [item.x - x, item.z - z];
+    const before = dx * towardsX + dz * towardsZ;
+    const reach = reachOf(item);
+    if (speciesOf(item)?.group === "ground cover" || before <= 0 || before > reach * HIDES + 0.1) continue;
+    worth -= Math.max(1 - Math.abs(dx * towardsZ - dz * towardsX) / (reach + 0.04), 0) * 1.5;
+  }
+  return worth;
 }
 
 function happen(state: JarState, climate: Climate, water: number | undefined, there: readonly Find[], random: Random, born: number, season: SeasonName, lately?: Lately, buds?: "ahead" | "anywhere"): Find | undefined {

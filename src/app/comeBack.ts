@@ -2,13 +2,10 @@ import { Vector3 } from "three";
 import type { ItemsView } from "../render/items";
 import type { OrbitCamera } from "../render/camera";
 import type { Find, FindName } from "../sim/finds";
-import { groundHeight } from "../sim/ground";
-import { DAY_MS, looksAge, MATURE_MS } from "../sim/growth";
-import type { Item } from "../sim/items";
+import { DAY_MS, MATURE_MS } from "../sim/growth";
 import { lerp, smooth } from "../sim/math";
 import { createRandom, deriveSeed } from "../sim/random";
 import type { SeasonName } from "../sim/season";
-import { itemShape } from "../sim/shapes";
 import type { JarState, View } from "../sim/state";
 import { lessFor, tidings, type Tiding } from "../sim/tidings";
 import type { Came } from "./extras/life";
@@ -18,6 +15,7 @@ import type { MomentSounds } from "./momentSounds";
 import { keptPerJar } from "./kept";
 import type { Notice, Sight } from "./notice";
 import { hourAt, passesFor, sinceLight } from "./passing";
+import { extentOf, hiddenFrom, type Extent } from "./sight";
 import { sayFind, sayTiding, sentence } from "./tidingWords";
 
 /** After less time away than this, nothing has changed that anybody could see. */
@@ -103,13 +101,6 @@ interface Options {
   heard?: Pick<MomentSounds, "nightsAhead" | "nightsPass"> | undefined;
   /** Draws the jar as it stands and gives back a picture of it. */
   picture(): HTMLCanvasElement;
-}
-
-interface Extent {
-  item: Item;
-  foot: number;
-  tall: number;
-  wide: number;
 }
 
 interface Seen {
@@ -245,43 +236,16 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
   });
   begin(away);
 
-  /** Where something is, how high and how wide it is today. While the days pass, it is still drawn as it was. */
-  const extentOf = (item: Item): Extent => {
-    const foot = groundHeight(items.lying.tops, item.x, item.z) + item.lift;
-    const { positions } = itemShape(item.kind, item.seed, looksAge(item), item.model);
-    let [tall, far] = [0, 0];
-    for (let i = 0; i < positions.length; i += 3) {
-      tall = Math.max(tall, positions[i + 1]!);
-      far = Math.max(far, Math.hypot(positions[i]!, positions[i + 2]!));
-    }
-    return { item, foot, tall: tall * item.scale, wide: Math.min(far * 2 * item.scale, 1) };
-  };
-
   /** From where something is seen best: near to how the player looks at the jar, with as little as possible in front of it. */
   const sightOn = (at: Vector3, size: number, own: readonly number[], jar: readonly Extent[]): Seen => {
     const home = orbit.home();
     const distance = Math.min(Math.max(1.35 + 1.5 * size, 1.6), Math.max(home.distance * 0.8, 1.6));
     const others = jar.filter(({ item }) => !own.includes(item.id));
-    const covers = (polar: number, azimuth: number): number => {
-      const [up, out] = [Math.cos(polar), Math.sin(polar)];
-      let covered = 0;
-      for (const side of [-0.35, 0, 0.35]) {
-        const [x, z] = [at.x + Math.cos(azimuth) * side * size, at.z - Math.sin(azimuth) * side * size];
-        for (let way = 0.06; way < distance; way += 0.08) {
-          const [px, py, pz] = [x + Math.sin(azimuth) * out * way, at.y + up * way, z + Math.cos(azimuth) * out * way];
-          // Leaves are thinner towards the edge and the top.
-          if (!others.some(({ item, foot, tall, wide }) => py < foot + tall * 0.85 && Math.hypot(px - item.x, pz - item.z) < wide * 0.35)) continue;
-          covered += 1 / 3;
-          break;
-        }
-      }
-      return covered;
-    };
     let best = { azimuth: home.azimuth, polar: 1.15, cost: Infinity, covered: 1 };
     for (const polar of [Math.min(Math.max(home.polar, 1), 1.24), 0.85, 0.6]) {
       for (let i = 0; i < 15; i++) {
         const turned = Math.ceil(i / 2) * (i % 2 ? 1 : -1) * 0.4;
-        const covered = covers(polar, home.azimuth + turned);
+        const covered = hiddenFrom(at, size, others, { polar, azimuth: home.azimuth + turned, distance });
         // A long way round, or a look from high up, has to be worth it.
         const cost = covered + Math.abs(turned) * 0.12 + (1.24 - polar) * 0.4;
         if (cost < best.cost) best = { azimuth: home.azimuth + turned, polar, cost, covered };
@@ -316,7 +280,7 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     const chance = (find: Find) => createRandom(deriveSeed(find.seed, turn))();
     const jar: Extent[] = [];
     for (const item of items.drawn) {
-      jar.push(extentOf(item));
+      jar.push(extentOf(items, item));
       yield;
     }
     const plants = yield* tidings(state.items, items.lying.ground, passed, turn, season(), (tiding, kind) => isTold(newsOf(tiding, kind)));
@@ -333,13 +297,13 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
       })),
       ...(one.came ?? []).flatMap(({ find, opened, sight }) => {
         const at = sight.at();
-        if (!at || !isNews(find, state.landscape) || isTold(findNewsOf(find))) return [];
+        if (!at || !isNews(find, state.landscape) || isTold(findNewsOf(find, state.items))) return [];
         return {
           told: undefined,
           worth: (opened ? OPENED_WORTH : FIND_WORTH[find.what]) + chance(find) - lessFor(state.age - find.born),
           see: () => sightOn(at.clone().setY(at.y + 0.08), 0.12, find.what === "bloom" ? [find.by] : [], jar),
           line: () => (opened ? sentence(openedWords(find, state.items)) : sayFind(find, state.items, state.age - find.born, now)),
-          news: () => findNewsOf(find),
+          news: () => findNewsOf(find, state.items),
         };
       }),
     ].sort((a, b) => b.worth - a.worth);

@@ -34,6 +34,8 @@ const PARTS = 0.3;
 /** A bud swells for about this long. */
 const SWELLS = DAY_MS / 3;
 const SIZE: Record<FindName, number> = { mushrooms: 0.62, shoot: 1, flower: 0.62, bloom: 1, leaves: 1, acorn: 1, snail: 1, shell: 1, cone: 1, feather: 1, clam: 1, chrysalis: 1 };
+/** What is easily overlooked is drawn a little larger while it waits. */
+const LARGER: Partial<Record<FindName, number>> = { mushrooms: 1.35, flower: 1.2, shoot: 1.2 };
 /** These are the same thing before and after, only closed at first. Everything else comes out of a bud. */
 const OPENS: ReadonlySet<FindName> = new Set(["bloom", "clam", "chrysalis"]);
 
@@ -74,7 +76,7 @@ export function createFindsView(state: JarState, items: ItemsView, buds = false)
     const on = findItem(state, by);
     const isBud = bud && (what === "chrysalis" || !OPENS.has(what));
     const shape = isBud ? budShape(find, open) : findShape(find, on?.kind, bud ? 0 : open, flown);
-    const scale = isBud ? 1 : SIZE[what] * (what === "bloom" ? on?.scale ?? 1 : 1);
+    const scale = isBud ? (LARGER[what] ?? 1) : SIZE[what] * (what === "bloom" ? on?.scale ?? 1 : 1);
     // A shell opens to the side where somebody can look into it, and a twig shows what hangs on it.
     const turn = what === "clam" || what === "chrysalis" ? (sideOf(find) ?? 0) + ((seed % 100) / 100 - 0.5) * 0.7 : (seed % 628) / 100;
     if (what === "bloom") return shapeGeometry(shape).rotateY(turn).scale(scale, scale, scale);

@@ -575,7 +575,7 @@ Since a friend's two weeks were played through on 2026-12-24 and "mushrooms came
 
 ## What is on its way is settled when it is first seen
 
-With the switch `soon`, one thing in the jar is always about to happen, where there is something that can: a few mushrooms lift the moss, a bud stands beside the stone, a frond is still rolled up, a cactus has a closed flower. Nothing points at it and nothing says when. The same friend said of their two weeks: "All of it was surprise; no visit showed me that something was about to happen."
+With the switch `soon`, one thing in the jar is always about to happen, where there is something that can: a few mushrooms lift the moss, a bud stands beside the stone, a frond is still rolled up, a cactus has a closed flower. Nothing says so, and nothing says when. The same friend said of their two weeks: "All of it was surprise; no visit showed me that something was about to happen."
 
 - **The promise.** What is shown when somebody leaves has opened when they come back, after four hours as after a year. `promise` in `src/sim/finds.ts` settles everything about it at once, down to the shape, and saves it as a find that is `born` a few hours from now. Nothing is worked out again later, so another season, other plants or another view can't change it. That needs no new save format, and with the switch off the same find shows as what would have come out of it.
 - **After a long time** it would have come and gone. `openBuds` then lets it open later, so that half of its days are still ahead.
@@ -589,6 +589,11 @@ With the switch `soon`, one thing in the jar is always about to happen, where th
 
 - **A chrysalis** hangs from a twig that stands in the ground, in woods, meadows, mountains and storybook places, in spring and summer. It darkens until the wings show through. By the next visit it hangs empty and split, and its butterfly sits on the same twig and dries its wings. However long somebody was away, it opened only just before they came, so that they always meet the butterfly. It stays for six hours, and leaves only while nobody looks. The empty case hangs there for five days (`src/sim/shapes/chrysalis.ts`). It only comes announced.
 
+The second two weeks of the same friend went well, but they only found the buds afterwards, by enlarging their pictures. So of ten possible places the bud now takes the one where it is noticed most easily (`inView`): in front, near what was planted last, and not behind something. It is a little larger, and when the player stops for seven seconds or reaches for the edge of the page, a soft light rests on it for five (`src/render/glint.ts`). There is still no word about it.
+
+A reef that is visited every day had fallen silent after the third, because every clam counted as the same news. Under water the same thing beside something else is news again (`findNewsOf`).
+
+The buds have shapes of their own (`src/sim/shapes/bud.ts`), because young mushrooms and crocuses look much like grown ones. Each flower that can come has a bud like its real one (`flowerBuds.ts`), and young mushrooms tear the ground open (`caps.ts`). They stay in code and are not modelled in Blender, because each has to open bit by bit and look different in every jar.
 The buds have shapes of their own (`src/sim/shapes/bud.ts`), because young mushrooms and crocuses look much like grown ones. Each flower that can come has a bud like its real one (`flowerBuds.ts`), young mushrooms tear the ground open (`caps.ts`), and young corals and seedlings show already what they will be (`firstSigns.ts`). They stay in code and are not modelled in Blender, because each has to open bit by bit and look different in every jar.
 
 ## Small flowers spread once the plants are grown
@@ -998,3 +1003,12 @@ The other two are small pictures on white paper, laid down beside the jar on a r
 They come when nothing else speaks and the hand is still, only to a jar with six things in it, and go after half a minute. While the first day is drawn, the jar stands still for a moment, because both share their light. All of it is behind the switch `doors`.
 
 Films, the spoon, the path and precise tools are left to be found. The surprises of a landscape are never hinted at.
+
+## The camera begins with finished pictures
+
+A good picture of a jar takes the right side, height, light and sharpness at once, and most people never try the four together. So when the camera opens, up to six small pictures of the player's own jar lie beside the frame: as they see it now, whole in the last light, one or two things close up, at night, and from above. Pressing one goes to exactly where it was taken, and everything can still be changed from there (`src/app/angles.ts`, behind the switch `angles`).
+
+- Whatever has the most to look at is chosen first: a figure or something built, then flowers and mushrooms, then the largest plant. Moss, climbers and stones are never the subject. What came by itself isn't either, so that nothing hidden is given away.
+- A figure is seen from its front. For the rest the camera goes round until as little as possible stands in the way, and if nothing works there is no close-up.
+- A place that is dark at any hour gets no evening and no night.
+- Each is drawn by the same lens as the real picture, 184 pixels wide and in ten steps instead of 96, one after the other.
