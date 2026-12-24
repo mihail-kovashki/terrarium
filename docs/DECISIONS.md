@@ -845,9 +845,11 @@ An empty jar has only wind and leaves. The first plant is answered by a bird, an
 
 Behind the switch `path`. What is kept is the way of the hand and how old the jar was then (`trails`, `src/sim/path.ts`), and how worn each place is follows from that. So walking to and fro wears deeper by itself, a save has only a few numbers for each path, and a path that nobody uses can grow over with time: its edges first and most, the middle slowly, and never all of it. Working on the ground there wipes it out.
 
-The first try had one width and one edge, and looked like a painted stripe. What made it a path: whole clumps hold out longer than others, its width wanders, blades stand along the edge, trodden earth is uneven with small stones in it, and grass that was only walked over lies flat and a little yellow. Snow is pressed and sand gets a hollow. The ground itself isn't lowered, or everything standing on it would sink. The hollow is only light and shade.
+The first try had one width and one edge, and looked like a painted stripe. What made it a path: whole clumps hold out longer than others, its width wanders, blades stand along the edge, and trodden earth is uneven with small stones in it. The first walk already lays the grass flat along the whole way, or whoever tries it once thinks that nothing happened. In sand and snow, feet leave dents in a shallow track, because a smooth groove looks like a raised roll. Leaves are pushed aside as a whole. The ground itself isn't lowered, or everything standing on it would sink.
 
-A jar without a path takes one branch in the shader that is never entered. Pictures of six landscapes by day, by night and close up are the same to the last pixel.
+Each way there or back is a step of its own to undo, and Shift wipes only as wide as a path is. Wiping with the wide smoothing brush took the way next to a wrong fork as well.
+
+A jar without a path must look the same and cost nothing. The noise, the stones and the dents are therefore in two small pictures (`troddenGrain.ts`), which are made with the first path. In the shader they would make every first visit on Windows longer (`tests/shaderSize.test.ts`).
 ## A returning player sees their own jar at once
 
 With the switch `welcome`, the page keeps a small picture of the jar when it is left (`src/app/lastLook.ts`), and shows it on the next visit until the jar can be drawn. Then the two melt into each other.

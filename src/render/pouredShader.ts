@@ -209,7 +209,7 @@ export const POURED_FUNCTIONS = /* glsl */ `
     feet = worn.x;
     trace = texture2D(troddenLook, soilPoint.xz / ${TILE.toFixed(2)});
     traceLean = (texture2D(troddenLean, soilPoint.xz / ${TILE.toFixed(2)}) - 0.5) * 2.0;
-    bare = smoothstep(-0.05, 0.075, worn.x * 0.9 - 0.46 - (trace.x - 0.5) * ${HOLDS});
+    bare = smoothstep(-0.05, 0.075, worn.x * 0.9 - 0.42 - (trace.x - 0.5) * ${HOLDS});
     // It only gets hollow where much was worn away.
     return worn.yz * smoothstep(0.12, 0.5, worn.x);
   }
