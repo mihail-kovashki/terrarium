@@ -3,7 +3,7 @@ import { footprintOf } from "./footprints";
 import { fitPlacement, restingHeight, tiltedUp, tiltOf, type Item, type Placement, type StiffKind } from "./items";
 import type { Shape, Vec3 } from "./shapes/shape";
 import { soilHeight, type Soil } from "./soil";
-import { FINE_CELL as CELL, fineGrid, FLOOR, fromCore, innerRadiusAt, pullIn, type Vessel } from "./vessel";
+import { CELL as SOIL_CELL, FINE_CELL as CELL, fineGrid, FLOOR, fromCore, innerRadiusAt, pullIn, type Vessel } from "./vessel";
 
 /**
  * What plants grow over: the soil, and the tops of the rocks and wood lying on
@@ -172,6 +172,8 @@ export function layOut(soil: Soil, things: readonly Thing[], water?: number): La
   const lift = emptyLift(soil.vessel);
   const gap = emptyLift(soil.vessel).fill(Infinity);
   const tops = { soil, lift, water };
+  // The height of the soil under each point of the grid, once something was found above it.
+  const soils = new Float64Array(lift.length).fill(NaN);
   for (const thing of things) {
     const pose = settledPose(tops, thing);
     poses.set(thing.item.id, pose);
@@ -179,7 +181,7 @@ export function layOut(soil: Soil, things: readonly Thing[], water?: number): La
     const over = overreach(soil.vessel, points, thing.item);
     if (over) outside.set(thing.item.id, over);
     if ((thing.item.lift > 0 || pose.afloat) && floats(tops, points)) continue;
-    raise(lift, soil, points, thing.shape.indices, gap, ARCHES.has(thing.item.model ?? ""));
+    raise(lift, soil, points, thing.shape.indices, gap, ARCHES.has(thing.item.model ?? ""), soils);
   }
   const filled = lift.slice();
   slope(filled, soil.vessel);
@@ -533,6 +535,57 @@ export function groundHeight(ground: Ground, x: number, z: number): number {
   );
 }
 
+/**
+ * The same as `groundHeight`, for asking about one ground thousands of times.
+ * Beyond the glass, the ground carries on as high as it is there.
+ */
+export function heightsOf(ground: Ground): (x: number, z: number) => number {
+  const { soil, lift, level, root } = ground;
+  const { vessel, heights } = soil;
+  const { core, half, innerRadius } = vessel;
+  const { columns, rows } = vessel.grid;
+  const [lastColumn, lastRow] = [columns - 1.001, rows - 1.001];
+  const { columns: fineColumns, rows: fineRows } = fineGrid(vessel);
+  const [lastFineColumn, lastFineRow] = [fineColumns - 1.001, fineRows - 1.001];
+  // Clearly inside, there is no need for the exact distance.
+  const inside = (innerRadius - 1e-6) ** 2;
+  return (x, z) => {
+    const outX = x - Math.min(Math.max(x, -core.x), core.x);
+    const outZ = z - Math.min(Math.max(z, -core.z), core.z);
+    if (outX * outX + outZ * outZ > inside && fromCore(vessel, x, z) > innerRadius) [x, z] = pullIn(vessel, x, z, innerRadius);
+    if (level !== undefined) return level;
+
+    const column = Math.min(Math.max((x + half.x) / SOIL_CELL, 0), lastColumn);
+    const row = Math.min(Math.max((z + half.z) / SOIL_CELL, 0), lastRow);
+    const c = Math.floor(column);
+    const r = Math.floor(row);
+    const u = column - c;
+    const v = row - r;
+    const at = r * columns + c;
+    const height =
+      (heights[at]! * (1 - u) + heights[at + 1]! * u) * (1 - v) +
+      (heights[at + columns]! * (1 - u) + heights[at + columns + 1]! * u) * v;
+
+    let raised = height;
+    if (lift) {
+      const fineColumn = Math.min(Math.max((x + half.x) / CELL, 0), lastFineColumn);
+      const fineRow = Math.min(Math.max((z + half.z) / CELL, 0), lastFineRow);
+      const fc = Math.floor(fineColumn);
+      const fr = Math.floor(fineRow);
+      const fu = fineColumn - fc;
+      const fv = fineRow - fr;
+      const near = fr * fineColumns + fc;
+      raised =
+        height +
+        (lift[near]! * (1 - fu) + lift[near + 1]! * fu) * (1 - fv) +
+        (lift[near + fineColumns]! * (1 - fu) + lift[near + fineColumns + 1]! * fu) * fv;
+    }
+    if (!root) return raised;
+    const highest = root.y + Math.hypot(x - root.x, z - root.z) * CLIMB * SLACK;
+    return Math.max(Math.min(raised, highest), height);
+  };
+}
+
 /** Whether the ground within `reach` of a spot is the same in both. */
 export function sameGround(a: Ground, b: Ground, x: number, z: number, reach: number): boolean {
   if (a === b) return true;
@@ -575,30 +628,54 @@ function laid({ positions }: Shape, { x, z, turn, scale }: Item, { y, up }: Pose
   return placed;
 }
 
-/** Raises the grid to the top of a shape, triangle by triangle. `gap` is lowered to how far its underside is above the soil, or to nothing when it is not `open`. */
-export function raise(lift: Float32Array, soil: Soil, points: Float32Array, indices: Uint32Array, gap?: Float32Array, open = false): void {
+/**
+ * Raises the grid to the top of a shape, triangle by triangle. `gap` is lowered
+ * to how far its underside is above the soil, or to nothing when it is not
+ * `open`. `soils` remembers the soil's height at each point from shape to shape.
+ */
+export function raise(
+  lift: Float32Array,
+  soil: Soil,
+  points: Float32Array,
+  indices: Uint32Array,
+  gap?: Float32Array,
+  open = false,
+  soils = new Float64Array(lift.length).fill(NaN),
+): void {
   const { half } = soil.vessel;
   const { columns, rows } = fineGrid(soil.vessel);
-  const column = (at: number) => (points[at * 3]! + half.x) / CELL;
-  const row = (at: number) => (points[at * 3 + 2]! + half.z) / CELL;
   for (let i = 0; i < indices.length; i += 3) {
-    const [a, b, c] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
-    const [ax, bx, cx] = [column(a), column(b), column(c)];
-    const [az, bz, cz] = [row(a), row(b), row(c)];
+    const a = indices[i]! * 3;
+    const b = indices[i + 1]! * 3;
+    const c = indices[i + 2]! * 3;
+    const ax = (points[a]! + half.x) / CELL;
+    const bx = (points[b]! + half.x) / CELL;
+    const cx = (points[c]! + half.x) / CELL;
+    const az = (points[a + 2]! + half.z) / CELL;
+    const bz = (points[b + 2]! + half.z) / CELL;
+    const cz = (points[c + 2]! + half.z) / CELL;
+    const left = Math.max(Math.ceil(Math.min(ax, bx, cx)), 0);
+    const right = Math.min(Math.floor(Math.max(ax, bx, cx)), columns - 1);
+    const back = Math.max(Math.ceil(Math.min(az, bz, cz)), 0);
+    const front = Math.min(Math.floor(Math.max(az, bz, cz)), rows - 1);
+    // Most triangles are so small that they lie between the points of the grid.
+    if (left > right || back > front) continue;
     const area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
     if (Math.abs(area) < 1e-9) continue;
-    const right = Math.min(Math.floor(Math.max(ax, bx, cx)), columns - 1);
-    const front = Math.min(Math.floor(Math.max(az, bz, cz)), rows - 1);
-    for (let r = Math.max(Math.ceil(Math.min(az, bz, cz)), 0); r <= front; r++) {
-      for (let q = Math.max(Math.ceil(Math.min(ax, bx, cx)), 0); q <= right; q++) {
+    const ay = points[a + 1]!;
+    const by = points[b + 1]!;
+    const cy = points[c + 1]!;
+    for (let r = back; r <= front; r++) {
+      for (let q = left; q <= right; q++) {
         const v = ((q - ax) * (cz - az) - (cx - ax) * (r - az)) / area;
         const w = ((bx - ax) * (r - az) - (q - ax) * (bz - az)) / area;
         if (v < -1e-6 || w < -1e-6 || v + w > 1 + 1e-6) continue;
-        const top =
-          points[a * 3 + 1]! * (1 - v - w) + points[b * 3 + 1]! * v + points[c * 3 + 1]! * w;
+        const top = ay * (1 - v - w) + by * v + cy * w;
         const at = r * columns + q;
-        const above = top - soilHeight(soil, q * CELL - half.x, r * CELL - half.z);
-        lift[at] = Math.max(lift[at]!, above);
+        let below = soils[at]!;
+        if (Number.isNaN(below)) below = soils[at] = soilHeight(soil, q * CELL - half.x, r * CELL - half.z);
+        const above = top - below;
+        if (above > lift[at]!) lift[at] = above;
         if (gap) gap[at] = open ? Math.min(gap[at]!, above) : 0;
       }
     }
@@ -611,19 +688,20 @@ function slope(lift: Float32Array, vessel: Vessel): void {
   const near = CLIMB * CELL;
   const far = near * Math.SQRT2;
   const sweep = (step: 1 | -1) => {
-    const inside = (r: number, c: number) => r >= 0 && r < rows && c >= 0 && c < columns;
-    for (let r = step === 1 ? 0 : rows - 1; inside(r, 0); r += step) {
-      for (let c = step === 1 ? 0 : columns - 1; inside(r, c); c += step) {
-        const from = (dr: number, dc: number, drop: number) =>
-          inside(r + dr, c + dc) ? lift[(r + dr) * columns + c + dc]! - drop : 0;
-        const at = r * columns + c;
-        lift[at] = Math.max(
-          lift[at]!,
-          from(0, -step, near),
-          from(-step, 0, near),
-          from(-step, -step, far),
-          from(-step, step, far),
-        );
+    const [firstRow, firstColumn] = step === 1 ? [0, 0] : [rows - 1, columns - 1];
+    for (let i = 0; i < rows; i++) {
+      const row = (firstRow + i * step) * columns;
+      const before = row - step * columns;
+      for (let j = 0; j < columns; j++) {
+        const c = firstColumn + j * step;
+        let highest = lift[row + c]!;
+        if (j > 0) highest = Math.max(highest, lift[row + c - step]! - near);
+        if (i > 0) {
+          highest = Math.max(highest, lift[before + c]! - near);
+          if (j > 0) highest = Math.max(highest, lift[before + c - step]! - far);
+          if (j < columns - 1) highest = Math.max(highest, lift[before + c + step]! - far);
+        }
+        lift[row + c] = highest;
       }
     }
   };

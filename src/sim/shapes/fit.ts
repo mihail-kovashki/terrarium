@@ -1,6 +1,6 @@
-import { groundHeight, type Ground } from "../ground";
+import { heightsOf, type Ground } from "../ground";
 import { tiltedUp, type Placement } from "../items";
-import { FLOOR, fromCore, innerRadiusAt, pullIn } from "../vessel";
+import { FLOOR, fromCore, innerRadiusAt, narrowestRadius, pullIn } from "../vessel";
 import type { Shape } from "./shape";
 
 /** Leaves start to bend this far from the glass, and never come closer than the gap. */
@@ -46,9 +46,12 @@ export function fitPlant(
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
 
-  const under = feeling(ground);
+  const under = heightsOf(ground);
   const foot = under(x, z);
   const lean = leanOf(plant.positions);
+  const { core } = vessel;
+  /** Closer to the core than this, no leaf comes near the glass. Squared, and a little less, to spare working out the distance. */
+  const free = Math.max(narrowestRadius(vessel) - GAP - BEND - 1e-6, 0) ** 2;
 
   /** The leaf being fitted: where it is attached, before and after, and the way up there. */
   const leaf = { x: NaN, y: NaN, z: NaN, atX: 0, atY: 0, atZ: 0, upX: 0, upY: 1, upZ: 0 };
@@ -80,6 +83,7 @@ export function fitPlant(
     let nz = normals[i + 2]! * cos - normals[i]! * sin;
     const height = py * scale;
     const ax = anchors ? anchors[i]! : NaN;
+    let below = NaN;
 
     if (anchors && !Number.isNaN(ax)) {
       const [ay, az] = [anchors[i + 1]!, anchors[i + 2]!];
@@ -112,6 +116,7 @@ export function fitPlant(
     } else {
       [px, pz] = [x + (px * cos + pz * sin) * scale, z + (pz * cos - px * sin) * scale];
       const here = under(px, pz);
+      below = here;
       const hug = hugAt(height);
       py = foot + height + (here - foot) * hug;
       // Lean the shading with the slope as well.
@@ -120,18 +125,23 @@ export function fitPlant(
       nz -= (under(px, pz + STEP) - here) * slope;
     }
     // Whatever hangs over something rests on it, and does not sink in.
-    py = Math.max(py, under(px, pz) + Math.min(height, CLEAR));
+    if (Number.isNaN(below)) below = under(px, pz);
+    py = Math.max(py, below + Math.min(height, CLEAR));
 
-    const distance = fromCore(vessel, px, pz);
     const high = py + lift;
+    const outX = px - Math.min(Math.max(px, -core.x), core.x);
+    const outZ = pz - Math.min(Math.max(pz, -core.z), core.z);
     // Above an open rim it may spread again, little by little, so that it never turns sharply over the edge.
     // Under a closed top it cannot.
-    const above = Math.max(high - vessel.rim, 0);
-    const wall = innerRadiusAt(vessel, Math.min(Math.max(high, FLOOR), vessel.rim)) + (vessel.closed ? 0 : above * SPREADS) - GAP;
-    const bendsAt = wall - BEND;
-    if (distance > bendsAt) {
-      const bent = bendsAt + BEND * (1 - Math.exp(-(distance - bendsAt) / BEND));
-      [px, pz] = pullIn(vessel, px, pz, Math.max(bent, 0));
+    if (outX * outX + outZ * outZ > free || high < FLOOR + 0.001) {
+      const distance = fromCore(vessel, px, pz);
+      const above = Math.max(high - vessel.rim, 0);
+      const wall = innerRadiusAt(vessel, Math.min(Math.max(high, FLOOR), vessel.rim)) + (vessel.closed ? 0 : above * SPREADS) - GAP;
+      const bendsAt = wall - BEND;
+      if (distance > bendsAt) {
+        const bent = bendsAt + BEND * (1 - Math.exp(-(distance - bendsAt) / BEND));
+        [px, pz] = pullIn(vessel, px, pz, Math.max(bent, 0));
+      }
     }
 
     fitted.positions[i] = px - x;
@@ -144,21 +154,12 @@ export function fitPlant(
   return fitted;
 }
 
-/** How high the ground is. The soil ends at the glass, so beyond it the ground carries on level. */
-function feeling(ground: Ground): (x: number, z: number) => number {
-  const { vessel } = ground.soil;
-  return (x, z) => {
-    if (fromCore(vessel, x, z) > vessel.innerRadius) [x, z] = pullIn(vessel, x, z, vessel.innerRadius);
-    return groundHeight(ground, x, z);
-  };
-}
-
 /** How much wider a cushion is where the ground's way up is this much upwards. */
 const widthOn = (upY: number) => 1 + WIDENS * (1 - upY);
 
 /** Puts a cushion as far from the foot as it is on level ground, but measured along the ground, and lays it on the slope. */
 export function cushionLayer(ground: Ground, { x, z, turn, scale }: Pick<Placement, "x" | "z" | "turn" | "scale">) {
-  const under = feeling(ground);
+  const under = heightsOf(ground);
   const foot = under(x, z);
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
   return (ax: number, az: number) => {
