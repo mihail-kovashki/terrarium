@@ -25,23 +25,25 @@ export interface Strip {
   level: number;
   /** The speed at which it is at about two thirds. */
   lively: number;
+  /** Without news for this long the hand has stopped. A rake that is drawn slowly tells of itself less often. In seconds. */
+  hold?: number;
   /** How long it takes to run out, in seconds. */
   fade: number;
 }
 
-/** Where everything is in `hand.mp3`. `assets-src/sounds/hand.sh` puts it there. */
+/** Where everything is in `hand.mp3`. `assets-src/sounds/hand.py` puts it there. */
 export const STROKES: Record<Stroke, Strip> = {
-  "sand poured": { from: 0, to: 8, low: 200, high: 9000, level: 0.5, lively: 0.1, fade: 0.22 },
-  "soil poured": { from: 8, to: 16, low: 60, high: 5000, level: 0.5, lively: 0.1, fade: 0.16 },
-  "sand raked": { from: 16, to: 24, low: 250, high: 8000, level: 0.5, lively: 0.12, fade: 0.09 },
-  "soil raked": { from: 24, to: 32, low: 80, high: 5000, level: 0.5, lively: 0.12, fade: 0.09 },
-  cloth: { from: 32, to: 40, low: 150, high: 7000, level: 0.5, lively: 1.2, fade: 0.08 },
+  "sand poured": { from: 0.1, to: 7.68, low: 160, high: 9000, level: 0.07, lively: 0.1, fade: 0.2 },
+  "soil poured": { from: 7.88, to: 13.76, low: 90, high: 5000, level: 0.085, lively: 0.1, fade: 0.14 },
+  "sand raked": { from: 13.96, to: 20.66, low: 600, high: 8000, level: 0.07, lively: 0.12, hold: 0.2, fade: 0.08 },
+  "soil raked": { from: 20.86, to: 27.06, low: 200, high: 5000, level: 0.08, lively: 0.12, hold: 0.2, fade: 0.08 },
+  cloth: { from: 27.26, to: 29.18, low: 200, high: 3500, level: 0.05, lively: 1.2, fade: 0.07 },
 };
 /** Several of each, so that the same one is not heard twice in a row. */
 export const TOUCHES: Record<Touch, { takes: readonly (readonly [from: number, to: number])[]; level: number }> = {
-  plant: { takes: [[40, 40.7], [41, 41.7], [42, 42.7]], level: 0.5 },
-  stone: { takes: [[43, 43.6], [44, 44.6]], level: 0.5 },
-  spray: { takes: [[45, 45.6], [46, 46.6], [47, 47.6]], level: 0.4 },
+  plant: { takes: [[29.382, 29.802], [30.002, 30.422], [30.622, 31.042], [31.242, 31.662], [31.862, 32.282]], level: 0.2 },
+  stone: { takes: [[32.482, 32.892], [33.092, 33.332], [33.532, 33.792]], level: 0.4 },
+  spray: { takes: [[33.992, 34.372], [34.572, 34.852], [35.052, 35.402], [35.602, 36.032], [36.232, 36.632]], level: 0.06 },
 };
 
 /** The recording that fits, or undefined where the sound made in code is closer. */

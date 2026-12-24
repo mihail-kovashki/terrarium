@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Bed } from "./sim/layers";
+import { groundAt, type Bed } from "./sim/layers";
 import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
@@ -174,7 +174,7 @@ const arrange = createArrangeTool({
   snap: precise.snap,
   plan: precise.plan,
   byHand: tryouts.on("hands"),
-  pressedIn: sounds.soil,
+  pressedIn: (distance, { x, z }) => sounds.soil(distance, { tool: "spoon", on: groundAt(state, x, z) }),
   change() {
     const chosen = findItem(state, arrange.selected ?? -1);
     rake();

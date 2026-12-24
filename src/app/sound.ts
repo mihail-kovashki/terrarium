@@ -422,6 +422,7 @@ interface BedSound {
   high: number;
   level: number;
   lively: number;
+  hold?: number;
   fade: number;
 }
 
@@ -432,7 +433,7 @@ const crumble = (context: BaseAudioContext, ground: GroundSound): BedSound => {
 
 /** A sound that lasts for as long as the hand keeps moving. */
 function createSoilBed(context: BaseAudioContext, output: AudioNode, sound: BedSound) {
-  const { from = 0, to = sound.buffer.duration, lively, fade } = sound;
+  const { from = 0, to = sound.buffer.duration, lively, hold = SOIL_HOLD, fade } = sound;
   const source = context.createBufferSource();
   source.buffer = sound.buffer;
   source.loop = true;
@@ -460,16 +461,16 @@ function createSoilBed(context: BaseAudioContext, output: AudioNode, sound: BedS
       const now = context.currentTime;
       if (now >= end) return false;
       // Pointer events come unevenly, so the speed is evened out over a few of them.
-      const seconds = Math.min(Math.max(now - last, 1 / 120), 0.1);
+      const seconds = Math.min(Math.max(now - last, 1 / 120), Math.max(hold, 0.1));
       last = now;
       speed += (Math.abs(amount) / seconds - speed) * (1 - Math.exp(-seconds / 0.04));
       gain.gain.cancelScheduledValues(now);
       const share = 1 - Math.exp(-speed / lively);
       gain.gain.setTargetAtTime(sound.level * share, now, 0.04);
-      gain.gain.setTargetAtTime(0, now + SOIL_HOLD, fade);
+      gain.gain.setTargetAtTime(0, now + hold, fade);
       // A recording is duller under a slow hand, as it is in life.
       if (sound.rate === undefined) filter.frequency.setTargetAtTime(sound.high * (0.4 + 0.6 * share), now, 0.06);
-      end = now + SOIL_HOLD + fade * 7;
+      end = now + hold + fade * 7;
       source.stop(end);
       return true;
     },
