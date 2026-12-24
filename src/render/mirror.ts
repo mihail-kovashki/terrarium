@@ -10,6 +10,8 @@ const SMALLER = 2;
  */
 const TURNING_MS = 24;
 const RESTING_MS = 48;
+/** Waves look a little beside their own place, by this part of the picture at most, with something to spare. */
+const BESIDE = 0.015;
 /** How long the reflection takes to appear once it can be drawn. */
 const APPEARS_MS = 900;
 /** One that is there this soon has been made on an earlier visit, and shows at once. */
@@ -24,6 +26,8 @@ export interface Mirror {
   uniforms: { mirror: { value: THREE.Texture }; mirrorMatrix: { value: THREE.Matrix4 }; mirrorShown: { value: number } };
   /** Glass and the like, which would only cost time in a reflection. */
   leaveOut(things: readonly THREE.Object3D[]): void;
+  /** Where there is water, as places in the scene around all of it. Nothing else of the mirrored picture is seen. */
+  cover(places: readonly THREE.Vector3[]): void;
 }
 
 /**
@@ -72,6 +76,30 @@ export function createMirror(patient = false): Mirror {
     return true;
   };
 
+  let wet: readonly THREE.Vector3[] = [];
+  const at = new THREE.Vector4();
+  const seen = new THREE.Matrix4();
+  /** Keeps the drawing to the part of the picture that the water shows, and says whether there is any. */
+  const narrow = (camera: THREE.Camera): boolean => {
+    seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    let [left, right, low, high] = [1, 0, 1, 0];
+    for (const place of wet) {
+      at.set(place.x, place.y, place.z, 1).applyMatrix4(seen);
+      // Beside or behind the camera, a place has no point on the screen that says anything.
+      if (at.w < 0.05) [left, right, low, high] = [0, 1, 0, 1];
+      else {
+        // A mirror swaps left and right.
+        const [x, y] = [0.5 - at.x / at.w / 2, 0.5 + at.y / at.w / 2];
+        [left, right, low, high] = [Math.min(left, x), Math.max(right, x), Math.min(low, y), Math.max(high, y)];
+      }
+    }
+    const { width, height } = target;
+    const [x, y] = [Math.floor(Math.max(left - BESIDE, 0) * width), Math.floor(Math.max(low - BESIDE, 0) * height)];
+    target.scissor.set(x, y, Math.ceil(Math.min(right + BESIDE, 1) * width) - x, Math.ceil(Math.min(high + BESIDE, 1) * height) - y);
+    target.scissorTest = true;
+    return target.scissor.z > 0 && target.scissor.w > 0;
+  };
+
   /** Under the water there is nothing to mirror. Only what keeps its box up to date can be left out for that. */
   const sunken = (scene: THREE.Object3D): THREE.Object3D[] => {
     const under: THREE.Object3D[] = [];
@@ -96,6 +124,7 @@ export function createMirror(patient = false): Mirror {
     drawn = performance.now();
     seenFrom.copy(camera.matrixWorld);
     lens.copy(camera.projectionMatrix);
+    if (!narrow(camera)) return;
     const left = [...hidden.filter(({ visible }) => visible), ...sunken(scene)];
     for (const thing of left) thing.visible = false;
     draw.call(this, renderer, scene, camera, ...rest);
@@ -111,6 +140,10 @@ export function createMirror(patient = false): Mirror {
     },
     leaveOut(things) {
       hidden = things;
+    },
+    cover(places) {
+      wet = places;
+      drawn = -Infinity;
     },
   };
 }
