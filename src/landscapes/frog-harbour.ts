@@ -27,6 +27,7 @@ export default {
   water: { level: 0.41, shallow: "#5f9a8c", deep: "#17434f", clear: 0.25, mirror: 0.35 },
   specks: { color: "#ffe28a", count: 16, size: 0.02, from: 0.5, to: 1.1, glow: 1 },
   sounds: ["crickets"],
+  seasons: "meadow",
   first: ["water-lily", "ornament-paperboat", "reed", "ornament-bridge", "ornament-lighthouse", "ornament-lantern"],
   sample: [
     ["ornament-lighthouse-standing", 0.64, -0.52, 0.85, 0.2],

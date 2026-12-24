@@ -27,6 +27,7 @@ export default {
   },
   water: { level: 0.4, shallow: "#7fb596", deep: "#1c5148", clear: 0.32, ripples: 0.5, mirror: 0.2 },
   sounds: ["drips"],
+  seasons: "tropics",
   first: ["mangrove", "reed", "water-grass", "grass", "ornament-boat", "ornament-shell"],
   sample: [
     ["mangrove", -0.4, -0.4, 1.75],

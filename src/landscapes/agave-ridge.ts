@@ -34,6 +34,7 @@ export default {
     layers: [["gravel", 0.7], ["ochre-sand", 0.9], ["white-sand", 0.5], ["sage-sand", 0.8], ["terracotta-sand", 0.8]],
     pattern: { name: "flames", count: 14, depth: 0.7, after: 4 },
   },
+  seasons: "desert",
   first: ["agave", "succulent", "cactus", "prickly-pear", "dry-grass", "rock-layered", "wood-driftwood"],
   sample: [
     ["rock-layered", 0.62, -0.5, 1.15],

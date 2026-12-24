@@ -30,6 +30,7 @@ export default {
     ],
   },
   sounds: ["crickets"],
+  seasons: "woodland",
   first: ["ornament-cottage", "ornament-well", "apple", "box-ball", "grass", "ornament-step"],
   sample: [
     ["ornament-cottage-thatched", -0.4, -0.36, 1.35, 0.35],

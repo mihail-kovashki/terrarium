@@ -30,6 +30,7 @@ export default {
     ],
   },
   sounds: ["birds"],
+  seasons: "woodland",
   first: ["cherry", "clover", "grass", "meadow-daisy", "moss", "rock-river"],
   sample: [
     ["cherry", 0, -0.1, 1.65],

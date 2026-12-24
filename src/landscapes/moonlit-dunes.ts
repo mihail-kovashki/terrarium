@@ -32,6 +32,7 @@ export default {
     ],
   },
   sounds: ["crickets"],
+  seasons: "desert",
   first: ["saguaro", "agave", "cactus", "dry-grass", "rock-layered", "wood-driftwood"],
   sample: [
     ["saguaro", -0.38, -0.3, 1.7],

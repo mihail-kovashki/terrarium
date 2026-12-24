@@ -30,6 +30,7 @@ export default {
       { to: 0.315, color: "#57534f", wavy: 0.012 },
     ],
   },
+  seasons: "mild",
   first: ["olive", "lavender", "bronze-fern", "cushion", "dry-grass", "rock-limestone", "wood-root"],
   sample: [
     ["rock-limestone-arch", -0.28, -0.34, 1.7, 0.3],

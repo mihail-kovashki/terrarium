@@ -1,6 +1,7 @@
 import type { JarState } from "../sim/state";
 import { keptPerJar } from "./kept";
 import { nameOfJar, renameJar } from "./names";
+import { isQuiet } from "./quiet";
 
 /** Whoever comes back after this long has begun to care about the jar. */
 const AWAY_MS = 60 * 60_000;
@@ -74,8 +75,7 @@ export function createNaming({ state, away, waits, menu, renamed }: Options) {
   menu.addEventListener("toggle", () => offer.remove());
 
   /** Only one line at a time asks for the player's eyes. */
-  const quiet = () =>
-    !waits() && !document.hidden && !menu.open && !document.querySelector("#noticed:not([hidden]), #unsaved:not(:empty), dialog[open]") && !document.body.matches(".photographing, .shelving, .watching");
+  const quiet = () => !waits() && !menu.open && isQuiet();
   let before = false;
   const look = () => {
     // One pause may only be the moment between two of the others.
