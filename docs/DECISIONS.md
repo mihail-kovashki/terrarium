@@ -950,6 +950,16 @@ Trim could only make a whole plant younger or keep it to one of five shapes. Rea
 - **What they refuse:** what is thicker than about a tenth of the plant, and any cut that would take more than 60% of it. Remove is there for that.
 
 The shears themselves are those of the bonsai. Not done: a butterfly doesn't notice that the flower under it was cut.
+## A sketchbook page is drawn, not filtered
+
+A filter over a photograph of the jar looks like one: it treats a leaf and a shadow alike. The page (`src/app/sketch/`, switch `sketch`) is made the way somebody would draw it.
+
+- **Lines** come from the shapes themselves. `render/measure.ts` renders which leaf, thing and depth each point belongs to, `trace.ts` follows the borders between them, and leaves out what stands too close to a line that is there already. Nobody draws every leaflet. The pencil then strays, presses unevenly, lifts at the ends and draws long outlines twice.
+- **The wash** is the picture of the jar turned into thickness of paint, run together into a few tones, moved a little off the lines and left out where it is light.
+- **The glass** is never in the picture. Its outline, rim and highlights are drawn from the vessel's silhouette.
+- **Writing** is an alphabet of single strokes in `lettering.ts`, drawn with the same pencil, for Latin and Cyrillic. Other alphabets get a font.
+
+The same jar from the same side gives the same page. It is always drawn by day, and figures drawn singly are turned to show their face. The line at the bottom is only ever about plants, so it can't give away what a jar hides.
 ## Some parts of the game show themselves once
 
 Three visits played with nothing but what the screen shows never led to the shelf. A second jar opened, and nothing said where the first had gone. So a part that waits behind a menu may show itself once, when it fits (`src/app/doors.ts`):
@@ -960,11 +970,6 @@ Three visits played with nothing but what the screen shows never led to the shel
 
 The first is the shelf. When a second jar is begun, the first stands there and the new one is set down beside it, for four and a half seconds. Then the shelf goes into the jar's label, where it is found again. With less movement, it closes at once. Behind the switch `doors`.
 
-## Small pictures travel together, each as it is
-
-Looking through the landscapes and the catalogue asked for well over a hundred small files. `npm run build` now puts those that show side by side one behind the other into one file (`scripts/join-pictures.mjs`), and the game takes them apart again (`src/app/smallPictures.ts`). A real sheet would have to be packed as a picture once more, which loses quality and needs another package. This way every byte stays, and in `public` each picture is still a file that can be redrawn alone.
-
-Which go together follows from the moods, groups and offers (`src/app/sheets.ts`), so a new landscape or plant finds its place by itself. Parts of the chooser with many landscapes have a file for every twelve, and some landscapes are in several: that costs room on the host, and saves friends from loading what they never look at. The dev server, and a game whose joined file doesn't come, use the single pictures.
 ## The lamp is the moon in another place
 
 After dark a jar is lovely to look at and hard to work in, and most people come in the evening. So with the switch `lamp` a small lamp comes on while something is in the hand (`src/app/extras/lamp.ts`). It stays for twelve seconds after that, or it would go on and off between two plants.
@@ -972,3 +977,8 @@ After dark a jar is lovely to look at and hard to work in, and most people come 
 It is not one more light, because three.js would work that out for every point of the jar, also while it is off. The one light that throws shadows goes out as the moon, moves while there is none, and comes on again as the lamp. The sky, the stars and the window in the glass stay as they are, so it is still night, and glowing plants and seas go on glowing. By the sea the lamp has less than half its strength, because warm light takes the blue out of the water.
 
 Pictures show the jar by itself: the photo mode, the little picture in the label and the one for coming back never have the lamp in them. Places that are dark at any hour have no lamp, because they were made to look right as they are.
+## Small pictures travel together, each as it is
+
+Looking through the landscapes and the catalogue asked for well over a hundred small files. `npm run build` now puts those that show side by side one behind the other into one file (`scripts/join-pictures.mjs`), and the game takes them apart again (`src/app/smallPictures.ts`). A real sheet would have to be packed as a picture once more, which loses quality and needs another package. This way every byte stays, and in `public` each picture is still a file that can be redrawn alone.
+
+Which go together follows from the moods, groups and offers (`src/app/sheets.ts`), so a new landscape or plant finds its place by itself. Parts of the chooser with many landscapes have a file for every twelve, and some landscapes are in several: that costs room on the host, and saves friends from loading what they never look at. The dev server, and a game whose joined file doesn't come, use the single pictures.

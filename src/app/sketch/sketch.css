@@ -1,0 +1,97 @@
+/* A jar as a page of a sketchbook, over everything else. */
+#sketch {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 16px;
+  justify-items: center;
+  box-sizing: border-box;
+  padding: 28px 16px max(18px, env(safe-area-inset-bottom));
+  background: #d9d2c3;
+  color: #4b4a3f;
+  font: 400 0.9375rem/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+#sketch[hidden],
+#sketch [hidden] {
+  display: none;
+}
+
+/* The empty sheet lies there from the start, and the drawing comes onto it. */
+#sketch-sheet {
+  position: relative;
+  aspect-ratio: 10 / 13;
+  height: 100%;
+  max-width: 100%;
+  max-height: calc((100vw - 32px) * 1.3);
+  align-self: center;
+  border-radius: 3px;
+  background: #f8f3e7;
+  box-shadow: 0 1px 2px #3b30201f, 0 14px 40px #3b302033;
+}
+
+#sketch-sheet img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  animation: sketch-comes 900ms ease-out;
+}
+
+#sketch-message {
+  position: absolute;
+  inset: 46% 0 auto;
+  margin: 0;
+  text-align: center;
+}
+
+@keyframes sketch-comes {
+  from {
+    opacity: 0;
+  }
+}
+
+#sketch-bar {
+  display: flex;
+  gap: 8px;
+  min-height: 40px;
+}
+
+#sketch button {
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #fbfaf4;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#sketch button:hover {
+  background: #fff;
+}
+
+#sketch #sketch-close {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 1.25rem;
+}
+
+#sketch :focus-visible {
+  outline: 2px solid #6c7f58;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sketch-sheet img {
+    animation: none;
+  }
+}
