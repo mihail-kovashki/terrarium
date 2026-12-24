@@ -37,6 +37,8 @@ export interface Shelved {
 
 export interface OpenedJar {
   state: JarState;
+  /** Why the jar that was here is not the one that shows, if it could not be read. */
+  unread?: "newer" | "broken" | undefined;
   /**
    * Writes the jar, unless that could lose another save. False means that this
    * jar is not being kept.
@@ -89,6 +91,7 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
   let writable = true;
   let store: Store | undefined;
   let state: JarState | undefined;
+  let unread: OpenedJar["unread"];
   /** What this tab last read or wrote. Anything else in its place came from another tab. */
   let known: string | null = null;
   /** When this tab last wrote. */
@@ -117,6 +120,7 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
         keepOlder(store, text, now);
       } else {
         console.warn(`Could not read the saved jar: ${result.reason}`);
+        unread = result.newer ? "newer" : "broken";
         writable = false;
         write(ASIDE_PREFIX + now, text);
         writable = true;
@@ -181,6 +185,7 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
 
   return {
     state: state ?? newJar(FIRST_LANDSCAPE, newSeed, now),
+    unread,
     save(next) {
       if (!writable || !store) return false;
       try {

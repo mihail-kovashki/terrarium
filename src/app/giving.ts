@@ -3,20 +3,21 @@ import { MOST_LINE, MOST_NAME, type Gift } from "../sim/parcel";
 import type { Extra } from "./extras/extra";
 import type { Game } from "./game";
 import { keep, readKept } from "./kept";
+import { whereCopiesAre } from "./jarMenu";
 import { nameOfJar } from "./names";
 
 const FROM = "terrarium.from";
 /** Some messengers cut a longer link than this. */
 const SHORT = 2000;
 
-/** "Give this jar to somebody" in the Jar menu: a name, a line if you like, and a link to send. */
+/** "Give this jar to somebody" in the Jar menu, under Show or give: a name, a line if you like, and a link to send. */
 export function createGiving({ state, putDown, whole }: Game): Extra {
   const button = document.createElement("button");
   button.type = "button";
   button.id = "give";
   button.title = "Make a link that opens this jar for somebody else, wrapped. Yours stays with you.";
   button.textContent = "Give this jar to somebody";
-  document.querySelector("#open-copy")!.after(button);
+  document.querySelector("#show-choices")!.append(button);
 
   const dialog = document.createElement("dialog");
   dialog.id = "giving";
@@ -40,14 +41,20 @@ export function createGiving({ state, putDown, whole }: Game): Extra {
   let link: string | undefined;
   /** Asks again and again while somebody writes, but a jar takes only a few milliseconds to pack. */
   const wrap = async () => {
-    const { linkFor } = await import("./gift");
+    const parts = await import("./gift").catch(() => undefined);
+    if (!parts) {
+      says.textContent = "This part of the game didn't load. Load the page again, and it works. Your jar is kept.";
+      send.disabled = copy.disabled = true;
+      return;
+    }
+    const { linkFor } = parts;
     const gift: Gift = { state, name: nameOfJar(state.seed), from: from.value.trim(), words: words.value.trim().replace(/\s+/g, " ") };
     link = linkFor(gift, whole);
     send.disabled = copy.disabled = link === undefined;
     file.hidden = link !== undefined && link.length <= SHORT;
     says.textContent =
       link === undefined
-        ? "This jar is too full for a link. Save it as a file and send that. They open it with Open a copy in the Jar menu."
+        ? `This jar is too full for a link. Save it as a file and send that. They open it with Open a copy in ${whereCopiesAre()}.`
         : link.length > SHORT
           ? "It's a full jar, so the link is long, and some messengers cut long links. If it doesn't arrive, send it as a file."
           : "";

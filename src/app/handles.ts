@@ -331,6 +331,8 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
       shownFor = now;
       if (bar.hidden) return;
       refresh(chosen);
+      // It stands right where one looks to see how tall something gets.
+      bar.classList.toggle("faint", edit.doing === "Resized");
       // It stays where it is while a handle is held, so that it does not slip from under the pointer.
       if (edit.busy) return;
       middle.set(0, -Infinity, 0);

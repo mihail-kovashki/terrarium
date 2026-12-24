@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import { FIRST_LANDSCAPE, landscapeOf, LANDSCAPES } from "../landscape";
 import { loadGlass } from "../render/glass";
+import { atHour } from "../render/daylight";
 import { createPortraits, SCALE } from "../render/portrait";
 import { loadModels } from "../render/shape";
 import type { createTreePortraits } from "../bonsai/portrait";
@@ -10,11 +11,14 @@ import { catchUp, DAY_MS } from "../sim/growth";
 import { serialize } from "../sim/save";
 import type { JarState } from "../sim/state";
 import { ageOf } from "./age";
+import { download, share, sharesPictures } from "./download";
+import { createGlows, darkAt, lowSunAt, NIGHT_HOUR, NO_GLOWS, readGlows, type Glows } from "./evening";
 import { nameOfJar, renameJar } from "./names";
 import type { Shelved } from "./storage";
 import { keep, readKeptJson } from "./kept";
 import { askCalm } from "../render/calm";
 import { rememberedSeason } from "./seasonControl";
+import { drawShelf, wallpaperSize } from "./shelfPicture";
 import { allTrees } from "./trees";
 
 interface Options {
@@ -31,6 +35,8 @@ interface Options {
   closed(): void;
   /** Whether trees in trays stand between the jars, and new ones begin here. */
   hasTrees: boolean;
+  /** The hour whose light falls on the shelf, or nothing when it is always day there. */
+  hour?: (() => number | undefined) | undefined;
 }
 
 const ORDER_KEY = "terrarium.shelf";
@@ -41,6 +47,14 @@ const OLD_PICTURES = "terrarium-shelf-2";
 const PAUSE = 60;
 /** Pixels to a unit on the page. The tallest vessel just fits under the next board, and all have the same scale. */
 const UNIT = 80;
+/** Whoever comes from a dark jar finds the shelf in the last light, and then it falls. */
+const LAST_LIGHT = 0.3;
+/** The light follows the clock this often, in milliseconds. */
+const CLOCK = 20_000;
+/** What glows in a picture is kept with it. */
+const GLOWS = "x-glows";
+/** The key of the same picture at night. */
+const nightKey = (key: string) => key.replace("?of=", "/night?of=");
 
 /** Whatever stands on the shelf: a jar, or a tree in its tray. */
 interface Place {
@@ -61,8 +75,30 @@ interface Place {
   open(): string | undefined;
   /** Gives nothing once it is no longer wanted. */
   draw(wanted: () => boolean): Promise<HTMLCanvasElement | undefined>;
+  /** The same at night, with what glows in it. */
+  drawNight(wanted: () => boolean): Promise<({ picture: HTMLCanvasElement } & Glows) | undefined>;
   /** The address of a picture for when it could not be drawn. */
   standIn?: string;
+}
+
+interface Card {
+  card: HTMLElement;
+  image: HTMLImageElement;
+  /** Lies over the other one, and shows as much as it is night. */
+  atNight: HTMLImageElement;
+  place: Place;
+  /** What it is called on its label now. */
+  name(): string;
+  /** What glows in it, once its picture at night is there. */
+  glows: Glows;
+}
+/** One of the two pictures of a thing. */
+interface Shot {
+  card: Card;
+  place: Place;
+  image: HTMLImageElement;
+  key: string;
+  night: boolean;
 }
 
 /**
@@ -104,56 +140,89 @@ export function createShelf(options: Options) {
     image.classList.add("there", "stand-in");
   };
 
-  const showPicture = (image: HTMLImageElement, blob: Blob) => {
+  const showPicture = ({ card, image, night, place }: Shot, blob: Blob, glows: Glows) => {
+    if (night) {
+      card.glows = glows;
+      const both = image.parentElement!;
+      const front = both.parentElement!;
+      for (const old of front.parentElement!.querySelectorAll("i")) old.remove();
+      const { behind, before } = createGlows(glows, place.id % 1000);
+      front.before(...behind);
+      front.append(...before);
+      both.classList.add("at-night");
+    }
     const address = URL.createObjectURL(blob);
     addresses.push(address);
     image.style.aspectRatio = "";
-    image.addEventListener("load", () => void (image.style.height = `${(image.naturalHeight / SCALE) * UNIT}px`), { once: true });
+    image.addEventListener(
+      "load",
+      () => {
+        const { naturalWidth, naturalHeight } = image;
+        image.style.height = `${(naturalHeight / SCALE) * UNIT}px`;
+        // Whatever waits for its picture beside this one takes the same room.
+        const other = night ? image.previousElementSibling : null;
+        if (other instanceof HTMLElement && !other.classList.contains("there")) Object.assign(other.style, { height: image.style.height, aspectRatio: `${naturalWidth} / ${naturalHeight}` });
+      },
+      { once: true },
+    );
     image.src = address;
     image.classList.remove("stand-in");
     image.classList.add("there");
   };
 
-  const refresh = async (cards: readonly { place: Place; image: HTMLImageElement }[]) => {
+  const refresh = async (cards: readonly Card[]) => {
     const mine = visit;
     let kept = "caches" in window ? await caches.open(PICTURES).catch(() => undefined) : undefined;
     if (kept) void caches.delete(OLD_PICTURES).catch(() => undefined);
-    const wanting: { place: Place; image: HTMLImageElement; key: string }[] = [];
-    for (const { place, image } of cards) {
-      const { key } = place;
+    // At night nobody needs a new picture by day, but an old one is good until the light has fallen.
+    const dark = darkness();
+    const shots = cards.flatMap((card): Shot[] => {
+      const { place, image, atNight } = card;
+      return [
+        ...(dark > 0 ? [{ card, place, image: atNight, key: nightKey(place.key), night: true }] : []),
+        { card, place, image, key: place.key, night: false },
+      ];
+    });
+    const wanting: Shot[] = [];
+    for (const shot of shots) {
+      const { key } = shot;
       let fresh: Response | undefined;
       try {
         fresh = await kept?.match(key);
         const any = fresh ?? (await kept?.match(key, { ignoreSearch: true }));
-        if (any) showPicture(image, await any.blob());
+        if (any) showPicture(shot, await any.blob(), readGlows(any.headers.get(GLOWS)));
       } catch {
         // Every picture is taken anew then.
         kept = undefined;
       }
-      if (!fresh) wanting.push({ place, image, key });
+      if (!fresh && (shot.night || dark < 1)) wanting.push(shot);
     }
     // Those in sight come first.
     const middle = window.innerHeight / 2;
     const far = (image: HTMLImageElement) => Math.abs(image.getBoundingClientRect().top + image.clientHeight / 2 - middle);
     wanting.sort((a, b) => far(a.image) - far(b.image));
-    for (const { place, image, key } of wanting) {
+    for (const shot of wanting) {
+      const { place, image, key, night } = shot;
       await new Promise((done) => window.setTimeout(done, PAUSE));
       if (mine !== visit || !open) return;
       try {
-        const picture = await place.draw(() => mine === visit && open);
-        if (!picture) return;
+        const wanted = () => mine === visit && open;
+        const drawn = night ? await place.drawNight(wanted) : await place.draw(wanted).then((picture) => picture && { picture, ...NO_GLOWS });
+        if (!drawn) return;
+        const { picture, ...glows } = drawn;
         const blob = await new Promise<Blob | null>((done) => picture.toBlob(done, "image/webp", 0.9));
         if (mine !== visit) return;
         if (!blob) throw new Error("the picture is empty");
-        showPicture(image, blob);
-        await kept?.put(key, new Response(blob)).catch(() => undefined);
+        showPicture(shot, blob, glows);
+        await kept?.put(key, new Response(blob, night ? { headers: { [GLOWS]: JSON.stringify(glows) } } : undefined)).catch(() => undefined);
       } catch (error) {
         console.warn("Something could not be drawn for the shelf", error);
         showStandIn(image, place.standIn);
       }
     }
+    if (options.hour && mine === visit) saver.hidden = false;
     // Pictures of how jars used to look are no longer needed.
-    const current = new Set(cards.map(({ place }) => new URL(place.key, window.location.href).href));
+    const current = new Set(cards.flatMap(({ place: { key } }) => [key, nightKey(key)]).map((key) => new URL(key, window.location.href).href));
     for (const { url } of (await kept?.keys().catch(() => [])) ?? []) {
       if (!current.has(url)) await kept?.delete(url).catch(() => undefined);
     }
@@ -177,6 +246,13 @@ export function createShelf(options: Options) {
         portraits ??= createPortraits(options.renderer);
         return portraits.draw(state, wanted);
       },
+      async drawNight(wanted) {
+        await Promise.all([loadModels(state.items.flatMap(({ model }) => model ?? [])), loadGlass(state.soil.vessel)]);
+        if (!wanted()) return undefined;
+        portraits ??= createPortraits(options.renderer);
+        const look = landscapeOf(state.landscape);
+        return portraits.lit(state, wanted, SCALE, look, atHour(look, NIGHT_HOUR));
+      },
       standIn: `landscapes/${LANDSCAPES.has(state.landscape) ? state.landscape : FIRST_LANDSCAPE}.webp`,
     };
   };
@@ -189,15 +265,17 @@ export function createShelf(options: Options) {
     key: `/shelf/tree-${tree.id}?of=${hashOf(JSON.stringify([tree.kind, tree.seed, tree.deeds, rememberedSeason(() => window.localStorage, tree.id)]))}-${Math.floor(tree.age / DAY_MS)}`,
     isOpen: false,
     open: () => void goToTree(`tree=${tree.id}`),
-    async draw(wanted) {
-      // Only whoever has a tree needs what draws one.
-      treePortraits ??= import("../bonsai/portrait").then(({ createTreePortraits }) => createTreePortraits(options.renderer));
-      const drawing = await treePortraits;
-      return wanted() ? drawing.draw(tree, wanted, SCALE) : undefined;
-    },
+    draw: (wanted) => drawTree(tree, wanted),
+    drawNight: (wanted) => drawTree(tree, wanted, NIGHT_HOUR).then((picture) => picture && { picture, ...NO_GLOWS }),
   });
+  const drawTree = async (tree: Bonsai, wanted: () => boolean, hour?: number) => {
+    // Only whoever has a tree needs what draws one.
+    treePortraits ??= import("../bonsai/portrait").then(({ createTreePortraits }) => createTreePortraits(options.renderer));
+    const drawing = await treePortraits;
+    return wanted() ? drawing.draw(tree, wanted, SCALE, hour) : undefined;
+  };
 
-  const createPlace = (place: Place) => {
+  const createPlace = (place: Place): Card => {
     const { id, label, size, isOpen } = place;
     const card = document.createElement("div");
     card.className = "shelved";
@@ -209,7 +287,16 @@ export function createShelf(options: Options) {
     // About as large as its picture will be, so that little moves when it comes.
     image.style.height = `${size.high * UNIT}px`;
     image.style.aspectRatio = String(size.wide / size.high);
-    button.append(image);
+    const atNight = document.createElement("img");
+    atNight.alt = "";
+    if (options.hour) {
+      // Light on the wall lies behind everything, and the two pictures are mixed with nothing but each other.
+      const [thing, front, both] = ["thing", "front", "both"].map((name) => Object.assign(document.createElement("span"), { className: name })) as [HTMLElement, HTMLElement, HTMLElement];
+      both.append(image, atNight);
+      front.append(both);
+      thing.append(front);
+      button.append(thing);
+    } else button.append(image);
     button.setAttribute("aria-label", `Open ${nameOfJar(id) || label}`);
     if (isOpen) button.setAttribute("aria-current", "true");
     button.addEventListener("click", () => {
@@ -240,7 +327,7 @@ export function createShelf(options: Options) {
     age.textContent = place.age;
     tag.append(name, age);
     card.append(button, tag);
-    return { card, image, place };
+    return { card, image, atNight, place, name: () => name.value.trim() || label, glows: NO_GLOWS };
   };
 
   /** A free place, where something new can begin. */
@@ -276,6 +363,57 @@ export function createShelf(options: Options) {
   };
 
   const calm = askCalm();
+  const darkness = () => {
+    const hour = options.hour?.();
+    return hour === undefined ? 0 : darkAt(hour);
+  };
+  /** Puts the shelf in the light of the hour, or in as little less darkness as `atMost` says. */
+  const light = (atMost = 1) => {
+    const dark = Math.min(darkness(), atMost);
+    page.style.setProperty("--dark", dark.toFixed(3));
+    page.style.setProperty("--low-sun", lowSunAt(options.hour?.() ?? 12).toFixed(3));
+    page.classList.toggle("late", dark > 0.45);
+    if (calm.matches) settle();
+  };
+  /** Once it is fully night, only one picture of each is left to draw. */
+  const settle = () => page.classList.toggle("deep", darkness() === 1);
+  page.addEventListener("transitionend", ({ target, propertyName }) => {
+    if (target === page && propertyName === "--dark") settle();
+  });
+  let clock = 0;
+  let standing: readonly Card[] = [];
+  /** The picture of the shelf, when it only waits for another press to be sent. */
+  let ready: File | undefined;
+  /** All of the shelf as it stands, for a wallpaper or for somebody. What could not be drawn is left out. */
+  const savePicture = async () => {
+    const there = (image: HTMLImageElement) => (image.classList.contains("there") && !image.classList.contains("stand-in") ? image : undefined);
+    const things = standing
+      .map(({ place, image, atNight, name, glows }) => ({ name: name(), age: place.age, day: there(image), night: there(atNight), ...glows }))
+      .filter(({ day, night }) => day ?? night);
+    const lowSun = lowSunAt(options.hour?.() ?? 12);
+    const picture = drawShelf(things, { dark: darkness(), lowSun }, ...wallpaperSize(window.screen, window.devicePixelRatio));
+    const blob = await new Promise<Blob | null>((done) => picture.toBlob(done, "image/jpeg", 0.93));
+    if (!blob) throw new Error("the picture is empty");
+    return new File([blob], "Your shelf.jpg", { type: "image/jpeg" });
+  };
+  const saver = document.querySelector<HTMLButtonElement>("#shelf-save")!;
+  saver.addEventListener("click", async () => {
+    saver.disabled = true;
+    message.textContent = "";
+    try {
+      const file = ready ?? (await savePicture());
+      ready = undefined;
+      if (!sharesPictures(file)) download(file.name, file);
+      else if ((await share(file)) !== "open") {
+        ready = file;
+        message.textContent = "Your picture is ready. Press once more to send it.";
+      }
+    } catch (error) {
+      console.warn("The shelf could not be saved as a picture", error);
+      message.textContent = "The picture could not be made.";
+    }
+    saver.disabled = false;
+  });
   const show = (next: boolean) => {
     if (next === open) return;
     if (next) options.opening();
@@ -283,11 +421,15 @@ export function createShelf(options: Options) {
     visit += 1;
     page.hidden = !open;
     document.body.classList.toggle("shelving", open);
+    window.clearInterval(clock);
+    saver.hidden = true;
+    ready = undefined;
     if (!open) {
       portraits?.rest();
       void treePortraits?.then((drawing) => drawing.rest(), () => undefined);
       portraits = treePortraits = undefined;
       list.replaceChildren();
+      standing = [];
       for (const address of addresses.splice(0)) URL.revokeObjectURL(address);
       options.closed();
       return;
@@ -299,6 +441,7 @@ export function createShelf(options: Options) {
     const trees = options.hasTrees ? allTrees(Date.now()) : [];
     message.textContent = "";
     const cards = inOrder([...others, placeOfJar(options.current), ...trees.map(placeOfTree)]).map(createPlace);
+    standing = cards;
     const free = [
       createFree("A new jar", () => {
         show(false);
@@ -308,6 +451,15 @@ export function createShelf(options: Options) {
     if (options.hasTrees) free.push(createFree("A new tree", (place) => (trees.length === 0 ? goToTree("") : chooseTree(place))));
     list.replaceChildren(...cards.map(({ card }) => card), ...free);
     list.querySelector<HTMLElement>("[aria-current]")?.focus();
+    if (options.hour) {
+      page.classList.remove("falling", "deep");
+      light(calm.matches ? 1 : LAST_LIGHT);
+      // The browser has to have seen the last light before it can fall.
+      void page.offsetWidth;
+      page.classList.add("falling");
+      light();
+      clock = window.setInterval(() => light(), CLOCK);
+    }
     void refresh(cards);
   };
 

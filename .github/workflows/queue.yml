@@ -21,6 +21,8 @@ concurrency:
 jobs:
   pick:
     runs-on: ubuntu-latest
+    # With four pull requests this takes less than a minute.
+    timeout-minutes: 10
     permissions:
       # For the branch `queue/trial`, and the label and the comment when there is a conflict.
       contents: write
@@ -56,6 +58,8 @@ jobs:
     needs: [pick, check]
     if: always() && needs.pick.outputs.number
     runs-on: ubuntu-latest
+    # With four pull requests this takes less than a minute.
+    timeout-minutes: 10
     permissions:
       contents: write
       issues: write

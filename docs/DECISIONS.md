@@ -309,6 +309,16 @@ Jars keep their places on the shelf. That order and their names are in this brow
 
 It was switched on for everyone on 2026-12-23, before the owner had seen it, and took the place of the list of other jars in the chooser. A jar that cannot be drawn stands there as the picture of its landscape and opens like any other. If the shelf itself fails, the chooser shows the old list.
 
+## The shelf in the evening is a second picture
+
+With the switch `evening`, the shelf follows the hour of the jars. Each jar and tree has a second picture for it, taken in the light of 22:00 with its lamps lit, and the browser mixes the two by how dark it is. There are no lights on the shelf itself. What a lamp throws on the wall and its shine are soft spots laid over the page (`src/app/evening.ts`), and fireflies are five small spots at most for each jar. Where they belong is kept with the picture. So a shelf at night costs one more picture of each jar, taken once a day as by day, and about as many bytes again.
+
+When it is fully night, only the night pictures are drawn, and by day only those of the day. Coming from a dark jar, one finds the shelf in the last light, which then falls for three seconds. Whoever wants less movement finds it dark at once. Names stay dark ink on paper, which only gets dimmer, because ink that turned light would be lost halfway.
+
+At night no frame shows which jar is open or which one the keyboard is at, because it would be the only thing that isn't in the room. The jar and its label are a little brighter instead, and it is lifted when the keyboard reaches it.
+
+The button on the shelf saves it as a picture as large as the player's screen (`src/app/shelfPicture.ts`). It is drawn anew on a canvas, in rows that fill the picture, because the page can be longer than the screen and browsers don't let a page save itself. So the wall, the boards and the glow are written down twice, there and in `tools.css`. Whoever changes one has to look at the other.
+
 ## An empty jar offers to start planted
 
 The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.
@@ -438,7 +448,7 @@ In winter still water has a skin of ice, drawn by the water's own material in `s
 
 ## A film is made picture by picture
 
-`src/app/film.ts` draws each picture of a film at a fixed size, however long it takes, and hands it to the browser's own video encoder (WebCodecs). So the film is as smooth from a slow computer as from a quick one. Recording the screen with MediaRecorder was left out, because it films every stutter, and every current desktop browser has WebCodecs. Where there is none, Film doesn't show. The browser gives coded pictures without a file around them, and `src/app/mp4.ts` writes that file, which spares a library. All of it loads only when somebody takes a picture with the switch on.
+`src/app/film.ts` draws each picture of a film at a fixed size, however long it takes, and hands it to the browser's own video encoder (WebCodecs). So the film is as smooth from a slow computer as from a quick one. Recording the screen with MediaRecorder was left out, because it films every stutter, and every current desktop browser has WebCodecs. Where there is none, Film doesn't show. The browser gives coded pictures without a file around them, and `src/app/mp4.ts` writes that file, which spares a library. It is no part of the first download.
 
 A turn, a day and a year end where they began, but snow, leaves and wind do not. The last half second therefore melts into the half second before the beginning. While it is filmed, the jar is only drawn differently: `filming` in `main.ts` stands in for the hour and the season, a copy of the camera goes round, and nothing is saved.
 
@@ -587,6 +597,8 @@ This changes a promise, for figures with "Lives here" and only for them: such a 
 Whoever takes such a figure in hand takes it from where it is seen. If it is only chosen and let go again, its home stays. If it is moved, that is its home now. Undo brings it back to where it was picked up. In the hand it is as the player put it again. Where another pose has no room, it stays as it is. A mouse at its tea belongs on a chair and a frog under its leaf may have no water before it, so those two always stay as they are.
 
 Coming back may tell of a new place once, and of a look at a plant. The last picture of a jar's story shows them where they like to be at dusk. They never want anything and are never sad.
+
+One deliberate exception to "a saved jar opens as it was left" came with this. The sleeping hedgehog and the reading mouse used to be set upright on a slope, so that they hung over it on one side. They now lean as the ground does, and in jars that already had one they sit 1 to 5 mm differently. Their place and turn are the same, nothing else in the jar moves, and lying on the ground is what the player meant. Only these two have it (`UPRIGHT` in `src/sim/ground.ts`). For everything else the rule stays. The coordinator decided this on 2026-12-24.
 
 Who and what comes also keeps to the season that the player picked. Damselflies, butterflies and glow-worms come in spring and summer, and in winter only a moth is about. Mushrooms, wild flowers, fallen leaves and snails do not turn up in winter either, and no line says that a flower opened. When the player turns to another season, the visitors are chosen again halfway there. What had come by itself before stays. `seasonFelt` in `src/render/seasons.ts` says what a season means in a landscape: the tropics are warm all year, and a winter without snow or frost counts as autumn.
 
@@ -755,12 +767,20 @@ On 2026-12-24 on the owner's M1 Max at 3024 × 1964, from the usual place, with 
 A landscape without `mirror` still shows the jar in its water, more so the flatter one looks across, so its reflection can't simply be left out. Drawing the reflection before the main picture instead of in the middle of it was tried in several runs and made no clear difference on that Mac.
 ## A plant in the hand shows how big it gets
 
-Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down.
+Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down. It shows as well while a plant in the jar is resized, and the bar above it goes faint for that time, because it stands just where the crown will be: a tree that looked right at five days left the picture two weeks later, because its size had been chosen by how it stood among the grass on the first day.
 
 What has a face or a door turns towards whoever puts it down (`turnTowards` in `src/sim/items.ts`), each a little differently. Models are therefore made to look along z. `R`, or the button above the bar, gives what is in the hand another pose.
 
 Painted ground runs out in one short, even slope of two and a half cells. It used to depend on how long and how strongly one painted: at once it showed the grid, and as a thin fringe it was ragged, because the ground's shader moves its edge a little.
 What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. A model that shines, flutters or turns has a shader of its own, so it only counts as loaded once that is made. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.
+
+## Five things in the jar's menu
+
+The menu had grown to ten entries and covered a phone's screen. It keeps the name, "What it remembers", "Show or give", "New jar or landscape" and "Your shelf". A picture, a film, the story and a gift open in place under "Show or give". Everything about copies is in Settings, because a copy is for safety and no part of tending a jar. The reminder to save one still does it with one press.
+
+The camera button goes straight to the picture, because a choice before it would be one more step. "Watch it grow" is a look back, so it stands in "What it remembers". On a phone, Settings leaves out the keys and the precise tools.
+
+After coming back, "Show me" is only offered when the view has not been there yet.
 A flat drag along the tray belongs to the browser, which scrolls and cancels the pointer. It goes on telling where the finger touches, so `sweepOut.ts` hands the thing over once the finger leaves the tray upwards. Scrolling by hand instead would have lost the way a phone glides.
 
 ## Three moments have a sound of their own
