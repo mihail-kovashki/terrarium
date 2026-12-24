@@ -6,7 +6,7 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 
 def linear(code):
@@ -104,6 +104,63 @@ def simplified(high, name, triangles):
     bpy.ops.uv.smart_project(angle_limit=math.radians(70), island_margin=0.012)
     bpy.ops.object.mode_set(mode="OBJECT")
     return low
+
+
+# A part of a model that the game turns, such as the sails of a mill. It is
+# built with the rest, on the same texture, and put into the file by itself.
+
+
+def with_turning(still, turning, hub, out):
+    """
+    One mesh of what stands still and what turns. `hub` is the point it turns
+    about, and `out` the way its shaft points, away from the model.
+    """
+    turning.vertex_groups.new(name="turning").add(range(len(turning.data.vertices)), 1.0, "REPLACE")
+    only(still)
+    turning.select_set(True)
+    bpy.ops.object.join()
+    still["hub"], still["out"] = [float(v) for v in hub], [float(v) for v in out]
+    return still
+
+
+def marked(model):
+    group = model.vertex_groups["turning"].index
+    return np.array([any(g.group == group and g.weight > 0.5 for g in v.groups) for v in model.data.vertices])
+
+
+APART = np.array([0.0, -4.0, 0.0])
+
+
+def set_apart(high):
+    """Takes the turning part away while baking, or its shadow at rest would be painted on the model."""
+    points = np.empty(len(high.data.vertices) * 3)
+    high.data.vertices.foreach_get("co", points)
+    points = points.reshape(-1, 3) + marked(high)[:, None] * APART
+    high.data.vertices.foreach_set("co", points.ravel())
+    high.data.update()
+
+
+def split(low):
+    """Makes the turning part an object of its own, whose origin is its hub and whose -y points along its shaft."""
+    chosen = marked(low)
+    only(low)
+    low.data.vertices.foreach_set("select", chosen)
+    low.data.edges.foreach_set("select", [bool(chosen[list(edge.vertices)].all()) for edge in low.data.edges])
+    low.data.polygons.foreach_set("select", [bool(chosen[list(face.vertices)].all()) for face in low.data.polygons])
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.separate(type="SELECTED")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    turning = next(o for o in bpy.context.selected_objects if o != low)
+    turning.name = turning.data.name = "turning"
+    place = Vector((0, -1, 0)).rotation_difference(Vector(low["out"])).to_matrix().to_4x4()
+    place.translation = Vector(low["hub"])
+    turning.data.transform(place.inverted() @ Matrix.Translation(Vector(-APART)))
+    turning.matrix_world = place
+    for part in (low, turning):
+        part.vertex_groups.clear()
+        for key in ("hub", "out"):
+            del part[key]
+    return turning
 
 
 def new_material(name):
@@ -292,12 +349,18 @@ def run(families, detailed, away=2.0):
         paint(high)
         render(high, picture, 24, away)
         return
+    turns = "turning" in high.vertex_groups
+    if turns:
+        set_apart(high)
     low = simplified(high, kind, family["triangles"])
     bake(high, low, family.get("texture", 1024), family.get("roughness", 0.88), family.get("cage", 0.03))
     bpy.data.objects.remove(high)
+    turning = split(low) if turns else None
 
     os.makedirs(os.path.dirname(os.path.abspath(options.glb)), exist_ok=True)
     only(low)
+    if turning:
+        turning.select_set(True)
     bpy.ops.export_scene.gltf(
         filepath=os.path.abspath(options.glb),
         export_format="GLB",

@@ -140,13 +140,32 @@ def opened(path):
     return json.loads(data[20 : 20 + length]), data
 
 
+def corners(model, data):
+    """Every corner of a model, those of a part that turns where it is at rest."""
+    points = []
+    for node in model["nodes"]:
+        if "mesh" not in node:
+            continue
+        for primitive in model["meshes"][node["mesh"]]["primitives"]:
+            part = model["accessors"][primitive["attributes"]["POSITION"]]
+            view = model["bufferViews"][part["bufferView"]]
+            start = 28 + struct.unpack("<I", data[12:16])[0] + view.get("byteOffset", 0) + part.get("byteOffset", 0)
+            own = struct.iter_unpack("<3f", data[start : start + 12 * part["count"]])
+            points += own if not {"rotation", "translation"} & set(node) else [placed(node, p) for p in own]
+    return points
+
+
+def placed(node, point):
+    """A point of a node, turned and moved to where the node is."""
+    (x, y, z, w), (a, b, c), move = node.get("rotation", (0, 0, 0, 1)), point, node.get("translation", (0, 0, 0))
+    s, t, u = 2 * (y * c - z * b), 2 * (z * a - x * c), 2 * (x * b - y * a)
+    turned = (a + w * s + y * u - z * t, b + w * t + z * s - x * u, c + w * u + x * t - y * s)
+    return tuple(p + m for p, m in zip(turned, move))
+
+
 def footprint(path):
     """How much room a model takes, for src/sim/footprints.ts."""
-    model, data = opened(path)
-    part = model["accessors"][model["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
-    view = model["bufferViews"][part["bufferView"]]
-    start = 28 + struct.unpack("<I", data[12:16])[0] + view.get("byteOffset", 0) + part.get("byteOffset", 0)
-    points = list(struct.iter_unpack("<3f", data[start : start + 12 * part["count"]]))
+    points = corners(*opened(path))
     outline = []
     for step in range(20):
         turn = step * math.pi / 10
@@ -176,9 +195,10 @@ def build_vessels(names):
 
 def measure(path):
     model, data = opened(path)
-    part = model["meshes"][0]["primitives"][0]
-    corners = model["accessors"][part["attributes"]["POSITION"]]
-    return corners["min"], corners["max"], model["accessors"][part["indices"]]["count"] // 3, len(data)
+    sides = list(zip(*corners(model, data)))
+    parts = [part for mesh in model["meshes"] for part in mesh["primitives"]]
+    count = sum(model["accessors"][part["indices"]]["count"] for part in parts) // 3
+    return [min(side) for side in sides], [max(side) for side in sides], count, len(data)
 
 
 def check(all_families):
@@ -223,11 +243,16 @@ def main():
     parser.add_argument("names", nargs="*", help="families such as rock-basalt")
     parser.add_argument("--draft", metavar="FOLDER")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--into", metavar="FOLDER", help="build here and not for the game, whose list stays as it is")
     parser.add_argument("--vessels", nargs="*", metavar="NAME", help="build the glass of these vessels, or of all")
     parser.add_argument("--pictures", action="store_true", help="only draw the small pictures of finished families")
     options = parser.parse_args()
     if options.vessels is not None:
         return 0 if build_vessels(options.vessels) else 1
+    if options.into:
+        global MODELS, THUMBS
+        MODELS = THUMBS = Path(options.into).resolve()
+        MODELS.mkdir(parents=True, exist_ok=True)
     every = families()
     known = {f"{f['kind']}-{f['look']}": f for f in every}
     for name in options.names:
@@ -255,7 +280,8 @@ def main():
     if options.draft:
         return 0 if ok else 1
     problems = check(known[name] for name in options.names) if options.names else check(every)
-    write_list(every)
+    if not options.into:
+        write_list(every)
     print("\n".join(problems) or "every model is within its limits")
     return 1 if problems or not ok else 0
 
