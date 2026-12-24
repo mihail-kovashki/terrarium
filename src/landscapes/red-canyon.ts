@@ -4,6 +4,7 @@ export default {
   label: "Red canyon",
   group: "Dry places",
   feel: "Vast, hot and ancient",
+  retired: true,
   terrain: [
     { kind: "level", height: 0.36 },
     { kind: "ridge", x: 0.08, z: 0, angle: 78, height: -0.34, width: 0.34, winding: 0.13 },

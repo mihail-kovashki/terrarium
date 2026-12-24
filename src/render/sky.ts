@@ -41,7 +41,7 @@ export function createSky(): Sky {
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
-    depthTest: false,
+    // It lies as far away as can be and comes last of all that is solid, so only what shows of it is worked out.
     depthWrite: false,
     vertexShader: /* glsl */ `
       varying vec2 place;
@@ -162,13 +162,14 @@ export function createSky(): Sky {
   geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -10;
+  mesh.renderOrder = 100;
   const size = new THREE.Vector2();
   mesh.onBeforeRender = (renderer, _scene, camera) => {
     renderer.getDrawingBufferSize(size);
     const { x, y, z } = camera.position;
     const down = Math.atan2(y - 1.15, Math.hypot(x, z));
-    uniforms.view.value.set(size.x / size.y, Math.atan2(x, z) / -(Math.PI * 2), (down - 0.35) * 0.9);
+    // A camera that draws a small picture in a corner of the canvas says itself how wide that is for its height.
+    uniforms.view.value.set((camera.userData.wide as number | undefined) ?? size.x / size.y, Math.atan2(x, z) / -(Math.PI * 2), (down - 0.35) * 0.9);
     // A picture shows only what is inside its frame, and that has to be what was there on the screen.
     uniforms.part.value.copy((camera.userData.part as THREE.Vector4 | undefined) ?? WHOLE);
   };

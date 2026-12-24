@@ -52,7 +52,8 @@ export interface SoilView {
 export function createSoilView(soil: Soil): SoilView {
   const { vessel } = soil;
   const steps = goAround(vessel, SEGMENTS);
-  const wide = spread(vessel, SPREAD);
+  // Clay hides what is behind it, and bends nothing.
+  const wide = spread(vessel, vessel.clay ? 1 : SPREAD);
   const columns = steps.length;
   /** Where the glass bends, from the top down. The side has a row at each, so that it never cuts across a bend. */
   const bends = [...new Set(vessel.inner.map(([, y]) => Math.max(y, FLOOR + 0.002)))].sort((a, b) => b - a);

@@ -63,11 +63,11 @@ One tree generator fills the empty upper half of the jar and unlocks most of thi
 | 5 | [Raked garden](#5-raked-garden) | `raked-garden` | Built |
 | 6 | [Snowy pines](#6-snowy-pines) | `snowy-pines` | Built |
 | 7 | [Wildflower meadow](#7-wildflower-meadow) | `wildflower-meadow` | Built |
-| 8 | [Red canyon](#8-red-canyon) | `red-canyon` | Built |
+| 8 | [Red canyon](#8-red-canyon) | `canyon-river` | Built |
 | 9 | [Blossom hill](#9-blossom-hill) | `blossom-cloud` | Built |
 | 10 | [Black shore](#10-black-shore) | `black-shore` | Built |
-| 11 | [Mushroom hollow](#11-mushroom-hollow) | `mushroom-hollow` | Built |
-| 12 | [Moonlit dunes](#12-moonlit-dunes) | `moonlit-dunes` | Built |
+| 11 | [Mushroom hollow](#11-mushroom-hollow) | `fairy-ring` | Built |
+| 12 | [Moonlit dunes](#12-moonlit-dunes) | `stranded-ship` | Built |
 | 13 | [Lone pine](#13-lone-pine) | `lone-pine` | Built |
 | 14 | [Succulent mosaic](#14-succulent-mosaic) | `succulent-mosaic` | Built |
 
@@ -116,7 +116,7 @@ Traces of people, never people themselves. Each ornament sits still and lets pla
 | 40 | [Little bridge](#40-little-bridge) | `garden-bridge` | Built |
 | 41 | [Orchard corner](#41-orchard-corner) | `orchard-corner` | Built |
 | 42 | [Topiary court](#42-topiary-court) | `topiary-court` | Built |
-| 43 | [Forgotten greenhouse](#43-forgotten-greenhouse) | `forgotten-greenhouse` | Built |
+| 43 | [Forgotten greenhouse](#43-forgotten-greenhouse) | `winter-garden` | Built |
 | 44 | [Rice steps](#44-rice-steps) | `terraced-rice` | Built |
 | 45 | [Vegetable patch](#45-vegetable-patch) | `vegetable-patch` | Built |
 | 46 | [Forgotten railway](#46-forgotten-railway) | `forgotten-railway` | Built |
@@ -133,7 +133,7 @@ Starts with the still pool experiment. Water is a level the ground can rise abov
 | 48 | [Forest pool](#48-forest-pool) | `forest-pool` | Built |
 | 49 | [Lily pond](#49-lily-pond) | `lily-pond` | Built |
 | 50 | [Tide pools](#50-tide-pools) | `tide-pools` | Built |
-| 51 | [White atoll](#51-white-atoll) | `white-atoll` | Built |
+| 51 | [White atoll](#51-white-atoll) | `blue-hole` | Built |
 | 52 | [Mountain stream](#52-mountain-stream) | `mountain-stream` | Built |
 | 53 | [Mangrove edge](#53-mangrove-edge) | `mangrove-edge` | Built |
 | 54 | [Frozen lake](#54-frozen-lake) | `frozen-lake` | Built |
@@ -197,7 +197,7 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
 | 87 | [Inside a geode](#87-inside-a-geode) | `crystal-geode` | Built |
-| 88 | [Floating islands](#88-floating-islands) | `floating-islands` | Built |
+| 88 | [Floating islands](#88-floating-islands) | `island-above` | Built |
 | 89 | [Lighthouse rock](#89-lighthouse-rock) | `lighthouse-dusk` | Built |
 | 90 | [Old bones](#90-old-bones) | `whale-fall` | Built |
 | 91 | [Above the clouds](#91-above-the-clouds) | `cloud-tops` | Built |
@@ -206,7 +206,7 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 | 94 | [Sugar hills](#94-sugar-hills) | `candy-hills` | Built |
 | 95 | [Moon garden](#95-moon-garden) | `moon-garden` | Built |
 | 96 | [Sunken machine](#96-sunken-machine) | `clockwork-moss` | Built |
-| 97 | [Village at dusk](#97-village-at-dusk) | `tiny-village` | Built |
+| 97 | [Village at dusk](#97-village-at-dusk) | `nearly-home` | Built anew on 2026-12-24. Jars with the first one, `tiny-village`, keep it |
 | 98 | [Paper boat](#98-paper-boat) | `paper-boat` | Built |
 | 99 | [One of everything](#99-one-of-everything) | `seed-of-everything` | Built |
 | 100 | [Fossil dig](#100-fossil-dig) | `fossil-dig` | Built |
@@ -221,10 +221,10 @@ Little scenes with someone just out of sight. Each has one warm light, one small
 | 102 | Cottage in the clouds | `cloud-cottage` | Built |
 | 103 | Toadstool lane | `toadstool-lane` | Built |
 | 104 | Frog harbour | `frog-harbour` | Built |
-| 105 | Campfire clearing | `campfire` | Built |
+| 105 | Campfire clearing | `second-cup` | Built anew on 2026-12-24. Jars with the first one, `campfire`, keep it |
 | 106 | Tea under the cherry | `tea-party` | Built |
-| 107 | Miller's hill | `millers-hill` | Built |
-| 108 | The open gate | `open-gate` | Built |
+| 107 | Miller's hill | `before-rain` | Built anew on 2026-12-24. Jars with the first one, `millers-hill`, keep it |
+| 108 | The moon gate | `moon-gate` | Built anew on 2026-12-24. Jars with the first one, `open-gate`, keep it |
 
 ## The landscapes
 
@@ -316,6 +316,8 @@ Built anew on 2026-12-24 as `mossy-forest`: an old root arch with the morning su
 
 ### 8. Red canyon
 
+Built anew on 2026-12-24 as `canyon-river`: a turquoise river runs through it, under a bridge of rock. The first one keeps its name `red-canyon` and is retired, so jars that have it look as before.
+
 *Vast, hot and ancient.* Known by a stepped gorge of red walls through the middle.
 
 - **Ground:** Deep channel from front to back with stepped sides. Rust-red dust. Many thin layers of red, plum and cream that line up with the steps.
@@ -354,6 +356,8 @@ Built anew on 2026-12-24 as `blossom-cloud`: three cherries grown into one pink 
 
 ### 11. Mushroom hollow
 
+Built anew on 2026-12-24 as `fairy-ring`: a circle of red toadstools in a dark wood, and something glows in its middle. The first one keeps its name `mushroom-hollow` and is retired, so jars that have it look as before.
+
 *Secret and dim.* Known by a ring of mushrooms down in a bowl.
 
 - **Ground:** Deep bowl with a raised rim. Near-black leaf mould. Dark soil with white threads in it.
@@ -365,6 +369,8 @@ Built anew on 2026-12-24 as `blossom-cloud`: three cherries grown into one pink 
 - **Reuses:** Mushrooms, forest set.
 
 ### 12. Moonlit dunes
+
+Built anew on 2026-12-24 as `stranded-ship`: at night a low mist fills the valleys between the dunes, and the ship has its sea back. The first one keeps its name `moonlit-dunes` and is retired, so jars that have it look as before.
 
 *Cool, wide and awake.* Known by silver ripples under a moon, with long blue shadows.
 
@@ -738,6 +744,8 @@ Built anew on 2026-12-24 as `blossom-cloud`: three cherries grown into one pink 
 
 ### 43. Forgotten greenhouse
 
+Built anew on 2026-12-24 as `winter-garden`: it stands in deep snow on a blue evening, and inside, in the light of a lantern, somebody has kept the summer. The first one keeps its name `forgotten-greenhouse` and is retired, so jars that have it look as before.
+
 *Warm and reclaimed.* Known by rusted window frames with leaves pushing through.
 
 - **Ground:** Level with sunken beds. Tiles broken by roots. Soil and tile pieces.
@@ -833,6 +841,8 @@ Built anew on 2026-12-24 as `blossom-cloud`: three cherries grown into one pink 
 - **Reuses:** Still water, cushion plant, basalt.
 
 ### 51. White atoll
+
+Built anew on 2026-12-24 as `blue-hole`: a ring of sand around a deep blue hole, and a boat at the bottom of it that shows only from above. The first one keeps its name `white-atoll` and is retired, so jars that have it look as before.
 
 *Bright and carefree.* Known by a ring of white sand around turquoise.
 
@@ -1286,6 +1296,8 @@ Retired on 2026-12-24, because jungle floor and fern gully are so close to it. `
 
 ### 88. Floating islands
 
+Built anew on 2026-12-24 as `island-above`: a large island hangs in the air and a small one further off, and a tiny cottage on a hill in the clouds makes them look as large as they are. The first one keeps its name `floating-islands` and is retired, so jars that have it look as before.
+
 *Light-hearted.* Known by three green pieces of land with air beneath them.
 
 - **Ground:** Three separate mounds that end above the floor. Turf on top, roots below. Clear air in place of layers.
@@ -1395,6 +1407,8 @@ Built anew on 2026-12-24 as `lighthouse-dusk`: the sun sets between a black clif
 - **Reuses:** Moss, vine climbing.
 
 ### 97. Village at dusk
+
+Built anew on 2026-12-24 as `nearly-home`, called Nearly home: one house with a lit window, and a mouse looking up at it from the foot of the steps. The first one keeps its name `tiny-village` and is retired, so jars that have it look as before.
 
 *Coming home.* Known by five small lit windows on a hillside.
 

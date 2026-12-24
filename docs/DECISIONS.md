@@ -319,6 +319,14 @@ Since 2026-12-24 the owner lets the player choose this along with the landscape:
 
 The plants in a landscape's picture are ten and a half days old, which is 97% of their size, so a jar that starts like that has little left to come back for. Behind the switch `young` they start at five days, or about two thirds, and the chooser says that the jar grows into its picture. Three days was tried first and disappointed: the tulips were green buds and the cherry had no blossom, so the colours that the picture promises were missing. At five days the tulips are open and half the blossom is still to come.
 
+## A plant put in by hand is young, and not a sprout
+
+A plant started from nothing and stayed a sprout for all of its first day, so ten minutes of planting looked bare. Behind the switch `nursery` a new plant comes three days old. That is about two thirds of its height, and less than half of its growing. A flower comes in bud, a day and a half before it opens, because the green tufts of younger ones can't be told apart, and because something then opens for whoever comes back on the second or third day.
+
+In the hand it is still a little folded, and it opens over the first minute and a half, quickest at first. This is only drawn. The jar has the real age from the start, so closing the page in the middle loses nothing, and nobody gains by waiting. Players who asked for less movement see it open at once.
+
+Nothing is new in the save, because every plant always had its own age, and plants that are already in a jar stay as they are. A jar with nothing in it no longer gets older, or its first plant would make it look three days old at once. One thing is left: if somebody takes out every plant from a jar that remembers earlier days and plants it anew, its label can say up to five days too many.
+
 ## Landscapes are found by mood
 
 With over seventy landscapes, one long list hides most of them. The chooser begins with a few that are as different as can be, and other ones each time, and has a button for each mood in `src/app/moods.ts`. A mood reads what a landscape already says about itself, such as its group, its water or how dark it is, so a new landscape needs nothing extra. Storybook is the first mood, because the owner likes it most and wants to add to it. The catalogue likewise begins with the groups of plants that the landscape offers first.
@@ -496,7 +504,7 @@ The soil's grid is far too coarse for the lines of a rake, so they are not part 
 
 ## The jar grows before your eyes when you return
 
-With the switch `return` the plants are drawn as they were when the jar was last saved, and then as they grow to today. Growth slows down with age, so playing the time evenly would show all of it in the first moment after two months away. `ageBetween` therefore spreads the change evenly and not the time. Only the drawing waits, and the jar can be used from the first moment. The first click, key or scroll does what it always does, and the plants catch up in the usual way, which takes about a second.
+With the switch `return` the plants are drawn as they were when the jar was last saved, and then as they grow to today. Growth slows down with age, so playing the time evenly would show all of it in the first moment after two months away. Up to two weeks away the time is played evenly, because nights pass over the jar as well (see "The time away is played back" below). `ageBetween` therefore spreads the change evenly and not the time. Only the drawing waits, and the jar can be used from the first moment. The first click, key or scroll does what it always does, and the plants catch up in the usual way, which takes about a second.
 
 ## Plants grow old over a year
 
@@ -535,6 +543,18 @@ Older jars get their pages from the plants that are still there. They say "Drawn
 With the switch `guests`, `src/sim/draws.ts` says what in a jar draws somebody: open flowers, plants beside open water, old wood, moss in the shade of something taller, and mist within the last day. `visitors` and `life` both ask it, so chance only leaves a quiet day now and then. There is still room for three at once, and what was planted today brings somebody tomorrow. Glow-worms do not count, because they sit still, and by day they can hardly be seen.
 
 Nothing lists who has come or could come, because a list would turn this into a collection to complete. The first time somebody comes to a jar, one line says who it is and why ("A damselfly has come to the water"), and after that they come unannounced. The browser remembers that and the last misting, not the save. All lines about what is new go through `src/app/notice.ts`, so only one shows at a time.
+
+## The time away is played back, and one true thing is told
+
+`docs/COMING-BACK.md` says what a return should be. With the switch `return`, `src/app/comeBack.ts` shows it: the light runs through the hours that were missed, plants grow evenly with them, what came by itself comes up when it was born, and the view leans in to what is told. Only the drawing waits. The jar is up to date from the first frame, so whatever the player does ends it at once and nothing can be lost.
+
+`src/sim/tidings.ts` finds what to tell by growing the plants again as they were, and searches for the hour in which something came to be: a vine on a stone, two patches of moss that touch, a plant above its neighbour. So a sentence can't say what isn't there. It rests after each step, because that takes a few milliseconds a plant, and nothing moves before it is known where to. What is hidden behind something else is worth less. The side to look from is worked out from how large everything is today, because it is still drawn as it was.
+
+A flower that is ready at night is said to open in the morning. What only grew is told when it is at least 1.4 times as large as before, and never in millimetres, which read like a report. After two weeks no date is named, only "In late October".
+
+At most three nights are shown and each takes two seconds or more. Morning and evening are held back (`src/app/passing.ts`), because the light would otherwise go from dark to bright within a quarter of a second. For somebody who asked for less movement, a picture of the jar as it was fades into the jar of now, and the view stays.
+
+Something is told once in twenty hours at most and the same news again after three days, for each jar in this browser. In between the hours only pass over the jar, with the tools in reach. When nothing true is worth telling, nothing is said.
 
 ## A figure is found, never seen moving
 
@@ -579,6 +599,26 @@ With the switch `touch`, what the hand tools do is cut from real recordings (`do
 
 The recorded hand had strokes of its own, so `hand.py` evens them out, and the player's hand brings them back. The rake keeps most of its strokes, because an even hiss sounds like a fan. A stone keeps the sound made in code: the only recording found was a dropped brick, a short tap without weight. All of it was set by measuring and not by ear.
 
+## Nothing is worked out that gives no light or is not seen
+
+On 2026-12-24 the owner asked for the game to become much quicker, in passes. The first took out two things that changed no picture:
+
+- The three lamps are always in the scene, because adding a light later makes every material start again. three.js worked out the shine of each at every point of everything, also by day, when they are out. Now each point first asks whether a lamp is lit and near (`src/render/lamps.ts`).
+- The backdrop was drawn first and over the whole screen, and alone cost about 1 ms of 8 to 9 close up. It now comes after everything solid, and is worked out only where it shows.
+
+Medians by the graphics card's own clock on the owner's M1 Max at 3024 × 1964, with 30 grown things and all experiments on, drawn turn by turn with the version before. The Mac was busy with other work (load 6 to 12), and one run differs from the next by up to 1 ms.
+
+| While the camera turns | Before | After |
+|---|---|---|
+| Hot spring, very close | 9.0 ms | 7.1 ms |
+| Fog forest, very close | 7.8 ms | 6.0 ms |
+| Kelp forest, very close | 7.0 ms | 6.0 ms |
+| Reef in the aquarium, very close | 6.9 ms | 5.6 ms |
+| Hot spring, from the usual place | 3.9 ms | 3.8 ms |
+
+A whole frame takes 2 to 3 ms longer than the card works: under 1 ms is our own code, and the rest is handing the work over and waiting for the answer. Shadows cost less than 0.1 ms there, and hiding the plants makes a close view slower, because the ground behind them is dearer than they are.
+
+`npm run measure` takes such numbers, and with `--parts` what each part costs. `npm run compare` holds the pictures of two checkouts against each other: over 16 landscapes by day, close up and by night, no point differed by more than 1 of 255.
 ## A newcomer chooses between two pictures
 
 With the switch `welcome`, somebody without a jar in this browser is asked how to begin: with a planted jar or an empty one, in two pictures of the same size, and a quiet line for another landscape. The planted picture is as young as the jar one gets. Neither is marked as chosen. Escape leaves the bare jar with the hint as it was.
@@ -595,6 +635,15 @@ At first every cut twig forked. After twelve weekly clippings that made 61,000 l
 
 "Save all jars" writes every jar into one file, as a list of what each would be in a file of its own (`packAll` in `src/app/beside.ts`). "Open a copy" takes both kinds. Jars from such a file go on the shelf and never in place of anything: one that is here exactly like that is passed over, and one that differs is kept beside the other. Either all that can be read are kept or none, and what came from a newer version stays in the file and is counted. A jar keeps its seed, because chance in it comes from there, so two versions of one jar share a name.
 
+## A jar can be given in a link, without a server
+
+Behind the switch `gift`, which `together` leaves out. The whole jar is in the part of the link after `#`, which browsers don't send to anybody. A jar with a dozen things takes about 1,800 letters, and 24,000 as it is saved. `src/sim/parcel.ts` guesses every height of the ground from its neighbours and keeps only how far off that was, and `src/sim/coder.ts` packs the numbers. Heights are kept to 0.2 mm, and coarser only when the link would be longer than 3,900 letters, because Telegram takes 4,096 in a message. A jar that is too full even then goes as a file.
+
+The first letter says how a parcel is packed. Links are kept for years, so a new way of packing gets a new letter and the old one stays readable. For the same reason nothing in it leans on what a landscape looks like today. Three bytes of checksum tell a link that was cut off, which is the most likely thing to go wrong. A parcel is somebody else's data: there is a limit for every count, everything lands inside the glass, and names and words are only ever shown as text. What a jar remembers, and the player's own words in it, stay behind.
+
+It arrives tied in a cloth, alone on the page. The cloth is one sheet with a bend at every point from its middle outwards, and opening it only changes the bends, so it never stretches (`src/render/wrapping.ts`). At first it fell open flat, which covered the whole table and looked like a hill. Now the sack opens, slides down and gathers around the foot. The light warms meanwhile and becomes the jar's own again within half a minute. While it is wrapped, the game runs with a stand-in for the browser's storage, so nothing is kept and nothing replaced. Opening it puts the jar that was there on the shelf. The link is then remembered as opened, so whoever comes back with it finds their own jar as it has grown.
+
+A server would make the link short and let messengers show a picture of this very jar. The packing would stay as it is.
 ## A hand that only passes over the jar changes nothing
 
 Every movement of the pointer used to count as something that may change the picture. The jar was then drawn as often as the screen can show, and the shade under things was worked out anew each time, also with the pointer beside the jar. Now the jar is drawn at full speed for 0.3 seconds after a press, a key, the wheel, or a movement with a button down or a tool in hand. Pointing at something lights it up, which takes one picture. Leaves, snow and fish go on at their own pace as before (`src/app/stir.ts`), and any movement still keeps them going for another minute.
@@ -632,3 +681,19 @@ A finger may slip 10 pixels and still be a tap, a mouse 4 (`slopOf`). What a fin
 The page cannot be zoomed with two fingers. A pinch that began on a button enlarged it up to five times, and because the jar takes every gesture on it, there was no way back. The price is that nobody can enlarge the words that way, so words on a phone stay at 12 pixels or more, apart from the ages on the shelf. Heights are in `dvh`, because on a phone `100vh` reaches behind the browser's own bar.
 
 A window up to 480 pixels high is a phone held sideways. Everything meant for it stands together at the end of `bench.css`, except the shelf, which is in `tools.css`.
+
+## A mirror draws only what the water shows
+
+The reflection in still water is a second picture of the jar, half as wide and high as the screen, and it was drawn in full however small the pool. Now only the part that the water shows is drawn, and things whose reflection lies beside it are left out (`src/render/mirror.ts`). The pictures of eight landscapes with water, by day, close up and by night, are the same to the last point.
+
+On 2026-12-24 on the owner's M1 Max at 3024 × 1964, from the usual place, with 30 grown things and all experiments on, at load 11 to 13, medians by the graphics card's own clock while the camera turns: hot spring 4.8 to 4.2 ms, forest pool 3.6 to 3.2, a canyon with a pool in it 4.0 to 3.2. With only the wind: 3.1 to 2.6, 2.6 to 2.1 and 2.4 to 1.5. Very close, where the water fills the picture, there is little to save.
+
+A landscape without `mirror` still shows the jar in its water, more so the flatter one looks across, so its reflection can't simply be left out. Drawing the reflection before the main picture instead of in the middle of it was tried in several runs and made no clear difference on that Mac.
+## A plant in the hand shows how big it gets
+
+Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down.
+
+What has a face or a door turns towards whoever puts it down (`turnTowards` in `src/sim/items.ts`), each a little differently. Models are therefore made to look along z. `R`, or the button above the bar, gives what is in the hand another pose.
+
+Painted ground runs out in one short, even slope of two and a half cells. It used to depend on how long and how strongly one painted: at once it showed the grid, and as a thin fringe it was ragged, because the ground's shader moves its edge a little.
+What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. A model that shines, flutters or turns has a shader of its own, so it only counts as loaded once that is made. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.

@@ -1,5 +1,5 @@
 import { Vector3, type Scene } from "three";
-import { landscapeOf } from "../../landscape";
+import { landscapeOf, type Landscape } from "../../landscape";
 import { askCalm } from "../../render/calm";
 import { createFindsView } from "../../render/finds";
 import type { ItemsView } from "../../render/items";
@@ -10,10 +10,17 @@ import { DAY_MS } from "../../sim/growth";
 import { createRandom, deriveSeed } from "../../sim/random";
 import type { SeasonName } from "../../sim/season";
 import type { JarState } from "../../sim/state";
-import { asTold, findNewsOf, fitsSeason, newsOf, sayNews } from "../findWords";
-import { keptPerJar } from "../kept";
+import { asTold, findNewsOf, fitsSeason, isNews, newsOf, said, sayNews } from "../findWords";
 import type { Notice, Sight } from "../notice";
 import { NOW, RESTS, type Extra } from "./extra";
+
+/** Something that came by itself while the player was away. */
+export interface Came {
+  find: Find;
+  /** Lets it come up. */
+  show(): void;
+  sight: Sight;
+}
 
 /** What may happen in each group of landscapes. */
 const CLIMATES: Record<string, Climate> = {
@@ -29,17 +36,18 @@ const CLIMATES: Record<string, Climate> = {
   Imagined: { shoot: 3, mushrooms: 2, snail: 2, flower: 1 },
 };
 const ELSEWHERE: Climate = { shoot: 1 };
+/** Where snow always lies, nothing sprouts. */
+const ALWAYS_SNOW: Climate = { acorn: 1 };
 /** Nothing of the land comes up in an aquarium. */
 const UNDER_WATER: Climate = { shoot: 3, snail: 1 };
+
+export const climateOf = ({ group, seasons, ground }: Landscape): Climate => (!seasons && ground.sound === "snow" ? ALWAYS_SNOW : CLIMATES[group] ?? ELSEWHERE);
 
 /** After less than this nobody looks for a difference. */
 const A_WHILE = DAY_MS / 6;
 /** How often a find is named beside a plant, and how often when no plant has changed. Otherwise it is left to be discovered. */
 const WITH_PLANT = 0.3;
 const ALONE = 0.5;
-
-/** What the last line spoke of, for each jar. */
-const said = keptPerJar("terrarium.said");
 
 interface Options {
   state: JarState;
@@ -48,6 +56,8 @@ interface Options {
   notice: Notice;
   /** Whether the plants are still growing to today. What came by itself waits for them. */
   waits(): boolean;
+  /** Takes over what came while the player was away, to show and to tell it. Returns whether it does. */
+  hand?: ((came: readonly Came[]) => boolean) | undefined;
   season(): SeasonName;
   /** What the player did of late, when that and what they built decide what comes. */
   lately?: (() => Lately) | undefined;
@@ -59,7 +69,7 @@ interface Options {
  * The experiment "life": while nobody looks, small things come by themselves.
  * They come up as the jar is opened, and one sentence says what the player's own plants did, or now and then what to look for.
  */
-export function createLife({ state, items, scene, notice, waits, season, lately, changed }: Options): Extra {
+export function createLife({ state, items, scene, notice, waits, hand, season, lately, changed }: Options): Extra {
   const view = createFindsView(state, items);
   scene.add(view.group);
   const calm = askCalm();
@@ -94,7 +104,7 @@ export function createLife({ state, items, scene, notice, waits, season, lately,
     const grown: Grown = passed < A_WHILE ? { everything: false } : yield* whatGrew(state.items, passed, turn, (change, kind) => last.includes(newsOf(kind, change)) || !fitsSeason(change, season()));
     const { change } = grown;
     const named = createRandom(deriveSeed(state.seed, turn))() < (change || grown.everything ? WITH_PLANT : ALONE);
-    const find = named ? fresh.find((one) => !last.includes(findNewsOf(one))) : undefined;
+    const find = named ? fresh.find((one) => isNews(one, state.landscape) && !last.includes(findNewsOf(one))) : undefined;
     const line = sayNews(grown, find, state.items, away);
     if (line === undefined) return;
     const kind = state.items.find(({ id }) => id === change?.id)?.kind;
@@ -109,12 +119,25 @@ export function createLife({ state, items, scene, notice, waits, season, lately,
       // The jar of long ago had none of this yet.
       view.group.visible = !watching;
       if (watching) return RESTS;
-      const climate = state.soil.vessel.water === undefined ? CLIMATES[landscapeOf(state.landscape).group] ?? ELSEWHERE : UNDER_WATER;
+      const climate = state.soil.vessel.water === undefined ? climateOf(landscapeOf(state.landscape)) : UNDER_WATER;
       const came = live(state, climate, items.water, lately?.(), begins, season());
       begins = false;
       view.show();
       if (came.length > 0) coming.push(...came);
-      if (came.length > 0 && !calm.matches) view.hold(came);
+      if (came.length > 0 && (!calm.matches || waits())) view.hold(came);
+      const handed = hand?.(
+        came.map((find) => ({
+          find,
+          show: () => view.welcome([find], 0),
+          sight: { at: () => view.placeOf(find), from: () => ({ azimuth: view.sideOf(find) }) },
+        })),
+      );
+      if (handed) {
+        coming.length = 0;
+        since = state.age;
+        opened = true;
+        changed();
+      }
       if (waits()) return view.step(seconds) ? NOW : RESTS;
       const news = asTold(coming.splice(0));
       if (news.length > 0 && !calm.matches) view.welcome(news);

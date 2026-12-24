@@ -248,7 +248,7 @@
   background: #f6f3eaf2;
 }
 
-.benched :is(#hint, #noticed) {
+.benched :is(#hint, #noticed, #other-shape) {
   bottom: calc(var(--bench-top, 106px) + 12px);
 }
 
