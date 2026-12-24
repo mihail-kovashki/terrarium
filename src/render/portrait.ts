@@ -6,6 +6,7 @@ import type { JarState } from "../sim/state";
 import { standingWater } from "../sim/water";
 import { createAir } from "./air";
 import { createCarpetView } from "./carpet";
+import { dewUniforms } from "./dew";
 import { createGlass, setRain, stepRain } from "./glass";
 import { ItemsView } from "./items";
 import { createLamps } from "./lamps";
@@ -23,6 +24,8 @@ const ABOVE = 0.2;
 const BELOW = 0.22;
 /** Far away with a long lens, as things on a shelf are seen. */
 const AWAY = 16;
+/** Milliseconds of work before the page gets a turn. */
+const WORK = 8;
 
 /**
  * Draws whole jars by themselves, with nothing behind them. It uses the same
@@ -52,35 +55,67 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
   flat.add(quad);
 
   return {
-    /** Every model in the jar has to be loaded before, and its glass. */
-    draw(state: JarState): HTMLCanvasElement {
-      stage ??= createStage(renderer);
-      const { scene } = stage;
+    /**
+     * Every model in the jar has to be loaded before, and its glass. A full jar
+     * is a lot of work, so the page gets a turn again and again. Once `wanted`
+     * says no, it touches nothing that jars share any more and gives nothing.
+     */
+    async draw(state: JarState, wanted: () => boolean): Promise<HTMLCanvasElement | undefined> {
       const { vessel } = state.soil;
       const look = landscapeOf(state.landscape);
+      const level = standingWater(state.soil, state.water, waterOf(look));
+      const items = new ItemsView({ ...state, items: [] });
+      items.water = level;
+      const parts: THREE.Object3D[] = [items.group];
+      let soil: ReturnType<typeof createSoilView> | undefined;
+      const clear = () => {
+        stage?.scene.remove(...parts);
+        for (const part of parts) {
+          part.traverse((one) => {
+            if (one instanceof THREE.Mesh || one instanceof THREE.Points) (one.geometry as THREE.BufferGeometry).dispose();
+            // Tufts and small stones keep their places on the graphics card, and water its reflection.
+            if (one instanceof THREE.InstancedMesh || one instanceof Reflector) one.dispose();
+          });
+        }
+        soil?.dispose();
+      };
+
+      let started = performance.now();
+      /** Lets the page have its turn if it is time, and returns whether to go on. */
+      const goOn = async () => {
+        if (performance.now() - started < WORK) return true;
+        await new Promise((done) => window.setTimeout(done));
+        started = performance.now();
+        return wanted();
+      };
+      for (let count = 1; count <= state.items.length; count++) {
+        items.sync({ ...state, items: state.items.slice(0, count) });
+        items.step(state.soil, 0.05);
+        if (!(await goOn())) return void clear();
+      }
+      for (let i = 0; i < 200 && items.step(state.soil, 0.05); i++) if (!(await goOn())) return void clear();
+
+      stage ??= createStage(renderer);
+      const { scene } = stage;
       stage.dress(look);
       setMoonlight(0);
       // Its shadow would end at the edge of the picture. The shelf has one of its own.
       for (const part of stage.around) part.visible = false;
 
-      const soil = createSoilView(state.soil);
+      soil = createSoilView(state.soil);
       soil.lay(state.layers, state.lines, state.furrows);
       soil.dress(look);
       soil.rakeAround(rocksIn(state));
-      const items = new ItemsView(state);
       const air = createAir(state.soil);
       air.dress(look);
       dressItems(look, vessel);
       setRain(look.rain ?? 0);
       stepRain(7);
-      const level = standingWater(state.soil, state.water, waterOf(look));
-      items.water = level;
       air.setLevel(level);
       soil.setWater(level);
       setItemsWater(level);
       const glass = createGlass(vessel);
       air.leaveOut([glass]);
-      for (let i = 0; i < 200 && items.step(state.soil, 0.05); i++);
       const scatter = createScatterView();
       scatter.step(state.scatter, items.lying.tops);
       const carpet = createCarpetView(vessel);
@@ -89,7 +124,7 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       lamps.dress(look);
       items.group.updateMatrixWorld(true);
       lamps.follow(items.group, state);
-      const parts = [soil.mesh, carpet.mesh, scatter.group, items.group, lamps.group, air.group, glass];
+      parts.push(soil.mesh, carpet.mesh, scatter.group, lamps.group, air.group, glass);
       scene.add(...parts);
 
       // With its cork or its wooden foot, and with what grows out of a low bowl.
@@ -105,27 +140,30 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
 
       target.setSize(width, height);
       result.setSize(width, height);
+      // The browser prepares the shaders in the background, for the colours of this target.
+      renderer.setRenderTarget(target);
+      const ready = renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(null);
+      await ready;
+      if (!wanted()) return void clear();
+
       const color = renderer.getClearColor(new THREE.Color());
       const alpha = renderer.getClearAlpha();
       renderer.setClearColor(0, 0);
       renderer.setRenderTarget(target);
+      // The dew is on the glass of the jar that is open, not on this one.
+      const dew = dewUniforms.dewShown.value;
+      dewUniforms.dewShown.value = 0;
       renderer.render(scene, camera);
+      dewUniforms.dewShown.value = dew;
       renderer.setRenderTarget(result);
       renderer.render(flat, flatCamera);
-      const pixels = new Uint8ClampedArray(width * height * 4);
-      renderer.readRenderTargetPixels(result, 0, 0, width, height, pixels);
       renderer.setRenderTarget(null);
       renderer.setClearColor(color, alpha);
-
-      scene.remove(...parts);
-      for (const part of parts) {
-        part.traverse((one) => {
-          if (one instanceof THREE.Mesh || one instanceof THREE.Points) (one.geometry as THREE.BufferGeometry).dispose();
-          // Tufts and small stones keep their places on the graphics card, and water its reflection.
-          if (one instanceof THREE.InstancedMesh || one instanceof Reflector) one.dispose();
-        });
-      }
-      soil.dispose();
+      clear();
+      const pixels = new Uint8ClampedArray(width * height * 4);
+      await renderer.readRenderTargetPixelsAsync(result, 0, 0, width, height, pixels);
+      if (!wanted()) return undefined;
 
       const canvas = Object.assign(document.createElement("canvas"), { width, height });
       const image = new ImageData(width, height);
