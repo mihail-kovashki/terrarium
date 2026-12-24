@@ -186,7 +186,7 @@ function sheet(rows: number, steps: readonly Step[], mesh: THREE.Mesh<THREE.Buff
 }
 
 /** The points of a sheet around all the water on it: the last wet ones, and the dry ones beside them. */
-function shore(depths: Float32Array, columns: number): number[] {
+export function shore(depths: Float32Array, columns: number): number[] {
   const points: number[] = [];
   const rows = depths.length / columns;
   for (let row = 0; row < rows; row++) {
