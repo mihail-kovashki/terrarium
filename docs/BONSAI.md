@@ -24,11 +24,13 @@ Players see the tree grow only in its own time. To try things out, `bonsai.html?
 
 | Tool | What it does |
 |---|---|
-| Cut | Takes a branch off at that place. New shoots come from the cut. Close to the trunk, the branch goes for good |
+| Cut | Takes a branch off at that place. New shoots come from the cut. Close to the trunk, the branch goes for good, and the line says so before |
 | Clip | A stroke over the leaves shortens the twigs, which then grow denser |
 | Wire | Bends a branch. It gives way slowly, thick wood more slowly than thin, so it wants a patient hand. The copper wire comes off by itself after twelve days, and the branch stays |
 
-With a finger, holding a branch shows the shears a little above the finger. Sliding moves them, lifting cuts, and a second finger calls it off. A quick tap only shows what would fall, and a second tap cuts it. Two fingers always look around and never work on the tree. With Wire, a tap lights the branch that would bend and leaves it lit. Holding there bends that one, and another tap chooses anew, because under a finger nobody sees which branch they hit.
+What is lit shines through leaves and shears, and exactly that falls. It stays lit until the pointer is clearly on something else.
+
+With a finger, holding a branch shows the shears a little above the finger. Sliding moves them, lifting cuts, and a second finger calls it off. A tap shorter than half a second only shows what would fall, and a second tap cuts it. A finger never takes a shoot too small to be seen beside it, but the wood that carries it. To cut a single thin twig, come closer with two fingers first. Two fingers always look around and never work on the tree. With Wire, a tap lights the branch that would bend and leaves it lit. Holding there bends that one, and another tap chooses anew, because under a finger nobody sees which branch they hit.
 
 ![Shears over a branch, a branch being bent, and the same on a phone](pr/bonsai-tools.jpg)
 
@@ -77,6 +79,18 @@ Real elms and maples shoot from old wood after such a loss, and now these do too
 
 What woke is written into the save beside the cut (`src/sim/bonsai/sprout.ts`), and undo takes back both. So a tree that was stripped before this change stays as it was until its next hard cut.
 
+## Two trees raised by hand
+
+![An elm and a maple: where leaves were wanted before the first cut, and after 12 weeks](pr/bonsai-raised.jpg)
+
+On 2026-12-24 an elm was raised with the mouse and a maple with an emulated finger at phone size, 12 weeks each, with a shape in mind before the first cut. The elm got its shape: a long low arm to the left, a bare trunk on the right, a small crown. The maple got its two open arms, but its middle filled up again after each thinning and stayed busier than planned.
+
+- **A cut close to the trunk left a stub that nobody could see,** and the branch came back within two weeks. A branch begins in the middle of the trunk, but one sees it only from the bark on. Now such a cut takes the whole branch (`wholeUpTo` in `src/sim/bonsai/tree.ts`).
+- **One could not tell what would fall.** The choice jumped between a large branch and a shoot two pixels away, and small pieces hid behind the shears.
+- **A finger caught shoots as thin as a hair.** Now it takes at least what is 24 pixels long.
+- **Where leaves hide the foot of a branch,** turning the tray is still the way to it.
+- **Bending the trunk** had to draw the whole tree for every picture. While the hand moves, what stands on the trunk is only carried along, and it is drawn exactly when the hand lets go. That takes about a third of the time.
+
 ## How it stays calm
 
 - **Nothing can go wrong.** No watering, no illness, no wrong cut. A fifth of the trunk always stays and sprouts again, and undo takes back any step, also after a reload.
@@ -116,7 +130,7 @@ It is a save like any other, written into `src/sim/bonsai/first.ts`. A script ma
 
 ## Not good yet
 
-- **Nobody has held the shears yet.** The tools were tried by a script, with a mouse and on an emulated phone. How they feel is for a real hand to say.
+- **Nobody has held the shears yet.** The tools were tried with a mouse and an emulated finger that a program moved. How they feel is for a real hand to say.
 - **Speed has to be measured again on the Mac.** There, bending took 23 ms for each picture and 84 ms with a very dense tree. Since then only the bent branch is worked out anew, which takes about a sixth of the time of the whole tree, and the whole tree takes a little over half of what it took. Flowing branches and denser pads cost some of what was won.
 - **Leaves are flat,** so the camera stops a little further away than in a jar.
 - **There are two kinds of tree.** One behaves like a Chinese elm, because elms sprout readily after a cut, and the other is a Japanese maple. The maple has more triangles than the elm, 50,000 to 80,000 against 30,000 to 56,000, and was not timed on the Mac yet.
