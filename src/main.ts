@@ -15,6 +15,7 @@ import { createDay } from "./app/extras/day";
 import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
+import { createFullSize } from "./app/extras/fullSize";
 import { createHands } from "./app/extras/hands";
 import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
@@ -651,7 +652,9 @@ const gift = arrival?.lay({
 });
 if (gift?.cover) covers.add(gift.cover);
 
-const extras: readonly Extra[] = [gift, seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
+const fullSize = tryouts.on("fullsize") ? createFullSize({ scene, items: itemsView, arrange }) : undefined;
+
+const extras: readonly Extra[] = [gift, fullSize, seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
