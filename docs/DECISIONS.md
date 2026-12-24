@@ -453,3 +453,9 @@ A spoonful keeps its size wherever it goes. While it fills and while it tips out
 ## The jar grows before your eyes when you return
 
 With the switch `return` the plants are drawn as they were when the jar was last saved, and then as they grow to today. Growth slows down with age, so playing the time evenly would show all of it in the first moment after two months away. `ageBetween` therefore spreads the change evenly and not the time. Only the drawing waits, and the jar can be used from the first moment. The first click, key or scroll does what it always does, and the plants catch up in the usual way, which takes about a second.
+
+## Plants grow old over a year
+
+After two weeks nothing in a jar changed any more. With `year` switched on, moss, ferns, vines, eight kinds of trees and three desert plants go on, far more slowly, until they are a year old. `stageAt` counts on from 1 to 2, and a plant gets the second part as `elder`. A fern stands on a short trunk with its first fronds dry around it, moss swells, turns golden and sends up stalks, a vine turns woody and runs on, a tree gets a stout trunk with moss at its foot, and a cactus grows tall and corky. Up to two weeks every plant is exactly what it was, and a plant that takes no `elder` stays as it is.
+
+Old moss also creeps onto the stones and logs near it. That is worked out from where things lie and how old the moss is, for each point of a stone, so it is in no save and goes when the two are moved apart. Ornaments stay clean. Trimming makes a plant young again. Wood that turns silver was left out, because wood and stones have no age in a save.

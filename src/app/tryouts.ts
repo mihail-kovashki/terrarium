@@ -26,6 +26,7 @@ export const TRYOUTS: readonly Tryout[] = [
   { name: "dew", label: "Dew and mist", where: "In the morning, or with Mist, behind Ground", onBench: "In the morning, or with Mist in the Water drawer" },
   { name: "sounds", label: "Sounds of the place", where: "Birds by day, crickets by night. M turns all sound off" },
   { name: "hands", label: "Work by hand", where: "Press and hold to plant with tweezers, and try the spoon behind Ground" },
+  { name: "year", label: "A year in the jar", where: "Trees, ferns, moss, vines and cacti grow old, slowly, once they are two weeks old" },
   { name: "film", label: "Film", where: "Beside Save when you take a picture (P)" },
 ];
 

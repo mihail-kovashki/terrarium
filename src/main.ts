@@ -60,6 +60,7 @@ import { blow, loadModels, setItemsWater } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
+import { letAge } from "./sim/growth";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
 import { standingWater } from "./sim/water";
 import { askCalm } from "./render/calm";
@@ -80,6 +81,7 @@ const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const tryouts = readTryouts(() => window.localStorage, window.location.search);
+letAge(tryouts.on("year"));
 const history = new History();
 /** For players who asked their computer for less movement. */
 const calm = askCalm();

@@ -17,6 +17,8 @@ const CUSHIONS = 13;
 const PLANTED = 4;
 const BLADES = 2700;
 const STALKS = 8;
+/** Stalks that only an old moss has. */
+const LATE_STALKS = 16;
 
 /** How far inside another cushion a blade must be to have shrunk away. */
 const BURIED = 0.025;
@@ -28,6 +30,7 @@ const BODY = linear("#687d47");
 const TIP = linear("#a8b974");
 const TIP_WARM = linear("#bcbb7c");
 const STALK = linear("#8a664c");
+const GOLDEN = linear("#cfb866");
 const CAPSULE = linear("#ad8056");
 
 /** What the seed decides about a cushion, whatever its age. */
@@ -61,9 +64,10 @@ interface Spot {
   normal: Vec3;
 }
 
-function moss(seed: number, growth: number): Shape {
+/** Moss in cushions. As it grows old they swell into each other, turn golden at the tips and send up more stalks. */
+function moss(seed: number, growth: number, elder: number): Shape {
   const shape = new ShapeBuilder();
-  const buds = createBuds(seed);
+  const buds = age(createBuds(seed), elder);
   const cushions = place(buds, growth);
   const stages = [1, 0.2].map((stage) => place(buds, stage));
 
@@ -88,13 +92,26 @@ function moss(seed: number, growth: number): Shape {
         const position = locate(own, spot.offset);
         return near.every((other) => depthIn(other, position) < 0.3 * own.radius);
       });
-      if (seen) shape.leaf(middle, () => addBlade(shape, near, cushion, spot, random, growth));
+      if (seen) shape.leaf(middle, () => addBlade(shape, near, cushion, spot, random, growth, elder));
     }
   }
   for (let i = 0; i < STALKS; i++) {
     addStalk(shape, cushions, deriveSeed(seed, 500 + i), growth);
   }
+  if (elder > 0) for (let i = 0; i < LATE_STALKS; i++) {
+    addStalk(shape, cushions, deriveSeed(seed, 700 + i), elder, i / LATE_STALKS * 0.75);
+  }
   return { ...shape.build(), drapes: true };
+}
+
+/** Old cushions are wider and rounder. The small ones have more to catch up. */
+function age(buds: Bud[], elder: number): Bud[] {
+  if (elder === 0) return buds;
+  return buds.map((bud, i) => ({
+    ...bud,
+    full: bud.full * (1 + elder * lerp(0.08, i > 5 ? 0.45 : 0.2, bud.warmth)),
+    rise: bud.rise * (1 + 0.16 * elder),
+  }));
 }
 
 function createBuds(seed: number): Bud[] {
@@ -264,6 +281,7 @@ function addBlade(
   { offset, normal }: Spot,
   random: Random,
   growth: number,
+  elder: number,
 ): void {
   const position = locate(cushion, offset);
   const { depth, light } = setting(near, cushion, position);
@@ -272,7 +290,8 @@ function addBlade(
     // On a steep stone the cushions lie further apart, and show what is hidden here.
     lerp(0.6, 1, ease(-BURIED, 0, -depth)) *
     (cushion.radius / cushion.full) ** 0.7 *
-    lerp(0.6, 1, ease(birth, birth + 0.4, growth));
+    lerp(0.6, 1, ease(birth, birth + 0.4, growth)) *
+    (1 + 0.25 * elder);
   const height = size * lerp(0.014, 0.027, random() ** 1.5);
   const width = size * lerp(0.0065, 0.0095, random());
 
@@ -293,7 +312,7 @@ function addBlade(
   ];
 
   const root = blend(DEEP, BODY, light * lerp(0.45, 0.8, random()));
-  const bright = blend(TIP, TIP_WARM, random() * cushion.warmth);
+  const bright = blend(blend(TIP, TIP_WARM, random() * cushion.warmth), GOLDEN, elder * lerp(0.2, 0.85, cushion.warmth));
   const tip = blend(BODY, bright, light * lerp(0.25, 0.8, random()));
   const thickness = size * 0.0002;
   const left = shape.vertex(at(-width, -0.3 * height, 0), normal, root);
@@ -305,11 +324,12 @@ function addBlade(
 }
 
 /** A thread-thin stalk with a nodding capsule, the last thing a moss grows. */
-function addStalk(shape: ShapeBuilder, cushions: Cushion[], seed: number, growth: number): void {
+function addStalk(shape: ShapeBuilder, cushions: Cushion[], seed: number, growth: number, born?: number): void {
   const random = createRandom(seed);
   const cushion = cushions[Math.floor(random() ** 1.5 * 6)]!;
   const position = locate(cushion, spotOn(cushion, random() * 6.3, 0.1 + random() * 0.4).offset);
-  const birth = lerp(0.6, 0.85, random());
+  const usual = lerp(0.6, 0.85, random());
+  const birth = born ?? usual;
   const { depth } = setting(neighbours(cushions, cushion), cushion, position);
   const grown = ease(birth, birth + 0.25, growth) * ease(-BURIED, 0, -depth);
   const height = lerp(0.08, 0.13, random()) * grown;
