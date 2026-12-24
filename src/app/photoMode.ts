@@ -245,6 +245,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     message.textContent = "Taking the picture…";
     // Lets the words appear before the graphics card is busy.
     await new Promise((done) => window.setTimeout(done, 60));
+    orbit.arrive();
     const part = area();
     const most = Math.min(LARGE[byFinger ? "phone" : "computer"], renderer.capabilities.maxTextureSize);
     const scale = most / Math.max(part.width, part.height);
@@ -287,6 +288,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
   const title = () => name.value.trim().replace(/[^\p{L}\p{N} -]/gu, "") || "terrarium";
   /** Films what the player sees now. The camera of the game stays where it is, and a copy of it goes round. */
   const lens = (width: number, height: number, turns: boolean) => {
+    orbit.arrive();
     const card = chosen === "card";
     const inner = card ? Math.round(width / (1 + PAPER.edge * 2)) : width;
     const edge = Math.floor((width - inner) / 2);

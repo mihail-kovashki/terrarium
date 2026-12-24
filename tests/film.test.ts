@@ -50,3 +50,21 @@ it("shows pictures in order when they were not coded in order", () => {
   const shown = [0, 1, 2, 3].map((i) => i * 512 + at("ctts", 12 + i * 8) - at("elst", 12));
   expect(shown).toEqual([0, 1024, 512, 1536]);
 });
+
+it("puts pictures and sound side by side, and starts the sound where the film begins", () => {
+  const packets = Array.from({ length: 100 }, (_, i) => new Uint8Array([100, i]));
+  const pictures: Coded[] = Array.from({ length: 60 }, (_, index) => ({ data: new Uint8Array([200, index]), key: index === 0, index }));
+  const file = mp4({
+    width: 64, height: 48, rate: 30, codec: { name: "avc1", description: new Uint8Array([1]) }, pictures,
+    sound: { codec: { name: "mp4a", description: new Uint8Array([0x11, 0x90]) }, rate: 48_000, each: 1024, before: 4096, packets },
+  });
+  const view = new DataView(file.buffer);
+  const tables = [...file.keys()].filter((i) => String.fromCharCode(...file.subarray(i, i + 4)) === "stco").map((i) => i + 4);
+  const [seen, heard] = tables.map((at) => Array.from({ length: view.getUint32(at + 4) }, (_, i) => view.getUint32(at + 8 + i * 4))) as [number[], number[]];
+  // A second of pictures, the sound of that second, and so on.
+  expect(seen.map((at) => [...file.subarray(at, at + 2)])).toEqual([[200, 0], [200, 30]]);
+  expect(heard.map((at) => [...file.subarray(at, at + 2)])).toEqual([[100, 0], [100, 47], [100, 94]]);
+  expect(seen[1]).toBeGreaterThan(heard[0]!);
+  expect(read(file).at("elst", 8)).toBe(60 * 512);
+  expect(read(file).at("elst", 12)).toBe(4096);
+});

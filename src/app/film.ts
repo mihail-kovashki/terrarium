@@ -1,4 +1,4 @@
-import { mp4, type Coded, type Film } from "./mp4";
+import { mp4, type Coded, type Film, type Sound } from "./mp4";
 
 export type FilmName = "turn" | "day" | "year";
 
@@ -79,6 +79,8 @@ interface Options {
   height: number;
   /** Draws a moment, one picture later than the one before. */
   draw(moment: Moment): HTMLCanvasElement;
+  /** What is heard, or nothing for a silent film. */
+  sound?: Sound | undefined;
   /** From 0 to 1. */
   progress(part: number): void;
   /** Stops it. */
@@ -91,7 +93,7 @@ const breathe = () => new Promise<void>((done) => window.setTimeout(done, 0));
  * Makes the film picture by picture. Each takes as long as it takes, so the
  * film is as smooth from a slow computer as from a quick one.
  */
-export async function makeFilm({ name, width, height, draw, progress, signal }: Options): Promise<Blob> {
+export async function makeFilm({ name, width, height, draw, sound, progress, signal }: Options): Promise<Blob> {
   const settings = await settingsFor(width, height);
   if (!settings) throw new Error("this browser can't make films");
   const { seconds, at } = FILMS[name];
@@ -147,11 +149,11 @@ export async function makeFilm({ name, width, height, draw, progress, signal }: 
   const h264 = settings.codec.startsWith("avc1");
   if (pictures.length !== count || (h264 && !description)) throw new Error("the film is not whole");
   const film = mp4({
-    width, height, rate: RATE, color, pictures,
+    width, height, rate: RATE, color, pictures, sound,
     codec: h264 ? { name: "avc1", description: description! } : { name: "vp09", level: 40 },
   });
   return new Blob([film as BlobPart], { type: "video/mp4" });
 }
 
-const bytesOf = (source: AllowSharedBufferSource): Uint8Array =>
+export const bytesOf = (source: AllowSharedBufferSource): Uint8Array =>
   ArrayBuffer.isView(source) ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength).slice() : new Uint8Array(source).slice();
