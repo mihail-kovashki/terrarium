@@ -107,6 +107,8 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
     strengthLabel.hidden = !tool.brush.held;
     // The rake is as wide as it is, so only the level of the water may be left there.
     size.parentElement!.hidden = tool.brush.name === "rake";
+    // A drag carries whatever is there, so the row says what the chosen material is for.
+    bar.classList.toggle("spooning", tool.brush.name === "spoon");
     bar.classList.toggle("plain", tool.brush.name === "rake");
     size.value = String(tool.reach);
     strength.value = String(tool.strength);

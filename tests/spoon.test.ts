@@ -84,6 +84,16 @@ describe("working with the spoon", () => {
     expect(finish).toHaveBeenCalledTimes(1);
   });
 
+  it("finishes what was already let go, also when something else is cancelled", () => {
+    const { spoon, finish, bed } = hold();
+    spoon.press(here);
+    spoon.move(there);
+    spoon.release();
+    spoon.cancel();
+    expect(finish).toHaveBeenCalledTimes(1);
+    expect(soilHeight(bed().soil, there.x, there.z)).toBeGreaterThan(soilHeight(soil, there.x, there.z) + 0.05);
+  });
+
   it("takes ground out of the jar beside it, and puts everything back when cancelled", () => {
     const { spoon, finish, bed } = hold();
     spoon.press(here);

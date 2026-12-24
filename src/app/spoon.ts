@@ -126,7 +126,9 @@ export function createSpoon({ bed, reshape, change, finish, material, reach }: O
     release,
     cancel() {
       if (!stroke) return;
-      const { before } = stroke;
+      const { before, tips } = stroke;
+      // Once it was let go it is a step like any other, and only has to finish.
+      if (tips) return settle();
       stroke = undefined;
       change(before);
     },

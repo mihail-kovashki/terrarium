@@ -44,7 +44,7 @@ export const BRUSHES: readonly Brush[] = [
 const SPOON: Brush = {
   name: "spoon",
   label: "Spoon",
-  hint: "Drag to carry a spoonful from one place to another, or out of the jar. Click to add one",
+  hint: "Drag to carry ground from one place to another, or out of the jar. Click to add a spoonful of the chosen material",
   held: false,
   needs: "material",
 };
@@ -228,6 +228,12 @@ export function createSoilTool(options: Options) {
       const { shown } = rake;
       if (shown) return { ...shown, drawn: true };
       return over && { at: over, heading: undefined, drawn: false };
+    },
+    /** Puts back what the spoon or the rake is in the middle of. */
+    dropInHand() {
+      spooning = undefined;
+      spoon.cancel();
+      rake.cancel();
     },
     /** Drops a stroke as if it had never begun. */
     cancel() {
