@@ -35,7 +35,7 @@ type Drawer = keyof typeof DRAWERS;
 const PORTRAIT = 138;
 
 /** The tools that do most of the work. The others do nearly the same in another way, and wait behind "More". */
-const FIRST_BRUSHES = ["spoon", "rake", "pull", "smooth", "pour"];
+const FIRST_BRUSHES = ["spoon", "rake", "path", "pull", "smooth", "pour"];
 const DOTS = `<svg class="tool" viewBox="0 0 38 38" aria-hidden="true"><g fill="currentColor"><circle cx="10" cy="19" r="2.6" /><circle cx="19" cy="19" r="2.6" /><circle cx="28" cy="19" r="2.6" /></g></svg>`;
 
 /** This much at the bottom of the window is free without moving the jar, and it moves by this part of the rest. */

@@ -59,6 +59,9 @@ const DRAWINGS: Readonly<Record<string, string>> = {
   spoon: line("M41 7L25 23", METAL, 4) + `<ellipse cx="17" cy="31" rx="7" ry="11" transform="rotate(45 17 31)" fill="${METAL}"/><ellipse cx="17" cy="30.500" rx="4.500" ry="8" transform="rotate(45 17 30.500)" fill="${SOIL}"/>`,
   stick: line("M40 7L15 34", WOOD, 4) + line("M15 34l-3 3.500", DARK_WOOD, 3) + line("M5 42c5-5 8 3 13-1s8 3 13 0 7 2 12 0", "#c9a467", 2.5),
   rake: line("M40 6L20 26", WOOD, 4) + line("M12 20l15 15", DARK_WOOD, 5) + line("M12 21l-5 5M17 26l-5 5M22 31l-5 5M27 36l-5 5", DARK_WOOD, 2.5),
+  path:
+    `<path d="M3 44c0-14 7-30 21-30s21 16 21 30z" fill="${LEAF}"/><path d="M15 44c0-7 11-8 10-15-1-5-6-6-4-14l5-.500c-1 7 5 8 6 14 1 8-6 8-5 15.500z" fill="#c9a77c"/>` +
+    dots(DARK_LEAF, [10, 36, 2], [13, 26, 1.8], [38, 34, 2.2], [35, 24, 1.6]),
 
   // For a bonsai: shears with wide loops, long thin ones for twigs, and copper wire around a branch
   cut:

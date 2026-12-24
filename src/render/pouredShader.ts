@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { materialOf } from "../materials";
 import { MOST_LAYERS, type Layer } from "../sim/layers";
 import { createDragged, type Line } from "../sim/lines";
+import { createTrodden, type Trail } from "../sim/path";
 import { createRaked, type Furrow } from "../sim/rake";
 import { FLOOR, type Vessel } from "../sim/vessel";
 import { wayAround } from "./around";
@@ -37,11 +38,16 @@ export function createPouredUniforms(vessel: Vessel) {
     rakedSheet: { value: null as THREE.Texture | null },
     /** 1 when anything was raked by hand. */
     rakedHere: { value: 0 },
+    troddenSheet: { value: null as THREE.Texture | null },
+    /** 1 when there is a path. */
+    troddenHere: { value: 0 },
   };
   let shown: readonly Layer[] = [];
   let drawn: readonly Line[] = [];
   /** What the rake left. Made with the first furrow. */
   let raked: ReturnType<typeof createRakedSheet> | undefined;
+  /** What feet left. Made with the first path. */
+  let trodden: ReturnType<typeof createTroddenSheet> | undefined;
 
   return {
     uniforms,
@@ -87,7 +93,18 @@ export function createPouredUniforms(vessel: Vessel) {
       raked.follow(furrows);
       return raked.seen();
     },
+    /** Shows where feet went, in a jar of this age. Returns whether anything changed. */
+    tread(trails: readonly Trail[], age: number): boolean {
+      if (trails.length === 0 && !trodden) return false;
+      trodden ??= createTroddenSheet(vessel);
+      uniforms.troddenSheet.value = trodden.sheet;
+      uniforms.troddenHere.value = trails.length > 0 ? 1 : 0;
+      return trodden.follow(trails, age);
+    },
+    /** How worn the ground is at a place, from 0 to 1. */
+    wornAt: (x: number, z: number): number => (uniforms.troddenHere.value > 0 ? trodden!.at(x, z) : 0),
     dispose() {
+      trodden?.sheet.dispose();
       raked?.sheet.dispose();
       for (const { sheet } of sheets) sheet.dispose();
       dragged?.sheet.dispose();
@@ -128,6 +145,24 @@ function createRakedSheet(vessel: Vessel) {
   };
 }
 
+function createTroddenSheet(vessel: Vessel) {
+  const field = createTrodden(vessel);
+  const cells = field.columns * field.rows;
+  const data = new Uint16Array(cells * 4);
+  const sheet = new THREE.DataTexture(data, field.columns, field.rows, THREE.RGBAFormat, THREE.HalfFloatType);
+  sheet.magFilter = sheet.minFilter = THREE.LinearFilter;
+  return {
+    sheet,
+    at: field.at,
+    follow(trails: readonly Trail[], age: number): boolean {
+      if (!field.follow(trails, age)) return false;
+      for (let i = 0; i < cells; i++) for (let k = 0; k < 3; k++) data[i * 4 + k] = THREE.DataUtils.toHalfFloat(field.cells[i * 3 + k]!);
+      sheet.needsUpdate = true;
+      return true;
+    },
+  };
+}
+
 /**
  * Finds the layer that a point of the ground belongs to by going down from the
  * surface. It builds on `GROUND_FUNCTIONS`.
@@ -147,6 +182,24 @@ export const POURED_FUNCTIONS = /* glsl */ `
 
   uniform sampler2D rakedSheet;
   uniform float rakedHere;
+  uniform sampler2D troddenSheet;
+  uniform float troddenHere;
+
+  /**
+   * How the ground was worn by feet here: pressed is how much, and bare is
+   * where nothing grows any more. Tufts hold out for different times, so that a
+   * path has no line for an edge. Returns how the hollow slopes.
+   */
+  vec2 treadHere() {
+    vec3 worn = texture2D(troddenSheet, clamp(soilPoint.xz / pouredHalf * 0.5 + 0.5, 0.0, 1.0)).rgb;
+    if (worn.x < 0.004) return vec2(0.0);
+    pressed = smoothstep(0.0, 0.7, worn.x);
+    // Whole clumps hold out longer than others, and in them single blades.
+    float hold = 0.46 + (noise3(soilPoint * 5.5) - 0.5) * 0.85 + (noise3(soilPoint * 17.0) - 0.5) * 0.46 + (noise3(soilPoint * 70.0) - 0.5) * 0.34;
+    bare = smoothstep(-0.05, 0.075, worn.x * 0.9 - hold);
+    // It only gets hollow where much was worn away.
+    return worn.yz * smoothstep(0.12, 0.5, worn.x);
+  }
 
   /** What the rake left here: how the sand leans, how high it is, and how much of it was raked. */
   vec4 rakedAt() {
@@ -236,8 +289,12 @@ export const POURED_FUNCTIONS = /* glsl */ `
 /** Colours a point as the poured layer it belongs to, or else as the jar's own ground, by `own`. */
 export const colorOfLayers = (own: string) => /* glsl */ `
   int which = pouredCount > 0 ? pouredHere() : -1;
+  vec2 hollow = troddenHere > 0.5 && soilUp >= 0.2 ? treadHere() : vec2(0.0);
+  // Painted moss wears through like what grew by itself.
+  if (which >= 0 && bare > 0.5 && pouredGrain[which].x > 1.5) which = -1;
   vec4 rakedNow = rakedAt();
-  ownLines = 1.0 - rakedNow.w;
+  ownLines = (1.0 - rakedNow.w) * (1.0 - 0.9 * pressed);
+  rakedNow.w *= 1.0 - 0.9 * pressed;
   // From above, a poured layer still has to know how wet the ground is. At the glass, nothing of what it covers shows.
   if (which < 0 || soilUp >= 0.2) {
     ${own}
@@ -248,5 +305,10 @@ export const colorOfLayers = (own: string) => /* glsl */ `
   if (rakedNow.w > 0.0) {
     groundTilt = mix(groundTilt, vec3(rakedNow.x, 0.0, rakedNow.y) * 0.75, rakedNow.w * 0.9);
     diffuseColor.rgb *= 1.0 + rakedNow.w * (0.2 * rakedNow.z - 0.02);
+  }
+  if (pressed > 0.0) {
+    groundTilt += vec3(hollow.x, 0.0, hollow.y) * 1.7;
+    // A little shade under the edge that still stands.
+    diffuseColor.rgb *= 1.0 - 0.9 * min(length(hollow), 0.3) * (1.0 - 0.35 * bare);
   }
 `;

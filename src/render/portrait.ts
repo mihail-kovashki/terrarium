@@ -14,6 +14,7 @@ import { createLamps } from "./lamps";
 import { setMoonlight } from "./moonlight";
 import { createScatterView } from "./scatter";
 import { dressItems, setItemsWater } from "./shape";
+import { grassOf } from "./groundShader";
 import { createSoilView } from "./soil";
 import { createStage, type Stage } from "./stage";
 
@@ -87,6 +88,7 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
 
       soil = createSoilView(state.soil);
       soil.lay(state.layers, state.lines, state.furrows);
+      soil.tread(state.trails, state.age);
       soil.dress(look);
       soil.rakeAround(rocksIn(state));
       const air = createAir(state.soil);
@@ -102,7 +104,7 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       const scatter = createScatterView();
       scatter.step(state.scatter, items.lying.tops);
       const carpet = createCarpetView(vessel);
-      carpet.step(state.layers, items.lying.tops);
+      carpet.step(state.layers, items.lying.tops, soil.wornAt, false, state.trails.length > 0 ? grassOf(look.ground) : undefined);
       const lamps = createLamps();
       lamps.dress(look);
       items.group.updateMatrixWorld(true);

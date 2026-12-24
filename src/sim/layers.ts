@@ -1,6 +1,7 @@
 import { dabSoil, type Dab, type HeldBrush } from "./brushes";
 import type { Piece } from "./scatter";
 import type { Line } from "./lines";
+import { wipeTrails, type Trail } from "./path";
 import { wipeFurrows, type Furrow } from "./rake";
 import { easeSoil, SOIL, SOIL_PRECISION, soilPoint, shapeSoil, type Soil } from "./soil";
 import { CELL } from "./vessel";
@@ -25,10 +26,15 @@ export interface Bed {
   lines: readonly Line[];
   /** Where the ground was raked, oldest first. */
   furrows: readonly Furrow[];
+  /** Where feet went, oldest first. */
+  trails: readonly Trail[];
 }
 
-/** What is raked is gone where the ground is worked on. A brush does little near its edge. */
-export const wiped = ({ furrows }: Bed, { x, z, reach }: Pick<Dab, "x" | "z" | "reach">) => wipeFurrows(furrows, { x, z, reach: reach * 0.8 });
+/** What was raked or trodden is gone where the ground is worked on. A brush does little near its edge. */
+export const wiped = ({ furrows, trails }: Bed, { x, z, reach }: Pick<Dab, "x" | "z" | "reach">) => {
+  const spot = { x, z, reach: reach * 0.8 };
+  return { furrows: wipeFurrows(furrows, spot), trails: wipeTrails(trails, spot) };
+};
 
 /** A layer of this is the landscape's own ground, lying on top of what was laid below it. */
 export const OWN_GROUND = "ground";
@@ -90,7 +96,7 @@ export function withOnTop({ soil, layers }: Pick<Bed, "soil" | "layers">, materi
 export function dabBed(bed: Bed, brush: HeldBrush, dab: Dab): Bed {
   const { soil, layers } = bed;
   const after = dabSoil(soil, brush, dab);
-  return { ...bed, soil: after, layers: dug(layers, soil, after), furrows: wiped(bed, dab) };
+  return { ...bed, soil: after, layers: dug(layers, soil, after), ...wiped(bed, dab) };
 }
 
 /** Pours a material on the ground around a point. */
@@ -104,7 +110,7 @@ export function pour(bed: Bed, material: string, dab: Dab): Bed {
   // What slides off a steep side takes some of what was there with it.
   return {
     ...bed,
-    furrows: wiped(bed, dab),
+    ...wiped(bed, dab),
     soil: after,
     layers: withOnTop({ soil, layers: dug(layers, soil, after) }, material, (at) => after.heights[at]! - soil.heights[at]!),
   };
@@ -121,6 +127,7 @@ export function spread(bed: Bed, material: string, amount: number): Bed {
   return {
     ...bed,
     furrows: [],
+    trails: [],
     soil: after,
     layers: withOnTop({ soil, layers: dug(layers, soil, after) }, material, (at) => after.heights[at]! - soil.heights[at]!),
   };
@@ -128,7 +135,7 @@ export function spread(bed: Bed, material: string, amount: number): Bed {
 
 /** Takes out everything that can be dug, for a new start from the bottom. */
 export function digOut(bed: Bed): Bed {
-  return { ...bed, soil: shapeSoil(bed.soil, () => SOIL.lowest), layers: [], lines: [], furrows: [] };
+  return { ...bed, soil: shapeSoil(bed.soil, () => SOIL.lowest), layers: [], lines: [], furrows: [], trails: [] };
 }
 
 /** Changes what the surface is made of around a point, and leaves its height alone. */
@@ -151,7 +158,7 @@ export function paint(bed: Bed, material: string, dab: Dab): Bed {
   const amounts = soil.heights.map((_, at) => amount(at));
   // Only what covers it makes room, because more of the same just grows thicker.
   const uncovered = without(layers, (at) => amounts[at]!, top + 1);
-  return { ...bed, furrows: wiped(bed, dab), layers: withOnTop({ soil, layers: uncovered }, material, (at) => amounts[at]!) };
+  return { ...bed, ...wiped(bed, dab), layers: withOnTop({ soil, layers: uncovered }, material, (at) => amounts[at]!) };
 }
 
 /** What the surface is made of at one of the grid's points, or nothing where it is the jar's own ground. */

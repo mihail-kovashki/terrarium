@@ -6,7 +6,7 @@ import { createSoil, soilHeight } from "../src/sim/soil";
 import { scoop, spoonOf, tip } from "../src/sim/spoon";
 
 const soil = createSoil(1);
-const bare: Bed = { soil, layers: [], scatter: [], lines: [], furrows: [] };
+const bare: Bed = { soil, layers: [], scatter: [], lines: [], furrows: [], trails: [] };
 const sum = ({ soil }: Bed) => soil.heights.reduce((all, height) => all + height, 0);
 const [here, there] = [{ x: -0.4, z: 0, reach: 0.3 }, { x: 0.4, z: 0.1, reach: 0.3 }];
 const middle = (soil.heights.length - 1) / 2;

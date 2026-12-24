@@ -10,6 +10,7 @@ export interface Changes {
   /** Whether plants were cut or trimmed. */
   cut: boolean;
   ground: boolean;
+  path: boolean;
   water: boolean;
   landscape: boolean;
 }
@@ -37,7 +38,7 @@ const sameCut = (a: Item, b: Item): boolean => a.cut?.form === b.cut?.form && Ma
  */
 export function whatChanged(before: JarState, after: JarState): Changes {
   const left = [...before.items];
-  const changes: Changes = { added: [], gone: [], moved: [], cut: false, ground: false, water: false, landscape: before.landscape !== after.landscape };
+  const changes: Changes = { added: [], gone: [], moved: [], cut: false, ground: false, path: false, water: false, landscape: before.landscape !== after.landscape };
   const pairs = after.items
     .flatMap((item) => before.items.filter(({ kind, seed }) => kind === item.kind && seed === item.seed).map((was) => ({ item, was, far: away(item, was) })))
     .sort((a, b) => a.far - b.far);
@@ -55,6 +56,7 @@ export function whatChanged(before: JarState, after: JarState): Changes {
   changes.gone = left;
   changes.water = Math.abs((before.water ?? -1) - (after.water ?? -1)) > PACKED.place;
   changes.ground = groundChanged(before, after);
+  changes.path = after.trails.length > before.trails.length;
   return changes;
 }
 

@@ -61,6 +61,8 @@ With the switch `hands` on, tweezers hold whatever plant is in hand. A click pla
 
 The spoon is the first of the brushes. Dragging carries a spoonful from one place to another, a click adds one of the chosen material, and letting go beside the ground takes it out of the jar. Each is one step to undo. For whole hills the other brushes are quicker.
 
+**Path**, behind the switch `path` and beside the rake, wears a way into moss and grass under the hand, a little deeper each time over. Left alone, it slowly grows over from its edges.
+
 The rake follows the pointer as if on a short string, which rounds off its way, and slides around stones, so that lines run around them in rings. Working on the ground wipes the lines away there. Moss and gravel don't take them.
 
 With `dew` on as well, a glass spray bottle stands beside the pointer while Mist is chosen. Its trigger goes in and the cloud leaves its spout while one presses. It stays to the right of what it wets, so that it never covers it. With Shift, for the finger that wipes, it is put away.

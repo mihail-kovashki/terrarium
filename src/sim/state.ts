@@ -1,3 +1,4 @@
+import type { Trail } from "./path";
 import type { Hand } from "./hands";
 import type { Find } from "./finds";
 import type { Item } from "./items";
@@ -25,6 +26,8 @@ export interface JarState {
   lines: readonly Line[];
   /** Where the player raked the ground, oldest first. */
   furrows: readonly Furrow[];
+  /** Where feet went over the ground, oldest first. */
+  trails: readonly Trail[];
   /** The level the player gave the water, or null while they leave it to the landscape. */
   water: WaterLevel;
   /** Everything in the jar, in the order it was put there. */
@@ -75,6 +78,7 @@ export function createJar(
     scatter: [],
     lines: [],
     furrows: [],
+    trails: [],
     water: null,
     items: [],
     nextId: 1,

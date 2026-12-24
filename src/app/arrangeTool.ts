@@ -669,7 +669,7 @@ export function createArrangeTool(options: Options) {
     /** Keeps what is chosen for pasting, here or in another jar. */
     keep() {
       settle();
-      if (chosen.size > 0) options.clipboard.write({ ...state, items: items(), layers: [], scatter: [], lines: [], furrows: [] });
+      if (chosen.size > 0) options.clipboard.write({ ...state, items: items(), layers: [], scatter: [], lines: [], furrows: [], trails: [] });
     },
     async paste() {
       const kept = options.clipboard.read();

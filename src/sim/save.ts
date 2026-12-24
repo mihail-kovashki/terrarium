@@ -5,6 +5,7 @@ import { guessPages } from "./pages";
 import { readPages, writePages, type Parts } from "./savePages";
 import type { Layer } from "./layers";
 import { LINE_PRECISION, type Line } from "./lines";
+import { TRAIL_PRECISION, type Trail } from "./path";
 import { FURROW_PRECISION, type Furrow } from "./rake";
 import { PLACE_PRECISION, type Piece } from "./scatter";
 import { createSoil, SOIL_PRECISION, type Soil } from "./soil";
@@ -16,7 +17,7 @@ import { VESSELS } from "./vessels";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 
 type Json = Record<string, unknown>;
 
@@ -66,6 +67,7 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
   // Without pages, they are guessed once the rest has been read.
   20: (save) => ({ ...save, pages: null, words: "" }),
   21: (save) => ({ ...save, hands: [], aside: false }),
+  22: (save) => ({ ...save, trails: [] }),
 };
 
 export type LoadResult =
@@ -77,7 +79,7 @@ export type LoadResult =
 class Unknown extends Error {}
 
 export function serialize(state: JarState): string {
-  const { seed, landscape, soil, layers, scatter, lines, furrows, water, items, nextId, age, finds, livedTo, words, hands, aside, lastSeen, view } = state;
+  const { seed, landscape, soil, layers, scatter, lines, furrows, trails, water, items, nextId, age, finds, livedTo, words, hands, aside, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
@@ -88,6 +90,7 @@ export function serialize(state: JarState): string {
     scatter: writeScatter(scatter),
     lines: PARTS.write.lines(lines),
     furrows: PARTS.write.furrows(furrows),
+    trails: PARTS.write.trails(trails),
     water,
     items,
     nextId,
@@ -125,6 +128,7 @@ export function deserialize(json: string, now: number): LoadResult {
       scatter: readScatter(save.scatter),
       lines: list(save.lines, "lines").map(readLine),
       furrows: list(save.furrows, "furrows").map(readFurrow),
+      trails: list(save.trails, "trails").map(readTrail),
       water: save.water === null ? null : number(save.water, "water"),
       items: list(save.items, "items").map(readItem),
       nextId: number(save.nextId, "nextId"),
@@ -155,12 +159,14 @@ const PARTS: Parts = {
     scatter: writeScatter,
     lines: (lines) => lines.map((line) => line.map((value) => Math.round(value * LINE_PRECISION))),
     furrows: (furrows) => furrows.map((furrow) => furrow.map((value) => Math.round(value * FURROW_PRECISION))),
+    trails: (trails) => trails.map(({ at, places }) => ({ at, places: places.map((value) => Math.round(value * TRAIL_PRECISION)) })),
   },
   read: {
     layers: (value, points) => list(value, "layers").map((layer) => readLayer(layer, points)),
     scatter: readScatter,
     lines: (value) => list(value, "lines").map(readLine),
     furrows: (value) => list(value, "furrows").map(readFurrow),
+    trails: (value) => list(value, "trails").map(readTrail),
     item: readItem,
   },
 };
@@ -222,6 +228,12 @@ function readLine(value: unknown): Line {
 function readFurrow(value: unknown): Furrow {
   const furrow = list(value, "furrow").map((entry) => number(entry, "furrow") / FURROW_PRECISION);
   return furrow.slice(0, furrow.length - (furrow.length % 2));
+}
+
+function readTrail(value: unknown): Trail {
+  const trail = object(value, "trail");
+  const places = list(trail.places, "trail.places").map((entry) => number(entry, "trail.places") / TRAIL_PRECISION);
+  return { at: number(trail.at, "trail.at"), places: places.slice(0, places.length - (places.length % 2)) };
 }
 
 /** Four numbers for each piece: which kind it is, where it lies, and its seed. */

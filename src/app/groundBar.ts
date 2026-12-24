@@ -28,6 +28,12 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
     // Hand tools have the last numbers, but are the first to be seen.
     if (place.first.name === "spoon") group.prepend(button);
     else if (place.first.name === "rake") group.querySelector("[data-brush=spoon]")!.after(button);
+    // Beside the other tools that are drawn over the ground, or first where there are none.
+    else if (place.first.name === "path") {
+      const beside = group.querySelector("[data-brush=rake]");
+      if (beside) beside.after(button);
+      else group.prepend(button);
+    }
     else group.append(button);
     return { place, button };
   });
@@ -109,11 +115,11 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
     showMaterials(tool.brush.needs === "material");
     showScatters(tool.brush.needs === "scatter");
     strengthLabel.hidden = !tool.brush.held;
-    // The rake is as wide as it is, so only the level of the water may be left there.
-    size.parentElement!.hidden = tool.brush.name === "rake";
+    // The rake and a path are as wide as they are, so only the level of the water may be left there.
+    size.parentElement!.hidden = (tool.brush.name === "rake" || tool.brush.name === "path");
     // A drag carries whatever is there, so the row says what the chosen material is for.
     bar.classList.toggle("spooning", tool.brush.name === "spoon");
-    bar.classList.toggle("plain", tool.brush.name === "rake");
+    bar.classList.toggle("plain", (tool.brush.name === "rake" || tool.brush.name === "path"));
     size.value = String(tool.reach);
     strength.value = String(tool.strength);
   };

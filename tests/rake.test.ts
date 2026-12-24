@@ -55,7 +55,7 @@ describe("the rake", () => {
   });
 
   it("is wiped away where the ground is worked on, and nowhere else", () => {
-    const bed: Bed = { soil, layers: [], scatter: [], lines: [], furrows: [straight(0), straight(0.8)] };
+    const bed: Bed = { soil, layers: [], scatter: [], lines: [], furrows: [straight(0), straight(0.8)], trails: [] };
     for (const after of [dabBed(bed, "smooth", dab), pour(bed, "sand", dab)]) {
       expect(after.furrows).toHaveLength(3);
       expect(after.furrows[2]).toBe(bed.furrows[1]);
@@ -64,7 +64,7 @@ describe("the rake", () => {
   });
 
   it("is one step, and forgets what later lines have covered", () => {
-    let bed: Bed = { soil, layers: [], scatter: [], lines: [], furrows: [] };
+    let bed: Bed = { soil, layers: [], scatter: [], lines: [], furrows: [], trails: [] };
     const field = createRaked(vessel);
     const finish = vi.fn();
     const rake = createRake({
@@ -95,7 +95,7 @@ describe("the rake", () => {
   });
 
   it("is saved with the jar", () => {
-    const jar = { ...createJar(1, 0), furrows: [straight(0.1)] };
+    const jar = { ...createJar(1, 0), furrows: [straight(0.1)], trails: [] };
     const read = deserialize(serialize(jar), 0);
     expect(read.ok && read.state.furrows).toEqual(jar.furrows);
   });

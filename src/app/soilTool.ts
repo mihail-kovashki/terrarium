@@ -12,9 +12,10 @@ import { heldAbove, unitsPerPixel, type Picker } from "./pointer";
 import type { Handled } from "./handSounds";
 import { createRake } from "./rake";
 import { createSpoon } from "./spoon";
+import { createTreading } from "./treading";
 
 export interface Brush {
-  name: "spoon" | "rake" | "pull" | "slope" | "pour" | "paint" | "strew" | "sweep" | HeldBrush;
+  name: "spoon" | "rake" | "path" | "pull" | "slope" | "pour" | "paint" | "strew" | "sweep" | HeldBrush;
   label: string;
   hint: string;
   /** Whether it goes on working while it is held still. */
@@ -55,8 +56,17 @@ const RAKING: Brush = {
   hint: "Draw lines in the sand. Along a stone, it goes around it in rings",
   held: false,
 };
+/** Only with the experiment "path". */
+const PATH: Brush = {
+  name: "path",
+  label: "Path",
+  hint: "Drag to wear a path into moss and grass. Going over it again wears it deeper",
+  held: false,
+};
+/** Half the width of a path that somebody just began. */
+const PATH_WIDE = 0.13;
 /** Hand tools have a way of working of their own. */
-type ByHand = "spoon" | "rake";
+type ByHand = "spoon" | "rake" | "path";
 const SPOON_REACH = 0.3;
 const SPOON_MOST = 0.5;
 
@@ -90,6 +100,10 @@ interface Options {
   allows(soil: Soil): boolean;
   /** Whether there are a spoon and a rake among the brushes. */
   byHand: boolean;
+  /** Whether feet can wear a path. */
+  treads: boolean;
+  /** How old the jar is. */
+  age(): number;
   /** The stones that a rake goes around. */
   stones(): readonly { x: number; z: number; radius: number }[];
   /** Called as the soil moves under the pointer. */
@@ -119,12 +133,12 @@ interface Stroke {
 export function createSoilTool(options: Options) {
   const { canvas, camera, view, pick } = options;
   let active = false;
-  const brushes = options.byHand ? [...BRUSHES, SPOON, RAKING] : BRUSHES;
+  const brushes = [...BRUSHES, ...(options.byHand ? [SPOON, RAKING] : []), ...(options.treads ? [PATH] : [])];
   // Whoever switched the spoon on wants to try it.
   let brush = options.byHand ? SPOON : BRUSHES[0]!;
   let reach: number = SOIL.reach;
   let spoonReach = SPOON_REACH;
-  const reachNow = () => (brush === SPOON ? spoonReach : brush === RAKING ? RAKE.wide : reach);
+  const reachNow = () => (brush === SPOON ? spoonReach : brush === RAKING ? RAKE.wide : brush === PATH ? PATH_WIDE : reach);
   /** The pointer that holds the spoon or the rake, and what it points at when nothing is held. */
   let spooning: number | undefined;
   let over: { x: number; z: number } | undefined;
@@ -142,18 +156,19 @@ export function createSoilTool(options: Options) {
     spooning = undefined;
     spoon.settle();
     rake.settle();
+    treading.settle();
     if (!stroke) return;
     const { before, brush } = stroke;
     stroke = undefined;
     const now = options.bed();
-    if (now.soil !== before.soil || now.layers !== before.layers || now.scatter !== before.scatter || now.furrows !== before.furrows) options.finish(before, DONE[brush]);
+    if (now.soil !== before.soil || now.layers !== before.layers || now.scatter !== before.scatter || now.furrows !== before.furrows || now.trails !== before.trails) options.finish(before, DONE[brush]);
   };
 
   const find = (event: PointerEvent, offset?: readonly [number, number]) =>
     pick(event, offset).intersectObject(view.mesh)[0];
   /** Where the spoon or the rake is. The spoon digs right under a finger and rises from there, and the rake is always held above it. */
   const findTool = (event: PointerEvent) =>
-    find(event, heldAbove(event, brush === RAKING ? undefined : Math.hypot(event.clientX - from.x, event.clientY - from.y)));
+    find(event, heldAbove(event, brush !== SPOON ? undefined : Math.hypot(event.clientX - from.x, event.clientY - from.y)));
 
   /** Gives the ground a new shape if there is room for it, and says how it went. */
   const reshape = (next: Bed, x: number, z: number, by?: Handled): boolean => {
@@ -174,8 +189,9 @@ export function createSoilTool(options: Options) {
   });
 
   const rake = createRake({ bed: options.bed, change: options.change, moved: (distance, { x, z }) => options.moved(distance, { tool: "rake", on: groundAt(options.bed(), x, z) }), finish: options.finish, stones: options.stones, seen: view.seen });
+  const treading = createTreading({ bed: options.bed, age: options.age, change: options.change, moved: (distance, { x, z }) => options.moved(distance, { tool: "rake", on: groundAt(options.bed(), x, z) }), finish: options.finish });
   /** The hand tool that is chosen. */
-  const tool = () => (brush === RAKING ? rake : spoon);
+  const tool = () => (brush === RAKING ? rake : brush === PATH ? treading : spoon);
 
   const pull = (held: Stroke, event: PointerEvent) => {
     const { x, z, before } = held;
@@ -194,7 +210,7 @@ export function createSoilTool(options: Options) {
   /** Shift smooths whatever the brush, and Alt turns raising and lowering round. */
   const brushFor = ({ shiftKey, altKey }: PointerEvent): Stroke["brush"] | undefined => {
     if (shiftKey) return "smooth";
-    if (brush.name === "spoon" || brush.name === "rake") return undefined;
+    if (brush.name === "spoon" || brush.name === "rake" || brush.name === "path") return undefined;
     if (altKey && brush.name === "raise") return "lower";
     if (altKey && brush.name === "lower") return "raise";
     return brush.name;
@@ -240,12 +256,14 @@ export function createSoilTool(options: Options) {
       spooning = undefined;
       spoon.cancel();
       rake.cancel();
+      treading.cancel();
     },
     /** Drops a stroke as if it had never begun. */
     cancel() {
       spooning = undefined;
       spoon.cancel();
       rake.cancel();
+      treading.cancel();
       if (!stroke) return;
       const { before } = stroke;
       stroke = undefined;
@@ -263,7 +281,7 @@ export function createSoilTool(options: Options) {
     pressCursor() {
       if (!active || stroke) return;
       const before = options.bed();
-      const name = brush.name === "pull" || brush.name === "slope" ? "raise" : brush.name === "spoon" ? "pour" : brush.name === "rake" ? "smooth" : brush.name;
+      const name = brush.name === "pull" || brush.name === "slope" ? "raise" : brush.name === "spoon" ? "pour" : brush.name === "rake" || brush.name === "path" ? "smooth" : brush.name;
       stroke = { pointer: KEYS, brush: name, ...cursor, at: { ...cursor }, startY: 0, scale: 0, before, amount: 0, level: soilHeight(before.soil, cursor.x, cursor.z) };
       view.highlight(cursor, reachNow());
     },
@@ -303,7 +321,7 @@ export function createSoilTool(options: Options) {
     set reach(next: number) {
       const fitting = Math.min(Math.max(next, REACH.smallest), REACH.largest);
       if (brush === SPOON) spoonReach = Math.min(fitting, SPOON_MOST);
-      else if (brush !== RAKING) reach = fitting;
+      else if (brush !== RAKING && brush !== PATH) reach = fitting;
     },
     get strength() {
       return strength;
@@ -387,6 +405,7 @@ export function createSoilTool(options: Options) {
         spooning = undefined;
         if (event.type === "pointercancel") tool().cancel();
         else if (brush === RAKING) rake.settle();
+        else if (brush === PATH) treading.settle();
         else spoon.release();
       }
       // A finger that is gone points at nothing.

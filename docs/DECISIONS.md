@@ -779,3 +779,11 @@ A flat drag along the tray belongs to the browser, which scrolls and cancels the
 ## Three moments have a sound of their own
 
 An empty jar has only wind and leaves. The first plant is answered by a bird, and the other animals come after it, because creatures live only where something grows. Coming back, crickets swell once while the missed nights pass: once and not with every night, since a sound that comes and goes quickly was found choppy before. A gift's cloth is heard as it slides down. Everything else that could sound stays silent on purpose. `src/app/momentSounds.ts` has them. None is waited for: a browser may keep the page silent until it is touched, and with less movement or the sound off nothing is even fetched.
+
+## A path is where feet went, and not a colour
+
+Behind the switch `path`. What is kept is the way of the hand and how old the jar was then (`trails`, `src/sim/path.ts`), and how worn each place is follows from that. So walking to and fro wears deeper by itself, a save has only a few numbers for each path, and a path that nobody uses can grow over with time: its edges first and most, the middle slowly, and never all of it. Working on the ground there wipes it out.
+
+The first try had one width and one edge, and looked like a painted stripe. What made it a path: whole clumps hold out longer than others, its width wanders, blades stand along the edge, trodden earth is uneven with small stones in it, and grass that was only walked over lies flat and a little yellow. Snow is pressed and sand gets a hollow. The ground itself isn't lowered, or everything standing on it would sink. The hollow is only light and shade.
+
+A jar without a path takes one branch in the shader that is never entered. Pictures of six landscapes by day, by night and close up are the same to the last pixel.
