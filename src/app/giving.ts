@@ -27,7 +27,8 @@ export function createGiving({ state, putDown }: Game): Extra {
     <label>From <input id="giving-from" type="text" autocomplete="off" placeholder="Your name, if you like" /></label>
     <label>A line for them <textarea id="giving-words" rows="2" placeholder="If you like"></textarea></label>
     <p id="giving-says" role="status"></p>
-    <div><button id="giving-send" type="button">Send it</button> <button id="giving-copy" type="button">Copy the link</button> <button id="giving-file" type="button" hidden>Save it as a file</button> <button id="giving-close" type="button">Close</button></div>`;
+    <div><button id="giving-send" type="button">Send it</button> <button id="giving-copy" type="button">Copy the link</button> <button id="giving-file" type="button" hidden>Save it as a file</button></div>
+    <button id="giving-close" class="leave" type="button" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" /></svg></button>`;
   document.body.append(dialog);
   const find = <E extends HTMLElement>(id: string) => dialog.querySelector<E>(`#giving-${id}`)!;
   const [from, words, says] = [find<HTMLInputElement>("from"), find<HTMLTextAreaElement>("words"), find("says")];

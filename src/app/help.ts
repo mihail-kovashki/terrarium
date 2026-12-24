@@ -27,7 +27,7 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
       ["⌘D  ⌥ drag", "Copy"],
       ["⌘C  ⌘V", "Copy to another jar"],
       ["⇧ place", "Keep one in hand to place more"],
-      ["R", "Another one of its kind"],
+      ["R", "Another shape of its kind"],
       ["G", "Group, or take a group apart"],
       ["⌘ click", "One thing out of a group"],
       ["⌫", "Remove"],
@@ -99,7 +99,13 @@ export function createHelp(tried: boolean): HTMLDialogElement {
     group.append(heading, list);
     groups.append(group);
   }
-  dialog.append(groups);
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "leave";
+  close.title = "Close (Esc)";
+  close.setAttribute("aria-label", "Close");
+  close.innerHTML = `<svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" /></svg>`;
+  dialog.append(groups, close);
   for (const button of document.querySelectorAll<HTMLElement>("button[title]")) button.title = keyNames(button.title);
   // A click anywhere puts it away.
   dialog.addEventListener("click", () => dialog.close());

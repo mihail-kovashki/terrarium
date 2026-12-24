@@ -695,6 +695,12 @@ The page cannot be zoomed with two fingers. A pinch that began on a button enlar
 
 A window up to 480 pixels high is a phone held sideways. Everything meant for it stands together at the end of `bench.css`, except the shelf, which is in `tools.css`.
 
+## One way out of everything
+
+A window, which lies over the jar and is looked at, is left with a cross in its corner (class `leave`). A mode, in which the jar itself is still there and presses mean something else, is left with "Done". Menus and drawers close with the button that opened them, or with a press elsewhere. Escape leaves all of them.
+
+Behind More on a chosen thing stands what fewer people look for, as a second row of the same buttons. Tilting and burying are one button there, because both are about how a thing sits in the ground. The bar stays under the jar's name and the buttons beside it as long as there is room, and where there is none it covers them fully instead of shining through.
+
 ## The picture people send
 
 Photo mode opens as a postcard with the jar and everything in it fitted into the frame, because that is the picture somebody wants when they think "I want to show this". On an upright window the postcard is upright too. The last frame is remembered. A view the player has found by hand is never fitted again, until they press the frame once more. A jar seen close up isn't fitted either.
