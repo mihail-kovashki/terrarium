@@ -61,6 +61,7 @@ const LIT: ReadonlyMap<string, { shines: readonly Shine[]; from: Place; strength
     "ornament-windmill-stone",
     { shines: [{ shape: "square", at: [0, 0.215, 0.1135], size: [0.036, 0.04] }], from: [0.03, 0.2, 0.25], strength: 0.32 },
   ],
+  ["ornament-door-round", { shines: [{ shape: "round", at: [0.102, 0.142, 0.12], size: [0.049, 0.049] }], from: [0.13, 0.13, 0.24], strength: 0.32 }],
   ["ornament-campfire-burning", { shines: [], from: [0, 0.24, 0.02], strength: 0.8 }],
   ["ornament-campfire-kettle", { shines: [], from: [0.03, 0.13, 0.1], strength: 0.7 }],
 ]);

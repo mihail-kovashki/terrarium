@@ -167,6 +167,53 @@ export function createRakeView(vessel: Vessel) {
   };
 }
 
+/** How far the trigger goes in. */
+const SQUEEZE = 0.42;
+
+/** A glass bottle with a brass head. It sprays from the origin, along its z axis. */
+export function createMisterView() {
+  const group = new THREE.Group();
+  const brass = new THREE.MeshStandardMaterial({ color: "#d3b070", metalness: 0.5, roughness: 0.38, transparent: true });
+  const glass = new THREE.MeshStandardMaterial({ color: "#dfeee6", roughness: 0.12, transparent: true, opacity: 0.34, depthWrite: false });
+  const water = new THREE.MeshStandardMaterial({ color: "#5f9a9c", roughness: 0.2, transparent: true, opacity: 0.4, depthWrite: false });
+  const turned = (points: readonly (readonly [number, number])[], material: THREE.Material) =>
+    new THREE.Mesh(new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), 36), material);
+
+  // Everything but the spout stands around an axis a little behind it.
+  const body = new THREE.Group();
+  body.position.z = -0.17;
+  const bottle = turned([[0, -1], [0.27, -1], [0.31, -0.96], [0.31, -0.52], [0.28, -0.4], [0.16, -0.27], [0.11, -0.2], [0.11, -0.13]], glass);
+  const inside = turned([[0, -0.97], [0.26, -0.97], [0.285, -0.94], [0.285, -0.62], [0, -0.62]], water);
+  const collar = turned([[0, -0.17], [0.13, -0.17], [0.13, -0.07], [0.07, -0.05], [0.07, 0.06], [0.045, 0.09], [0, 0.09]], brass);
+  const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.76, 8).translate(0, -0.55, 0), brass);
+  const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.17, 16).rotateX(Math.PI / 2).translate(0, 0, 0.085), brass);
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 16).rotateX(Math.PI / 2).translate(0, 0, 0.155), brass);
+  const trigger = new THREE.Group();
+  trigger.position.set(0, -0.02, 0.07);
+  trigger.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.27, 0.034).translate(0, -0.135, 0).rotateX(-0.5), brass));
+  body.add(straw, inside, bottle, collar, spout, tip, trigger);
+  // It is always in front of the jar, so the jar's glass, its drops and the spray's cloud are drawn first.
+  for (const mesh of [straw, collar, spout, tip, trigger.children[0]!]) mesh.renderOrder = 20;
+  inside.renderOrder = 21;
+  bottle.renderOrder = 22;
+  group.add(body);
+  group.visible = false;
+  const aim = new THREE.Vector3();
+  return {
+    group,
+    /** `squeezed` goes from 0 to 1. */
+    pose(at: THREE.Vector3, size: number, target: THREE.Vector3, squeezed: number) {
+      group.position.copy(at);
+      group.scale.setScalar(size);
+      aim.copy(target).sub(at);
+      const level = Math.hypot(aim.x, aim.z);
+      // Held upright, it only leans a little towards what it is pointed at.
+      group.rotation.set(Math.atan2(-aim.y, level) * 0.5, Math.atan2(aim.x, aim.z), 0, "YXZ");
+      trigger.rotation.x = squeezed * SQUEEZE;
+    },
+  };
+}
+
 const MOST = 140;
 
 /** Grains that fall from the spoon. */
