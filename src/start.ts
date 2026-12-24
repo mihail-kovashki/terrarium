@@ -14,6 +14,7 @@ const onOffer = offers(jar?.landscape ?? FIRST_LANDSCAPE).first.flatMap(({ model
 // What is in the jar has to be there before it is drawn. What is on offer is fetched once the jar is showing, or as soon as it is wanted.
 void Promise.all([loadGlass(jar?.soil.vessel ?? JAR), loadModels(inJar)])
   .then(() => import("./main"))
+  .then(({ shown }) => shown)
   .then(
     () => {
       document.querySelector("#coming")!.remove();

@@ -66,6 +66,7 @@ import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
 import { blow, loadModels, setItemsWater, standIns, stirs } from "./render/shape";
+import { drawn as drawnIn, drawOnce, prepare } from "./render/prepare";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
@@ -681,8 +682,21 @@ window.addEventListener("pointerdown", () => void delete document.body.dataset.t
 
 // All at once, before the first picture asks for them one after the other. The browser then makes them side by side.
 // What is still to be put in the jar comes along, because one shader takes longer than all the others.
-scene.add(standIns());
-renderer.compile(scene, orbit.camera);
+const later = standIns();
+scene.add(later);
+/** Whether a picture can be drawn without a halt. */
+let prepared = false;
+let show = () => {};
+/** Once the jar can be seen. */
+export const shown = new Promise<void>((done) => (show = done));
+void (async () => {
+  await prepare(renderer, scene, orbit.camera);
+  await drawOnce(renderer, scene, orbit.camera, drawnIn(scene));
+  shade.update();
+  prepared = true;
+  await shown;
+  await drawOnce(renderer, scene, orbit.camera, later.children);
+})();
 
 let last = performance.now();
 /**
@@ -700,7 +714,7 @@ renderer.setAnimationLoop((now) => {
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
   const shaping = (layerTool?.step(seconds) ?? false) || soilTool.step(seconds);
-  comeBack?.step(now);
+  if (prepared) comeBack?.step(now);
   const moving = itemsView.step(state.soil, seconds) || !!comeBack?.on;
   // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
   const quiet = hand.quiet(now);
@@ -724,7 +738,7 @@ renderer.setAnimationLoop((now) => {
   const casting = falling || frame.busy || spreading || acting || noticed || !!fish?.out || !!seasons?.lively || stirred || wanted.some((after) => after < STILL_MS);
   if (lively && awake > 0) wanted.push(fish?.out || stirred ? QUICK_FRAME_MS : look.every);
   if (turning || falling || frame.busy || spreading || acting || noticed) wanted.push(NOW);
-  if (now - drawn < Math.min(STILL_MS, ...wanted)) return;
+  if (!prepared || now - drawn < Math.min(STILL_MS, ...wanted)) return;
 
   for (const extra of extras) extra.draw?.(frame, (now - drawn) / 1000);
   // The shade under things only changes when one of them does.
@@ -741,6 +755,7 @@ renderer.setAnimationLoop((now) => {
   if (renderer.shadowMap.autoUpdate) shadowed = now;
   renderer.render(scene, orbit.camera);
   renderer.shadowMap.autoUpdate = true;
+  show();
   if (acting || frame.busy || turning) changedLook = true;
   else if (bench && changedLook && quiet > PORTRAIT_AFTER_MS && !ground.inHand()) {
     bench.portray(canvas, orbit.camera);
