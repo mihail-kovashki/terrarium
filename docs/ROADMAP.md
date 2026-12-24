@@ -1,20 +1,46 @@
 # Where the game goes next
 
-Written on 2026-12-24, after the night that built the hundred landscapes. This is a proposal: MiKo decides what stays. [BRIEF.md](BRIEF.md) still wins, and its principles hold for everything here.
+Written on 2026-12-24, after the night that built the hundred landscapes, and brought up to date later that morning. This is a proposal: MiKo decides what stays. [BRIEF.md](BRIEF.md) still wins, and its principles hold for everything here.
 
 **In short:** the night made the first ten minutes rich. It did almost nothing for the second visit. So the next work goes into three things, in this order: make the parts into one game, make a jar worth coming back to, and let a few people other than us play it. New landscapes and new switches wait.
 
-## What the night does not add up to yet
+## Where it stands
 
-- **A jar is finished after two weeks.** Plants reach a third of their growth in 2 days, 82% in a week and all of it on day 14. After that nothing grows, ever.
-- **A planted jar is finished when it starts.** "Start with a planted jar" puts in plants that are ten days old, which is 97% grown. MiKo has just chosen to offer planted or empty when picking a landscape, so many jars will begin at the end.
-- **Growth is never seen.** On coming back, plants already have their new size. The best moment of the game happens while nobody looks, and nothing says that it happened.
-- **Nine experiments sit side by side.** Each works, but they are switches in a list and not one place. Seasons are a button that does not follow the year, and work in 10 of 100 landscapes. The hour follows the clock, but the clock and the season don't know each other.
-- **A hundred landscapes are a hundred beginnings.** They make starting a new jar more tempting than keeping the one you have. The game is about the second.
-- **There is more to use than anyone can find.** MiKo's first remark this morning was that the best menus are hidden and almost everything ends up under More.
-- **Nobody else has played it.** Every judgement so far is ours. All speeds were measured on one recent Mac.
+Everything in step 1 and step 2 below is built or under way, each behind a switch. **`?try=together` plays it as one game**, without the list of experiments. Nothing changes for a normal visit until MiKo has said yes.
+
+| What was missing after the night | What there is now |
+|---|---|
+| A jar was finished on day 14 | Plants age on for a year, and moss creeps over stone and wood (`year`) |
+| A planted jar started 97% grown | It starts five days old and grows into its picture in about a week (`young`). Three days was tried and disappointed: green tulip buds, a cherry without blossom |
+| Growth was never seen | The jar opens as it was left and grows to today while you look (`return`). Small things turn up while you are away (`life`) |
+| A jar remembered nothing | Pages behind the label, in a pull request (`remember`) |
+| The best menus were hidden | Four drawers under the jar: Plant, Ground, Water, Time (`bench`) |
+| Placing had no feel to it | Tweezers, a spoon and a rake (`hands`), and a spray bottle in a pull request |
+| Every place was silent | Sounds that follow the place, the hour and the season (`sounds`) |
+
+Still true: seasons do not follow the year in most landscapes, a hundred beginnings tempt more than one jar kept, and **nobody else has played it**.
 
 ![The forest at five ages](pr/two-weeks.jpg)
+
+## Played as one game
+
+On 2026-12-24 a planted forest was played from the first opening, then opened again after five hours, two days, two weeks and two months, and an aquarium was started beside it. This was done in a browser on a machine without a graphics card, so it says nothing about speed, sound or how the hand tools feel.
+
+**It is still calm** where it matters most: the first screen, the return, the evening and the aquarium. Coming back after two days or two weeks shows clear growth, one short line and nothing to answer.
+
+**It is not calm in two places.** Ground shows eleven tools in a row and colours above them. Start a new jar gives almost half its height to choices before the first landscape.
+
+**Said twice:**
+
+- Pull and Raise both make a hill. Dig and Spoon both take soil out. Smooth and Flatten differ by a shade.
+- Watch it grow is under Time and Film is in the photo mode. Both show how the jar grew.
+- Start a new jar and Change the landscape open nearly the same window.
+
+**Missing:**
+
+- Between two weeks and two months little looked different. Since then the first months of the year show more, but flowers still stand still.
+- The line on return speaks of mushrooms every time and never of the plants, which are what the player put there.
+- A jar has no name unless one goes looking for it. On the shelf two forests read the same.
 
 ## What makes a jar worth coming back to
 
@@ -36,13 +62,15 @@ The test from [IDEAS.md](IDEAS.md) stays: would it still be nice if the player n
 
 ## The order
 
-### Now: what is already running
+### Now: finish and subtract
 
-The new interface, building by hand, storybook pieces and characters, the shape picker, sounds of place, and a jar that lives a little while you are away. They cover the second point and part of the first. They should finish before much else starts, because they all meet in the same few files.
+What is open gets merged: a jar that remembers, the spray bottle, the last model families, and a page that shows the jar is coming. Under way beside it are seasons for more landscapes, and visitors and finds that depend on what is planted. Characters wait for MiKo.
 
-### Step 1: one game instead of nine switches
+**Then the next work takes away more than it adds:** fewer ground tools on show, a shorter way to a new jar, one place to watch a jar grow. The list under "Played as one game" is the order of the day.
 
-MiKo plays each experiment once more and says yes or no. This is what I would choose:
+### Step 1: one game instead of a list of switches
+
+MiKo plays `?try=together` and says what stays. This is what I would choose:
 
 | Experiment | Proposal |
 |---|---|
@@ -51,6 +79,10 @@ MiKo plays each experiment once more and says yes or no. This is what I would ch
 | Visitors | On, as few as now |
 | Layers of sand | On. It is the most distinctive thing one can make here |
 | Dew and mist | On. Dew belongs to the morning, and the mister to the hand tools |
+| The bench | On, once Ground is shorter. It replaces the bar and the More menu |
+| Tweezers, spoon and rake | On. Keep the spoon and drop the Dig it repeats |
+| Sounds | On, after MiKo has listened. No machine here can judge them |
+| See what grew, young jars, a year, life while away | On, all four together. Each is weak without the others |
 | Film, Watch it grow | One place for both, beside the photo. They answer the same wish: show how it grew |
 | Seasons | Wait until every landscape has an answer, even if it is "nothing changes here". Then follow the calendar, with a choice of hemisphere, and keep the buttons |
 
@@ -60,10 +92,10 @@ Then "Still being tried" and the speed buttons leave the normal game. Speeding u
 
 ### Step 2: worth coming back to
 
-1. **See what grew.** The jar opens as you left it, and in a few seconds grows to today.
-2. **Planted, but young.** A planted jar starts about three days old, just under half grown, and its picture shows what it becomes.
-3. **A year in a jar.** After the two weeks a second, much slower growing begins (first version behind the switch `year`, with ferns, moss, vines, trees and cacti): thicker trunks, moss creeping over stone, wood turning silver, a seedling here and there.
-4. **A jar that remembers.** A page behind the label shows it on its first day, after a week, a month and a year, with room for a few own words. Ages and seeds are already saved, so growth can be drawn again. What was moved or taken out is not known, so later pages need a small saved record of the arrangement.
+1. **See what grew.** Built. The jar opens as you left it, and in a few seconds grows to today.
+2. **Planted, but young.** Built. A planted jar starts five days old, and its picture shows what it becomes.
+3. **A year in a jar.** Built for ferns, moss, vines, trees and cacti. Left out: wood turning silver, because wood has no age in a save. The first months now show most of it, and old moss starts small cushions around it.
+4. **A jar that remembers.** In a pull request. A page behind the label shows the jar as it was, with room for a few own words.
 
 **Done when** someone can open a jar after two days, two weeks and two months, and each time say what is different without being told.
 
@@ -83,8 +115,8 @@ Only after step 3, and guided by it. Take the twelve landscapes of "Start here" 
 ## What to leave out or make simpler
 
 - **No new landscapes for now.** A hundred is plenty. Improving one is always welcome.
-- **No new families of models** after the eight MiKo wants finished and the storybook pieces.
-- **Two ways to do nearly the same thing** should become one, such as the brushes Pull and Raise.
+- **No new families of models** after the ones MiKo wants finished and the storybook pieces.
+- **Two ways to do nearly the same thing** should become one, starting with the ones listed above.
 - **Precise tools** stay one step away, for those who look for them. They are good, and should not shape the first screen.
 - **Not for this game:** achievements, collections to complete, currency, plants that wilt, reminders to return, a public feed with likes, characters with needs.
 - **Hand tools must never be the only way.** If tweezers make placing slower without feeling better, only their look and sound should stay.
@@ -93,6 +125,6 @@ Only after step 3, and guided by it. Take the twelve landscapes of "Start here" 
 
 None of these stops the work. The proposal in brackets is what happens in the meantime, behind a switch.
 
-1. Which experiments become part of the game? (The table in step 1)
-2. May planted jars start young, so that there is something to look forward to? (Yes, about three days old)
+1. Which experiments become part of the game? Playing `?try=together` for ten minutes answers most of it. (The table in step 1)
+2. May planted jars start young, so that there is something to look forward to? (Yes, five days old)
 3. Who could be the first five players, and when may the game go online? (Nothing is published without a yes)

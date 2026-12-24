@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Vessel } from "../sim/vessel";
 import { goAround } from "./around";
@@ -22,17 +23,30 @@ interface Made {
 }
 const made = new Map<string, Made>();
 
+/** Packed places are whole numbers (`scripts/pack-glass.mjs`), and the mesh says how large they are. */
+function unpacked(part: THREE.Mesh): THREE.BufferGeometry {
+  const geometry = new THREE.BufferGeometry().setIndex(part.geometry.index);
+  for (const name of ["position", "normal"]) {
+    const packed = part.geometry.getAttribute(name);
+    const plain = new THREE.Float32BufferAttribute(new Float32Array(packed.count * 3), 3);
+    for (let i = 0; i < packed.count; i++) plain.setXYZ(i, packed.getX(i), packed.getY(i), packed.getZ(i));
+    geometry.setAttribute(name, plain);
+  }
+  part.updateMatrix();
+  return geometry.applyMatrix4(part.matrix);
+}
+
 /** Loads the glass made in Blender for a vessel. Without it, a plain one is made from the same shape. */
 export async function loadGlass({ glass: file }: Vessel): Promise<void> {
   if (!file || made.has(file)) return;
   try {
-    const { scene } = await new GLTFLoader().loadAsync(`models/${file}.glb`);
+    const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`models/${file}.glb`);
     let glass: THREE.BufferGeometry | undefined;
     let trim: THREE.Mesh | undefined;
     scene.traverse((part) => {
       if (!(part instanceof THREE.Mesh)) return;
       if (part.name === "trim") trim = part;
-      else glass = part.geometry;
+      else glass = unpacked(part);
     });
     if (glass) made.set(file, { glass, trim });
   } catch (error) {
@@ -47,7 +61,7 @@ export async function loadGlass({ glass: file }: Vessel): Promise<void> {
  * that bends nothing shows up as a stray line across the soil.
  */
 export function createGlass(vessel: Vessel): THREE.Object3D {
-  const { glass: geometry, trim } = made.get(vessel.glass ?? "") ?? { glass: swept(vessel), trim: undefined };
+  const { glass: geometry, trim } = made.get(vessel.glass ?? "") ?? { glass: swept(vessel, 128), trim: undefined };
   const glass = new THREE.Group();
   // The far wall first, then the near one, so that both blend over the contents.
   for (const [order, side] of [THREE.BackSide, THREE.FrontSide].entries()) {
@@ -64,9 +78,17 @@ export function createGlass(vessel: Vessel): THREE.Object3D {
   return glass;
 }
 
-/** The outside of a vessel, all the way around. */
-function swept(vessel: Vessel): THREE.BufferGeometry {
-  const steps = goAround(vessel, 128);
+/**
+ * A plain shape in the place of the glass, to find where the pointer meets it.
+ * Never seen. The glass from Blender has so many triangles that asking it in
+ * every picture halves the frame rate of a slow computer.
+ */
+export const createGlassShape = (vessel: Vessel): THREE.Mesh =>
+  new THREE.Mesh(swept(vessel, 48), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+
+/** The outside of a vessel, all the way around. `detail` is how many steps a round one gets. */
+function swept(vessel: Vessel, detail: number): THREE.BufferGeometry {
+  const steps = goAround(vessel, detail);
   const rows = outline(vessel);
   const positions: number[] = [0, 0, 0];
   const indices: number[] = [];
