@@ -28,7 +28,7 @@ export async function createTreePortraits(renderer: THREE.WebGLRenderer) {
 
   return {
     /** Dresses what jars share, so the game has to be dressed again afterwards. */
-    async draw(bonsai: Bonsai, wanted: () => boolean, scale: number): Promise<HTMLCanvasElement | undefined> {
+    async draw(bonsai: Bonsai, wanted: () => boolean, scale: number, hour?: number): Promise<HTMLCanvasElement | undefined> {
       const { scene, shade } = stage;
       const { azimuth } = TRAY.view;
       const year = yearOf(bonsai);
@@ -61,11 +61,11 @@ export async function createTreePortraits(renderer: THREE.WebGLRenderer) {
       camera.position.setFromSphericalCoords(AWAY, POLAR, azimuth).add(middle);
       camera.lookAt(middle);
 
-      stage.turn(year);
+      stage.turn(year, hour);
       await cutout.prepare(scene, camera);
       if (!wanted()) return void clear();
       // Another picture may have dressed what they share while the shaders were prepared.
-      stage.turn(year);
+      stage.turn(year, hour);
       const giveBack = keepShade();
       shade.update();
       const picture = cutout.take(scene, camera, width, height, wanted);

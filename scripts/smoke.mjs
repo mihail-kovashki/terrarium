@@ -81,7 +81,7 @@ const placed = () =>
 async function fingers() {
   const phone = await browser.newPage({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
   phone.on("pageerror", (error) => problems.push(String(error)));
-  await phone.goto(`${address}?try=bench`);
+  await phone.goto(`${address}${BEFORE}&try=bench`);
   await phone.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
   const touches = await phone.context().newCDPSession(phone);
   const touch = (type, ...points) => touches.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
@@ -121,7 +121,7 @@ async function fingers() {
 
 /** Gives the jar away in a link, and opens that as somebody else: wrapped until it is touched, and only then kept. */
 async function gifts() {
-  await open("?try=gift");
+  await open(`${BEFORE}&try=gift`);
   const { seed } = await page.evaluate(() => JSON.parse(localStorage.getItem("terrarium.save")));
   await page.evaluate(() => document.querySelector("#give").click());
   const gift = await page.evaluate(async () => {
@@ -182,6 +182,35 @@ async function gifts() {
     .then(() => true, () => false);
   check("and it is known again when it comes back", known && home);
   await friend.close();
+}
+
+/** After an update the files of the version before are gone, while some pages still ask for them. */
+async function updates() {
+  const before = await browser.newContext();
+  const old = await before.newPage();
+  old.on("pageerror", (error) => problems.push(String(error)));
+  const ready = () => old.waitForFunction(() => !document.querySelector("#coming") && document.querySelector("#items button"), undefined, { polling: 100, timeout: 40_000 });
+  // The page that the browser kept asks for a file that is no longer there, and the one it then loads does not.
+  let asked = 0;
+  await old.route(/\/assets\/index-[^/]*\.js$/, (route) => (asked++ === 0 ? route.fulfill({ status: 404 }) : route.continue()));
+  await old.goto(`${address}${BEFORE}&try=gift`);
+  await ready();
+  check("a page from before an update loads once more by itself", asked === 2);
+  await old.waitForFunction(() => performance.getEntriesByType("resource").some(({ name }) => /\/filmBar-[^/]*\.js$/.test(name)), undefined, { polling: 100, timeout: 30_000 });
+  await old.waitForTimeout(500);
+  await old.route(/\/assets\//, (route) => route.fulfill({ status: 404 }));
+  const link = await old.evaluate(async () => {
+    document.querySelector("#give").click();
+    await new Promise((done) => setTimeout(done, 1500));
+    const copied = new Promise((done) => {
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => done(text) } });
+      setTimeout(() => done(""), 3000);
+    });
+    document.querySelector("#giving-copy").click();
+    return copied;
+  });
+  check("a page that was open during an update can still give a jar away", link.includes("#jar="));
+  await before.close();
 }
 
 /** On a computer: the first moments, a reload, and then the bench with everything there is. */
@@ -367,7 +396,10 @@ async function mouse() {
 
 try {
   if (part !== "fingers") await mouse();
-  if (part !== "fingers") await gifts();
+  if (part !== "fingers") {
+    await gifts();
+    await updates();
+  }
   // Only Chromium lets a test move a finger, or two of them.
   if (engine === "chromium" && part !== "mouse") await fingers();
 } catch (error) {

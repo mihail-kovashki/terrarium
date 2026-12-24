@@ -247,10 +247,15 @@ export function createPages({ renderer, state, putDown, dress, changed, atDusk }
     void draw();
   };
 
-  button.addEventListener("click", () => {
-    button.closest("details")!.open = false;
-    show(true);
-  });
+  const storyButton = document.querySelector<HTMLButtonElement>("#tell-story")!;
+  // On its first day there is no story yet.
+  button.closest("details")!.addEventListener("toggle", () => void (storyButton.hidden = state.age < DAY_MS));
+  for (const door of [button, storyButton]) {
+    door.addEventListener("click", () => {
+      button.closest("details")!.open = false;
+      show(true);
+    });
+  }
   find("close").addEventListener("click", () => show(false));
   save.addEventListener("click", () => {
     const panels = story.filter(({ leaf }) => leaf.picture.naturalWidth > 0).map(({ chapter, leaf }) => ({
