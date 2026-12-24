@@ -720,16 +720,20 @@ A graphics card makes its programs anew on a first visit, on a Mac as on Windows
 
 - **The question comes first.** `src/start.ts` fetches only a few kilobytes and asks at once, from what the browser keeps (`src/app/beginning.ts`). The game is fetched meanwhile (`src/load.ts`), and an answer given early waits for it. `tests/beginning.test.ts` keeps anything large out of that first part, and `scripts/fetch-early.mjs` tells the browser right away what comes next, so that nobody else waits longer.
 - **The page can be used while the jar gets ready.** Behind the question, `src/render/prepare.ts` has all programs made side by side and draws nothing until they are there. Then it draws one of each kind of thing on a single point, one after the other, because even a finished program costs a Mac up to 0.3 s when it is first used. The reflection in water does the same for itself. Until the jar shows, its tools don't either.
+- **The light of the room is rehearsed.** three.js works it out in one go and waits for one program after the other. `src/render/rehearse.ts` goes through it once without drawing, sees which programs it takes, and has them made side by side first. That helps every first visit, also without the question.
 
-Measured on 2026-12-24 on the owner's Mac with the built game, at load 10 to 18, all experiments on, with programs it had never seen:
+`renderer.compileAsync` can't be trusted while something is drawn at the same time. It asks each material for its present program, which may be the one for the screen again, and then says too early that all are ready. On Windows the page stood still for 1.7 to 2.8 s because of that. `prepare` therefore remembers which programs were missing.
+
+Measured on 2026-12-24 on the owner's Mac with the built game, at load 10 to 20, all experiments on, with programs it had never seen:
 
 | | Before | After |
 |---|---|---|
 | The question with its two pictures | 2.1 s (one run) | 0.05 s |
-| The page stands still after the question | 1.2 to 1.5 s, and 0.3 s later on | once, for 0.55 s |
-| The jar shows | 1.8 to 2.1 s | 2.5 to 2.7 s |
+| The page stands still after the question | 1.2 to 1.5 s, and 0.3 s later on | once, for 0.2 s |
+| The jar shows | 1.8 to 2.1 s | 2.2 to 2.3 s |
 
-So the jar itself comes about 0.6 s later, behind a question that people look at for longer than that. Where nothing is asked, everything is still made at once, because that is quickest. On an imitated phone with a slow line (1.6 Mbit/s, processor 4 times slower) the question is there after 0.5 s instead of 4.2, and the jar after 4.4 instead of 4.3. The half second that is left goes into the light of the room, which three.js works out in one go.
+So the jar itself comes a little later, behind a question that people look at for longer than that. Where nothing is asked, everything but the light of the room is still made at once, because that is quickest. On an imitated phone with a slow line (1.6 Mbit/s, processor 4 times slower) the question is there after 0.5 s instead of 4.2, and the jar after 4.4 instead of 4.3.
+
 ## A plant in the hand shows how big it gets
 
 Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down.

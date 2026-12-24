@@ -72,6 +72,7 @@ import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
 import { caughtUp, drawOnce, prepare, seenIn } from "./render/prepare";
+import { rendererOn } from "./render/rehearse";
 import { blow, loadModels, prepareModelsWith, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
@@ -112,7 +113,7 @@ const history = new History();
 const calm = askCalm();
 const sounds = createSounds(() => window.localStorage, tryouts.on("touch"));
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = rendererOn(canvas);
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
 // When the graphics were taken away and come back, what was drawn once is gone, such as the light of the room.

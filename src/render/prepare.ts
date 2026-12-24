@@ -7,6 +7,12 @@ const ALONE = 2;
 
 const POINT = new THREE.Vector4(0, 0, 1, 1);
 
+/** How often the browser is asked whether it is done. */
+const POLL_MS = 10;
+
+/** three.js has this, and its types don't. */
+type Program = THREE.WebGLProgram & { isReady(): boolean };
+
 const pause = (milliseconds: number) => new Promise<void>((done) => setTimeout(done, milliseconds));
 
 /** Resolves once the graphics card has done everything it was asked for, without holding up the page. */
@@ -37,10 +43,13 @@ function into<T>(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget 
  * browser makes them side by side, and the page can be used meanwhile.
  */
 export async function prepare(renderer: THREE.WebGLRenderer, things: THREE.Object3D, camera: THREE.Camera, target: THREE.WebGLRenderTarget | null = null, scene = things as THREE.Scene): Promise<void> {
-  const made = into(renderer, target, () => renderer.compileAsync(things, camera, scene));
+  into(renderer, target, () => renderer.compile(things, camera, scene));
   // Otherwise the browser would only begin with them once it is asked for something else.
   renderer.getContext().flush();
-  await Promise.race([made, pause(LONGEST_MS)]);
+  // `compileAsync` would ask each material for its program, and when the jar is drawn meanwhile, that is another one again.
+  const coming = ((renderer.info.programs ?? []) as Program[]).filter((program) => !program.isReady());
+  const until = performance.now() + LONGEST_MS;
+  while (!coming.every((program) => program.isReady()) && performance.now() < until) await pause(POLL_MS);
 }
 
 /**
