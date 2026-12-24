@@ -421,3 +421,7 @@ Climbing plants follow a filled-in slope at the side of everything tall, because
 After a night of experiments, `main.ts` held a part of each: a variable, a rule for when to draw, a few lines in the loop. Each is now an `Extra` in `src/app/extras/`. It moves on in `step` and returns after how many milliseconds it needs a new picture, and the loop draws when the most impatient of them is due. An experiment can so be added or taken out without reading the others. The tools behind Ground, the keys and the way a landscape shows moved to files of their own.
 
 Things that had been written twice, such as noise, easing and what the browser remembers, are kept once. `CLAUDE.md` lists them.
+
+## The jar grows before your eyes when you return
+
+With the switch `return` the plants are drawn as they were when the jar was last saved, and then as they grow to today. Growth slows down with age, so playing the time evenly would show all of it in the first moment after two months away. `ageBetween` therefore spreads the change evenly and not the time. Only the drawing waits, and the jar can be used from the first moment. The first click, key or scroll does what it always does, and the plants catch up in the usual way, which takes about a second.
