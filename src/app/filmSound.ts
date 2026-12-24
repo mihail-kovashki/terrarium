@@ -14,10 +14,10 @@ const [STEP, GLIDE] = [0.25, 0.5];
 /**
  * A place in the game is a whisper beside the player's own hands. In a film it
  * is all there is, so its louder moments are brought to about this level, which
- * is still soft beside other films. A place that hardly makes a sound stays quieter.
+ * is heard between other films and still softer than most. A place that hardly makes a sound stays quieter.
  */
-const LOUD = 0.032;
-const [MOST, HIGHEST] = [25, 0.6];
+const LOUD = 0.072;
+const [MOST, HIGHEST] = [55, 0.7];
 /** Creatures wait for so long between two calls that a film would often miss them. */
 const BUSY = { turn: 1.5, passing: 3 };
 /** Coders put a little silence before what they are given, of a length that few of them tell. So they get this much more of the sound first, which the film leaves out. */
