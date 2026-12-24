@@ -707,3 +707,13 @@ What has a face or a door turns towards whoever puts it down (`turnTowards` in `
 
 Painted ground runs out in one short, even slope of two and a half cells. It used to depend on how long and how strongly one painted: at once it showed the grid, and as a thin fringe it was ragged, because the ground's shader moves its edge a little.
 What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. A model that shines, flutters or turns has a shader of its own, so it only counts as loaded once that is made. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.
+
+## A picture of the jar stands where the jar will be
+
+Between the first question and the jar there was only the outline of one. Now a picture of the bare jar stands behind the question, the plants come into it for whoever chooses the planted one, and it melts into the real jar once that is drawn and its plants stand still (`src/app/waiting.ts`).
+
+- The pictures are taken by `npm run pictures -- --welcome` with the game's own camera, one wide and one tall for phones, 10 to 17 KB each. Held against the real jar in windows of five shapes, the best match was with no shift and no change of size.
+- The game moves the jar up to make room for the tools, but not what is behind it. The usual room is in the pictures already, and only the few points that are left move the whole picture.
+- The reflection in water comes about a second after the jar on a first visit, so it is not in the pictures either. Waiting for it kept the tools away for a second longer.
+- They show the jar by day. At other hours the melting takes twice as long, and looks as if the light changed.
+- When the first landscape or its planting changes, the pictures have to be taken again.

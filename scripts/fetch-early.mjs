@@ -1,5 +1,5 @@
 /** What the first question needs. `tests/beginning.test.ts` has the same list. */
-const EARLY = ["app/beginning", "app/kept", "app/release", "app/trouble", "firstLandscape"].map((file) => `/src/${file}.ts`);
+const EARLY = ["app/beginning", "app/kept", "app/release", "app/trouble", "app/waiting", "firstLandscape"].map((file) => `/src/${file}.ts`);
 export const isEarly = (id) => id.includes("vite/preload-helper") || EARLY.some((file) => id.endsWith(file));
 
 /**

@@ -74,18 +74,18 @@ async function each(list, run, together = 2) {
 }
 
 /** A small picture as the game itself shows it. */
-async function small(path, side, file) {
-  const page = await browser.newPage({ viewport: { width: side, height: side }, deviceScaleFactor: 1 });
+async function small(path, side, file, quality = 0.8) {
+  const page = await browser.newPage({ viewport: typeof side === "number" ? { width: side, height: side } : side, deviceScaleFactor: 1 });
   await page.goto(address + path);
   await page.waitForFunction(() => document.body.dataset.ready, undefined, { timeout: 30_000 });
   await page.waitForTimeout(150);
   const png = (await page.screenshot({ type: "png" })).toString("base64");
-  const webp = await page.evaluate(async (data) => {
+  const webp = await page.evaluate(async ([data, quality]) => {
     const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
     const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
     canvas.getContext("2d").drawImage(image, 0, 0);
-    return canvas.toDataURL("image/webp", 0.8).split(",")[1];
-  }, png);
+    return canvas.toDataURL("image/webp", quality).split(",")[1];
+  }, [png, quality]);
   writeFileSync(file, Buffer.from(webp, "base64"));
   await page.close();
 }
@@ -132,6 +132,15 @@ try {
     // As young as a planted jar begins: YOUNG in src/app/planting.ts.
     await small(`/picture.html?landscape=${FIRST_LANDSCAPE}&zoom=1.14&whole&age=0.357`, 480, "public/welcome/planted.webp");
     await small(`/picture.html?landscape=${FIRST_LANDSCAPE}&zoom=1.14&whole&empty`, 480, "public/welcome/empty.webp");
+    // What stands where the jar will be until it can be drawn, as the game itself shows it.
+    const { SHAPES, LIFTED } = await server.ssrLoadModule("/src/app/waiting.ts");
+    for (const [shape, aspect] of Object.entries(SHAPES)) {
+      const size = shape === "wide" ? { width: Math.round(640 * aspect), height: 640 } : { width: 480, height: Math.round(480 / aspect) };
+      const lifted = LIFTED[shape] * (shape === "wide" ? size.height : size.width);
+      for (const [what, how] of [["planted", "age=0.357"], ["empty", "empty"]]) {
+        await small(`/picture.html?landscape=${FIRST_LANDSCAPE}&game=${lifted}&${how}`, size, `public/welcome/${what}-${shape}.webp`, 0.6);
+      }
+    }
   } else {
     mkdirSync(out, { recursive: true });
     const options = ["close", "empty"].filter(flag).map((name) => `&${name}`).join("") + (value("view") ? `&${value("view")}` : "");

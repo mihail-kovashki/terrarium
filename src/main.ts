@@ -58,6 +58,7 @@ import { makeExtras, readTryouts, showTryouts } from "./app/tryouts";
 import { createWaterControl } from "./app/waterControl";
 import { landscapeOf, waterOf } from "./landscape";
 import { seasonFelt } from "./render/seasons";
+import { isComplete, isCovered, lift } from "./app/waiting";
 import { createWelcome } from "./app/welcome";
 import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
@@ -236,7 +237,12 @@ const soilTool = createSoilTool({ ...onGround, camera: orbit.camera });
 const KINDS_HIGH = tryouts.on("layers") || tryouts.on("dew") ? 36 : 0;
 /** The bench is as high as what lies on it, so it makes room by itself. */
 const benched = tryouts.on("bench");
-const makeRoom = (pixels: number) => void (benched || orbit.raise(pixels));
+const raise = (pixels: number) => {
+  orbit.raise(pixels);
+  lift(pixels);
+};
+const makeRoom = (pixels: number) => void (benched || raise(pixels));
+if (!benched) lift(0);
 const groundBar = createGroundBar(soilTool, (pixels) => makeRoom(pixels > 0 ? pixels + KINDS_HIGH : pixels));
 const layerTool = tryouts.on("layers") ? createLayerTool(onGround) : undefined;
 
@@ -635,7 +641,7 @@ if (tryouts.on("bonsai")) {
   door.addEventListener("click", () => window.location.assign("bonsai.html"));
 }
 if (benched) {
-  bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise: orbit.raise });
+  bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise });
   refreshBar();
 }
 
@@ -672,7 +678,7 @@ if (lost) notice.say(lost, []);
 if (tryouts.on("welcome")) {
   welcome = createWelcome({
     state,
-    plant: () => void startPlanted(),
+    plant: startPlanted,
     chooseLandscape: jarMenu.choose,
     notice,
     busy: () => planting || arrange.carrying !== undefined || waits(),
@@ -833,7 +839,8 @@ renderer.setAnimationLoop((now) => {
   if (renderer.shadowMap.autoUpdate) shadowed = now;
   renderer.render(scene, orbit.camera);
   renderer.shadowMap.autoUpdate = true;
-  show();
+  // A picture of the jar may stand in front of it, which it has to match before that goes.
+  if (!isCovered() || (isComplete() && !turning && !moving)) show();
   if (acting || frame.busy || turning) changedLook = true;
   else if (bench && changedLook && quiet > PORTRAIT_AFTER_MS && !ground.inHand()) {
     bench.portray(canvas, orbit.camera);

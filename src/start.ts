@@ -1,20 +1,29 @@
 import { askHow, asksFirst, looksNew, questionShown } from "./app/beginning";
 import { showTrouble } from "./app/trouble";
+import { fetchPicture, melt, standIn } from "./app/waiting";
 
 // This file and what it imports are all that a first visit waits for, so nothing large may come in here.
 
 // Somebody may also come with a link that says what there is to see.
 const asks = window.location.hash.length <= 1 && asksFirst(window.location.search) && looksNew();
-if (asks) void askHow();
+if (asks) {
+  void askHow().then((way) => void (way === "planted" && standIn("planted")));
+  // What the question itself shows comes first.
+  void questionShown().then(() => {
+    void standIn("empty");
+    fetchPicture("planted");
+  });
+}
 
 void (asks ? questionShown() : Promise.resolve())
   .then(() => import("./load"))
   .then(({ load }) => load())
   .then(
-    () => document.querySelector("#coming")!.remove(),
+    () => melt(),
     (error: unknown) => {
       console.error(error);
       document.querySelector<HTMLDialogElement>("#welcome")?.close();
+      document.querySelector("#coming")?.remove();
       showTrouble();
     },
   );

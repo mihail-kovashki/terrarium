@@ -58,6 +58,6 @@ describe("the first question", () => {
       for (const [, from] of text.matchAll(/^(?:import|export)(?! type)[^;]*? from "(\.[^"]+)";/gms)) follow(new URL(`${from}.ts`, `file:///${file}`).pathname.slice(1));
     };
     follow("src/start.ts");
-    expect([...seen].sort()).toEqual(["src/app/beginning.ts", "src/app/kept.ts", "src/app/release.ts", "src/app/trouble.ts", "src/firstLandscape.ts", "src/start.ts"]);
+    expect([...seen].sort()).toEqual(["src/app/beginning.ts", "src/app/kept.ts", "src/app/release.ts", "src/app/trouble.ts", "src/app/waiting.ts", "src/firstLandscape.ts", "src/start.ts"]);
   });
 });

@@ -4,6 +4,7 @@ import { askedHow, askHow, looksNew } from "./beginning";
 import { keep, readKept } from "./kept";
 import type { Notice } from "./notice";
 import { isQuiet } from "./quiet";
+import { waitFor } from "./waiting";
 
 const TOLD = "terrarium.toldAboutGrowing";
 
@@ -22,7 +23,7 @@ export const isWorthReturning = (state: Pick<JarState, "items">): boolean => sta
 
 interface Options {
   state: JarState;
-  plant(): void;
+  plant(): Promise<void>;
   chooseLandscape(): void;
   notice: Notice;
   /** Whether the player is in the middle of something. */
@@ -34,7 +35,7 @@ export function createWelcome({ state, plant, chooseLandscape, notice, busy }: O
   // Usually it was asked long before there was a jar.
   const answer = askedHow() ?? (state.items.length === 0 && looksNew() ? askHow() : undefined);
   void answer?.then((way) => {
-    if (way === "planted") plant();
+    if (way === "planted") waitFor(plant());
     else if (way === "landscape") chooseLandscape();
     // By now something may stand in the jar, because its buttons work beside a closed question.
     else if (way === "empty" && state.items.length === 0) document.body.classList.add("newcomer");
