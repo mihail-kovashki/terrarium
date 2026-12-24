@@ -9,6 +9,8 @@ import { offers } from "./offers";
 
 /** How far the plants in a landscape's picture have grown, as part of the way to full size. */
 export const PICTURED = 0.75;
+/** The same for a jar that starts young: old enough for tulips to be open, with half of the blossom still to come. */
+export const YOUNG = 5 / 14;
 
 /** What stands in the landscape's picture, and the models that takes. Places are as seen from the front. */
 export function pictured(landscape: string) {

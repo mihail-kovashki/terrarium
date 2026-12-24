@@ -29,7 +29,7 @@ export function startsPlanted(seed: number): boolean {
 }
 
 /** Saving the jar to a file, opening one, and going back to the jar before. */
-export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLandscape: (name: string) => void, offersTank: () => boolean, seeShelf: () => boolean, withArt: () => boolean) {
+export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLandscape: (name: string) => void, offersTank: () => boolean, seeShelf: () => boolean, withArt: () => boolean, startsYoung: () => boolean) {
   const panel = document.querySelector<HTMLDetailsElement>(".jar")!;
   const saveButton = document.querySelector<HTMLButtonElement>("#save-copy")!;
   const openButton = document.querySelector<HTMLButtonElement>("#open-copy")!;
@@ -94,6 +94,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
     change: changeLandscape,
     current: () => jar.state.landscape,
     offersTank,
+    startsYoung,
   });
   const choose = (mode: "new" | "change") => () => {
     panel.open = false;

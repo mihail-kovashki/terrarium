@@ -21,11 +21,15 @@ interface Options {
   current(): string;
   /** Whether an aquarium can be chosen too. */
   offersTank(): boolean;
+  /** Whether a planted jar starts younger than its picture shows it. */
+  startsYoung(): boolean;
 }
 
 const BEGIN = "terrarium.begin";
 
 const SVG = "http://www.w3.org/2000/svg";
+
+const YOUNG = "It starts young, and grows into its picture in about a week.";
 
 const TEXT = {
   new: { title: "Start a new jar", note: "Pick a glass, then a landscape. The jar you have now is kept, and keeps growing." },
@@ -33,10 +37,12 @@ const TEXT = {
 };
 
 /** Pictures of every landscape to choose from, and of the jars the player already has. */
-export function createChooser({ shelf, seeShelf, start, take, change, current, offersTank }: Options) {
+export function createChooser({ shelf, seeShelf, start, take, change, current, offersTank, startsYoung }: Options) {
   const dialog = document.querySelector<HTMLDialogElement>("#chooser")!;
   const title = document.querySelector<HTMLElement>("#chooser-title")!;
   const note = document.querySelector<HTMLElement>("#chooser-note")!;
+  const young = document.createElement("span");
+  young.textContent = YOUNG;
   const moods = document.querySelector<HTMLElement>("#chooser-moods")!;
   const list = document.querySelector<HTMLElement>("#chooser-list")!;
 
@@ -61,6 +67,7 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
   /** Planted, as the pictures promise, until the player chooses otherwise. */
   let planted = readKept(BEGIN) !== "empty";
   const showBegin = () => {
+    young.hidden = !planted || !startsYoung();
     for (const button of beginnings) button.setAttribute("aria-pressed", String((button.dataset.begin === "planted") === planted));
   };
   for (const button of beginnings) {
@@ -70,7 +77,6 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
       showBegin();
     });
   }
-  showBegin();
 
   document.querySelector("#chooser-close")!.addEventListener("click", () => dialog.close());
   // A click beside it lands on the dialog itself.
@@ -102,7 +108,9 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
     open(mode: "new" | "change") {
       title.textContent = TEXT[mode].title;
       note.textContent = TEXT[mode].note;
+      if (mode === "new") note.append(young);
       vessels.hidden = begin.hidden = mode !== "new";
+      showBegin();
       for (const { one, button } of buttons) button.hidden = one === TANK && !offersTank();
       pickVessel(undefined);
       const card = (name: string): HTMLElement => {
