@@ -36,6 +36,8 @@ export interface Landscape {
   group: LandscapeGroup;
   /** How it feels, in a few words. */
   feel: string;
+  /** No longer offered, because another one does the same better. Jars that have it keep it. */
+  retired?: true;
   /** What it looks best in, by the vessel's name: the jar when left out. The player can choose any other. */
   vessel?: string;
   /** The shape of a new jar's ground. Changing a jar's landscape later leaves its ground alone. */
