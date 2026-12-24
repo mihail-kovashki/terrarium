@@ -985,3 +985,13 @@ Which go together follows from the moods, groups and offers (`src/app/sheets.ts`
 ## A stone has a weight, but only for the eye
 
 With `hands` on, stones and wood lag behind the pointer, fall and settle by their size (`src/render/heft.ts`). Before, a boulder glided down on the same soft spring as a fern, and bounced. The state knows nothing of it: a thing is where it was put from the first moment, so saves and undo are as before, and the last of the movement always ends exactly there. A stone never pushes a plant aside for good, because nothing a player placed is ever moved. Without movement, for who asked for that, it only falls.
+The first is the shelf. When a second jar is begun, the first stands there and the new one is set down beside it, for four and a half seconds. Then the shelf goes into the jar's label, where it is found again. With less movement, it closes at once.
+
+The other two are small pictures on white paper, laid down beside the jar on a return (`src/app/prints.ts`):
+
+- **Take a picture**, from the first day on: the jar as it stands, in the last light of the day whatever hour it is. It leads to the camera, which opens in that light.
+- **Its first day**, once a week has passed. It leads to that page of what the jar remembers.
+
+They come when nothing else speaks and the hand is still, only to a jar with six things in it, and go after half a minute. While the first day is drawn, the jar stands still for a moment, because both share their light. All of it is behind the switch `doors`.
+
+Films, the spoon, the path and precise tools are left to be found. The surprises of a landscape are never hinted at.

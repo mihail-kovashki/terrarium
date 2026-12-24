@@ -5,7 +5,7 @@ import { keep, readKeptJson } from "./kept";
  * the moment they fit: at most one in a visit, and none that the player has
  * already found. Whoever ignores one is not asked again.
  */
-export type Door = "shelf";
+export type Door = "shelf" | "picture" | "first day";
 
 const KEY = "terrarium.doors";
 /** Whoever loads the page again within this time is still on the same visit. */

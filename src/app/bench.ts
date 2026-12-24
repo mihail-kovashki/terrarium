@@ -1,8 +1,9 @@
-import * as THREE from "three";
+import type * as THREE from "three";
 import { LANDSCAPES, landscapeOf } from "../landscape";
 import { lifeOf } from "../sim/life";
 import type { JarState } from "../sim/state";
 import { ageOf } from "./age";
+import { copyJar } from "./aroundJar";
 import type { GroundTools } from "./groundTools";
 import { START_HERE } from "./moods";
 import { createMoreButton } from "./moreButton";
@@ -275,16 +276,7 @@ export function createBench({ state, ground, hasWater, away, waits, raise, plant
      * at once, because the browser clears the drawing afterwards.
      */
     portray(drawing: HTMLCanvasElement, camera: THREE.Camera) {
-      const { rim, half } = state.soil.vessel;
-      const middle = new THREE.Vector3(0, rim / 2, 0);
-      const reach = Math.max(rim / 2, half.x) * 1.15;
-      const above = new THREE.Vector3(0, reach, 0).applyQuaternion(camera.quaternion).add(middle).project(camera);
-      const at = middle.project(camera);
-      const side = Math.min(Math.abs(above.y - at.y) * drawing.height, drawing.width, drawing.height);
-      const within = (center: number, size: number) => Math.min(Math.max(center - side / 2, 0), size - side);
-      const x = within(((at.x + 1) / 2) * drawing.width, drawing.width);
-      const y = within(((1 - at.y) / 2) * drawing.height, drawing.height);
-      portrait.getContext("2d")!.drawImage(drawing, x, y, side, side, 0, 0, PORTRAIT, PORTRAIT);
+      copyJar(drawing, camera, state.soil.vessel, portrait);
       portrait.hidden = false;
       picture.hidden = true;
       // The first words were written before the jar had caught up with the time away.

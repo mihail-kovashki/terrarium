@@ -47,6 +47,8 @@ import { offerNamed, offers } from "./app/offers";
 import { followOtherTabs, sayKeptAside } from "./app/otherTabs";
 import { createKeptViews } from "./app/keptViews";
 import { createPhotoMode } from "./app/photoMode";
+import { layPrint } from "./app/prints";
+import { copyJar } from "./app/aroundJar";
 import { createPace } from "./app/pace";
 import { createPicker } from "./app/pointer";
 import { showFirstShelf } from "./app/firstShelf";
@@ -795,6 +797,47 @@ if (!jar.unread && tryouts.on("welcome")) {
 /** What the player has built decides who and what turns up. */
 const invites = tryouts.on("guests");
 
+/** The last light of the day, in which every jar looks its best. */
+const GOLDEN_HOUR = 18.4;
+/** Whether another jar is being drawn with what all jars share. This one then stands still for a moment. */
+let posing = false;
+const aside = async <T>(draw: () => Promise<T>): Promise<T> => {
+  posing = true;
+  try {
+    return await draw();
+  } finally {
+    posing = false;
+  }
+};
+/** Across, in pixels: 108 on a sharp screen. */
+const PRINT = 216;
+if (tryouts.on("doors")) {
+  const { firstDay } = found.find((extra) => extra.firstDay) ?? {};
+  layPrint({
+    state,
+    away,
+    // Whoever is just moving the pointer is on the way to something.
+    waits: () => waits() || hand.quiet(performance.now()) < 1500 || planting || !prepared || isCovered() || covers.open || arrange.carrying !== undefined || arrange.dragging || ground.inHand(),
+    picture: {
+      caption: "Take a picture",
+      title: "Your jar in the last light of the day",
+      picture() {
+        const print = Object.assign(document.createElement("canvas"), { width: PRINT, height: PRINT });
+        // Nobody sees the other light, because the next picture is drawn before the browser shows this one.
+        day?.pose(GOLDEN_HOUR);
+        renderer.render(scene, orbit.camera);
+        copyJar(canvas, orbit.camera, vessel, print);
+        day?.pose(undefined);
+        renderer.render(scene, orbit.camera);
+        print.style.filter = canvas.style.filter;
+        return print;
+      },
+      press: () => photoMode.openAt(GOLDEN_HOUR),
+    },
+    firstDay: firstDay && { caption: "Its first day", title: "What this jar remembers", picture: () => aside(firstDay.picture), press: firstDay.open },
+  });
+}
+
 /** The season for whoever lives in the jar. */
 const season = () => seasonFelt(landscapeOf(state.landscape), seasons?.season ?? "summer");
 
@@ -957,7 +1000,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  if (covers.top && !covers.top.shows && covers.top !== photoMode) return;
+  if (posing || (covers.top && !covers.top.shows && covers.top !== photoMode)) return;
   if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
   // Behind a picture, everything goes to where it belongs at once.
