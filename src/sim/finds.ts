@@ -10,7 +10,10 @@ import { fromCore } from "./vessel";
 
 /** What can happen in a jar by itself. */
 export const FINDS = ["mushrooms", "shoot", "flower", "bloom", "leaves", "acorn", "snail", "shell", "cone", "feather", "clam", "chrysalis"] as const;
-export type FindName = (typeof FINDS)[number];
+/** What somebody small left there, one for each step of a story. See `craft.ts`. They never come by chance. */
+export const TRACES = ["boat"] as const;
+export type FindName = (typeof FINDS)[number] | (typeof TRACES)[number];
+export const isTrace = ({ what }: Pick<Find, "what">): boolean => what === "boat";
 
 /** Something that came by itself. It is never in the way, and nothing the player placed changes because of it. */
 export interface Find {
@@ -54,6 +57,7 @@ const STAYS: Record<FindName, number> = {
   feather: 5 * DAY_MS,
   clam: 7 * DAY_MS,
   chrysalis: 5 * DAY_MS,
+  boat: Infinity,
 };
 /** A jar stays the player's own work, so there are never more than a few. */
 const MOST = 6;
@@ -103,7 +107,7 @@ const JUST_NOW = DAY_MS / 72;
 const DRIES = DAY_MS / 4;
 
 /** Whether it is still about to come, and only its bud is there. */
-export const isAhead = ({ born }: Find, age: number): boolean => born > age;
+export const isAhead = ({ what, born }: Find, age: number): boolean => born > age && SHOWS_AHEAD.has(what);
 
 /** Whether its butterfly has flown. Never say so while somebody looks on. */
 export const hasFlown = ({ born }: Find, age: number): boolean => age - born > DRIES;
@@ -139,6 +143,7 @@ const BESIDE: Record<FindName, (item: Item) => boolean> = {
   feather: () => true,
   clam: () => true,
   chrysalis: () => true,
+  boat: () => false,
 };
 
 /** Whether the thing it came beside is still in the jar. */
@@ -163,7 +168,7 @@ export function live(state: JarState, climate: Climate, water: number | undefine
     const born = Math.round((turn + 0.35 + 0.5 * random()) * EVERY);
     if (born <= from || born > state.age) continue;
     const there = [...before, ...came].filter((find) => stays(find, state.age) && belongs(find, state));
-    const find = there.length < most ? happen(state, climate, water, there, random, born, season, lately) : undefined;
+    const find = there.filter((one) => !isTrace(one)).length < most ? happen(state, climate, water, there, random, born, season, lately) : undefined;
     // While somebody was away for long, much came and went that nobody saw.
     if (find && stays(find, state.age)) came.push(find);
   }
@@ -288,7 +293,7 @@ function happen(state: JarState, climate: Climate, water: number | undefined, th
 const isWet = ({ soil }: JarState, water: number | undefined, x: number, z: number): boolean => water !== undefined && soilHeight(soil, x, z) < water + 0.01;
 
 /** How far it covers the ground. Moss and vines spread much further than their foot. */
-const covers = (item: Item) => reachOf(item) * (speciesOf(item)?.clings === true ? 2.1 : 1);
+export const covers = (item: Item) => reachOf(item) * (speciesOf(item)?.clings === true ? 2.1 : 1);
 
 /** A free spot at the foot of something, on the side where the player last looked from if there is one. */
 function spot(state: JarState, item: Item, water: number | undefined, there: readonly Find[], random: Random, gap: number, mayBeWet: boolean, steepest: number): { x: number; z: number } | undefined {

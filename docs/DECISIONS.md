@@ -1015,3 +1015,14 @@ A good picture of a jar takes the right side, height, light and sharpness at onc
 ## The hollow for a plant is only drawn
 
 With `hands` on, a plant opens a small hollow when it touches down, and the earth closes around the stem when the tweezers let go (`src/render/dug.ts`). The ground itself is never dug: its height decides where everything stands, and a hollow that stayed would move what a player placed near it. So the loose earth lies on top of the ground, with a dark place where the hollow would be, and a few seconds later it is level again. Sand comes out finer and in more grains than earth. Under water there is none, because it came through the surface of shallow ponds.
+## A story is told by what lies there
+
+Behind the switch `stories`, a mouse in a jar builds a boat. Whoever comes back after eight hours or more finds the next step: half a walnut shell, the shell on two twigs with a mast ready, the mast up and a leaf laid out, the leaf as a sail, and at last a flag and a lamp that is lit. In a jar with water it floats then. Nobody sees the mouse at work, and no line of text ever speaks of the boat, so whoever finds it has found it alone.
+
+- **One step for each return, however long it was.** With a step for each day, whoever stays away for a week would miss the story. This way it waits.
+- **Each step is a find of its own in the save** (`src/sim/craft.ts`), all with the name `boat`. A version that doesn't know the name leaves them out when it reads the jar, so the save format stays as it is. How many there are is how far the boat is.
+- **It keeps out of the way.** It only uses free and level ground beside the mouse. When the player puts something there, the boat is hidden, and on the next return it stands elsewhere, if there is room. Nothing the player placed moves. When the mouse goes, so does its boat.
+- **It is not one of the things that come by chance.** It counts for nothing in `live` and `promise`, and nothing is on its way beside it.
+- **A mouse only gets one boat.** Finished, it stays as it is. A second story should be about somebody else.
+
+The boat is made in code, like the plants, because it has to follow the ground and change by step. A story that needs furniture or cloth should ask for models.

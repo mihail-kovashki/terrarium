@@ -1,4 +1,4 @@
-import { FINDS, type Find } from "./finds";
+import { FINDS, TRACES, type Find } from "./finds";
 import { isItemKind, type Item } from "./items";
 import { MOST_HANDS, MOST_LINE, MOST_NAME, plain, type Hand } from "./hands";
 import { guessPages } from "./pages";
@@ -296,7 +296,7 @@ function readHand(value: unknown): Hand {
 /** One that this version doesn't know, from a newer one, is left out. It came by itself, so nothing of the player's is lost. */
 function readFind(value: unknown): Find[] {
   const find = object(value, "find");
-  const what = FINDS.find((known) => known === find.what);
+  const what = [...FINDS, ...TRACES].find((known) => known === find.what);
   if (!what || (find.plant !== null && !isItemKind(find.plant))) return [];
   return [{
     what,

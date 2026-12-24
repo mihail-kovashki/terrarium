@@ -7,7 +7,7 @@ import { budShape } from "../sim/shapes/bud";
 import { findShape } from "../sim/shapes/found";
 import { fitPlant } from "../sim/shapes/fit";
 import { soilHeight } from "../sim/soil";
-import { belongs, hasFlown, isAhead, stays, type Find, type FindName } from "../sim/finds";
+import { belongs, hasFlown, isAhead, isTrace, stays, type Find, type FindName } from "../sim/finds";
 import type { JarState } from "../sim/state";
 import type { ItemsView } from "./items";
 import { MATERIALS, shapeGeometry } from "./shape";
@@ -33,7 +33,7 @@ const AT_ONCE_FROM_BUD = 0.78;
 const PARTS = 0.3;
 /** A bud swells for about this long. */
 const SWELLS = DAY_MS / 3;
-const SIZE: Record<FindName, number> = { mushrooms: 0.62, shoot: 1, flower: 0.62, bloom: 1, leaves: 1, acorn: 1, snail: 1, shell: 1, cone: 1, feather: 1, clam: 1, chrysalis: 1 };
+const SIZE: Record<FindName, number> = { mushrooms: 0.62, shoot: 1, flower: 0.62, bloom: 1, leaves: 1, acorn: 1, snail: 1, shell: 1, cone: 1, feather: 1, clam: 1, chrysalis: 1, boat: 1 };
 /** What is easily overlooked is drawn a little larger while it waits. */
 const LARGER: Partial<Record<FindName, number>> = { mushrooms: 1.35, flower: 1.2, shoot: 1.2 };
 /** These are the same thing before and after, only closed at first. Everything else comes out of a bud. */
@@ -123,7 +123,7 @@ export function createFindsView(state: JarState, items: ItemsView, buds = false)
         shown.delete(find);
       }
       for (const find of state.finds) {
-        if (shown.has(find)) continue;
+        if (shown.has(find) || isTrace(find)) continue;
         const mesh = new THREE.Mesh(new THREE.BufferGeometry(), MATERIALS.plain);
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.frustumCulled = false;
