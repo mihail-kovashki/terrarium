@@ -4,7 +4,7 @@ import type { JarState } from "../sim/state";
 import type { Vessel } from "../sim/vessel";
 import { VESSELS } from "../sim/vessels";
 import { keep, readKept } from "./kept";
-import { inMood, MOODS, START_HERE, surprise } from "./moods";
+import { inMood, MOODS, OFFERED, START_HERE, surprise } from "./moods";
 import type { Shelved } from "./storage";
 
 interface Options {
@@ -162,7 +162,7 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
     );
     const all = () =>
       LANDSCAPE_GROUPS.flatMap((group) => {
-        const names = [...LANDSCAPES].filter(([, landscape]) => landscape.group === group).map(([name]) => name);
+        const names = [...OFFERED].filter(([, landscape]) => landscape.group === group).map(([name]) => name);
         return names.length ? [section(group, names.map(card))] : [];
       });
 
@@ -190,7 +190,7 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
     // The bench has the shelf in the menu of the jar.
     if (jars.length && !document.body.classList.contains("benched")) chip("Your other jars", others, "All of them, on the shelf");
     for (const mood of MOODS) chip(mood.label, () => [section("", inMood(mood).map(card), true)]);
-    chip(`All ${LANDSCAPES.size}`, all);
+    chip(`All ${OFFERED.size}`, all);
 
     const surpriseMe = document.createElement("button");
     surpriseMe.type = "button";
