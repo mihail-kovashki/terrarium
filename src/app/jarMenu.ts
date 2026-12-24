@@ -82,14 +82,30 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
     showOlder(false);
   });
 
+  const showButton = document.querySelector<HTMLButtonElement>("#show-or-give")!;
+  const showChoices = document.querySelector<HTMLElement>("#show-choices")!;
+  const showWays = (open: boolean) => {
+    showChoices.hidden = !open;
+    showButton.setAttribute("aria-expanded", String(open));
+  };
+  showButton.addEventListener("click", () => showWays(!!showChoices.hidden));
   panel.addEventListener("toggle", () => {
+    // Where a picture is the only way, there is nothing to choose.
+    const isOne = [...showChoices.children].filter((one) => !(one as HTMLElement).hidden).length < 2;
+    showButton.hidden = isOne;
+    showWays(isOne);
+  });
+
+  // The copies are in one of the two menus.
+  const refreshCopies = () => {
     message.textContent = "";
     showOthers();
     const copy = jar.older();
     olderButton.hidden = !copy;
     if (copy) olderButton.textContent = `Before the update of ${new Date(copy.at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`;
     showOlder(false);
-  });
+  };
+  for (const menu of document.querySelectorAll(".jar, .time")) menu.addEventListener("toggle", refreshCopies);
 
   saveButton.addEventListener("click", () => {
     message.textContent = "";
@@ -178,11 +194,14 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
     saved(kept: boolean) {
       const text = kept
         ? ""
-        : "This browser isn't keeping your jar right now. To hold on to it, choose Save a copy in the Jar menu.";
+        : `This browser isn't keeping your jar right now. To hold on to it, choose Save a copy in ${whereCopiesAre()}.`;
       if (unsaved.textContent !== text) unsaved.textContent = text;
     },
   };
 }
+
+/** For sentences that send the player there. */
+export const whereCopiesAre = (): string => (document.body.classList.contains("benched") ? "Settings" : "the Jar menu");
 
 export const newSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0]!;
 
