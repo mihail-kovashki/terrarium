@@ -577,6 +577,26 @@ With the switch `touch`, what the hand tools do is cut from real recordings (`do
 
 The recorded hand had strokes of its own, so `hand.py` evens them out, and the player's hand brings them back. The rake keeps most of its strokes, because an even hiss sounds like a fan. A stone keeps the sound made in code: the only recording found was a dropped brick, a short tap without weight. All of it was set by measuring and not by ear.
 
+## Nothing is worked out that gives no light or is not seen
+
+On 2026-12-24 the owner asked for the game to become much quicker, in passes. The first took out two things that changed no picture:
+
+- The three lamps are always in the scene, because adding a light later makes every material start again. three.js worked out the shine of each at every point of everything, also by day, when they are out. Now each point first asks whether a lamp is lit and near (`src/render/lamps.ts`).
+- The backdrop was drawn first and over the whole screen, and alone cost about 1 ms of 8 to 9 close up. It now comes after everything solid, and is worked out only where it shows.
+
+Medians by the graphics card's own clock on the owner's M1 Max at 3024 × 1964, with 30 grown things and all experiments on, drawn turn by turn with the version before. The Mac was busy with other work (load 6 to 12), and one run differs from the next by up to 1 ms.
+
+| While the camera turns | Before | After |
+|---|---|---|
+| Hot spring, very close | 9.0 ms | 7.1 ms |
+| Fog forest, very close | 7.8 ms | 6.0 ms |
+| Kelp forest, very close | 7.0 ms | 6.0 ms |
+| Reef in the aquarium, very close | 6.9 ms | 5.6 ms |
+| Hot spring, from the usual place | 3.9 ms | 3.8 ms |
+
+A whole frame takes 2 to 3 ms longer than the card works: under 1 ms is our own code, and the rest is handing the work over and waiting for the answer. Shadows cost less than 0.1 ms there, and hiding the plants makes a close view slower, because the ground behind them is dearer than they are.
+
+`npm run measure` takes such numbers, and with `--parts` what each part costs. `npm run compare` holds the pictures of two checkouts against each other: over 16 landscapes by day, close up and by night, no point differed by more than 1 of 255.
 ## A newcomer chooses between two pictures
 
 With the switch `welcome`, somebody without a jar in this browser is asked how to begin: with a planted jar or an empty one, in two pictures of the same size, and a quiet line for another landscape. The planted picture is as young as the jar one gets. Neither is marked as chosen. Escape leaves the bare jar with the hint as it was.
