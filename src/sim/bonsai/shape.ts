@@ -6,7 +6,7 @@ import { linear, mix, noise, type Shape, type Vec3 } from "../shapes/shape";
 import { HABITS, type Habit, type TreeKind } from "./kinds";
 import { budsOn, forwardAt, leavesFrom, passed, pointAt, radiusAt, STEP, strippedAt, type Limb } from "./tree";
 
-const MOSSY = linear("#66733a");
+export const MOSSY = linear("#66733a");
 const [FRESH, HEALED] = [linear("#ecd3a0"), linear("#6d5d50")];
 const COPPER = linear("#b8683a");
 const [YOUNG, YOUNG_TIP] = [linear("#8fae3f"), linear("#c3d267")];
@@ -55,7 +55,7 @@ interface Crown {
 let roomy = 1 << 15;
 
 /** Collects the shape in one go. A tree is drawn anew many times a second while it bends or grows, so this makes no small lists. */
-class Sheet {
+export class Sheet {
   positions: Float32Array;
   normals: Float32Array;
   colors: Float32Array;
@@ -169,8 +169,8 @@ function longer<T extends Float32Array | Uint16Array | Uint32Array>(from: T, to:
  * The tree as it looks at this age. To draw only what stands on one limb, name the first that is wanted, and give
  * the crown it was shaded by before.
  */
-export function bonsaiShape(limbs: readonly Limb[], seed: number, now: number, first = 0, crown: Crown = crownOf(limbs), tree: TreeKind = "elm"): BonsaiShape {
-  const habit = HABITS[tree];
+export function bonsaiShape(limbs: readonly Limb[], seed: number, now: number, first = 0, crown: Crown = crownOf(limbs), tree: TreeKind = "elm", rootsShown = 0): BonsaiShape {
+  const habit: Drawn = { ...HABITS[tree], clean: rootsShown };
   const sheet = new Sheet(first > 0 ? 1 << 13 : roomy);
   const starts = new Uint32Array((limbs.length - first + 1) * 2);
   for (let i = first; i <= limbs.length; i++) {
@@ -301,6 +301,9 @@ function crownOf(limbs: readonly Limb[]): Crown {
   };
 }
 
+/** How a tree is drawn: by its kind, and with less moss on its foot the more often it was repotted, from 0 to 1. */
+type Drawn = Habit & { clean?: number };
+
 /** Moss climbs a little way up the foot of an old trunk. */
 const mossAt = (s: number, [x, y, z]: Vec3, seed: number) => 0.8 * ease(0.62, 0.3, noise(seed + 9, x * 14, y * 9, z * 14) * 0.75 + s * 2.4);
 
@@ -369,6 +372,22 @@ function rootAt(limb: Limb, s: number, angle: number, now: number, seed: number)
   return reach * radiusAt(limb, 0, now);
 }
 
+/** The foot of the trunk goes up to here. */
+const FOOT_HIGH = 0.2;
+/** Where roots leave the trunk: which way each goes and how strong it is, from 0 to 1, how thick the trunk is there, and how high its wood is at a place beside it. */
+export function rootsFrom(trunk: Limb, seed: number, now: number): { thick: number; all: { way: Vec3; strong: number }[]; woodAt: (x: number, z: number) => number } {
+  const foot = around(trunk, 0);
+  const woodAt = (x: number, z: number): number => {
+    const way: Vec3 = [x - foot.middle[0], 0, z - foot.middle[2]];
+    const [far, angle] = [Math.hypot(way[0], way[2]), Math.atan2(dot(way, foot.up), dot(way, foot.side))];
+    let s = 0;
+    while (s < FOOT_HIGH && girthAt(trunk, s, angle, now, seed) > far) s += 0.004;
+    return s === 0 ? -Infinity : foot.middle[1] + s;
+  };
+  return { thick: girthOf(trunk, now), all: rootsOf(seed).map(({ at, strong }) => ({ way: outAt(foot, at), strong: clamp((strong - 0.6) / 1.9) })), woodAt };
+}
+const girthOf = (trunk: Limb, now: number): number => radiusAt(trunk, 0, now) * 1.5;
+
 /** What is known about a ring around a limb. */
 interface Around {
   s: number;
@@ -407,12 +426,12 @@ const FLOWS = 6;
 /** How much of the bark of old wood it has here, from 0 to 1. */
 const barkOf = (limb: Limb, s: number, now: number): number => clamp((now - passed(limb, s)) / (25 * DAY_MS)) * (limb.order > 1 ? 0.6 : 1);
 
-function woodColor(limb: Limb, at: Vec3, s: number, old: number, seed: number, { bark }: Habit): Vec3 {
+function woodColor(limb: Limb, at: Vec3, s: number, old: number, seed: number, { bark, clean = 0 }: Drawn): Vec3 {
   const { order } = limb;
   // Broad and soft here, and the same for trunk and branches where they meet. The fine grain comes from the light on it, where it is drawn.
   const patch = order > 1 ? 0.3 : noise(seed + 1, at[0] * 9 + 9, at[1] * 6, at[2] * 9 + 9);
   const color = mix(bark.twig, mix(bark.dark, bark.pale, patch), old);
-  return isFirst(limb) ? mix(color, MOSSY, mossAt(s, at, seed)) : color;
+  return isFirst(limb) ? mix(color, MOSSY, mossAt(s, at, seed) * (1 - 0.8 * clean)) : color;
 }
 
 /** A part of a limb that has no bark: a dead end from some place on, or a streak that runs down from a dead branch. */
@@ -463,7 +482,7 @@ const bleached = (days: number): Vec3 => mix(STRIPPED, SILVER, 1 - Math.exp((-3 
 /** Without its bark, wood is slimmer, and a dead end wears away towards its tip. */
 const wornAt = ({ dead, length }: Limb, s: number): number => (dead && s > dead.from ? 0.88 * (1 - 0.5 * ((s - dead.from) / (length - dead.from || 1)) ** 2.4) : 0.88);
 
-function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, now: number, habit: Habit): void {
+function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, now: number, habit: Drawn): void {
   const { rough, ages } = habit.bark;
   const plates = (s: number, old: number): number => old * rough * (ages > 0 ? 0.35 + 0.65 * (1 - Math.exp((passed(limb, s) - now) / (ages * DAY_MS))) : 1);
   const bared = limb.dead || limb.streaks ? baredOf(limb, now) : [];
@@ -615,7 +634,7 @@ function ringsOf(limb: Limb, begins: number, { sheds }: Habit): number[] {
 }
 
 /** Where a branch was taken off at the trunk: a low swelling of bark around the cut, which closes over it in some months. */
-function drawScar(sheet: Sheet, limb: Limb, on: Limb, out: Vec3, now: number, seed: number, habit: Habit): void {
+function drawScar(sheet: Sheet, limb: Limb, on: Limb, out: Vec3, now: number, seed: number, habit: Drawn): void {
   const s = Math.min(limb.foot, on.length);
   const wide = radiusAt(limb, 0, now);
   const deep = radiusAt(on, s, now);
