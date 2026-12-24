@@ -1023,4 +1023,7 @@ body:has(#catalogue:not([hidden])) #handles {
   #ground.spooning #materials::before {
     content: "A tap adds";
   }
+  #ground.spooning #materials::before {
+    content: "A tap adds";
+  }
 }

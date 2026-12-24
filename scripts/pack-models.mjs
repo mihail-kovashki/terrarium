@@ -25,6 +25,8 @@ export async function pack(file) {
     .registerDependencies({ "meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder });
   const model = await io.readBinary(file);
   model.setLogger(new Logger(Logger.Verbosity.WARN));
+  // Packing moves the origin of every part to its middle. For a part that turns, the origin is its hub, so it is written down.
+  for (const part of model.getRoot().listNodes()) if (part.getName() === "turning") part.setExtras({ ...part.getExtras(), hub: part.getTranslation() });
   await model.transform(
     reorder({ encoder: MeshoptEncoder, target: "size" }),
     quantize({ quantizePosition: 16, quantizeNormal: 12, quantizeTexcoord: 14 }),

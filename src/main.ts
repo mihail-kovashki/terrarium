@@ -61,7 +61,7 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
-import { blow, loadModels, setItemsWater } from "./render/shape";
+import { blow, loadModels, setItemsWater, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
@@ -122,7 +122,7 @@ const shade = createShade(renderer, scene, vessel);
 
 const orbit = createOrbitCamera(canvas, state.view, vessel);
 orbit.controls.addEventListener("change", () => {
-  state.view = orbit.view();
+  state.view = orbit.home();
   autosave.changed();
 });
 
@@ -562,10 +562,14 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
-const time = createTimeControl(state, () => {
-  autosave.changed();
-  bench?.refresh();
-});
+const time = createTimeControl(
+  state,
+  () => {
+    autosave.changed();
+    bench?.refresh();
+  },
+  () => bench?.refresh(),
+);
 
 showTryouts(tryouts, () => {
   // The address would otherwise win over the switch.
@@ -599,7 +603,7 @@ const invites = tryouts.on("guests");
 
 // None of them can swim.
 const visitors = (tryouts.on("visitors") || invites) && vessel.water === undefined
-  ? createVisitors(state, itemsView, scene, time.skipped, invites ? { lately: lately.now, dark: () => (isDark(look.now) ? 1 : (day?.night() ?? 0)), notice, waits } : undefined)
+  ? createVisitors(state, itemsView, scene, time.skipped, (what) => renderer.compileAsync(what, orbit.camera, scene), invites ? { lately: lately.now, dark: () => (isDark(look.now) ? 1 : (day?.night() ?? 0)), notice, waits } : undefined)
   : undefined;
 
 const life = tryouts.on("life")
@@ -620,8 +624,8 @@ const STILL_MS = 1000;
 /** Snow, leaves and plants in the wind move for this long after the player last did something, and then rest. */
 const LIVELY_MS = 60_000;
 const SETTLE_MS = 6000;
-/** Fish beat their tails too quickly for fewer than 30 pictures a second. */
-const FISH_FRAME_MS = 32;
+/** Fish beat their tails, and sails turn, too quickly for fewer than 30 pictures a second. */
+const QUICK_FRAME_MS = 32;
 let touched = performance.now();
 let drawn = -Infinity;
 /** Whether the jar may look different from its picture in the corner of the bench. */
@@ -669,8 +673,9 @@ renderer.setAnimationLoop((now) => {
   lamps.follow(itemsView.group, state);
   stir(drift);
   const spreading = ripple.step(seconds);
-  const lively = air.lively || seasons?.lively || look.rains || fish?.out || (look.blows && plantsIn(state).length > 0);
-  if (lively && awake > 0) wanted.push(fish?.out ? FISH_FRAME_MS : look.every);
+  const stirred = look.blows && state.items.some(({ model }) => stirs(model));
+  const lively = air.lively || seasons?.lively || look.rains || fish?.out || stirred || (look.blows && plantsIn(state).length > 0);
+  if (lively && awake > 0) wanted.push(fish?.out || stirred ? QUICK_FRAME_MS : look.every);
   if (turning || falling || frame.busy || spreading || quiet <= AFTER_INPUT_MS) wanted.push(NOW);
   if (now - drawn < Math.min(STILL_MS, ...wanted)) return;
 

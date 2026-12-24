@@ -100,8 +100,10 @@ describe("what comes by itself", () => {
 it("says what came in one sentence", () => {
   const { items } = planted();
   const find = (what: "mushrooms" | "bloom" | "snail", by: number) => ({ what, by, plant: null, x: 0, z: 0, seed: 1, born: 0 });
-  expect(sayNews(undefined, [find("mushrooms", 1)], items, true)).toBe("While you were away, mushrooms came up beside a stone.");
-  expect(sayNews(undefined, [find("bloom", 3), find("snail", 2)], items, false)).toBe("Meanwhile, the column cactus came into flower and a snail left its shell beside the fern.");
+  expect(sayNews({ everything: false }, find("mushrooms", 1), items, true)).toBe("While you were away, mushrooms came up beside a stone.");
+  expect(sayNews({ everything: false }, find("bloom", 3), items, false)).toBe("Meanwhile, the column cactus came into flower.");
+  expect(sayNews({ change: { id: 3, did: "taller" }, everything: false }, find("bloom", 3), items, true)).toBe("While you were away, the column cactus grew taller and came into flower.");
+  expect(sayNews({ everything: false }, undefined, items, true)).toBeUndefined();
 });
 
 it("brings mushrooms to old wood and not to a stone, when what was built decides", () => {

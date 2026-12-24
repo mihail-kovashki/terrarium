@@ -1,14 +1,13 @@
 /**
- * Moving air, worked out sample by sample. Steady noise that swells evenly
- * sounds like a fan, and like static when it is quiet. So each gust is a sound
- * of its own with an end, made of a few uneven pushes, and leaves are thousands
- * of small knocks that come thicker the harder it blows. Between two gusts there
- * is nothing at all.
+ * Moving air over open land, worked out sample by sample. Steady noise that
+ * swells evenly sounds like a fan, and like static when it is quiet, while
+ * gusts with nothing between them sound choppy. So each gust is long and made of
+ * a few uneven pushes, and a breeze that never stays the same lies under them.
  */
 
 /** Left and right, at `RATE`. */
 export type Sides = [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>];
-/** Enough for the hiss of leaves, and half the work of the usual rate. */
+/** Enough for air, and half the work of the usual rate. */
 export const RATE = 24000;
 /** Samples for each step of the slow curves. */
 const STEP = 120;
@@ -16,13 +15,13 @@ const STEP = 120;
 type Chance = () => number;
 const within = (chance: Chance, low: number, high: number) => low + chance() * (high - low);
 
-/** How hard it blows over time, from 0 to 1: a few pushes that overlap, each with a quick rise and a longer fall. */
+/** How hard it blows over time, from 0 to 1: a few pushes that run into each other, each with a quicker rise and a longer fall. */
 function pushes(seconds: number, count: number, chance: Chance): Float32Array {
   const curve = new Float32Array(Math.ceil((seconds * RATE) / STEP) + 1);
   for (let i = 0; i < count; i++) {
     const start = i === 0 ? 0 : within(chance, 0, 0.55) * seconds;
-    const rise = within(chance, 0.06, 0.2) * seconds;
-    const fall = within(chance, 0.12, 0.3) * seconds;
+    const rise = within(chance, 0.16, 0.32) * seconds;
+    const fall = within(chance, 0.22, 0.42) * seconds;
     const strength = within(chance, 0.35, 1);
     for (let k = 0; k < curve.length; k++) {
       const t = (k * STEP) / RATE - start;
@@ -31,16 +30,24 @@ function pushes(seconds: number, count: number, chance: Chance): Float32Array {
       curve[k]! += strength * up * up * (3 - 2 * up) * Math.exp(-Math.max(t - rise, 0) / fall);
     }
   }
-  // Air tumbles: slow and quick changes on top of each other, stronger upwards than downwards.
-  let [slow, quick, most] = [0, 0, 0];
+  const tumbles = tumbling(chance, 1.7);
+  let most = 0;
   for (let k = 0; k < curve.length; k++) {
-    slow += (within(chance, -1, 1) - slow) * 0.035;
-    quick += (within(chance, -1, 1) - quick) * 0.16;
     const left = (curve.length - 1 - k) / curve.length;
-    curve[k]! *= Math.exp(slow * 3.2 + quick * 0.8) * Math.min(left * 6, 1);
+    curve[k]! *= tumbles() * Math.min(left * 4, 1);
     most = Math.max(most, curve[k]!);
   }
   return curve.map((value) => value / most);
+}
+
+/** Air never moves evenly. Gives how much stronger it is at each step than on average: slow and quick changes on top of each other. */
+function tumbling(chance: Chance, slow: number): () => number {
+  let [slowly, quickly] = [0, 0];
+  return () => {
+    slowly += (within(chance, -1, 1) - slowly) * 0.035;
+    quickly += (within(chance, -1, 1) - quickly) * 0.16;
+    return Math.exp(slowly * slow + quickly * 0.3);
+  };
 }
 
 /** The curve at a sample, a moment later on one side than on the other, because a gust comes from somewhere. */
@@ -72,9 +79,7 @@ function level(sides: Sides): Sides {
 }
 
 /** Air over open ground. It gets brighter as it gets stronger, and has no pitch of its own. */
-export function airGust(chance: Chance): Sides {
-  const seconds = within(chance, 5, 11);
-  const curve = pushes(seconds, Math.floor(within(chance, 2, 5)), chance);
+function air(curve: Float32Array, seconds: number, chance: Chance): Sides {
   const sides = emptySides(seconds);
   const late = within(chance, -0.5, 0.5) * RATE;
   sides.forEach((side, which) => {
@@ -93,69 +98,23 @@ export function airGust(chance: Chance): Sides {
   return level(sides);
 }
 
-/** Where leaves ring, in hertz: large soft ones low and thin dry ones high. */
-const RINGS = [1500, 2700, 4300, 6900];
-
-/** A crown or tall grass in a gust. Weakly blown, one hears single leaves. */
-export function leafGust(chance: Chance, seconds = within(chance, 4, 9), most = 1): Sides {
-  const curve = pushes(seconds, Math.max(1, Math.round(seconds / 2.2)), chance);
-  const sides = emptySides(seconds);
-  const late = within(chance, -0.4, 0.4) * RATE;
-  sides.forEach((side, which) => {
-    const later = Math.max(which === 0 ? late : -late, 0);
-    const rings = RINGS.map((pitch) => {
-      const fade = Math.exp((-Math.PI * pitch * 0.55) / RATE);
-      return { a: 2 * fade * Math.cos((2 * Math.PI * pitch) / RATE), b: -fade * fade, one: 0, two: 0 };
-    });
-    for (let i = 0; i < side.length; i++) {
-      const force = at(curve, i - later) * most;
-      let sum = 0;
-      // Up to about two thousand knocks a second, few of them loud.
-      const knocks = force > 0 && chance() < 0.085 * force ** 1.6;
-      const struck = knocks ? Math.floor(chance() * RINGS.length * (0.6 + 0.4 * force)) : -1;
-      for (let r = 0; r < rings.length; r++) {
-        const ring = rings[r]!;
-        const hit = r === struck ? (chance() < 0.5 ? -1 : 1) * (0.12 + chance() ** 5) : 0;
-        const now = hit + ring.a * ring.one + ring.b * ring.two;
-        ring.two = ring.one;
-        ring.one = now;
-        sum += now;
-      }
-      side[i] = sum * (0.35 + 0.65 * force);
-    }
-  });
-  return level(sides);
+/** Long enough that the next has often begun before it is gone. */
+export function airGust(chance: Chance): Sides {
+  const seconds = within(chance, 13, 22);
+  return air(pushes(seconds, Math.floor(within(chance, 3, 6)), chance), seconds, chance);
 }
 
-/** A few leaves that move for a moment while the rest are still. */
-export const leafStir = (chance: Chance): Sides => leafGust(chance, within(chance, 0.6, 1.8), 0.22);
+/** How long a stretch of breeze is, and how much of it goes to fading in and out, in seconds. */
+export const BREEZE = { seconds: 26, fade: 9 } as const;
 
-/** A wave: it gathers, breaks, and runs back over the beach while the foam dies away. */
-export function wave(chance: Chance): Sides {
-  const [gather, wash] = [within(chance, 1.8, 3.6), within(chance, 3, 6)];
-  const seconds = gather + wash;
-  const sides = emptySides(seconds);
-  const uneven = pushes(seconds, 3, chance);
-  const along = within(chance, -0.45, 0.45) * RATE;
-  sides.forEach((side, which) => {
-    // It breaks along the beach, first at one end.
-    const later = Math.max(which === 0 ? along : -along, 0);
-    let [low, body, dull, last] = [0, 0, 0, 0];
-    for (let i = 0; i < side.length; i++) {
-      const t = (i - later) / RATE - gather;
-      const white = chance() * 2 - 1;
-      const swell = t < 0 ? Math.max(1 + t / gather, 0) ** 3 : Math.exp(-t / (wash * 0.16));
-      const foam = t < -0.25 ? 0 : t < 0.15 ? (t + 0.25) / 0.4 : Math.exp(-(t - 0.15) / (wash * 0.24));
-      low += (white - low) * 0.06;
-      body += (low - body) * 0.09;
-      // Bubbles burst one by one, fewer and fewer.
-      const burst = chance() < 0.02 + 0.5 * foam ? white * (0.3 + chance() ** 3) : 0;
-      dull += (burst - dull) * (0.25 + 0.35 * foam);
-      const hiss = dull - last;
-      last = dull;
-      const end = Math.min((side.length - i) / (RATE * 0.8), 1);
-      side[i] = (body * 3 * swell + hiss * foam * (1.1 + 1.2 * at(uneven, i))) * end;
-    }
+/** What moves over open land between the gusts: soft, and never the same for two breaths. */
+export function breeze(chance: Chance): Sides {
+  const { seconds, fade } = BREEZE;
+  const curve = new Float32Array(Math.ceil((seconds * RATE) / STEP) + 1);
+  const tumbles = tumbling(chance, 3);
+  curve.forEach((_, k) => {
+    const t = (k * STEP) / RATE;
+    curve[k] = 0.24 * tumbles() * Math.min(t / fade, (seconds - t) / fade, 1);
   });
-  return level(sides);
+  return air(curve, seconds, chance);
 }
