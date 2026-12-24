@@ -3,6 +3,7 @@ import { around } from "../shapes/corolla";
 import { flake, floret, swell } from "../shapes/flower";
 import { add, along, bend, between, blade, clamp, cross, ease, GOLDEN, lathe, lerp, scale, subtract, tube, unit } from "../shapes/kit";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
+import { seeding } from "../shapes/seedlings";
 import type { Species } from "../species";
 
 export default {
@@ -10,7 +11,7 @@ export default {
   group: "flowers",
   foot: 0.08,
   rustle: { brushes: 5, spread: 0.24, frequency: 3100, fade: 0.034, level: 0.08 },
-  grow: cornflower,
+  grow: seeding(cornflower, 0.08),
 } satisfies Species;
 
 const DEEP = linear("#5b7058");

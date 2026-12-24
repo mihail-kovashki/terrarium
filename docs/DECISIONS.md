@@ -484,6 +484,8 @@ After two weeks nothing in a jar changed any more. With `year` switched on, moss
 
 At first the ageing was spread so evenly that a forest looked the same at two weeks and at two months. So the first months now show most of it: at two months a plant is a bit over a third of the way, at half a year most of it. Old moss also starts up to seven small cushions on the ground around it, one after the other from the third week on. They belong to the moss that started them and are worked out from its seed and age, so there is nothing to save.
 
+Six kinds of flowers seed themselves in the same way: up to two smaller ones come up beside a plant in its first months (`src/sim/shapes/seedlings.ts`). They are part of its shape, so they move, turn and go with it, and trimming or cutting it takes them away. How a plant leans on a slope is still measured on the plant alone (`own`), or it would tip over when the first one appears. Tulips do not: they come from bulbs, are often planted in rows, and a full bed of them would have had more than twice as much to draw.
+
 Old moss also creeps onto the stones and logs near it. That is worked out from where things lie and how old the moss is, for each point of a stone, so it is in no save and goes when the two are moved apart. Ornaments stay clean. Trimming makes a plant young again. Wood that turns silver was left out, because wood and stones have no age in a save.
 
 ## Small things come by themselves
@@ -497,3 +499,9 @@ After a day, a week, a month and every year, `grow` in `sim/growth.ts` puts the 
 In the save, a page says only how it differs from the one after it, and the last how it differs from the jar. Four pages of a jar where little was moved take less than a kilobyte. Pages that can't be read are left out, because a jar without its past is better than no jar.
 
 Older jars get their pages from the plants that are still there. They say "Drawn from what still stands here", because what was moved or taken out is not known. Missing pages and those still to come are not mentioned anywhere, so there is nothing to collect.
+
+## A jar from before an update is kept as it was
+
+Before the game first writes a jar in a newer format, its text is put aside untouched under `terrarium.older` (`src/app/olderCopies.ts`), and the Jar menu offers it: to open, or as a file that an earlier version can read. There is one copy for each jar, known by its seed. It is replaced only when it is a week old, because updates can follow each other quickly, and the last good copy should not be lost to the next one. All copies together take at most a million letters, about a fifth of what a browser allows. Whenever a jar itself finds no room, the oldest copy gives way.
+
+An earlier version of the game that meets a jar from a later one puts it aside under `terrarium.unreadable.` and starts afresh. Such a jar now comes back to the shelf by itself as soon as the game can read it.
