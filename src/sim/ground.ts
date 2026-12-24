@@ -115,7 +115,8 @@ function stanceOf({ kind, model }: Pick<Item, "kind" | "model">) {
   const footprint = footprintOf(model);
   if (!stance || !footprint) return stance;
   const [x, z] = footprint.base;
-  if (UPRIGHT.test(model ?? "")) return { ...stance, x, z, lean: 0, sink: 0.02 };
+  // Their soles are made to go a little into the ground. Any deeper, and the feet would be gone.
+  if (UPRIGHT.test(model ?? "")) return { ...stance, x, z, lean: 0, sink: 0 };
   return { ...stance, x, z, lean: Math.min(stance.lean, (0.9 * Math.min(x, z)) / footprint.height) };
 }
 

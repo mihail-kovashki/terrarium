@@ -39,6 +39,6 @@ export default {
     ["water-lily", -0.4, 0.5, 0.8],
     ["reed", -0.86, 0.08, 0.95],
     ["reed", 0.14, -0.78, 1.05],
-    ["ornament-lantern-snow", -0.72, 0.02, 0.6],
+    ["ornament-frog-fishing", 0.06, 0.06, 0.95, 0.4],
   ],
 } satisfies Landscape;
