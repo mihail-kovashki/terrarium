@@ -12,7 +12,7 @@ export function findShape({ what, plant, seed }: Find, on: ItemKind | undefined,
   const species = plant === null ? undefined : SPECIES.get(plant);
   if (species) return species.grow(seed, what === "shoot" ? lerp(0.03, 0.14, part) : what === "flower" ? lerp(0.5, 0.95, part) : lerp(0.2, 0.7, part), 0);
   if (what === "bloom") return bloom(seed, part);
-  if (what === "boat") return new ShapeBuilder().build();
+  if (what === "boat" || what === "bed") return new ShapeBuilder().build();
   if (what === "clam") return clam(seed, on, part);
   if (what === "chrysalis") return hatched(seed, part, left);
   if (what === "acorn") return acorn();

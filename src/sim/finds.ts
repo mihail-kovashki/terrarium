@@ -10,10 +10,10 @@ import { fromCore } from "./vessel";
 
 /** What can happen in a jar by itself. */
 export const FINDS = ["mushrooms", "shoot", "flower", "bloom", "leaves", "acorn", "snail", "shell", "cone", "feather", "clam", "chrysalis"] as const;
-/** What somebody small left there, one for each step of a story. See `craft.ts`. They never come by chance. */
-export const TRACES = ["boat"] as const;
+/** What somebody small left there, one for each step of a story. See `craft.ts` and `leafbed.ts`. They never come by chance. */
+export const TRACES = ["boat", "bed"] as const;
 export type FindName = (typeof FINDS)[number] | (typeof TRACES)[number];
-export const isTrace = ({ what }: Pick<Find, "what">): boolean => what === "boat";
+export const isTrace = ({ what }: Pick<Find, "what">): boolean => (TRACES as readonly FindName[]).includes(what);
 
 /** Something that came by itself. It is never in the way, and nothing the player placed changes because of it. */
 export interface Find {
@@ -58,6 +58,7 @@ const STAYS: Record<FindName, number> = {
   clam: 7 * DAY_MS,
   chrysalis: 5 * DAY_MS,
   boat: Infinity,
+  bed: Infinity,
 };
 /** A jar stays the player's own work, so there are never more than a few. */
 const MOST = 6;
@@ -118,7 +119,7 @@ export const stays = ({ what, born }: Find, age: number): boolean => age - born 
 const speciesOf = (item: Item) => SPECIES.get(item.kind);
 const grown = (item: Item) => growthAt(looksAge(item)) > GROWN;
 /** Trees that shed something to be seen. */
-const SHEDS: ReadonlySet<ItemKind> = new Set(["acacia", "apple", "baobab", "birch", "cherry", "mangrove", "maple", "olive", "willow"]);
+export const SHEDS: ReadonlySet<ItemKind> = new Set(["acacia", "apple", "baobab", "birch", "cherry", "mangrove", "maple", "olive", "willow"]);
 /** Cacti with a top to flower on. */
 const BLOOMS: ReadonlySet<ItemKind> = new Set(["cactus", "saguaro"]);
 /** Trees that drop cones. */
@@ -144,6 +145,7 @@ const BESIDE: Record<FindName, (item: Item) => boolean> = {
   clam: () => true,
   chrysalis: () => true,
   boat: () => false,
+  bed: () => false,
 };
 
 /** Whether the thing it came beside is still in the jar. */

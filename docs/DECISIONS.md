@@ -1012,7 +1012,7 @@ Behind the switch `stories`, a mouse in a jar builds a boat. Whoever comes back 
 - **Each step is a find of its own in the save** (`src/sim/craft.ts`), all with the name `boat`. A version that doesn't know the name leaves them out when it reads the jar, so the save format stays as it is. How many there are is how far the boat is.
 - **It keeps out of the way.** It only uses free and level ground beside the mouse. When the player puts something there, the boat is hidden, and on the next return it stands elsewhere, if there is room. Nothing the player placed moves. When the mouse goes, so does its boat.
 - **It is not one of the things that come by chance.** It counts for nothing in `live` and `promise`, and nothing is on its way beside it.
-- **A mouse only gets one boat.** Finished, it stays as it is. A second story should be about somebody else.
+- **A mouse only gets one boat.** Finished, it stays as it is.
 
 The boat is made in code, like the plants, because it has to follow the ground and change by step. A story that needs furniture or cloth should ask for models.
 ## The camera begins with finished pictures
@@ -1023,3 +1023,13 @@ A good picture of a jar takes the right side, height, light and sharpness at onc
 - A figure is seen from its front. For the rest the camera goes round until as little as possible stands in the way, and if nothing works there is no close-up.
 - A place that is dark at any hour gets no evening and no night.
 - Each is drawn by the same lens as the real picture, 184 pixels wide and in ten steps instead of 96, one after the other.
+
+## The second story goes across the jar and never ends
+
+Also behind `stories`, a hedgehog gathers leaves (`src/sim/leafbed.ts`). They lie under a tree, are raked into a heap, are lost on the way through the jar, and become a bed. It should not feel like the boat once more, so it differs where the boat has its shape:
+
+- **It happens in two places.** The leaves have the colours of the tree they lie under, and a trail leads from there to the bed.
+- **It has no end.** Once a glow-worm sits on the rim, the bed is lived in, and on each return another small thing lies beside it: acorns, berries, a snail's shell or a daisy, never the same twice in a row.
+- **A hedgehog that sleeps lies in its bed.** One that is up with its lantern has it close by, because it would look odd standing in it. Put elsewhere, it has its bed there by the next return.
+
+Leaves lie only where nothing stands, so nothing has to be hidden when the player puts something there. The save has at most five finds with the name `bed`, by the same rules as the boat.
