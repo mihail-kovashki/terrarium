@@ -320,6 +320,26 @@ const modelled = new WeakMap<Shape, Materials>();
 
 export const materialsFor = (shape: Shape): Materials => modelled.get(shape) ?? MATERIALS;
 
+/**
+ * One of each kind of thing that is put in jars: made in code, and modelled in Blender. Preparing these before anything
+ * is there means that the first plant and the first stone don't have to wait for their shaders. They stay hidden.
+ */
+export function standIns(): THREE.Object3D {
+  const picture = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+  picture.colorSpace = THREE.SRGBColorSpace;
+  const modelled = new THREE.MeshStandardMaterial({ map: picture, normalMap: new THREE.DataTexture(new Uint8Array(4), 1, 1), side: THREE.DoubleSide });
+  addDusting(modelled);
+  const geometry = new THREE.BufferGeometry();
+  for (const [name, size] of [["position", 3], ["normal", 3], ["color", 3], ["uv", 2]] as const) {
+    geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * size), size));
+  }
+  const group = new THREE.Group();
+  // three.js prepares what is hidden as well, for the screen and for the reflection in water.
+  group.visible = false;
+  group.add(...[MATERIALS.plain, shadeFoot(modelled)].map((material) => new THREE.Mesh(geometry, material)));
+  return group;
+}
+
 const loading = new Map<string, Promise<void>>();
 
 /** Loads models by name, each only once. One that fails is left out, and its items are drawn as if made in code. */
@@ -384,6 +404,8 @@ async function loadModel(name: string): Promise<Shape> {
   const lit = (brightness: number) => {
     const copy = mesh.material.clone();
     copy.color.setScalar(brightness);
+    // three.js writes the name into the shader, and the browser would keep one for every name.
+    copy.name = "";
     if (hangs) addFlutter(copy, wind);
     if (turning) addTurning(copy, turning, wind);
     addDusting(copy);

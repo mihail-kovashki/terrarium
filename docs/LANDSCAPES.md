@@ -64,7 +64,7 @@ One tree generator fills the empty upper half of the jar and unlocks most of thi
 | 6 | [Snowy pines](#6-snowy-pines) | `snowy-pines` | Built |
 | 7 | [Wildflower meadow](#7-wildflower-meadow) | `wildflower-meadow` | Built |
 | 8 | [Red canyon](#8-red-canyon) | `red-canyon` | Built |
-| 9 | [Blossom hill](#9-blossom-hill) | `blossom-hill` | Built |
+| 9 | [Blossom hill](#9-blossom-hill) | `blossom-cloud` | Built |
 | 10 | [Black shore](#10-black-shore) | `black-shore` | Built |
 | 11 | [Mushroom hollow](#11-mushroom-hollow) | `mushroom-hollow` | Built |
 | 12 | [Moonlit dunes](#12-moonlit-dunes) | `moonlit-dunes` | Built |
@@ -156,7 +156,7 @@ The same jar at another hour. Needs the day and night experiment, then particles
 |---|---|---|---|
 | 63 | [Firefly glade](#63-firefly-glade) | `firefly-glade` | Built |
 | 64 | [Rain on the glass](#64-rain-on-the-glass) | `rainy-window` | Built |
-| 65 | [Northern lights](#65-northern-lights) | `aurora-snow` | Built |
+| 65 | [Northern lights](#65-northern-lights) | `aurora-camp` | Built |
 | 66 | [Fog forest](#66-fog-forest) | `fog-forest` | Built |
 | 67 | [Glow cave](#67-glow-cave) | `glow-cave` | Built |
 | 68 | [Coming storm](#68-coming-storm) | `storm-coast` | Built |
@@ -327,6 +327,8 @@ Built anew on 2026-12-24 as `mossy-forest`: an old root arch with the morning su
 - **Reuses:** Sand bands, layered rock, cactus.
 
 ### 9. Blossom hill
+
+Built anew on 2026-12-24 as `blossom-cloud`: three cherries grown into one pink cloud, a large pale moon behind it, petals all over the ground, and an empty bench. The first one keeps its name `blossom-hill` and is retired, so jars that have it look as before.
 
 *Tender and brief.* Known by one cherry tree alone on a round hill, petals below.
 
@@ -1001,6 +1003,8 @@ Built anew on 2026-12-24 as `maple-falls`: a higher fall between dark, wet rocks
 - **Reuses:** Wet shine, puddles from still water.
 
 ### 65. Northern lights
+
+Built anew on 2026-12-24 as `aurora-camp`: a still lake, snow that takes on the green of the sky, and one small fire by a tent against all that cold. The first one keeps its name `aurora-snow` and is retired, so jars that have it look as before.
 
 *Wonder in the cold.* Known by green light moving across snow.
 

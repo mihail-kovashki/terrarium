@@ -122,7 +122,18 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: npm install --no-save --no-package-lock playwright@1
-      - run: npx playwright install --with-deps ${{ matrix.engine }}
       # Firefox only draws in 3D with a driver, which can be one that needs no graphics card, and a screen, which can be a made-up one.
-      - run: sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libegl-mesa0
+      # Usually this takes half a minute. Once the nearest server took eight and held everybody up, so then the main one is asked, which goes on where the other stopped.
+      - name: Browser and what it needs
+        run: |
+          fetch() {
+            sudo env "PATH=$PATH" timeout "$1" npx playwright install-deps ${{ matrix.engine }} &&
+              sudo timeout "$1" apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libegl-mesa0
+          }
+          fetch 100 || {
+            sudo dpkg --configure -a
+            for list in $(grep -rl azure.archive.ubuntu.com /etc/apt); do sudo sed -i 's#azure.archive.ubuntu.com#archive.ubuntu.com#g' "$list"; done
+            fetch 240
+          }
+          timeout 100 npx playwright install ${{ matrix.engine }} || timeout 240 npx playwright install ${{ matrix.engine }}
       - run: xvfb-run -a npm run smoke -- ${{ matrix.engine }}
