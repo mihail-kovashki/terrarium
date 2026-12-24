@@ -34,6 +34,16 @@ const HELD_LIFT = 0.13;
 const ROOMY = 0.32;
 /** Growing less than this is not worth drawing yet. */
 const GROWTH_STEP = 0.002;
+/**
+ * A plant that was just put in opens in steps of this much growing, finer while
+ * the player still looks at it. Shaping one anew can take a slow laptop longer
+ * than a frame, so there are few steps, and it glides from one to the next.
+ */
+const OPENING = { fine: 0.008, coarse: 0.016, fineFor: 5 };
+/** How quickly a plant glides into such a step. Per second. */
+const GLIDE = 4.5;
+/** Seconds between any two such steps, so that a freshly planted jar never shapes several plants in one frame. */
+const OPENING_GAP = 0.1;
 /** Time each frame for reshaping plants, in milliseconds. The rest wait for the next frame. */
 const RESHAPE_BUDGET = 7;
 /** How quickly growth that happened all at once, such as while away, plays out. Per second. */
@@ -78,6 +88,8 @@ interface Node {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
   lift: Spring;
   size: Spring;
+  /** How wide and tall it looks against its shape, while it glides into one with new leaves. */
+  swell?: { wide: number; tall: number } | undefined;
   leaving: boolean;
   /** Has been in hand, and has not touched down since. */
   aloft: boolean;
@@ -101,6 +113,8 @@ interface Plant {
   /** The age it looks, which catches up with its real age. */
   shownAge: number;
   grown?: Bounds;
+  /** Where every point is going, while it glides into a new shape with the same leaves. */
+  towards?: Float32Array | undefined;
   /** The shape after it was cut, and what it was cut from. */
   cut?: { from: Shape; by: Cut; shape: Shape };
   fitted?: { place: Placement; cut: Cut | null; ground: Ground; water: number | undefined };
@@ -145,6 +159,8 @@ export class ItemsView {
   private back: { ages: ReadonlyMap<number, number>; part: number; days: boolean } | undefined;
   /** Plants that were just put in and are still opening, with the seconds since. Undoing and redoing gives back the same item, so it goes on from there. */
   private readonly settling = new WeakMap<Item, number>();
+  /** Seconds since one of them was shaped anew. */
+  private sinceOpened = 0;
   /** Things that are shown as another model than they are, or elsewhere. */
   private poses: ReadonlyMap<number, Shown> = new Map();
   /** Where the next round of reshaping starts. */
@@ -301,7 +317,16 @@ export class ItemsView {
       // Falling stretches it a little and landing squashes it, about its base.
       const stretch = THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
       const scale = (node.plant ? 1 : item.scale) * Math.max(size.value, 0.001);
-      mesh.scale.set(scale * (1 - stretch / 2), scale * (1 + stretch), scale * (1 - stretch / 2));
+      if (node.swell) {
+        node.swell = swellOn(node.swell, seconds);
+        busy = true;
+      }
+      if (node.plant?.towards) {
+        node.plant.towards = glideOn(node.plant.geometry, node.plant.towards, seconds);
+        busy = true;
+      }
+      const { wide = 1, tall = 1 } = node.swell ?? {};
+      mesh.scale.set(scale * wide * (1 - stretch / 2), scale * tall * (1 + stretch), scale * wide * (1 - stretch / 2));
       if (node.moss !== item.moss || node.crept !== node.creep) {
         node.moss = item.moss;
         if (node.crept !== node.creep) node.crept = spread(node.crept, node.creep, 1 - Math.exp(-DRAPE * seconds));
@@ -329,7 +354,9 @@ export class ItemsView {
     const { held, selected } = this.attention;
     const nodes = [...this.nodes.values()];
     let busy = false;
-    for (const { item, plant } of nodes) {
+    this.sinceOpened += seconds;
+    for (const node of nodes) {
+      const { item, plant } = node;
       if (!plant) continue;
       const age = looksAge(item);
       const left = this.back?.ages.get(item.id);
@@ -341,10 +368,17 @@ export class ItemsView {
       }
       const settled = this.settling.get(item);
       if (settled !== undefined) {
-        // Shaping it anew asks for a picture by itself. In between nothing has to be drawn, so the jar can rest.
-        if (item.id !== held) this.settling.set(item, settled + seconds);
-        plant.shownAge = this.firstAge(item);
-        if (settled < SETTLES_S) continue;
+        // In between its steps nothing has to be drawn, so the jar can rest.
+        const now = settled + (item.id === held ? 0 : seconds);
+        this.settling.set(item, now);
+        if (this.sinceOpened < OPENING_GAP) continue;
+        const wanted = this.firstAge(item);
+        const step = now < OPENING.fineFor ? OPENING.fine : OPENING.coarse;
+        if (now < SETTLES_S && Math.abs(stageAt(wanted) - stageAt(plant.shownAge)) < step) continue;
+        this.sinceOpened = 0;
+        plant.shownAge = wanted;
+        busy = open(node, plant, () => reshapePlant(item, plant, this.shown, this.water)) || busy;
+        if (now < SETTLES_S) continue;
         this.settling.delete(item);
       }
       const behind = age - plant.shownAge;
@@ -637,6 +671,50 @@ function cutShape({ kind, seed, cut }: Item, plant: Plant): Shape {
   return plant.cut.shape;
 }
 
+/** Shapes a plant anew and lets it glide there from how it stood, so that the step is not seen. */
+function open(node: Node, plant: Plant, shape: () => boolean): boolean {
+  const { geometry } = plant;
+  const extent = () => geometry.boundingBox!.getSize(new THREE.Vector3());
+  const points = () => geometry.getAttribute("position").array as Float32Array;
+  const [size, stood, leaves] = [extent(), points().slice(), geometry.index!.count];
+  if (!shape()) return false;
+  if (stood.length === points().length && leaves === geometry.index!.count) {
+    plant.towards = points().slice();
+    points().set(stood);
+    return true;
+  }
+  // With another leaf the points are others, so it only keeps its size.
+  const now = extent();
+  const { wide = 1, tall = 1 } = node.swell ?? {};
+  const part = (from: number, to: number) => THREE.MathUtils.clamp(from / Math.max(to, 1e-3), 0.8, 1.25);
+  node.swell = { wide: wide * part(Math.hypot(size.x, size.z), Math.hypot(now.x, now.z)), tall: tall * part(size.y, now.y) };
+  return true;
+}
+
+/** Moves every point on. Gives back where they are going, until they are all but there. */
+function glideOn(geometry: THREE.BufferGeometry, towards: Float32Array, seconds: number): Float32Array | undefined {
+  const position = geometry.getAttribute("position") as THREE.BufferAttribute;
+  const { array } = position;
+  const part = 1 - Math.exp(-GLIDE * seconds);
+  let furthest = 0;
+  for (let i = 0; i < towards.length; i++) {
+    const left = towards[i]! - array[i]!;
+    furthest = Math.max(furthest, Math.abs(left));
+    array[i]! += left * part;
+  }
+  position.needsUpdate = true;
+  if (furthest > 5e-4) return towards;
+  array.set(towards);
+  return undefined;
+}
+
+/** Moves on towards the shape as it is. */
+function swellOn(swell: { wide: number; tall: number }, seconds: number): { wide: number; tall: number } | undefined {
+  const left = Math.exp(-GLIDE * seconds);
+  const [wide, tall] = [1 + (swell.wide - 1) * left, 1 + (swell.tall - 1) * left];
+  return Math.max(Math.abs(wide - 1), Math.abs(tall - 1)) < 1e-3 ? undefined : { wide, tall };
+}
+
 /** Returns whether there was anything to change. */
 function reshapePlant(item: Item, plant: Plant, ground: Ground, water?: number): boolean {
   const stage = stageAt(plant.shownAge);
@@ -658,6 +736,7 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground, water?: number):
   }
   const under = groundOf(item, ground);
   const cut = cutShape(item, plant);
+  plant.towards = undefined;
   setShape(plant.geometry, { ...cut, ...fitPlant(onWater(cut, item, under, water), item, under) });
   plant.fitted = { place: placementOf(item), cut: item.cut, ground, water };
   return true;
