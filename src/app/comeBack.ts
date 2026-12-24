@@ -12,13 +12,13 @@ import { itemShape } from "../sim/shapes";
 import type { JarState, View } from "../sim/state";
 import { lessFor, tidings, type Tiding } from "../sim/tidings";
 import type { Came } from "./extras/life";
-import { findNewsOf, isNews } from "./findWords";
+import { findNewsOf, isNews, openedWords, REMEMBERS } from "./findWords";
 import { hourOf } from "./hourControl";
 import type { MomentSounds } from "./momentSounds";
 import { keptPerJar } from "./kept";
 import type { Notice, Sight } from "./notice";
 import { hourAt, passesFor } from "./passing";
-import { sayFind, sayTiding } from "./tidingWords";
+import { sayFind, sayTiding, sentence } from "./tidingWords";
 
 /** After less time away than this, nothing has changed that anybody could see. */
 const AWAY_MS = 60 * 60_000;
@@ -29,7 +29,7 @@ const REST_S = { short: 0.7, long: 1.3 } as const;
 const GROWS_S = 3.6;
 /** Who wants less movement sees the jar of then turn into that of now, and nothing in it moves. `.then` in the style sheet takes as long. */
 const FADE_S = 2.4;
-/** Something is told once a day at most, and the same again after three. In between, the time only passes, and nothing is in the way. */
+/** Something is told once a day at most, and the same again after three, and after as many visits as `REMEMBERS` says. In between, the time only passes, and nothing is in the way. */
 const TELLS_MS = (DAY_MS * 5) / 6;
 const AGAIN_MS = 3 * DAY_MS;
 /** Time to read, and to look, before it goes back. */
@@ -41,7 +41,9 @@ const LONGEST_S = 0.5;
 const FRAME_BUDGET = 6;
 
 /** How much it is worth telling what came by itself, beside what `tidings` says of plants. */
-const FIND_WORTH: Record<FindName, number> = { bloom: 6, mushrooms: 4, flower: 4, shoot: 4, snail: 3.6, shell: 3.6, cone: 3.6, feather: 3.6, acorn: 3.6, leaves: 2 };
+const FIND_WORTH: Record<FindName, number> = { bloom: 6, mushrooms: 3.4, flower: 4, shoot: 4, snail: 3.6, shell: 3.6, cone: 3.6, feather: 3.6, acorn: 3.6, leaves: 2 };
+/** Whoever saw the bud wants to know. Only what the player's own plants did with each other can be better news. */
+const OPENED_WORTH = 5.4;
 
 /** How much less it is worth when it can't be seen at all. */
 const HIDDEN = 4;
@@ -50,13 +52,15 @@ const HIDDEN = 4;
 interface Told {
   at: number;
   news: Record<string, number>;
+  /** What was told on each of the last visits, the latest last. Empty where nothing was. */
+  visits: readonly string[];
 }
 const toldIn = keptPerJar("terrarium.came-back");
 /** A clock that was set back counts as long ago. */
 const isWithin = (at: number | undefined, ms: number): boolean => at !== undefined && Date.now() >= at && Date.now() - at < ms;
-function toldOf(seed: number): Partial<Told> & Pick<Told, "news"> {
+function toldOf(seed: number): Partial<Told> & Pick<Told, "news" | "visits"> {
   const kept = toldIn.read(seed) as Partial<Told> | undefined;
-  return { ...kept, news: kept?.news ?? {} };
+  return { ...kept, news: kept?.news ?? {}, visits: Array.isArray(kept?.visits) ? kept.visits : [] };
 }
 
 /** This share of the time goes into setting off, and as much into arriving. In between, the days pass evenly. */
@@ -176,9 +180,15 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     items.comeBack();
     for (const { show } of one.came?.splice(0) ?? []) show();
     if (one.long) light?.(undefined);
-    if (!one.story) return;
-    const recent = Object.entries(toldOf(state.seed).news).filter(([, at]) => isWithin(at, AGAIN_MS));
-    toldIn.keep(state.seed, { at: Date.now(), news: { ...Object.fromEntries(recent), [one.story.news]: Date.now() } } satisfies Told);
+    const before = toldOf(state.seed);
+    const visits = [...before.visits, one.story?.news ?? ""].slice(-REMEMBERS);
+    // A visit without news counts too, so that after some quiet ones an old piece of news is new again.
+    if (!one.story) {
+      if (one.long && !one.quiet) toldIn.keep(state.seed, { ...before, visits });
+      return;
+    }
+    const recent = Object.entries(before.news).filter(([, at]) => isWithin(at, AGAIN_MS));
+    toldIn.keep(state.seed, { at: Date.now(), news: { ...Object.fromEntries(recent), [one.story.news]: Date.now() }, visits } satisfies Told);
     one.story.told?.();
     // Whoever was taken there is looking at it already.
     const isThere = one.leans && one.seconds >= REST_S.long + one.passes;
@@ -275,8 +285,8 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     const now = new Date();
     const passed = state.age - one.age;
     const turn = Math.floor(state.age / PLAYS_MS);
-    const { news } = toldOf(state.seed);
-    const isTold = (what: string) => isWithin(news[what], AGAIN_MS);
+    const { news, visits } = toldOf(state.seed);
+    const isTold = (what: string) => isWithin(news[what], AGAIN_MS) || visits.includes(what);
     const newsOf = ({ did }: Tiding, kind: string) => `${kind} ${did}`;
     const chance = (find: Find) => createRandom(deriveSeed(find.seed, turn))();
     const jar: Extent[] = [];
@@ -296,14 +306,14 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
         line: () => sayTiding(tiding, state.items, now),
         news: () => newsOf(tiding, state.items.find(({ id }) => id === tiding.id)!.kind),
       })),
-      ...(one.came ?? []).flatMap(({ find, sight }) => {
+      ...(one.came ?? []).flatMap(({ find, opened, sight }) => {
         const at = sight.at();
         if (!at || !isNews(find, state.landscape) || isTold(findNewsOf(find))) return [];
         return {
           told: undefined,
-          worth: FIND_WORTH[find.what] + chance(find) - lessFor(state.age - find.born),
+          worth: (opened ? OPENED_WORTH : FIND_WORTH[find.what]) + chance(find) - lessFor(state.age - find.born),
           see: () => sightOn(at.clone().setY(at.y + 0.08), 0.12, find.what === "bloom" ? [find.by] : [], jar),
-          line: () => sayFind(find, state.items, state.age - find.born, now),
+          line: () => (opened ? sentence(openedWords(find, state.items)) : sayFind(find, state.items, state.age - find.born, now)),
           news: () => findNewsOf(find),
         };
       }),

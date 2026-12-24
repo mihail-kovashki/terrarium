@@ -2,11 +2,12 @@ import * as THREE from "three";
 import { DAY_MS } from "../sim/growth";
 import { groundHeight } from "../sim/ground";
 import { findItem, reachOf } from "../sim/items";
-import { smooth } from "../sim/math";
+import { lerp, smooth } from "../sim/math";
+import { budShape } from "../sim/shapes/bud";
 import { findShape } from "../sim/shapes/found";
 import { fitPlant } from "../sim/shapes/fit";
 import { soilHeight } from "../sim/soil";
-import { belongs, stays, type Find, type FindName } from "../sim/finds";
+import { belongs, isAhead, stays, type Find, type FindName } from "../sim/finds";
 import type { JarState } from "../sim/state";
 import type { ItemsView } from "./items";
 import { MATERIALS, shapeGeometry } from "./shape";
@@ -21,19 +22,28 @@ const FALLS_FROM = 0.5;
 const RIPE = 1.5 * DAY_MS;
 /** How grown it is as soon as it is there. */
 const AT_ONCE = 0.45;
+/** What was announced by a bud is open when it comes. */
+const AT_ONCE_FROM_BUD = 0.78;
+/** For this part of the time a bud gives way, and then what was in it opens. */
+const PARTS = 0.3;
+/** A bud swells for about this long. */
+const SWELLS = DAY_MS / 3;
 const SIZE: Record<FindName, number> = { mushrooms: 0.62, shoot: 1, flower: 0.62, bloom: 1, leaves: 1, acorn: 1, snail: 1, shell: 1, cone: 1, feather: 1 };
 
 interface Shown {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
   /** How grown it is drawn, and on which ground. */
   part: number;
+  /** Whether it was seen as a bud before, and whether that is what is drawn. */
+  budded: boolean;
+  bud: boolean;
   soil: JarState["soil"];
   /** Seconds until it is all there. */
   left: number;
 }
 
 /** Draws what came by itself. */
-export function createFindsView(state: JarState, items: ItemsView) {
+export function createFindsView(state: JarState, items: ItemsView, buds = false) {
   const group = new THREE.Group();
   const shown = new Map<Find, Shown>();
   const top = new THREE.Vector3();
@@ -44,11 +54,12 @@ export function createFindsView(state: JarState, items: ItemsView) {
     what !== "bloom" &&
     (groundHeight(items.lying.tops, x, z) - soilHeight(state.soil, x, z) > 0.012 || state.items.some((item) => Math.hypot(item.x - x, item.z - z) < reachOf(item) * 0.8));
 
-  const model = (find: Find, open: number) => {
+  const model = (find: Find, open: number, bud: boolean) => {
     const { what, x, z, by, seed } = find;
     const on = findItem(state, by);
-    const shape = findShape(find, on?.kind, open);
-    const scale = SIZE[what] * (what === "bloom" ? on?.scale ?? 1 : 1);
+    const isBud = bud && what !== "bloom";
+    const shape = isBud ? budShape(find, open) : findShape(find, on?.kind, bud ? 0 : open);
+    const scale = isBud ? 1 : SIZE[what] * (what === "bloom" ? on?.scale ?? 1 : 1);
     const turn = (seed % 628) / 100;
     if (what === "bloom") return shapeGeometry(shape).rotateY(turn).scale(scale, scale, scale);
     return shapeGeometry({ ...shape, ...fitPlant(shape, { x, z, turn, scale, tilt: null, lift: 0 }, { soil: state.soil }) });
@@ -67,6 +78,7 @@ export function createFindsView(state: JarState, items: ItemsView) {
 
   return {
     group,
+    covered,
     /** Where it is, to look at it from close by. */
     placeOf: (find: Find): THREE.Vector3 | undefined => foot(find)?.clone(),
     /** The side it stands on, seen from what it came beside, or undefined when it can be seen from anywhere. */
@@ -76,6 +88,8 @@ export function createFindsView(state: JarState, items: ItemsView) {
     },
     /** Keeps these out of sight until they are welcomed. */
     hold: (finds: readonly Find[]) => finds.forEach((find) => void (shown.get(find)!.left = Infinity)),
+    /** These were seen as buds. Until they are welcomed they stand there as such. */
+    fromBuds: (finds: readonly Find[]) => finds.forEach((find) => void (shown.get(find)!.budded = true)),
     /** Lets these come up before the player's eyes, one after another, the first after so many seconds. */
     welcome(finds: readonly Find[], first = FIRST) {
       finds.forEach((find, i) => {
@@ -99,7 +113,7 @@ export function createFindsView(state: JarState, items: ItemsView) {
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.frustumCulled = false;
         group.add(mesh);
-        shown.set(find, { mesh, part: -1, soil: state.soil, left: 0 });
+        shown.set(find, { mesh, part: -1, budded: false, bud: false, soil: state.soil, left: 0 });
       }
     },
     /** Moves them on, and returns whether anything still comes up. */
@@ -114,18 +128,23 @@ export function createFindsView(state: JarState, items: ItemsView) {
         if (one.left > 0) busy = true;
         if (!at) continue;
         // A flower on a cactus opens, and everything else only gets larger.
-        const ripe = Math.min(AT_ONCE + (state.age - find.born) / RIPE, 1);
-        const part = find.what === "bloom" ? smooth(come) : ripe;
-        if (Math.abs(part - one.part) > 0.04 || (part === 1 && one.part < 1) || one.soil !== state.soil) {
+        const ripe = Math.min((buds ? AT_ONCE_FROM_BUD : AT_ONCE) + (state.age - find.born) / RIPE, 1);
+        const ahead = isAhead(find, state.age);
+        const bud = ahead || (one.budded && come < PARTS);
+        const opens = one.budded ? Math.max((come - PARTS) / (1 - PARTS), 0) : come;
+        const part = bud ? Math.min(Math.max(1 - (find.born - state.age) / SWELLS, 0), 1) : find.what === "bloom" ? smooth(opens) : ripe;
+        if (bud !== one.bud || Math.abs(part - one.part) > 0.04 || (part === 1 && one.part < 1) || one.soil !== state.soil) {
           mesh.geometry.dispose();
-          mesh.geometry = model(find, part);
-          Object.assign(one, { part, soil: state.soil });
+          mesh.geometry = model(find, part, bud);
+          Object.assign(one, { part, bud, soil: state.soil });
         }
         const falls = find.what === "leaves" ? 1 - come : 0;
         mesh.position.copy(at);
         mesh.position.y += find.what === "bloom" ? sunk(find) : FALLS_FROM * falls ** 1.6;
         mesh.rotation.set(Math.sin(falls * 9) * 0.5 * falls, falls * 2.4, Math.sin(falls * 7) * 0.4 * falls);
-        mesh.scale.setScalar(Math.max(smooth(Math.min(come * (find.what === "leaves" ? 4 : 1), 1)), 0.001));
+        // Where there was a bud, the last of it is as small as the first of what comes out of it. A cactus flower is the same thing all along.
+        const size = !one.budded || ahead ? smooth(Math.min(come * (find.what === "leaves" ? 4 : 1), 1)) : find.what === "bloom" ? 1 : bud ? 1 - 0.5 * smooth(come / PARTS) : lerp(0.3, 1, smooth(opens));
+        mesh.scale.setScalar(Math.max(size, 0.001));
       }
       return busy;
     },
