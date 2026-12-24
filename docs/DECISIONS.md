@@ -1001,3 +1001,15 @@ The other two are small pictures on white paper, laid down beside the jar on a r
 They come when nothing else speaks and the hand is still, only to a jar with six things in it, and go after half a minute. While the first day is drawn, the jar stands still for a moment, because both share their light. All of it is behind the switch `doors`.
 
 Films, the spoon, the path and precise tools are left to be found. The surprises of a landscape are never hinted at.
+
+## A story is told by what lies there
+
+Behind the switch `stories`, a mouse in a jar builds a boat. Whoever comes back after eight hours or more finds the next step: half a walnut shell, the shell on two twigs with a mast ready, the mast up and a leaf laid out, the leaf as a sail, and at last a flag and a lamp that is lit. In a jar with water it floats then. Nobody sees the mouse at work, and no line of text ever speaks of the boat, so whoever finds it has found it alone.
+
+- **One step for each return, however long it was.** With a step for each day, whoever stays away for a week would miss the story. This way it waits.
+- **Each step is a find of its own in the save** (`src/sim/craft.ts`), all with the name `boat`. A version that doesn't know the name leaves them out when it reads the jar, so the save format stays as it is. How many there are is how far the boat is.
+- **It keeps out of the way.** It only uses free and level ground beside the mouse. When the player puts something there, the boat is hidden, and on the next return it stands elsewhere, if there is room. Nothing the player placed moves. When the mouse goes, so does its boat.
+- **It is not one of the things that come by chance.** It counts for nothing in `live` and `promise`, and nothing is on its way beside it.
+- **A mouse only gets one boat.** Finished, it stays as it is. A second story should be about somebody else.
+
+The boat is made in code, like the plants, because it has to follow the ground and change by step. A story that needs furniture or cloth should ask for models.

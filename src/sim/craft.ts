@@ -17,6 +17,8 @@ const ROOM = 0.21;
 const STEEPEST = 0.42;
 /** The boat needs this much water under it. */
 const DEEP = 0.05;
+/** So far apart are the places on the water that are looked at. */
+const APART = 0.03;
 
 const MOUSE = /^ornament-mouse-/;
 
@@ -67,7 +69,7 @@ export function goOn(state: JarState, water: number | undefined, away: number): 
   if (!at) return false;
   const { x, z } = at;
   const kept = done.map((find) => (find.x === x && find.z === z ? find : { ...find, x, z }));
-  const launched = kept.length === STEPS - 1 ? shore(state, water, at, random, size, others) : undefined;
+  const launched = kept.length === STEPS - 1 ? shore(state, water, at, size, others) : undefined;
   state.finds = [...others, ...kept, { what: "boat", by: mouse.id, plant: null, ...(launched ?? { x, z }), seed, born: state.age }];
   return true;
 }
@@ -107,21 +109,23 @@ function place(state: JarState, mouse: Item, water: number | undefined, random: 
   return best && { x: best.x, z: best.z };
 }
 
-/** Where the boat floats: the nearest open water, if the jar has any. */
-function shore(state: JarState, water: number | undefined, from: { x: number; z: number }, random: Random, size: number, others: readonly Find[]): { x: number; z: number } | undefined {
+/** Where the boat floats: the nearest open water, if the jar has any. It looks everywhere, because a pond with lilies has few free places. */
+function shore(state: JarState, water: number | undefined, from: { x: number; z: number }, size: number, others: readonly Find[]): { x: number; z: number } | undefined {
   if (water === undefined) return undefined;
   const { vessel } = state.soil;
   const room = HALF * size;
+  const cells = Math.ceil((vessel.innerRadius * 2) / APART);
   let best: { x: number; z: number; away: number } | undefined;
-  for (let i = 0; i < 300; i++) {
-    const angle = random() * Math.PI * 2;
-    const far = Math.sqrt(random()) * vessel.innerRadius * 2;
-    const [x, z] = [whole(from.x + Math.sin(angle) * far), whole(from.z + Math.cos(angle) * far)];
-    if ((best && far >= best.away) || fromCore(vessel, x, z) > vessel.innerRadius - room * 1.3) continue;
-    const deep = [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].every(([dx, dz]) => depthAt(state, water, x + dx!, z + dz!) > DEEP * 0.6);
-    if (!deep || depthAt(state, water, x, z) < DEEP) continue;
-    if (state.items.some((item) => Math.hypot(item.x - x, item.z - z) < reachOf(item) + room * 0.9) || others.some((find) => Math.hypot(find.x - x, find.z - z) < room)) continue;
-    best = { x, z, away: far };
+  for (let i = -cells; i <= cells; i++) {
+    for (let j = -cells; j <= cells; j++) {
+      const [x, z] = [whole(from.x + i * APART), whole(from.z + j * APART)];
+      const away = Math.hypot(i, j);
+      if ((best && away >= best.away) || fromCore(vessel, x, z) > vessel.innerRadius - room * 1.3 || depthAt(state, water, x, z) < DEEP) continue;
+      const deep = [[room, 0], [-room, 0], [0, room], [0, -room]].every(([dx, dz]) => depthAt(state, water, x + dx!, z + dz!) > DEEP * 0.6);
+      if (!deep) continue;
+      if (state.items.some((item) => Math.hypot(item.x - x, item.z - z) < reachOf(item) + room * 0.9) || others.some((find) => Math.hypot(find.x - x, find.z - z) < room)) continue;
+      best = { x, z, away };
+    }
   }
   return best && { x: best.x, z: best.z };
 }
