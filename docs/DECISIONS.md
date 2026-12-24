@@ -585,6 +585,16 @@ With the switch `soon`, one thing in the jar is always about to happen, where th
 
 The buds have shapes of their own (`src/sim/shapes/bud.ts`), because young mushrooms and crocuses look much like grown ones.
 
+## Small flowers spread once the plants are grown
+
+Plants have nearly grown up after ten days, and with `year` they only change over months. So a planted jar looked the same on day 28 as on day 14. With the switch `spread`, small flowers now spread over the bare ground around the plants, from the second week to the fifth. They are three to five hundredths of the jar's radius high, lower than anything that is planted, so they never stand in front of anything.
+
+- **All of it follows from the plants** (`src/sim/spread.ts`): their place, seed and age. Nothing is saved, and older jars have theirs at once.
+- **Each plant has its own days.** The first begins on the seventh day at the earliest, the last on the sixteenth, so there is something new every few days. None goes again while time passes: whichever was there first keeps its place.
+- **What the player made stays free**: poured sand, paths, water, moss, stones and steep ground.
+- They come where the ground is soil or leaves and there are seasons. Heath, sand, snow, caves and the sea have none.
+- They are one mesh of at most some 30,000 triangles, worked out again only when something was moved or a quarter of a day has passed.
+
 ## A jar keeps a page of itself at certain ages
 
 After a day, a week, a month and every year, `grow` in `sim/growth.ts` puts the jar as it then is on a page (`sim/pages.ts`). That is the one place where time passes, so a jar left alone for a year has the same pages as one that was watched. The page holds the arrangement and never a picture, and is drawn when somebody looks at it, so later improvements to plants show on it too.

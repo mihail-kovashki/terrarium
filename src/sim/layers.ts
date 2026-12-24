@@ -167,7 +167,7 @@ export function surfaceAt(layers: readonly Layer[], at: number): string | undefi
 }
 
 /** What the ground is made of on top at a place. */
-export function groundAt({ soil: { vessel: { grid, half } }, layers }: Bed, x: number, z: number): string {
+export function groundAt({ soil: { vessel: { grid, half } }, layers }: Pick<Bed, "soil" | "layers">, x: number, z: number): string {
   const column = Math.min(Math.max(Math.round((x + half.x) / CELL), 0), grid.columns - 1);
   const row = Math.min(Math.max(Math.round((z + half.z) / CELL), 0), grid.rows - 1);
   return surfaceAt(layers, row * grid.columns + column) ?? OWN_GROUND;
