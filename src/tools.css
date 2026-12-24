@@ -259,6 +259,15 @@
   text-align: center;
 }
 
+/* While it is being made there is only Stop, which is narrower than the words. */
+#film-message {
+  right: auto;
+  left: 50%;
+  width: max-content;
+  max-width: 90vw;
+  transform: translateX(-50%);
+}
+
 #film [hidden],
 #film-screen[hidden] {
   display: none;
