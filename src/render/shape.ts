@@ -402,6 +402,8 @@ async function loadModel(name: string): Promise<Shape> {
   const lit = (brightness: number) => {
     const copy = mesh.material.clone();
     copy.color.setScalar(brightness);
+    // three.js writes the name into the shader, and the browser would keep one for every name.
+    copy.name = "";
     if (hangs) addFlutter(copy, wind);
     if (turning) addTurning(copy, turning, wind);
     addDusting(copy);

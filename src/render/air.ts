@@ -160,6 +160,8 @@ function sheet(rows: number, steps: readonly Step[], mesh: THREE.Mesh<THREE.Buff
   const { geometry } = mesh;
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute("depth", new THREE.BufferAttribute(depths, 1));
+  // Filled in later, but with them three.js makes the right shader before the first picture.
+  geometry.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(positions.length), 3));
   geometry.setIndex(indices);
   return {
     mesh,
