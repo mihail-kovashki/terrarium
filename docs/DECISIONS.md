@@ -287,6 +287,8 @@ Each plant bends a little by its height, in the vertex shader, so nothing about 
 
 `src/render/photo.ts` draws the jar 96 times from places spread over a small disc, all aimed at the same sharp plane, and shows the average. That is what a lens does, so leaves in front, glass and water blur correctly without any of them knowing about it, and every edge is smooth. A jar stands still for a picture, so it can take its time: the picture on the screen gets finer over about a second. Each of the 96 is finished in colour the way the screen is, because the glass is drawn to blend with finished colours, and then turned back into light before it is added up. For this the picture is marked as one for a headset (`isXRRenderTarget`), the only way three.js offers.
 
+No iPhone can add up in 32-bit numbers (`EXT_float_blend`, [WebKit 247240](https://bugs.webkit.org/show_bug.cgi?id=247240)), so there the light is added up in 16 bits, with a tenth of grain on each of the 96 so that their rounding evens out. The two pictures are a third of one step of 255 apart on average. A large picture is made in strips, because all of it at once took more than 600 MB of graphics memory. On an iPhone or iPad, Save opens the sheet for sharing, which is the only way from a page to Photos. That sheet only opens soon after a press, so when the picture took longer, a second press opens it.
+
 The jar's names and the views that were kept are in this browser and not in the save.
 
 ## The soil knows which vessel it is in
@@ -494,7 +496,7 @@ The soil's grid is far too coarse for the lines of a rake, so they are not part 
 
 ## The jar grows before your eyes when you return
 
-With the switch `return` the plants are drawn as they were when the jar was last saved, and then as they grow to today. Growth slows down with age, so playing the time evenly would show all of it in the first moment after two months away. `ageBetween` therefore spreads the change evenly and not the time. Only the drawing waits, and the jar can be used from the first moment. The first click, key or scroll does what it always does, and the plants catch up in the usual way, which takes about a second.
+With the switch `return` the plants are drawn as they were when the jar was last saved, and then as they grow to today. Growth slows down with age, so playing the time evenly would show all of it in the first moment after two months away. Up to two weeks away the time is played evenly, because nights pass over the jar as well (see "The time away is played back" below). `ageBetween` therefore spreads the change evenly and not the time. Only the drawing waits, and the jar can be used from the first moment. The first click, key or scroll does what it always does, and the plants catch up in the usual way, which takes about a second.
 
 ## Plants grow old over a year
 
@@ -533,6 +535,14 @@ Older jars get their pages from the plants that are still there. They say "Drawn
 With the switch `guests`, `src/sim/draws.ts` says what in a jar draws somebody: open flowers, plants beside open water, old wood, moss in the shade of something taller, and mist within the last day. `visitors` and `life` both ask it, so chance only leaves a quiet day now and then. There is still room for three at once, and what was planted today brings somebody tomorrow. Glow-worms do not count, because they sit still, and by day they can hardly be seen.
 
 Nothing lists who has come or could come, because a list would turn this into a collection to complete. The first time somebody comes to a jar, one line says who it is and why ("A damselfly has come to the water"), and after that they come unannounced. The browser remembers that and the last misting, not the save. All lines about what is new go through `src/app/notice.ts`, so only one shows at a time.
+
+## The time away is played back, and one true thing is told
+
+`docs/COMING-BACK.md` says what a return should be. With the switch `return`, `src/app/comeBack.ts` shows it: the light runs through the hours that were missed, plants grow evenly with them, what came by itself comes up when it was born, and the view leans in to what is told. Only the drawing waits. The jar is up to date from the first frame, so whatever the player does ends it at once and nothing can be lost.
+
+`src/sim/tidings.ts` finds what to tell by growing the plants again as they were, and searches for the hour in which something came to be: a vine on a stone, two patches of moss that touch, a plant above its neighbour. So a sentence can't say what isn't there. It rests after each step, because that takes a few milliseconds a plant, and nothing moves before it is known where to. What is hidden behind something else is worth less. The side to look from is worked out from how large everything is today, because it is still drawn as it was.
+
+A flower that is ready at night is said to open in the morning. Never more than six nights are shown, so that the light changes less than once a second.
 
 ## A figure is found, never seen moving
 
@@ -577,6 +587,26 @@ With the switch `touch`, what the hand tools do is cut from real recordings (`do
 
 The recorded hand had strokes of its own, so `hand.py` evens them out, and the player's hand brings them back. The rake keeps most of its strokes, because an even hiss sounds like a fan. A stone keeps the sound made in code: the only recording found was a dropped brick, a short tap without weight. All of it was set by measuring and not by ear.
 
+## Nothing is worked out that gives no light or is not seen
+
+On 2026-12-24 the owner asked for the game to become much quicker, in passes. The first took out two things that changed no picture:
+
+- The three lamps are always in the scene, because adding a light later makes every material start again. three.js worked out the shine of each at every point of everything, also by day, when they are out. Now each point first asks whether a lamp is lit and near (`src/render/lamps.ts`).
+- The backdrop was drawn first and over the whole screen, and alone cost about 1 ms of 8 to 9 close up. It now comes after everything solid, and is worked out only where it shows.
+
+Medians by the graphics card's own clock on the owner's M1 Max at 3024 × 1964, with 30 grown things and all experiments on, drawn turn by turn with the version before. The Mac was busy with other work (load 6 to 12), and one run differs from the next by up to 1 ms.
+
+| While the camera turns | Before | After |
+|---|---|---|
+| Hot spring, very close | 9.0 ms | 7.1 ms |
+| Fog forest, very close | 7.8 ms | 6.0 ms |
+| Kelp forest, very close | 7.0 ms | 6.0 ms |
+| Reef in the aquarium, very close | 6.9 ms | 5.6 ms |
+| Hot spring, from the usual place | 3.9 ms | 3.8 ms |
+
+A whole frame takes 2 to 3 ms longer than the card works: under 1 ms is our own code, and the rest is handing the work over and waiting for the answer. Shadows cost less than 0.1 ms there, and hiding the plants makes a close view slower, because the ground behind them is dearer than they are.
+
+`npm run measure` takes such numbers, and with `--parts` what each part costs. `npm run compare` holds the pictures of two checkouts against each other: over 16 landscapes by day, close up and by night, no point differed by more than 1 of 255.
 ## A newcomer chooses between two pictures
 
 With the switch `welcome`, somebody without a jar in this browser is asked how to begin: with a planted jar or an empty one, in two pictures of the same size, and a quiet line for another landscape. The planted picture is as young as the jar one gets. Neither is marked as chosen. Escape leaves the bare jar with the hint as it was.
@@ -640,3 +670,4 @@ Behind the switch `fullsize`. The plant itself is drawn faintly where it would s
 What has a face or a door turns towards whoever puts it down (`turnTowards` in `src/sim/items.ts`), each a little differently. Models are therefore made to look along z. `R`, or the button above the bar, gives what is in the hand another pose.
 
 Painted ground runs out in one short, even slope of two and a half cells. It used to depend on how long and how strongly one painted: at once it showed the grid, and as a thin fringe it was ragged, because the ground's shader moves its edge a little.
+What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. A model that shines, flutters or turns has a shader of its own, so it only counts as loaded once that is made. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.

@@ -13,6 +13,8 @@
     "test": "vitest run",
     "types": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json",
     "pictures": "node scripts/pictures.mjs",
+    "measure": "node scripts/measure.mjs",
+    "compare": "node scripts/compare.mjs",
     "smoke": "node scripts/smoke.mjs",
     "freeze": "node scripts/freeze.mjs",
     "play:random": "node scripts/play-random.mjs",
