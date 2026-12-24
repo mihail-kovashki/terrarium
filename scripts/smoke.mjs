@@ -94,8 +94,8 @@ try {
   await open();
   check("it is still there after a reload", (await placed()) === 1);
 
-  // The bench gathers the controls of the page, so a change to them can break it.
-  await open("?try=bench,dew");
+  // The bench gathers the controls of the page, so a change to them can break it. All other experiments are on as well.
+  await open("?try=together");
   for (const drawer of ["Ground", "Time", "Ground", "Plant", "Water", "Plant"]) {
     await page.locator(".drawer", { hasText: drawer }).click({ timeout: 5_000 });
     const opened = await page.evaluate(() => {

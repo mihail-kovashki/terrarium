@@ -1012,3 +1012,11 @@ body:has(#hint:not([hidden])) #views {
   font: inherit;
   cursor: pointer;
 }
+
+/* With everything on as one game, time cannot be hurried. */
+.together [data-speed],
+.together [data-days],
+.together [aria-label="Speed"],
+.together [aria-label="Jump ahead"] {
+  display: none;
+}

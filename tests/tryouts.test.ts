@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { readTryouts } from "../src/app/tryouts";
+import { readTryouts, TRYOUTS } from "../src/app/tryouts";
 
 function memory() {
   const kept = new Map<string, string>();
@@ -31,4 +31,17 @@ it("follows the address when storage is blocked", () => {
     throw new Error("blocked");
   };
   expect(readTryouts(blocked, "?try=water").on("water")).toBe(true);
+});
+
+it("switches on everything that is ready with `together`, and forgets nothing", () => {
+  const store = memory();
+  readTryouts(() => store, "?try=film");
+  readTryouts(() => store, "").set("together", true);
+  const together = readTryouts(() => store, "");
+  for (const { name, apart } of TRYOUTS) expect(together.on(name), name).toBe(!apart);
+  expect(together.on("unheard-of")).toBe(false);
+  together.set("together", false);
+  const after = readTryouts(() => store, "");
+  expect(after.on("film")).toBe(true);
+  expect(after.on("water")).toBe(false);
 });
