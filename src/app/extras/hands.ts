@@ -1,13 +1,14 @@
 import * as THREE from "three";
 import type { Landscape } from "../../landscape";
 import { materialOf } from "../../materials";
-import { createGrains, createSpoonView, createTweezers } from "../../render/handTools";
+import { createGrains, createMisterView, createRakeView, createSpoonView, createTweezers } from "../../render/handTools";
 import type { ItemsView } from "../../render/items";
 import { isPlant } from "../../sim/items";
 import { OWN_GROUND } from "../../sim/layers";
 import { soilHeight } from "../../sim/soil";
 import type { JarState } from "../../sim/state";
 import type { ArrangeTool } from "../arrangeTool";
+import type { createMister } from "../mister";
 import type { SoilTool } from "../soilTool";
 import { NOW, RESTS, type Extra } from "./extra";
 
@@ -18,6 +19,11 @@ const LETS_GO = 0.16;
 const LEAVES = 0.45;
 /** How high the spoon is held over the ground. */
 const HOVERS = 0.13;
+/** The same for the rake, and how quickly it turns into its way. Per second. */
+const LIFTED = 0.05;
+const TURNS = 14;
+/** The mister is held in front of the glass, beside what it is pointed at. All of it is measured in how far the glass is away, so it looks as big from close up. */
+const MIST = { before: 0.06, right: 0.1, down: -0.012, size: 0.085 } as const;
 
 export interface Hands extends Extra {
   /** Puts the tools away at once, before a picture is taken. */
@@ -31,18 +37,21 @@ interface Options {
   state: JarState;
   arrange: ArrangeTool;
   soil: SoilTool;
+  mister: ReturnType<typeof createMister> | undefined;
   look(): Landscape;
   /** Whether the player asked for less movement. */
   calm(): boolean;
 }
 
-/** The experiment "hands": the tweezers and the spoon, as they are seen. What they do is in `arrangeTool.ts` and `spoon.ts`. */
-export function createHands({ scene, camera, items, state, arrange, soil, look, calm }: Options): Hands {
+/** The experiment "hands": the tweezers, the spoon, the rake and the mister, as they are seen. What they do is in `arrangeTool.ts`, `spoon.ts`, `rake.ts` and `mister.ts`. */
+export function createHands({ scene, camera, items, state, arrange, soil, mister, look, calm }: Options): Hands {
   const { vessel } = state.soil;
   const tweezers = createTweezers(vessel);
   const spoon = createSpoonView(vessel);
+  const rake = createRakeView(vessel);
   const grains = createGrains();
-  scene.add(tweezers.group, spoon.group, grains.points);
+  const bottle = createMisterView();
+  scene.add(tweezers.group, spoon.group, rake.group, grains.points, bottle.group);
 
   const grip = new THREE.Vector3();
   /** Seconds since the tweezers let go, once they have. */
@@ -97,12 +106,74 @@ export function createHands({ scene, camera, items, state, arrange, soil, look, 
     return tips || digs || place.distanceTo(wanted) > 1e-3 || Math.abs((tips ? 1 : 0) - tipped) > 1e-3;
   };
 
+  const rakeAt = new THREE.Vector3();
+  let heading = 0;
+  const stepRake = (seconds: number): boolean => {
+    const held = soil.rake;
+    const was = rake.group.visible;
+    rake.group.visible = held !== undefined;
+    if (!held) return was;
+    const { at, drawn } = held;
+    wanted.set(at.x, soilHeight(state.soil, at.x, at.z) + (drawn ? -0.012 : LIFTED), at.z);
+    // While it draws it is exactly at the end of its lines.
+    const part = was && !drawn ? 1 - Math.exp(-FOLLOWS * seconds) : 1;
+    rakeAt.lerp(wanted, part);
+    const towards = held.heading ?? (was ? heading : rake.towards(camera));
+    const turn = Math.atan2(Math.sin(towards - heading), Math.cos(towards - heading));
+    heading += was ? turn * (1 - Math.exp(-TURNS * seconds)) : turn;
+    rake.pose(rakeAt, heading, camera);
+    return drawn || Math.abs(turn) > 0.01 || rakeAt.distanceTo(wanted) > 1e-3;
+  };
+
+  const spout = new THREE.Vector3();
+  const shift = new THREE.Vector3();
+  let squeezed = 0;
+  if (mister) mister.spout = spout;
+  const stepBottle = (seconds: number): boolean => {
+    const aim = mister?.aim;
+    const was = bottle.group.visible;
+    bottle.group.visible = aim !== undefined;
+    if (!aim) {
+      squeezed = 0;
+      return was;
+    }
+    const glass = aim.wall ?? aim.place;
+    const far = glass.distanceTo(camera.position);
+    wanted.copy(glass).lerp(camera.position, MIST.before);
+    wanted.addScaledVector(shift.setFromMatrixColumn(camera.matrixWorld, 0), far * MIST.right);
+    wanted.addScaledVector(shift.setFromMatrixColumn(camera.matrixWorld, 1), -far * MIST.down);
+    const part = was ? 1 - Math.exp(-FOLLOWS * seconds) : 1;
+    spout.lerp(wanted, part);
+    squeezed += ((aim.sprays ? 1 : 0) - squeezed) * part;
+    bottle.pose(spout, far * MIST.size, glass, squeezed);
+    return aim.sprays || squeezed > 0.01 || spout.distanceTo(wanted) > 1e-3;
+  };
+
+  const tools = [tweezers.group, spoon.group, rake.group, grains.points, ...(mister ? [bottle.group] : [])];
+  const show = (visible: boolean, scale: number) => {
+    for (const tool of tools) {
+      tool.visible = visible;
+      tool.scale.setScalar(scale);
+    }
+  };
+  /** They are in the first picture, too small to be seen. Otherwise the game stops for a moment when one is first taken up. */
+  let prepared: "not yet" | "now" | "done" = "not yet";
+
   return {
     hide() {
-      for (const tool of [tweezers.group, spoon.group, grains.points]) tool.visible = false;
+      for (const tool of tools) tool.visible = false;
     },
     step({ seconds }) {
-      const moves = [stepTweezers(seconds), stepSpoon(seconds), grains.step(seconds)];
+      if (prepared === "not yet") {
+        prepared = "now";
+        show(true, 1e-5);
+        return NOW;
+      }
+      if (prepared === "now") {
+        prepared = "done";
+        show(false, 1);
+      }
+      const moves = [stepTweezers(seconds), stepSpoon(seconds), stepRake(seconds), stepBottle(seconds), grains.step(seconds)];
       return moves.includes(true) ? NOW : RESTS;
     },
   };
