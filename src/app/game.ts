@@ -34,6 +34,10 @@ export interface Game {
   covers: Covers;
   /** Whether the player is in the middle of a gesture, with a thing or with a tool. Close nothing and end nothing meanwhile. */
   dragging(): boolean;
+  /** Whether something is in the player's hand: a thing they carry or have chosen, or a tool. */
+  atWork(): boolean;
+  /** Shows the light again, after an experiment's own has changed. */
+  relight(): void;
   /** The jar as it is on an evening, with whoever lives there where they like to be. */
   atDusk(): JarState;
   /** Puts down every tool and whatever is being dragged. Before something opens over the jar. */

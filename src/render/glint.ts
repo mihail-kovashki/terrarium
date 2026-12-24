@@ -16,7 +16,7 @@ const FRAME_MS = 30;
  * nothing. Whoever looks there finds the bud.
  */
 export function createGlint() {
-  const { points, positions, glows } = createGlow(1, { halo: [1, 0.86, 0.56], heart: [0, 0, 0], size: 0.75, nearer: 0.35 });
+  const { points, positions, glows } = createGlow(1, { halo: [1, 0.86, 0.56], heart: [0, 0, 0], size: 0.75, nearer: 0.35, overGround: true });
   points.visible = false;
   /** Seconds since the light came, or undefined while there is none. */
   let lit: number | undefined;

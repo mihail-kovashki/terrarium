@@ -21,7 +21,7 @@ import { FLOOR, fromCore, pullIn } from "../sim/vessel";
 import { createEdit } from "./edit";
 import type { Clipboard } from "./clipboard";
 import type { Offer } from "./offers";
-import { heldAbove, slopOf, type Picker } from "./pointer";
+import { heldAbove, NEARBY, slopOf, type Picker } from "./pointer";
 
 /** Movement smaller than this, in pixels, is a click and not a drag. */
 /** A frame smaller than this, in pixels, does not show yet. */
@@ -33,9 +33,6 @@ const TAP_MS = 250;
 const LINGER = 450;
 /** How long a finger rests on a thing to add it to what is chosen, in milliseconds. */
 const LONG_PRESS = 450;
-
-/** Leaves are thin, so a pointer that just misses one still finds it. In pixels. */
-const NEARBY = [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]] as const;
 
 interface Options {
   canvas: HTMLCanvasElement;
@@ -456,6 +453,10 @@ export function createArrangeTool(options: Options) {
       return drag?.moving ?? false;
     },
     refresh: show,
+    /** What is in hand and not yet in the jar. */
+    get inHand(): Readonly<Item> | undefined {
+      return carried?.item;
+    },
     /** The one thing that is in hand, new or picked up again, and whether it is being planted. */
     get handled(): { id: number; kind: string; planting: boolean } | undefined {
       if (carried?.over) return { id: carried.item.id, kind: carried.item.kind, planting: planting !== undefined };

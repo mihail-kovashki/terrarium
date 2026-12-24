@@ -330,6 +330,8 @@ The button on the shelf saves it as a picture as large as the player's screen (`
 
 Most jars have some light of their own at night: a lamp, a fire, glowing mushrooms or fireflies. Landscapes whose water is the `sea` have plankton (`src/render/plankton.ts`), which lights up along the beach or drifts between the corals, in the jar and in its picture on the shelf. A few places stay dark on purpose, such as the canyon and the blossom hill, so that the others shine. Whatever adds light, such as this and the fireflies, covers only as much as it shines (`src/render/glow.ts`), or its dark rims would show in a picture without a background.
 
+Ten landscapes whose night was only a darker day have a `night` of their own (`src/landscape.ts`): one thing that belongs to the place and comes by itself. Rice fields hold a moon on every step, the salt flat is full of stars, fireflies in the mangroves flash as one, marsh lights wander over the bog, glow-worms sit on the banks of the gully, old wood glows, and somebody looks out under the root arch (`src/render/nightGlow.ts`). Others change what is there already: northern lights over the ice, mist that sinks, windows on far hills. By day nothing of it exists, so no jar looks different then, and none needed a new name. These lights light nothing around them, because a real light would cost time at every point of the screen. They find their places from the ground and from what stands there, so a jar without wood has no glowing wood. `calls` in the same place names who is heard there after dark when the group of the landscape would leave it silent.
+
 ## An empty jar offers to start planted
 
 The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.
@@ -592,6 +594,7 @@ The second two weeks of the same friend went well, but they only found the buds 
 A reef that is visited every day had fallen silent after the third, because every clam counted as the same news. Under water the same thing beside something else is news again (`findNewsOf`).
 
 The buds have shapes of their own (`src/sim/shapes/bud.ts`), because young mushrooms and crocuses look much like grown ones. Each flower that can come has a bud like its real one (`flowerBuds.ts`), and young mushrooms tear the ground open (`caps.ts`). They stay in code and are not modelled in Blender, because each has to open bit by bit and look different in every jar.
+The buds have shapes of their own (`src/sim/shapes/bud.ts`), because young mushrooms and crocuses look much like grown ones. Each flower that can come has a bud like its real one (`flowerBuds.ts`), young mushrooms tear the ground open (`caps.ts`), and young corals and seedlings show already what they will be (`firstSigns.ts`). They stay in code and are not modelled in Blender, because each has to open bit by bit and look different in every jar.
 
 ## Small flowers spread once the plants are grown
 
@@ -734,6 +737,10 @@ At first every cut twig forked. After twelve weekly clippings that made 61,000 l
 A maple follows the year (`src/bonsai/year.ts`). Its shape does not know the season: every leaf carries its foot and its turn in `grain`, and the shader opens, colours and drops it. A cut on a maple remembers the season it was made in, because the season changes the answer and can be picked freely, so it can't be worked out from the age. Elms are drawn exactly as before.
 
 What the tree does about a cut that leaves almost nothing is worked out once, when the cut is made, and kept as deeds of its own (`sprout`, bonsai save version 4). Working it out from the cuts each time would have changed trees that are already kept.
+
+On a pine, which wood is dead is worked out from the cuts every time (`findDead` in `src/sim/bonsai/tree.ts`), because nothing else can change it. Only taking the bark off is a deed of its own (`strip`, bonsai save version 5). Dead wood stops getting thicker on the day it dies. Its needles stay all year, so only the candles follow the year in the shader.
+
+The flower buds of a cherry are worked out too (`budsOn` in `src/sim/bonsai/tree.ts`), from how old the wood is, how long the shoot is and in which season it was cut. So flowers need nothing in the save. They are part of the shape all year, and the shader closes them, opens them and lets them fall.
 
 A tree on the shelf is drawn by `src/bonsai/portrait.ts`, which shares `src/render/cutout.ts` with the jars and is only fetched when there is a tree. Two windows may tend different trees: each saves its own tree wherever it is kept (`saveTree` in `src/app/trees.ts`), never over the other one.
 
@@ -935,6 +942,30 @@ With a brush, the spoon or the rake in hand, a press that misses the ground by u
 A browser keeps things for one address, and only a page at that address can read them. So the page at the old one opens the new one and hands everything over with `postMessage`. A frame inside the page would be simpler, but browsers give a frame from elsewhere a storage of its own. A link would have to carry millions of letters. A server or an account would do it too, but the game has neither.
 
 The old page sends every `terrarium.` key as it is, without reading it, so it works for whatever version a friend played last. All the judgement is at the new address (`src/moving/moveIn.ts`), which takes jars only from the addresses in `MOVED_FROM`, writes everything or nothing, and answers once it has read it back. Whatever the game keeps in the browser must therefore stay in `localStorage` under a name that begins with `terrarium.`, and a test looks for anything else.
+
+## Scissors cut where one points, and the plant finds out what falls
+
+Trim could only make a whole plant younger or keep it to one of five shapes. Real scissors cut one stem.
+
+- **What falls:** a plant is only triangles, and nothing in it says which leaf hangs on which stem. So the game works out the shortest way from every point to the ground, along the plant. Each leaf or stem hangs on another one in exactly one place. A cut holds back whatever could only be reached through it (`src/sim/shapes/snip.ts`). This needs nothing from the plants themselves, so a new kind can be cut without any work.
+- **What is kept:** the place, how wide the blades were open, and how old the plant was. The place is measured in parts of the plant's size, so a cut stays where it was on a plant that still grows. That is save version 25, and packing `d` for links.
+- **Growing back** follows the same way outwards, a twentieth of the plant's size a day. A tip is soon there again, and what was cut near the ground takes longest.
+- **What it costs:** working out what hangs on what takes 40 to 100 ms, once for each plant that is cut or pointed at (measured in Node). It is taken over as the plant grows, until a new leaf comes. Pointing takes 1 to 3 ms after that.
+- **Leaf or limb:** pointing at a leaf cuts the twig behind it, but only when at most 80 leaves and stems fall with it. Otherwise a stroke over the crown of a tree took off whole limbs. For a limb, one points at the limb.
+- **What they refuse:** what is thicker than about a tenth of the plant, and any cut that would take more than 60% of it. Remove is there for that.
+
+The shears themselves are those of the bonsai. Not done: a butterfly doesn't notice that the flower under it was cut.
+## A sketchbook page is drawn, not filtered
+
+A filter over a photograph of the jar looks like one: it treats a leaf and a shadow alike. The page (`src/app/sketch/`, switch `sketch`) is made the way somebody would draw it.
+
+- **Lines** come from the shapes themselves. `render/measure.ts` renders which leaf, thing and depth each point belongs to, `trace.ts` follows the borders between them, and leaves out what stands too close to a line that is there already. Nobody draws every leaflet. The pencil then strays, presses unevenly, lifts at the ends and draws long outlines twice.
+- **The wash** is the picture of the jar turned into thickness of paint, run together into a few tones, moved a little off the lines and left out where it is light.
+- **Water** that covers the ground is left out of that picture, because its even light looked printed. It is one graded wash, with the line of its surface and a few ripples in pencil. Ponds stay in the picture.
+- **The glass** is never in the picture. Its outline, rim and highlights are drawn from the vessel's silhouette.
+- **Writing** is an alphabet of single strokes in `lettering.ts`, drawn with the same pencil, for Latin and Cyrillic. Other alphabets get a font.
+
+The same jar from the same side gives the same page. It is always drawn by day, and figures drawn singly are turned to show their face. The line at the bottom is only ever about plants, so it can't give away what a jar hides.
 ## Some parts of the game show themselves once
 
 Three visits played with nothing but what the screen shows never led to the shelf. A second jar opened, and nothing said where the first had gone. So a part that waits behind a menu may show itself once, when it fits (`src/app/doors.ts`):
@@ -944,3 +975,29 @@ Three visits played with nothing but what the screen shows never led to the shel
 - It ends by itself, and whatever the player does ends it sooner or lets them stay.
 
 The first is the shelf. When a second jar is begun, the first stands there and the new one is set down beside it, for four and a half seconds. Then the shelf goes into the jar's label, where it is found again. With less movement, it closes at once. Behind the switch `doors`.
+
+## The lamp is the moon in another place
+
+After dark a jar is lovely to look at and hard to work in, and most people come in the evening. So with the switch `lamp` a small lamp comes on while something is in the hand (`src/app/extras/lamp.ts`). It stays for twelve seconds after that, or it would go on and off between two plants.
+
+It is not one more light, because three.js would work that out for every point of the jar, also while it is off. The one light that throws shadows goes out as the moon, moves while there is none, and comes on again as the lamp. The sky, the stars and the window in the glass stay as they are, so it is still night, and glowing plants and seas go on glowing. By the sea the lamp has less than half its strength, because warm light takes the blue out of the water.
+
+Pictures show the jar by itself: the photo mode, the little picture in the label and the one for coming back never have the lamp in them. Places that are dark at any hour have no lamp, because they were made to look right as they are.
+## Small pictures travel together, each as it is
+
+Looking through the landscapes and the catalogue asked for well over a hundred small files. `npm run build` now puts those that show side by side one behind the other into one file (`scripts/join-pictures.mjs`), and the game takes them apart again (`src/app/smallPictures.ts`). A real sheet would have to be packed as a picture once more, which loses quality and needs another package. This way every byte stays, and in `public` each picture is still a file that can be redrawn alone.
+
+Which go together follows from the moods, groups and offers (`src/app/sheets.ts`), so a new landscape or plant finds its place by itself. Parts of the chooser with many landscapes have a file for every twelve, and some landscapes are in several: that costs room on the host, and saves friends from loading what they never look at. The dev server, and a game whose joined file doesn't come, use the single pictures.
+## A stone has a weight, but only for the eye
+
+With `hands` on, stones and wood lag behind the pointer, fall and settle by their size (`src/render/heft.ts`). Before, a boulder glided down on the same soft spring as a fern, and bounced. The state knows nothing of it: a thing is where it was put from the first moment, so saves and undo are as before, and the last of the movement always ends exactly there. A stone never pushes a plant aside for good, because nothing a player placed is ever moved. Without movement, for who asked for that, it only falls.
+The first is the shelf. When a second jar is begun, the first stands there and the new one is set down beside it, for four and a half seconds. Then the shelf goes into the jar's label, where it is found again. With less movement, it closes at once.
+
+The other two are small pictures on white paper, laid down beside the jar on a return (`src/app/prints.ts`):
+
+- **Take a picture**, from the first day on: the jar as it stands, in the last light of the day whatever hour it is. It leads to the camera, which opens in that light.
+- **Its first day**, once a week has passed. It leads to that page of what the jar remembers.
+
+They come when nothing else speaks and the hand is still, only to a jar with six things in it, and go after half a minute. While the first day is drawn, the jar stands still for a moment, because both share their light. All of it is behind the switch `doors`.
+
+Films, the spoon, the path and precise tools are left to be found. The surprises of a landscape are never hinted at.

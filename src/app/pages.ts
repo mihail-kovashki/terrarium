@@ -12,13 +12,17 @@ import type { JarState } from "../sim/state";
 import { storyOf, type Chapter } from "../sim/story";
 import type { Cover } from "./covers";
 import type { Game } from "./game";
+import { foundDoor } from "./doors";
 import { download } from "./download";
+import type { Extra } from "./extras/extra";
 import { nameOfJar } from "./names";
 import { drawStory } from "./storyPicture";
 import { sayPlanted, sentence, whatDid } from "./tidingWords";
 
 /** Pixels to a unit. They are shown larger than on the shelf. */
 const SCALE = 300;
+/** The small one that lies beside the jar once. */
+const PRINT_SCALE = 100;
 /** A quiet moment between two pictures, in milliseconds, so that writing and turning pages stay quick. */
 const PAUSE = 60;
 /** The pictures run from the morning of the first day to the evening of today, in hours. Those between are spread over these. */
@@ -48,7 +52,7 @@ interface Leaf {
  * when asked, and says nothing about pages that are missing or still to come.
  * The best of it can be saved as one picture.
  */
-export function createPages({ renderer, state, putDown, dress, changed, atDusk }: Game): Cover {
+export function createPages({ renderer, state, look, putDown, dress, changed, atDusk }: Game): { cover: Cover; firstDay: NonNullable<Extra["firstDay"]> } {
   const page = document.querySelector<HTMLElement>("#pages")!;
   const find = <E extends HTMLElement>(id: string) => page.querySelector<E>(`#pages-${id}`)!;
   const [stage, title, name, note] = [find("stage"), find("title"), find("name"), find("note")];
@@ -213,6 +217,7 @@ export function createPages({ renderer, state, putDown, dress, changed, atDusk }
       button.closest("details")?.querySelector("summary")?.focus();
       return;
     }
+    foundDoor("first day");
     name.textContent = nameOfJar(state.seed) || landscapeOf(state.landscape).label;
     const known = state.pages.length;
     leaves = state.pages.map((kept, i) =>
@@ -279,7 +284,7 @@ export function createPages({ renderer, state, putDown, dress, changed, atDusk }
     event.stopPropagation();
   });
 
-  return {
+  const cover: Cover = {
     get open() {
       return open;
     },
@@ -290,6 +295,26 @@ export function createPages({ renderer, state, putDown, dress, changed, atDusk }
       else if (key === "ArrowLeft") choose(chosen - 1);
       else if (key === "ArrowRight") choose(chosen + 1);
       return true;
+    },
+  };
+  return {
+    cover,
+    firstDay: {
+      async picture() {
+        const jar = jarOn(state.pages[0]!, state);
+        const portraits = createPortraits(renderer);
+        try {
+          await Promise.all([loadModels(jar.items.flatMap(({ model }) => model ?? [])), loadGlass(jar.soil.vessel)]);
+          return await portraits.draw(jar, () => !open, PRINT_SCALE, look());
+        } finally {
+          portraits.rest();
+          dress();
+        }
+      },
+      open() {
+        show(true);
+        choose(0);
+      },
     },
   };
 }

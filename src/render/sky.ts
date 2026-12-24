@@ -39,6 +39,7 @@ export function createSky(): Sky {
     lightsLow: { value: new THREE.Color() },
     lightsHigh: { value: new THREE.Color() },
     lights: { value: 0 },
+    windows: { value: 0 },
     /** How much of the pool of light shows. Paper stays as white as it is, and pale places nearly so. */
     pools: { value: 1 },
   };
@@ -66,6 +67,7 @@ export function createSky(): Sky {
       uniform vec3 lightsLow;
       uniform vec3 lightsHigh;
       uniform float lights;
+      uniform float windows;
       uniform float pools;
 
       ${SHADER_NOISE}
@@ -149,6 +151,19 @@ export function createSky(): Sky {
             float haze = smoothstep(horizon.w - 0.2, horizon.w + horizon.y, rise);
             color = mix(color, horizonColor, solid * horizon.z * (1.0 - 0.62 * far) * (0.25 + 0.75 * haze));
           }
+          if (windows > 0.0) {
+            // A few houses, some close together, at different heights of the nearer hills.
+            float p = turn * 90.0;
+            float cell = wrap(floor(p), 90.0);
+            float home = hash2(vec2(cell, 31.0));
+            float line = horizon.w + horizon.y * (skyline(turn, 1.0) * 0.85 - 0.13);
+            vec2 at = vec2((fract(p) - 0.25 - 0.5 * hash2(vec2(cell, 32.0))) / (0.16 * 90.0), rise - line + horizon.y * (0.12 + 0.4 * hash2(vec2(cell, 33.0))));
+            // Square, and some with a smaller one beside it and lower down. Two alike would be eyes.
+            vec2 one = abs(at);
+            vec2 other = abs(at - vec2(0.0075, -0.0045));
+            float lit = smoothstep(0.0034, 0.002, max(one.x * 1.25, one.y)) + 0.7 * step(0.66, home) * smoothstep(0.0025, 0.0013, max(other.x, other.y));
+            color += vec3(1.0, 0.6, 0.22) * windows * step(0.45, home) * (lit + 0.2 * pow(max(1.0 - length(at) / 0.017, 0.0), 2.0));
+          }
         }
         // A pool of light behind the jar, and a little less towards the corners.
         vec2 middle = vec2((place.x - 0.5) * min(view.x, 1.6), place.y - 0.52);
@@ -189,7 +204,7 @@ export function createSky(): Sky {
       uniforms.bottom.value.set(bottom);
       const { r, g, b } = uniforms.top.value;
       uniforms.pools.value = paper || filter ? 0 : 1 - 0.5 * THREE.MathUtils.smoothstep(Math.min(r, g, b), 0.55, 0.75);
-      const { horizon, moon, stars, lights } = sky ?? {};
+      const { horizon, moon, stars, lights, windows } = sky ?? {};
       uniforms.horizonColor.value.set(horizon?.color ?? top);
       uniforms.horizon.value.set(SHAPES[horizon?.shape ?? "none"], horizon?.height ?? 0, horizon?.shows ?? 0.7, horizon?.from ?? 0.42);
       uniforms.moonColor.value.set(moon?.color ?? top);
@@ -199,6 +214,7 @@ export function createSky(): Sky {
       uniforms.lightsLow.value.set(lights?.low ?? "#000000");
       uniforms.lightsHigh.value.set(lights?.high ?? "#000000");
       uniforms.lights.value = lights?.strength ?? 0;
+      uniforms.windows.value = windows ?? 0;
     },
   };
 }

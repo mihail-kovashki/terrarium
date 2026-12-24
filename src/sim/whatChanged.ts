@@ -1,3 +1,4 @@
+import { sameSnips } from "./shapes/snip";
 import type { Item } from "./items";
 import type { JarState } from "./state";
 
@@ -29,8 +30,9 @@ const stands = (a: Item, b: Item): boolean =>
   Math.abs((a.tilt?.[0] ?? 0) - (b.tilt?.[0] ?? 0)) <= PACKED.tilt &&
   Math.abs((a.tilt?.[1] ?? 0) - (b.tilt?.[1] ?? 0)) <= PACKED.tilt;
 
+const HOUR_MS = 3_600_000;
 /** An hour is as exactly as a link keeps it. */
-const sameCut = (a: Item, b: Item): boolean => a.cut?.form === b.cut?.form && Math.abs((a.cut?.size ?? 0) - (b.cut?.size ?? 0)) <= PACKED.size && (a.trim === null) === (b.trim === null) && Math.abs((a.trim ?? 0) - (b.trim ?? 0)) <= 3_600_000;
+const sameCut = (a: Item, b: Item): boolean => a.cut?.form === b.cut?.form && Math.abs((a.cut?.size ?? 0) - (b.cut?.size ?? 0)) <= PACKED.size && (a.trim === null) === (b.trim === null) && Math.abs((a.trim ?? 0) - (b.trim ?? 0)) <= HOUR_MS && sameSnips(a.snips, b.snips, HOUR_MS);
 
 /**
  * Compares a jar with itself from before. A thing is known by its kind and its
