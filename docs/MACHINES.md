@@ -27,6 +27,6 @@ Still, a finished model is only built again on the machine that made it, so that
 - One heavy job at a time. Look at the graphics card and the free memory first, wait if the card is busy, and leave several GB of the 16 free.
 - `python assets-src/build.py` builds one model at a time there, and waits by itself while less than 4 GB of memory is free, or while the processor or the graphics card is busy. It says so when it waits. `assets-src/windows.py` has the limits.
 - Use Blender through background scripts. The owner has to start its MCP by hand.
-- Ubuntu (WSL) belongs to the other project's setup. Don't use it until the owner says it is ready, and never reinstall, reset or reconfigure it. It may take up to 6 GB of memory once it runs, so count on that. Ask the owner before changing that limit, which is in `.wslconfig`.
+- Ubuntu 24.04 (WSL) is ready and may be used. It is shared with the other project, so never reset or reconfigure it, and leave the other project's folder in it alone. It may take up to 6 GB of memory, so count on that. That limit is in `.wslconfig`, which stays as it is.
 - Node.js and `gh` are in `.tools/` in the project's folder, which Git ignores there. The Node.js installed in Windows is older and belongs to other projects, so leave it as it is.
 - The graphics card is stronger than the Mac's. Frame times from it say nothing about a weak computer.
