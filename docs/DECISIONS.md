@@ -241,7 +241,7 @@ The jar is otherwise drawn only when something moves. Falling snow, rising bubbl
 
 ## Places can be heard, at a whisper
 
-`src/app/ambience.ts` makes wind, waves, a stream, rain, crickets, birds, drips, leaves and the sound of being under water, all in code. A landscape names one or two of them, or none. Measured in an offline render, the steady ones lie at about -37 to -44 dB, where a rock landing peaks at -13 dB. The mute button covers them too. They fade away two minutes after the last touch and as soon as the page is hidden, because running audio can keep a Mac awake.
+`src/app/ambience.ts` makes wind, crickets, birds and drips in code. Leaves, waves and all water are recordings. A landscape names one or two of them, or none. Measured in an offline render, the steady ones lie at about -37 to -44 dB, where a rock landing peaks at -13 dB. The mute button covers them too. They fade away two minutes after the last touch and as soon as the page is hidden, because running audio can keep a Mac awake.
 
 ## Rain is drawn on the glass itself
 
@@ -491,6 +491,12 @@ Birds are busiest at dawn, bees come at noon, crickets, frogs and an owl after s
 A mix rests and stops as the older sounds do: two minutes after the last touch, when the page is hidden, and with the mute button. Measured in offline renders, the steady layers are no louder than the wind and the leaves were before. All of it was made by looking at pictures of the sound, and nobody had listened to it when it was merged.
 
 The owner then listened: the animals stayed, but the wind sounded like a fan and the quiet parts like static. Both came from noise that never stops and swells evenly. Single gusts with silence between them came next, and those were too choppy. Now `src/app/gusts.ts` works out long gusts that run into each other over a soft breeze. This holds with the switch off too, because both ways of playing a place share these sounds.
+
+## Water is recorded, and its lulls are made deeper
+
+Rain, brook, waterfall and the sound under water used to be filtered noise, and steady noise is what the owner heard as static in the wind. They are CC0 recordings now, played like leaves and waves in long pieces that melt into each other. Even real water that runs evenly comes close to noise: measured over short moments, a mill dam varies hardly more than noise does. So the livelier recordings were chosen, and `assets-src/sounds/water.py` makes every pitch quieter while nothing happens there, which leaves the drops and gurgles standing. A waterfall is a sound of its own, `waterfall`, because it is not a loud brook.
+
+Each file has 350 to 450 KB and is only fetched when a place that needs it is heard for the first time.
 
 ## A tool in the hand saves steps
 
