@@ -15,7 +15,7 @@ import type { Layer } from "../sim/layers";
 import type { Line, LinePoint } from "../sim/lines";
 import { FLOOR, innerRadiusAt } from "../sim/vessel";
 import { goAround, spread, wayAround } from "./around";
-import { SOIL, soilHeight, type Soil } from "../sim/soil";
+import { SOIL, soilSampler, type Soil } from "../sim/soil";
 
 const SEGMENTS = 128;
 const RINGS = 48;
@@ -85,38 +85,42 @@ export function createSoilView(soil: Soil): SoilView {
   mesh.receiveShadow = true;
   mesh.castShadow = true;
 
+  const step = 0.04;
+  /** The places on the surface, from the middle outwards, and on the glass above its side. */
+  const spots = Array.from({ length: RINGS + 1 }, (_, ring) =>
+    steps.map(({ cx, cz, nx, nz }) => [(cx + nx * vessel.innerRadius) * (ring / RINGS), (cz + nz * vessel.innerRadius) * (ring / RINGS)] as const),
+  ).flat();
+  const heightAt = soilSampler(vessel, spots);
+  const [leftOf, rightOf, behind, before] = [[-step, 0], [step, 0], [0, -step], [0, step]].map(([dx, dz]) =>
+    soilSampler(vessel, spots.map(([x, z]) => [x + dx!, z + dz!] as const)),
+  ) as [typeof heightAt, typeof heightAt, typeof heightAt, typeof heightAt];
+  const edgeAt = soilSampler(vessel, steps.map(({ cx, cz, nx, nz }) => [cx + nx * vessel.innerRadius, cz + nz * vessel.innerRadius] as const));
+
   const update = (next: Soil) => {
     let i = 0;
-    const put = (x: number, y: number, z: number, nx: number, ny: number, nz: number, top = y) => {
+    const put = (x: number, y: number, z: number, nx: number, ny: number, nz: number, top: number) => {
       const length = Math.hypot(nx, ny, nz) || 1;
-      positions.set([x * wide.x, y, z * wide.z], i);
+      positions[i] = x * wide.x;
+      positions[i + 1] = y;
+      positions[i + 2] = z * wide.z;
       surface[i / 3] = top;
-      normals.set([nx / length, ny / length, nz / length], i);
+      normals[i] = nx / length;
+      normals[i + 1] = ny / length;
+      normals[i + 2] = nz / length;
       i += 3;
     };
-    const step = 0.04;
-    for (let ring = 0; ring <= RINGS; ring++) {
-      const part = ring / RINGS;
-      for (const { cx, cz, nx, nz } of steps) {
-        const x = (cx + nx * vessel.innerRadius) * part;
-        const z = (cz + nz * vessel.innerRadius) * part;
-        put(
-          x,
-          soilHeight(next, x, z),
-          z,
-          soilHeight(next, x - step, z) - soilHeight(next, x + step, z),
-          2 * step,
-          soilHeight(next, x, z - step) - soilHeight(next, x, z + step),
-        );
-      }
+    for (let at = 0; at < spots.length; at++) {
+      const [x, z] = spots[at]!;
+      const y = heightAt(next, at);
+      put(x, y, z, leftOf(next, at) - rightOf(next, at), 2 * step, behind(next, at) - before(next, at), y);
     }
     for (const bend of [Infinity, ...bends]) {
-      for (const { cx, cz, nx, nz } of steps) {
-        const top = soilHeight(next, cx + nx * vessel.innerRadius, cz + nz * vessel.innerRadius);
+      steps.forEach(({ cx, cz, nx, nz }, at) => {
+        const top = edgeAt(next, at);
         const y = Math.min(top, bend);
         const radius = innerRadiusAt(vessel, y);
         put(cx + nx * radius, y, cz + nz * radius, nx, 0, nz, top);
-      }
+      });
     }
     geometry.attributes.position!.needsUpdate = true;
     geometry.attributes.normal!.needsUpdate = true;

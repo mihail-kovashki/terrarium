@@ -644,31 +644,41 @@ export function raise(
 ): void {
   const { half } = soil.vessel;
   const { columns, rows } = fineGrid(soil.vessel);
+  // Where each point is on the grid. Every one belongs to several triangles.
+  const count = points.length / 3;
+  const across = new Float64Array(count);
+  const deep = new Float64Array(count);
+  for (let i = 0; i < count; i++) {
+    across[i] = (points[i * 3]! + half.x) / CELL;
+    deep[i] = (points[i * 3 + 2]! + half.z) / CELL;
+  }
   for (let i = 0; i < indices.length; i += 3) {
-    const a = indices[i]! * 3;
-    const b = indices[i + 1]! * 3;
-    const c = indices[i + 2]! * 3;
-    const ax = (points[a]! + half.x) / CELL;
-    const bx = (points[b]! + half.x) / CELL;
-    const cx = (points[c]! + half.x) / CELL;
-    const az = (points[a + 2]! + half.z) / CELL;
-    const bz = (points[b + 2]! + half.z) / CELL;
-    const cz = (points[c + 2]! + half.z) / CELL;
+    const a = indices[i]!;
+    const b = indices[i + 1]!;
+    const c = indices[i + 2]!;
+    const ax = across[a]!;
+    const bx = across[b]!;
+    const cx = across[c]!;
+    const az = deep[a]!;
+    const bz = deep[b]!;
+    const cz = deep[c]!;
     const left = Math.max(Math.ceil(Math.min(ax, bx, cx)), 0);
     const right = Math.min(Math.floor(Math.max(ax, bx, cx)), columns - 1);
+    // Most triangles are so small that they lie between the points of the grid.
+    if (left > right) continue;
     const back = Math.max(Math.ceil(Math.min(az, bz, cz)), 0);
     const front = Math.min(Math.floor(Math.max(az, bz, cz)), rows - 1);
-    // Most triangles are so small that they lie between the points of the grid.
-    if (left > right || back > front) continue;
-    const area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
+    if (back > front) continue;
+    const [abx, abz, acx, acz] = [bx - ax, bz - az, cx - ax, cz - az];
+    const area = abx * acz - acx * abz;
     if (Math.abs(area) < 1e-9) continue;
-    const ay = points[a + 1]!;
-    const by = points[b + 1]!;
-    const cy = points[c + 1]!;
+    const ay = points[a * 3 + 1]!;
+    const by = points[b * 3 + 1]!;
+    const cy = points[c * 3 + 1]!;
     for (let r = back; r <= front; r++) {
       for (let q = left; q <= right; q++) {
-        const v = ((q - ax) * (cz - az) - (cx - ax) * (r - az)) / area;
-        const w = ((bx - ax) * (r - az) - (q - ax) * (bz - az)) / area;
+        const v = ((q - ax) * acz - acx * (r - az)) / area;
+        const w = (abx * (r - az) - (q - ax) * abz) / area;
         if (v < -1e-6 || w < -1e-6 || v + w > 1 + 1e-6) continue;
         const top = ay * (1 - v - w) + by * v + cy * w;
         const at = r * columns + q;
