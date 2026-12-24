@@ -76,11 +76,11 @@ export function createFindsView(state: JarState, items: ItemsView) {
     },
     /** Keeps these out of sight until they are welcomed. */
     hold: (finds: readonly Find[]) => finds.forEach((find) => void (shown.get(find)!.left = Infinity)),
-    /** Lets these come up before the player's eyes, one after another. */
-    welcome(finds: readonly Find[]) {
+    /** Lets these come up before the player's eyes, one after another, the first after so many seconds. */
+    welcome(finds: readonly Find[], first = FIRST) {
       finds.forEach((find, i) => {
         const one = shown.get(find);
-        if (one) one.left = FIRST + i * APART + COMES;
+        if (one) one.left = first + i * APART + COMES;
       });
     },
     /** Shows what is there now. */

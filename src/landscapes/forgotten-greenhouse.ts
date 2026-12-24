@@ -4,6 +4,7 @@ export default {
   label: "Forgotten greenhouse",
   group: "Meadows and gardens",
   feel: "Warm and reclaimed",
+  retired: true,
   vessel: "bell",
   terrain: [
     { kind: "level", height: 0 },

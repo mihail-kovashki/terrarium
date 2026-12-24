@@ -320,12 +320,40 @@ const modelled = new WeakMap<Shape, Materials>();
 
 export const materialsFor = (shape: Shape): Materials => modelled.get(shape) ?? MATERIALS;
 
+/**
+ * One of each kind of thing that is put in jars: made in code, and modelled in Blender. Preparing these before anything
+ * is there means that the first plant and the first stone don't have to wait for their shaders. They stay hidden.
+ */
+export function standIns(): THREE.Object3D {
+  const picture = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+  picture.colorSpace = THREE.SRGBColorSpace;
+  const modelled = new THREE.MeshStandardMaterial({ map: picture, normalMap: new THREE.DataTexture(new Uint8Array(4), 1, 1), side: THREE.DoubleSide });
+  addDusting(modelled);
+  const geometry = new THREE.BufferGeometry();
+  for (const [name, size] of [["position", 3], ["normal", 3], ["color", 3], ["uv", 2]] as const) {
+    geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * size), size));
+  }
+  const group = new THREE.Group();
+  // three.js prepares what is hidden as well, for the screen and for the reflection in water.
+  group.visible = false;
+  group.add(...[MATERIALS.plain, shadeFoot(modelled)].map((material) => new THREE.Mesh(geometry, material)));
+  return group;
+}
+
+/** Has the shaders of a thing made before it is first drawn. */
+let prepare: ((thing: THREE.Object3D) => Promise<unknown>) | undefined;
+export const prepareModelsWith = (how: typeof prepare): void => void (prepare = how);
+/** A model is not worth waiting for longer than this. It then halts the picture once, as it would have anyway. */
+const PATIENCE_MS = 5000;
+
 const loading = new Map<string, Promise<void>>();
 
 /** Loads models by name, each only once. One that fails is left out, and its items are drawn as if made in code. */
 export async function loadModels(names: readonly string[]): Promise<void> {
   const load = async (name: string) => {
     try {
+      // A jar from somebody else can say anything here, and it becomes part of an address.
+      if (!/^[a-z0-9-]+$/.test(name)) throw new Error("this is not the name of a model");
       addModel(name, await loadModel(name));
     } catch (error) {
       console.warn(`The model ${name} could not be loaded`, error);
@@ -382,12 +410,17 @@ async function loadModel(name: string): Promise<Shape> {
   const lit = (brightness: number) => {
     const copy = mesh.material.clone();
     copy.color.setScalar(brightness);
+    // three.js writes the name into the shader, and the browser would keep one for every name.
+    copy.name = "";
     if (hangs) addFlutter(copy, wind);
     if (turning) addTurning(copy, turning, wind);
     addDusting(copy);
     return shadeFoot(copy);
   };
-  modelled.set(shape, { plain: lit(1), hovered: lit(1.14), selected: lit(1.2), ...(turning && { shadow: turningShadow(turning, wind) }) });
+  const plain = lit(1);
+  modelled.set(shape, { plain, hovered: lit(1.14), selected: lit(1.2), ...(turning && { shadow: turningShadow(turning, wind) }) });
+  // Most models share a shader, but one that shines, flutters or turns has its own, and Windows takes a while over it.
+  if (prepare) await Promise.race([prepare(new THREE.Mesh(shapeGeometry(shape), plain)), new Promise((done) => setTimeout(done, PATIENCE_MS))]);
   return shape;
 }
 
