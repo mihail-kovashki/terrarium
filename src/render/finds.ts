@@ -33,7 +33,7 @@ const AT_ONCE_FROM_BUD = 0.78;
 const PARTS = 0.3;
 /** A bud swells for about this long. */
 const SWELLS = DAY_MS / 3;
-const SIZE: Record<FindName, number> = { mushrooms: 0.62, shoot: 1, flower: 0.62, bloom: 1, leaves: 1, acorn: 1, snail: 1, shell: 1, cone: 1, feather: 1, clam: 1, chrysalis: 1, boat: 1 };
+const SIZE: Record<FindName, number> = { mushrooms: 0.62, shoot: 1, flower: 0.62, bloom: 1, leaves: 1, acorn: 1, snail: 1, shell: 1, cone: 1, feather: 1, clam: 1, chrysalis: 1, boat: 1, bed: 1 };
 /** What is easily overlooked is drawn a little larger while it waits. */
 const LARGER: Partial<Record<FindName, number>> = { mushrooms: 1.35, flower: 1.2, shoot: 1.2 };
 /** These are the same thing before and after, only closed at first. Everything else comes out of a bud. */

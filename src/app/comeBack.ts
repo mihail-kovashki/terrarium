@@ -41,7 +41,7 @@ const LONGEST_S = 0.5;
 const FRAME_BUDGET = 6;
 
 /** How much it is worth telling what came by itself, beside what `tidings` says of plants. */
-const FIND_WORTH: Record<FindName, number> = { bloom: 6, mushrooms: 3.4, flower: 4, shoot: 4, snail: 3.6, shell: 3.6, cone: 3.6, feather: 3.6, acorn: 3.6, leaves: 2, clam: 4, chrysalis: 4, boat: 0 };
+const FIND_WORTH: Record<FindName, number> = { bloom: 6, mushrooms: 3.4, flower: 4, shoot: 4, snail: 3.6, shell: 3.6, cone: 3.6, feather: 3.6, acorn: 3.6, leaves: 2, clam: 4, chrysalis: 4, boat: 0, bed: 0 };
 /** Whoever saw the bud wants to know. Only what the player's own plants did with each other can be better news. */
 const OPENED_WORTH = 5.4;
 

@@ -1,4 +1,4 @@
-import { belongs, covers, isTrace, type Find } from "./finds";
+import { belongs, covers, type Find } from "./finds";
 import { DAY_MS } from "./growth";
 import { reachOf, type Item } from "./items";
 import { createRandom, deriveSeed, type Random } from "./random";
@@ -31,9 +31,11 @@ export const teller = ({ items }: Pick<JarState, "items">): Item | undefined => 
 /** How large what somebody makes is. It fits whoever made it. */
 export const sizeOf = ({ scale }: Pick<Item, "scale">): number => Math.min(Math.max(scale, 0.75), 1.4) * 0.82;
 
+const isBoat = ({ what }: Find): boolean => what === "boat";
+
 /** What there is of the story so far, the first step first. */
 export const traces = (state: Pick<JarState, "finds" | "items">): Find[] =>
-  state.finds.filter((find) => isTrace(find) && belongs(find, state)).sort((one, other) => one.born - other.born);
+  state.finds.filter((find) => isBoat(find) && belongs(find, state)).sort((one, other) => one.born - other.born);
 
 /**
  * Goes one step on with the story when somebody comes back after `away`, and
@@ -43,7 +45,7 @@ export const traces = (state: Pick<JarState, "finds" | "items">): Find[] =>
  */
 export function goOn(state: JarState, water: number | undefined, away: number): boolean {
   if (away < NEXT_AFTER) return false;
-  const others = state.finds.filter((find) => !isTrace(find));
+  const others = state.finds.filter((find) => !isBoat(find));
   const mouse = teller(state);
   let done = traces(state);
   // Whoever it belonged to may be gone, and another begins anew.
