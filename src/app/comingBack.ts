@@ -156,6 +156,9 @@ export function carryOver(mine: JarState, arrives: JarState): void {
   const then = new Map(mine.items.map((item) => [item.id, now.get(`${item.kind} ${item.seed}`)]));
   arrives.pages = mine.pages;
   arrives.words = mine.words;
+  // A full link leaves older lines behind, but nobody has to forget what they have read.
+  const lines = new Map(mine.hands.map(({ mark, words }) => [mark, words]));
+  arrives.hands = arrives.hands.map((hand) => (hand.words ? hand : { ...hand, words: lines.get(hand.mark) ?? "" }));
   arrives.livedTo = Math.min(mine.livedTo, Math.max(arrives.age, 0));
   arrives.finds = mine.finds.flatMap((find) => {
     const by = then.get(find.by);

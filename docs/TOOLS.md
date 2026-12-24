@@ -114,6 +114,10 @@ They are off until someone chooses "Precise tools" under Jar or presses `E`, and
 
 "Save all jars" under Jar puts every jar in one file, and "Open a copy" brings them to the shelf in another browser or on another computer. No jar that is there already is ever replaced.
 
+## Giving a jar
+
+Behind the switch `gift`. "Give this jar to somebody" under Jar makes a link that opens the jar for somebody else, wrapped in a cloth, with a name and a line if you like. Whoever has it can change it and choose "Send it back". It comes back as the same jar and says what was done to it. It takes the place of yours only if you left yours alone, and "Keep mine as well" gets yours back. If both were changed, you have both.
+
 ## What a jar remembers
 
 Behind the switch `remember` (Time, "Still being tried"). "What it remembers" under Jar shows the jar as it was after its first day, a week, a month and each year, and today, always from the same side. Every page has room for a few words. The arrow keys turn the pages and Escape closes them. What is written today moves to the next page when the jar gets there.

@@ -219,6 +219,31 @@ describe("a jar that comes back", () => {
     expect(Date.now() - miko.jar.lastSeen).toBeLessThan(2 * DAY_MS + DAY_MS / 12);
   });
 
+  it("keeps the lines that a full link had to leave behind", () => {
+    const [miko, ana] = [new Person("MiKo"), new Person("Ana")];
+    miko.begin(1);
+    // Rough ground takes more room than a link has, until the older lines stay behind.
+    const random = createRandom(2);
+    const rough = miko.jar;
+    rough.layers = [{ material: "white-sand", thickness: rough.soil.heights.map(() => 0.02 + 0.6 * random()) }];
+    miko.save(rough);
+    const long = (who: string) => `${who} ${"writes a rather long line about it ".repeat(3)}`.trim();
+    const two = [miko, ana] as const;
+    for (let round = 0; round < 8; round++) {
+      const [from, to] = [two[round % 2]!, two[(round + 1) % 2]!];
+      expect(to.open(from.send(long(`${round}`)))).toBe(round === 0 ? "new" : "takes");
+      to.add("moss", 0);
+    }
+    const all = Array.from({ length: 8 }, (_, round) => long(`${round}`));
+    expect(miko.jar.hands.map(({ words }) => words)).toEqual(all);
+    const link = miko.send(long("8"));
+    const carried = unpack(link.slice(PAGE.length + 5), NOW);
+    if (!carried.ok) throw new Error(carried.why);
+    // Otherwise this would show nothing.
+    expect(carried.gift.state.hands.filter(({ words }) => words === "").length).toBeGreaterThan(0);
+    expect(carried.gift.state.hands.at(-1)!.words).toBe(long("8"));
+  });
+
   it("is the same sending when nothing was changed, and another once something was", () => {
     const miko = new Person("MiKo");
     miko.begin(1);

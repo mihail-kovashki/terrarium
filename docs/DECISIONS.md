@@ -704,4 +704,8 @@ Whether mine was changed is known from a short sum of everything the player made
 
 A jar on its way back catches up with the time in between, or it would be younger than the one it replaces. A first gift doesn't: it opens as it was wrapped.
 
+What the other person did is worked out by comparing the two jars (`src/sim/whatChanged.ts`), so the link needs no list of it. A thing is known by its kind and seed, and copies, which share a seed, by where they stand. One sentence says it, and "Show me" leads from one thing to the next with the ring on the ground around it. When both jars were changed, nothing is said, because nobody knows any more who did what.
+
+The names and lines stand under one's own words on today's page of what a jar remembers. A line that a full link had to leave behind stays with whoever has read it.
+
 Names and lines are somebody else's text. They are cut to length, freed of signs that can't be seen, and only shown as text. A link takes along as many lines as fit, the latest always. "Send it back" needs no switch, because whoever was given a jar only opened a link.
