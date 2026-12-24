@@ -10,6 +10,8 @@ const SWAP = 0.3;
 const ROOM = 1.12;
 /** Greens get some of their colour back, but lanterns stay lit and it stays night. */
 const NIGHT = 0.5;
+/** A sea glows by itself and is blue because it is dark. There the lamp only shows what is in the hand. */
+const BY_THE_SEA = 0.45;
 /** From here on it is dark enough for a lamp. That is just before eight in the evening, when the sun has gone. */
 const DARK = 0.3;
 
@@ -27,7 +29,7 @@ export function byLamp(day: Daylight, on: number): Daylight {
   // On the other side of the moon, so that both draw the same thing differently.
   const side = Math.sin(Math.atan2(x, z) - JAR.front) < 0 ? 1 : -1;
   const angle = JAR.front + LAMP.around * side;
-  const up = smooth(clamp((on - SWAP) / (1 - SWAP)));
+  const up = smooth(clamp((on - SWAP) / (1 - SWAP))) * (look.sea ? BY_THE_SEA : 1);
   const light =
     on < SWAP
       ? { ...look.light, strength: look.light.strength * (1 - on / SWAP) }

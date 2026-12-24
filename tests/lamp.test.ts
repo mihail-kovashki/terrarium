@@ -30,6 +30,13 @@ describe("a lamp to work by", () => {
     }
   });
 
+  it("is weaker by the sea, which glows by itself", () => {
+    const day = night();
+    const sea = { ...day, look: { ...day.look, sea: true as const } };
+    expect(byLamp(sea, 1).look.light.strength).toBeLessThan(byLamp(day, 1).look.light.strength / 2);
+    expect(byLamp(sea, 1).night).toBeGreaterThan(byLamp(day, 1).night);
+  });
+
   /** A lamp in a jar where something is in hand or not, at one hour. */
   const lampAt = (hour: typeof night) => {
     const now = { working: false, shown: 0 };
