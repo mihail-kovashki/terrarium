@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { bonsaiShape, type BonsaiShape } from "../sim/bonsai/shape";
+import { bonsaiShape, putBack, type BonsaiShape } from "../sim/bonsai/shape";
 import type { Bonsai } from "../sim/bonsai/keep";
 import { HABITS } from "../sim/bonsai/kinds";
 import { beyond, collarOf, growLimbs, LEAST_TRUNK, radiusAt, STEP, type Deed, type Limb } from "../sim/bonsai/tree";
@@ -174,20 +174,10 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
       const [first, from] = [limbs.findIndex((limb) => limb.name === name), part.findIndex((limb) => limb.name === name)];
       if (!shape || first < 0 || from < 0) return;
       const moved = bonsaiShape(part, seed, now, from, shape.crown, kind);
-      const [vertex, corner] = [shape.starts[first * 2]!, shape.starts[first * 2 + 1]!];
-      const count = part.length - from;
-      // Wire that was just put on makes it larger, and then everything has to be laid out anew.
-      const fits = shape.starts[(first + count) * 2] === vertex + moved.owner.length && shape.starts[(first + count) * 2 + 1] === corner + moved.indices.length;
-      if (!fits) {
-        limbs = growLimbs(seed, deeds, now, undefined, kind);
-        shape = bonsaiShape(limbs, seed, now, 0, shape.crown, kind);
-      } else {
-        shape.positions.set(moved.positions, vertex * 3);
-        shape.normals.set(moved.normals, vertex * 3);
-        shape.colors.set(moved.colors, vertex * 3);
-        shape.grain.set(moved.grain, vertex * 4);
-        shape.indices.set(moved.indices.map((i) => i + vertex), corner);
-        for (let i = 0; i < count; i++) limbs[first + i]!.path = part[from + i]!.path;
+      shape = putBack(shape, moved, first);
+      for (let i = 0; i < part.length - from; i++) {
+        const { path, wiredAt } = part[from + i]!;
+        Object.assign(limbs[first + i]!, { path, wiredAt });
       }
       draw();
     },
