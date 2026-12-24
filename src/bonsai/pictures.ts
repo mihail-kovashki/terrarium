@@ -34,6 +34,7 @@ export type Pictures = ReturnType<typeof createPictures>;
 export function createPictures({ renderer, scene, foot, shade, from, hides }: Options) {
   const lens = THREE.MathUtils.radToDeg(2 * Math.atan(WIDE / 2 / LOOKS.distance));
   const camera = new THREE.PerspectiveCamera(lens, 1, 0.1, 60);
+  camera.userData.wide = 1;
   let wanted: Picture[] = [];
   let finished: (() => void) | undefined;
   let tree: { seed: number; view: TreeView } | undefined;
