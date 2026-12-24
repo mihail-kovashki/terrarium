@@ -440,7 +440,9 @@ function pathOf({ at, towards, order, full }: Plan, seed: number, length: number
     } else {
       heading += wander(1, 9) * (order === 1 ? 1 : 0.7);
       // Branches level out on their way, and lift their tips to the light.
-      pitch = lerp(pitch, order === 0 ? 1.35 : 0.12, ease(0, 0.6, u) * 0.7) + wander(2, 11) * 0.8 + 0.35 * ease(0.6, 1, u);
+      if (order < 2) pitch = lerp(pitch, order === 0 ? 1.35 : 0.12, ease(0, 0.6, u) * 0.7) + wander(2, 11) * 0.8 + 0.35 * ease(0.6, 1, u);
+      // Twigs spread out flat, so that each branch carries a pad with air above and below it.
+      else pitch = lerp(pitch, 0.06, 0.45 + 0.5 * ease(0, 0.4, u)) + wander(2, 11) * 0.35;
     }
     // What runs on beyond its length reaches up.
     if (s > full) pitch = lerp(pitch, 1.1, ease(full, full + 0.2, s) * 0.55);

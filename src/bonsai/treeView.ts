@@ -173,10 +173,14 @@ export function createTreeView(seed: number, foot: THREE.Vector3) {
       draw();
     },
     mark,
-    /** Lights up some limbs, from 0 for not at all to 1. */
-    glow(which: ReadonlySet<number>, amount: number) {
+    /** Lights up some limbs, or all beyond a place, from 0 for not at all to 1. */
+    glow(which: ReadonlySet<number> | Spot, amount: number) {
       marked = undefined;
-      lighten((v) => which.has(shape!.owner[v]!), amount);
+      lighten("limb" in which ? goesWith(which) : (v) => which.has(shape!.owner[v]!), amount);
+    },
+    dispose() {
+      this.sweep();
+      mesh.geometry.dispose();
     },
 
     /** The place on the tree that is meant by the pointer. Leaves mean the twig that carries them, or what that stands on. */

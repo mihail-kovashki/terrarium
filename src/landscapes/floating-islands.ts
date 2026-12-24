@@ -4,6 +4,7 @@ export default {
   label: "Floating islands",
   group: "Imagined",
   feel: "Light-hearted",
+  retired: true,
   vessel: "globe",
   terrain: [
     { kind: "level", height: -0.2 },

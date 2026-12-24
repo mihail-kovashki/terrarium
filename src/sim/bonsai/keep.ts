@@ -9,6 +9,8 @@ export interface Bonsai {
   deeds: readonly Deed[];
   /** The time up to which it has grown, in milliseconds since 1970. */
   lastSeen: number;
+  /** The tree's age when it came to the player. What was done to it before is part of the tree, and is never taken back. */
+  since: number;
 }
 
 /** A format of its own while this is being tried, so that no jar is touched by it. The first one wrote every deed in full. */
@@ -17,7 +19,7 @@ const VERSION = 2;
 const PRECISION = 1e4;
 export const rounded = (value: number): number => Math.round(value * PRECISION) / PRECISION;
 
-export const newBonsai = (seed: number, now: number): Bonsai => ({ seed: seed >>> 0, age: STARTS_AT, deeds: [], lastSeen: now });
+export const newBonsai = (seed: number, now: number): Bonsai => ({ seed: seed >>> 0, age: STARTS_AT, deeds: [], lastSeen: now, since: STARTS_AT });
 
 /**
  * A tree that is clipped for years has thousands of snips, so they are packed. The names of the limbs stand once,
@@ -26,7 +28,7 @@ export const newBonsai = (seed: number, now: number): Bonsai => ({ seed: seed >>
  */
 type Packed = readonly [at: number, cuts: readonly number[]] | readonly [at: number, limb: number, turn: number, rise: number];
 
-export function writeBonsai({ seed, age, deeds, lastSeen }: Bonsai): string {
+export function writeBonsai({ seed, age, deeds, lastSeen, since }: Bonsai): string {
   const names = [...new Set(deeds.map(({ limb }) => limb))].sort();
   const place = new Map(names.map((name, i) => [name, i]));
   const limbs = names.map((name, i) => {
@@ -50,7 +52,7 @@ export function writeBonsai({ seed, age, deeds, lastSeen }: Bonsai): string {
     }
     stroke.cuts.push(limb, whole(deed.from));
   }
-  return JSON.stringify({ version: VERSION, seed, age, lastSeen, limbs, deeds: packed });
+  return JSON.stringify({ version: VERSION, seed, age, lastSeen, since, limbs, deeds: packed });
 }
 
 const whole = (value: number) => Math.round(value * PRECISION);
@@ -68,11 +70,11 @@ function unpack(limbs: readonly string[], packed: readonly Packed[]): unknown[] 
 /** Undefined when it is not a bonsai that this version can read. */
 export function readBonsai(text: string): Bonsai | undefined {
   try {
-    const { version, seed, age, deeds: kept, limbs, lastSeen } = JSON.parse(text) as Record<string, unknown>;
+    const { version, seed, age, deeds: kept, limbs, lastSeen, since = STARTS_AT } = JSON.parse(text) as Record<string, unknown>;
     if (version !== VERSION && version !== 1) return undefined;
     const deeds = version === 1 ? kept : unpack(limbs as string[], kept as Packed[]);
-    if (!Array.isArray(deeds) || ![seed, age, lastSeen].every(Number.isFinite) || !deeds.every(isDeed)) return undefined;
-    return { seed: seed as number, age: age as number, deeds, lastSeen: lastSeen as number };
+    if (!Array.isArray(deeds) || ![seed, age, lastSeen, since].every(Number.isFinite) || !deeds.every(isDeed)) return undefined;
+    return { seed: seed as number, age: age as number, deeds, lastSeen: lastSeen as number, since: since as number };
   } catch {
     return undefined;
   }
@@ -94,9 +96,13 @@ export const addCut = (deeds: readonly Deed[], cut: Cut, regrows: boolean): Deed
   cut,
 ];
 
+/** Whether anything here was done by the player. */
+export const hasOwn = ({ deeds, since }: Pick<Bonsai, "deeds" | "since">): boolean => (deeds.at(-1)?.at ?? -1) >= since;
+
 /** Takes back the last thing done. All the snips of one stroke were made at the same moment, and go together. */
-export function takeBack(deeds: readonly Deed[]): { left: Deed[]; taken: Deed[] } {
+export function takeBack(deeds: readonly Deed[], since = 0): { left: Deed[]; taken: Deed[] } {
   const last = deeds.at(-1)?.at;
+  if (last === undefined || last < since) return { left: [...deeds], taken: [] };
   let from = deeds.length;
   while (from > 0 && deeds[from - 1]!.at === last) from--;
   return { left: deeds.slice(0, from), taken: deeds.slice(from) };

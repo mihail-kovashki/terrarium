@@ -22,9 +22,24 @@
       <span class="divider row"></span>
       <button id="day" type="button" title="For trying it out: let a day pass">+ 1 day</button>
       <button id="week" type="button" title="For trying it out: let a week pass">+ 1 week</button>
-      <button id="life" type="button" title="From its first shoot to today, with everything you did">Watch its life</button>
+      <button id="tell" type="button" title="The tree as it was at each of your cuts">Its story</button>
     </div>
-    <button id="again" type="button" title="Start with another young tree. This one goes for good">Another tree</button>
+    <section id="story" class="pictures" aria-label="Its story" hidden>
+      <div id="moments" class="row"></div>
+      <div class="does">
+        <button id="life" type="button" title="From its first shoot to today, with everything that was done to it">Watch it grow</button>
+        <button id="keep" type="button" title="All of these side by side, in one picture">Save as a picture</button>
+        <button id="done" type="button" title="Back to the tree (Esc)">Back to the tree</button>
+      </div>
+    </section>
+    <section id="shelf" class="pictures" aria-label="Your trees" hidden>
+      <div id="trees" class="row"></div>
+      <div class="does">
+        <button id="new" type="button" title="The one in the tray goes to the shelf and grows on there">A new tree</button>
+        <button id="stay" type="button" title="Back to the tree (Esc)">Back to the tree</button>
+      </div>
+    </section>
+    <button id="again" type="button" title="All of your trees, and a new one">Your trees</button>
     <script type="module" src="/src/bonsai/start.ts"></script>
   </body>
 </html>

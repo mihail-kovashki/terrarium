@@ -4,6 +4,7 @@ export default {
   label: "Moonlit dunes",
   group: "Night",
   feel: "A ship, a long way from the sea",
+  retired: true,
   terrain: [
     { kind: "level", height: -0.02 },
     { kind: "dunes", towards: 48, height: 0.44, length: 1.05 },
