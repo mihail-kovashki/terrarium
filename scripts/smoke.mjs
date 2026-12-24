@@ -296,6 +296,18 @@ async function mouse() {
   const { view } = await saved();
   check("the camera survives the shelf in the middle of a turn", [view.azimuth, view.polar, view.distance].every(Number.isFinite));
 
+  // Undo takes back one step, also when that is still being done: here a nudge, and in the middle of a stroke.
+  await open();
+  const before = await saved();
+  await page.keyboard.press("n");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(1200);
+  const nudged = await saved();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Control+z");
+  const places = ({ items }) => items.map(({ x }) => x).join();
+  check("undo right after a nudge takes back only that", places(nudged) !== places(before) && places(await saved()) === places(nudged));
+
   // Grabbing one thing of a group chooses all of it, and the drag is one step.
   await open();
   await page.keyboard.press("Control+a");

@@ -481,8 +481,7 @@ function settle() {
   arrange.settle();
 }
 
-const steps = createSteps(history, (position) => {
-  settle();
+const steps = createSteps(history, settle, (position) => {
   const { landscape } = state;
   history.go(state, position);
   if (state.landscape !== landscape) showLandscape();
