@@ -4,16 +4,18 @@ For the owner, on the day a frozen version goes online. Nothing here happens by 
 
 ## First, the address
 
-**Jars belong to the exact address.** Somebody who opens the game at another address finds an empty shelf there, even if it is the same game. So choose the address once, and don't change it while friends play.
+**Jars belong to the exact address.** Somebody who opens the game at another address finds an empty shelf there, even if it is the same game.
 
-- **If you own a domain already,** a part of it such as `jars.your-domain.example` is best. The host can then change later while the jars stay.
-- **If not,** the free address of the host is fine for a handful of friends. Moving elsewhere later means that each of them saves a copy of a jar in the Jar menu and opens it at the new address.
+The owner decided on 24 December 2026 to stay with a free address for now, and perhaps to buy a domain later. So friends start at `NAME.vercel.app`, and the jars can move once (see **Moving house** below). The friends' first version needs nothing special for that. What matters is how the old address is treated:
+
+- **Keep the project on Vercel for good,** also after a move. Only a page at the old address can reach the jars there. If the project is deleted or renamed, they are out of reach.
+- **Send friends one address,** and don't change it while they play without moving house.
 
 ## Which host
 
 **Vercel, for a handful of friends.** You have an account there, a folder is put online by dragging it into the browser, and it is free for personal use that earns nothing. A first visit loads about 1.7 MB, and 100 GB a month are free, so friends come nowhere near it.
 
-Cloudflare is the better place once strangers play: visits to files are free without a limit there. It needs a new account and the terminal. With an address of your own, going there later loses no jars.
+Cloudflare is the better place once strangers play: visits to files are free without a limit there. It needs a new account and the terminal. Going there later is a move to another address, like any other.
 
 ## Before either
 
@@ -33,8 +35,7 @@ Cloudflare is the better place once strangers play: visits to files are free wit
 2. Drag the folder `frozen/friends-1` from the Finder onto the page.
 3. Choose your team, enter `NAME` as the project's name, and press **Deploy**.
 4. Open the project, then **Settings**, then **Domains**. The address for friends is the short one there, `NAME.vercel.app`. Longer ones with more words or letters in them lead to the same game, but jars made there are kept apart, so never send those.
-5. With a domain of your own, add it on the same page and send friends only that one.
-6. Ask the address whether all is right:
+5. Ask the address whether all is right:
 
    ```
    npm run hosted -- friends-1 https://NAME.vercel.app/
@@ -56,10 +57,32 @@ Don't rename the project or connect it to GitHub. A new name can change the addr
    ```
 
    The first one opens the browser, where you press **Allow**. The second one says the address at the end: `https://NAME.SUBDOMAIN.workers.dev`. That is the one for `npm run freeze` as well.
-4. With a domain of your own, open the Worker, then **Settings**, **Domains & Routes**, **Add**, **Custom Domain**. The domain has to be managed by Cloudflare for that.
-5. `npm run hosted -- friends-1 https://NAME.SUBDOMAIN.workers.dev/`
+4. `npm run hosted -- friends-1 https://NAME.SUBDOMAIN.workers.dev/`
 
 **A mended version:** the same `deploy` line with `frozen/friends-2`, and the same `NAME`.
+
+## Moving house
+
+For the day the game gets a domain of its own. The old address then shows one small page with a button. It opens the new address, hands over all jars, trees, names and settings, and says goodbye only when the new one has confirmed that they are kept there. It goes from page to page inside the friend's browser, without a server or an account.
+
+1. In `scripts/hosting.mjs`, add the old address to `MOVED_FROM`, such as `["https://NAME.vercel.app"]`, and merge that. The new place takes jars from nowhere else. Leave it there for good, because a friend may come back after a year.
+2. Freeze the next version with the new address: `npm run freeze -- friends-3 https://jars.your-domain.example/`
+3. Put it online as a **new project**, with another name, and add the domain there under **Settings**, **Domains**. Don't add it to the old project, because both addresses would then show the same pages. Ask `npm run hosted -- friends-3 https://jars.your-domain.example/`.
+4. Rehearse it on this computer: `npm run try-moving`
+5. Build the page for the old address: `npm run moving -- https://jars.your-domain.example/`
+6. Move your own jars first. Open the old project in the dashboard, drag `frozen/moving` onto it, open the old address and press the button.
+7. Tell friends to open their old address once, in the browser they play in. Links with a jar in them that were sent before still work, because the page sends them on.
+
+If something is wrong, drag the last version onto the old project again. The old jars were never touched.
+
+What a friend may meet:
+
+- **The new page is closed too early, or doesn't answer.** The old one says that nothing is lost and offers another try, and also a file with everything that the Jar menu at the new address opens.
+- **There are jars at the new address already.** They stay as they are, and the others join them on the shelf. Where both know a name or a setting, the new address keeps its own. If nobody has done anything there yet, everything is as it was at the old one.
+- **It is done twice.** Each jar comes only once, even if it has changed at the new address since. What was done at the old one in between comes as a jar of its own.
+- **There is no room.** Then nothing is changed at the new address, and both pages say so.
+
+`npm run try-moving` tries all of this between two addresses on this computer. The handing over also worked in WebKit, on which Safari is built. Not tried yet: a real host, a phone, and the game opened from an icon on a phone's home screen, which keeps its own jars. The file is the way out there.
 
 ## What `npm run hosted` asks
 

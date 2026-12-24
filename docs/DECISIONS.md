@@ -929,3 +929,9 @@ A private window forgets the jar, and browsers hide that they are one. Nothing i
 ## A press just beside the ground belongs to the tool
 
 With a brush, the spoon or the rake in hand, a press that misses the ground by up to 24 pixels begins at the nearest ground (`findNear` in `src/app/soilTool.ts`). Lines in the sand look best when they run in from the edge, and a stroke begun there used to turn the jar, which loses both the stroke and the view. Further out a drag still turns the jar.
+
+## Jars move to another address through two open pages
+
+A browser keeps things for one address, and only a page at that address can read them. So the page at the old one opens the new one and hands everything over with `postMessage`. A frame inside the page would be simpler, but browsers give a frame from elsewhere a storage of its own. A link would have to carry millions of letters. A server or an account would do it too, but the game has neither.
+
+The old page sends every `terrarium.` key as it is, without reading it, so it works for whatever version a friend played last. All the judgement is at the new address (`src/moving/moveIn.ts`), which takes jars only from the addresses in `MOVED_FROM`, writes everything or nothing, and answers once it has read it back. Whatever the game keeps in the browser must therefore stay in `localStorage` under a name that begins with `terrarium.`, and a test looks for anything else.
