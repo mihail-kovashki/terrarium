@@ -74,6 +74,8 @@ import { standingWater } from "./sim/water";
 import { askCalm } from "./render/calm";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
+/** Figures strike a pose, and everything else has a shape. */
+const POSES = /^ornament-(frog|hedgehog|mouse|tortoise)-/;
 
 /** A jar that somebody sent, still wrapped. */
 const arrival = arrived();
@@ -407,6 +409,10 @@ const ground = createGroundTools({
   changed: refreshBar,
 });
 
+/** Changes what is in hand, for whoever has no keys. */
+const otherShape = document.querySelector<HTMLButtonElement>("#other-shape")!;
+otherShape.addEventListener("click", () => void arrange.nextInHand());
+
 function refreshBar() {
   ground.refresh();
   waterControl?.refresh();
@@ -414,6 +420,8 @@ function refreshBar() {
   steps.refresh();
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
   hint.hidden = planting || begun();
+  otherShape.hidden = !arrange.hasOthers;
+  otherShape.textContent = POSES.test(arrange.carrying?.models[0] ?? "") ? "Another pose" : "Another shape";
   bench?.refresh();
 }
 
