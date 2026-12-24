@@ -12,6 +12,8 @@ interface Shine {
   turn?: number;
   /** The colour of its paper. */
   paper?: string;
+  /** Lies just in front of a painted pane, which shows through it with whatever stands behind the glass. */
+  pane?: boolean;
 }
 /** A tongue of fire, as it is painted on the model: where it stands, how high and wide it is, and how far and which way it curls. */
 type Tongue = readonly [x: number, z: number, high: number, wide: number, curl: number, heading: number];
@@ -40,10 +42,8 @@ const LIT: ReadonlyMap<string, { shines: readonly Shine[]; from: Place; strength
   [
     "ornament-cottage-thatched",
     {
-      shines: [
-        { shape: "square", at: [0.088, 0.128, 0.1285], size: [0.066, 0.056] },
-        { shape: "square", at: [0.1885, 0.14, 0.052], size: [0.048, 0.05], turn: Math.PI / 2 },
-      ],
+      // Its walls lean, so a flat shine would stand out from the panes. The lamp in front lights up what is painted on them.
+      shines: [],
       // A little way out of the window, so that the wall around it doesn't get it all.
       from: [0.12, 0.13, 0.26],
       strength: 0.32,
@@ -63,13 +63,13 @@ const LIT: ReadonlyMap<string, { shines: readonly Shine[]; from: Place; strength
   ],
   [
     "ornament-cottage-stump",
-    { shines: [{ shape: "round", at: [0.118, 0.198, 0.1063], size: [0.052, 0.052], turn: 0.838 }], from: [0.22, 0.17, 0.2], strength: 0.32 },
+    { shines: [{ shape: "round", at: [0.1225, 0.198, 0.1103], size: [0.046, 0.046], turn: 0.838, pane: true }], from: [0.22, 0.17, 0.2], strength: 0.32 },
   ],
   [
     "ornament-windmill-stone",
     { shines: [{ shape: "square", at: [0, 0.215, 0.1135], size: [0.036, 0.04] }], from: [0.03, 0.2, 0.25], strength: 0.32 },
   ],
-  ["ornament-door-round", { shines: [{ shape: "round", at: [0.102, 0.142, 0.12], size: [0.049, 0.049] }], from: [0.13, 0.13, 0.24], strength: 0.32 }],
+  ["ornament-door-round", { shines: [{ shape: "round", at: [0.102, 0.142, 0.12], size: [0.045, 0.045], pane: true }], from: [0.13, 0.13, 0.24], strength: 0.32 }],
   [
     "ornament-lights-posts",
     {
@@ -173,6 +173,7 @@ export function createLamps(): Lamps {
     round: new THREE.CircleGeometry(0.5, 20),
   };
   const material = new THREE.MeshBasicMaterial({ color: FLAME, toneMapped: false });
+  const glass = new THREE.MeshBasicMaterial({ color: FLAME, toneMapped: false, transparent: true, depthWrite: false });
   const burning = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true });
   const fires = new Map<string, THREE.BufferGeometry>();
   const papers = new Map<string, THREE.MeshBasicMaterial>();
@@ -191,6 +192,7 @@ export function createLamps(): Lamps {
       dark = Math.max(1 - THREE.MathUtils.smoothstep(fill, 0.25, 0.6), THREE.MathUtils.smoothstep(night, 0, LIT_BY));
       material.color.copy(FLAME).multiplyScalar(0.35 + 0.65 * dark);
       burning.opacity = dark;
+      glass.opacity = 0.36 * dark;
       for (const colour of papers.keys()) lantern(colour);
     },
     follow(items, state) {
@@ -201,11 +203,11 @@ export function createLamps(): Lamps {
       for (const mesh of lit.size > 0 ? items.children : []) {
         const lamp = LIT.get(lit.get(mesh.userData.id as number) ?? "");
         if (!lamp) continue;
-        for (const { shape, at, size = [1, 1], turn = 0, paper: colour } of lamp.shines) {
+        for (const { shape, at, size = [1, 1], turn = 0, paper: colour, pane } of lamp.shines) {
           const shine = (shines[shining++] ??= new THREE.Mesh(shapes[shape], material));
           group.add(shine);
           shine.geometry = shapes[shape];
-          shine.material = colour ? lantern(colour) : material;
+          shine.material = colour ? lantern(colour) : pane ? glass : material;
           // By day a window is only glass.
           shine.visible = shape === "flame" || dark > 0;
           shine.position.set(...at).applyMatrix4(mesh.matrixWorld);
