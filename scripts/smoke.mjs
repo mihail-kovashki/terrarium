@@ -169,11 +169,13 @@ async function mouse() {
   const together = await saved();
   // Wherever the camera has turned to by now, some of these places are on one of the things.
   let dragged = together;
+  let grabbed = 450;
   for (let x = 250; x <= 650 && spots(dragged) === spots(together); x += 20) {
     for (const y of [400, 430, 460, 490]) {
       await page.mouse.move(x, y);
       await page.evaluate(() => window.frames(1));
       if (!(await page.evaluate(() => document.querySelector("#scene").style.cursor === "pointer"))) continue;
+      grabbed = x;
       await page.mouse.down();
       for (let i = 1; i <= 6; i++) {
         await page.mouse.move(x + i * 6, y + i * 2);
@@ -187,6 +189,22 @@ async function mouse() {
   check("a group can be dragged by one of its things", spots(dragged) !== spots(together));
   await page.keyboard.press("Control+z");
   check("and that can be undone", spots(await saved()) === spots(together));
+
+  // While a picture is taken, a drag looks for the view and leaves everything where it stands.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("p");
+  for (const y of [360, 390, 420, 450, 480]) {
+    await page.mouse.move(grabbed, y);
+    await page.mouse.down();
+    await page.mouse.move(grabbed + 12, y + 4, { steps: 3 });
+    await page.mouse.up();
+    await page.mouse.move(grabbed, y);
+    await page.mouse.down();
+    await page.mouse.move(grabbed - 12, y - 4, { steps: 3 });
+    await page.mouse.up();
+  }
+  await page.keyboard.press("p");
+  check("turning the jar for a picture moves nothing in it", spots(await saved()) === spots(together));
 
   // A jar has to survive leaving the browser, with its name.
   await page.evaluate(() => localStorage.setItem("terrarium.names", JSON.stringify({ [JSON.parse(localStorage.getItem("terrarium.save")).seed]: "Traveller" })));

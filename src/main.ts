@@ -496,7 +496,8 @@ if (startsPlanted(state.seed)) void startPlanted();
 canvas.addEventListener(
   "pointerdown",
   (event) => {
-    if (event.button !== 0 || gestures.active) return;
+    // There a drag only turns the jar, or looking for a good view would move what stands in it.
+    if (event.button !== 0 || gestures.active || photoMode.open) return;
     const taken = precise.press(event) || mister?.press(event) || (ground.held ?? arrange).press(event);
     if (!taken) return;
     orbit.controls.enabled = false;
