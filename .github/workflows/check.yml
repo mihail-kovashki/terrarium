@@ -4,13 +4,19 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The queue checks what main would become.
+  workflow_call:
+    inputs:
+      commit:
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 # A newer push to the same pull request makes the older checks pointless. On main each one finishes.
 concurrency:
-  group: check-${{ github.event.pull_request.number || github.sha }}
+  group: check-${{ inputs.commit || github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -24,9 +30,10 @@ jobs:
       - id: files
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit || github.sha }}
         # For a pull request this commit is GitHub's trial merge, so its files are the ones that would change on main. When in doubt, everything is checked.
         run: |
-          files=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.files[].filename') || files=unknown
+          files=$(gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT" --jq '.files[].filename') || files=unknown
           [ -n "$files" ] && [ "$(wc -l <<< "$files")" -lt 300 ] || files=unknown
           echo "$files"
           grep -qvE '^(docs/|[^/]+\.md$)' <<< "$files" && echo "code=true" >> "$GITHUB_OUTPUT"
@@ -43,6 +50,8 @@ jobs:
         node: ["20.11.1", "24"]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
       # A link to the installed packages was committed once, and broke every clone that pulled it.
       - name: Installed packages stay out of git
         run: test -z "$(git ls-files node_modules)"
@@ -62,6 +71,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
@@ -80,6 +91,8 @@ jobs:
         part: [mouse, fingers]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
@@ -100,6 +113,8 @@ jobs:
         engine: [firefox, webkit]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
       - uses: actions/setup-node@v7
         with:
           node-version: "24"

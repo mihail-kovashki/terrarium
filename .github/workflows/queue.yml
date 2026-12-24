@@ -1,0 +1,78 @@
+name: Queue
+
+# Merges pull requests that carry the label `queued`, one at a time, the one that got it first before the others.
+# Each is checked as it will be on main, and only merged when that passes. docs/QUEUE.md says how to use and stop it.
+on:
+  # This runs what is on main, never what a pull request changes about it.
+  pull_request_target:
+    types: [labeled]
+  # Something merged by hand may have opened the way.
+  push:
+    branches: [main]
+  # After each merge it starts itself again.
+  workflow_dispatch:
+
+permissions: {}
+
+# One at a time. At most one more waits, which is enough, because each looks at the whole queue.
+concurrency:
+  group: queue
+
+jobs:
+  pick:
+    if: github.event_name != 'pull_request_target' || github.event.label.name == 'queued'
+    runs-on: ubuntu-latest
+    permissions:
+      # For the branch `queue/trial`, and the label and the comment when there is a conflict.
+      contents: write
+      issues: write
+      pull-requests: write
+      checks: read
+    outputs:
+      number: ${{ steps.pick.outputs.number }}
+      head: ${{ steps.pick.outputs.head }}
+      trial: ${{ steps.pick.outputs.trial }}
+      checked: ${{ steps.pick.outputs.checked }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - id: pick
+        run: node scripts/queue.mjs pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # The trial merge is exactly what main becomes. The code of the pull request runs only here, where it can read and nothing else.
+  check:
+    needs: pick
+    if: needs.pick.outputs.number && !needs.pick.outputs.checked
+    permissions:
+      contents: read
+    uses: ./.github/workflows/check.yml
+    with:
+      commit: ${{ needs.pick.outputs.trial }}
+
+  finish:
+    needs: [pick, check]
+    if: always() && needs.pick.outputs.number
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: node scripts/queue.mjs finish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.pick.outputs.number }}
+          HEAD: ${{ needs.pick.outputs.head }}
+          TRIAL: ${{ needs.pick.outputs.trial }}
+          PASSED: ${{ needs.check.result == 'success' || (needs.check.result == 'skipped' && needs.pick.outputs.checked) }}
+          CANCELLED: ${{ needs.check.result == 'cancelled' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
