@@ -1012,3 +1012,6 @@ A good picture of a jar takes the right side, height, light and sharpness at onc
 - A figure is seen from its front. For the rest the camera goes round until as little as possible stands in the way, and if nothing works there is no close-up.
 - A place that is dark at any hour gets no evening and no night.
 - Each is drawn by the same lens as the real picture, 184 pixels wide and in ten steps instead of 96, one after the other.
+## The hollow for a plant is only drawn
+
+With `hands` on, a plant opens a small hollow when it touches down, and the earth closes around the stem when the tweezers let go (`src/render/dug.ts`). The ground itself is never dug: its height decides where everything stands, and a hollow that stayed would move what a player placed near it. So the loose earth lies on top of the ground, with a dark place where the hollow would be, and a few seconds later it is level again. Sand comes out finer and in more grains than earth. Under water there is none, because it came through the surface of shallow ponds.

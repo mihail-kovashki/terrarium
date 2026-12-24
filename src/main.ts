@@ -148,7 +148,7 @@ const ripple = createRipple(vessel);
 itemsView.weighs = { falls: tryouts.on("hands"), shakes: tryouts.on("hands") && !calm.matches };
 calm.addEventListener("change", () => (itemsView.weighs.shakes = tryouts.on("hands") && !calm.matches));
 itemsView.onLand = (item, heft) => {
-  if (heft > 0) hands?.landed(item, heft);
+  hands?.landed(item, heft);
   const { water } = itemsView;
   if (water === undefined || itemsView.footOf(item) > water + 0.001) return sounds.land(item.kind, item.scale);
   sounds.splash(item.scale);
@@ -458,7 +458,8 @@ function putAway() {
 /** Raked lines flow around the rocks, wherever they are by now, and the soil is loose around plants that were just put in. */
 function rake() {
   soilView.rakeAround(rocksIn(state));
-  soilView.turnAround(turnedIn(state.items.filter(({ id }) => id !== itemsView.attention.held)));
+  const planted = arrange.handled?.planting ? arrange.inHand : undefined;
+  soilView.turnAround(turnedIn([...state.items.filter(({ id }) => id !== itemsView.attention.held), ...(planted ? [{ ...planted, put: planted.age }] : [])]));
 }
 // It closes so slowly that nobody has to see it move.
 window.setInterval(rake, 60_000);
