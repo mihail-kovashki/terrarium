@@ -4,21 +4,11 @@ import type { Tiding } from "../sim/tidings";
 import { didOf, nameOf, some, wordsFor } from "./findWords";
 import { FAMILIES, modelsOf } from "./models";
 
-const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
-const numberOf = (many: number): string => NUMBERS[many] ?? String(many);
-
-/** A length as somebody would say it. */
-function lengthOf(millimetres: number): string {
-  if (millimetres < 10) return `${numberOf(millimetres)} millimetres`;
-  const centimetres = Math.round(millimetres / 10);
-  return `${numberOf(centimetres)} ${centimetres === 1 ? "centimetre" : "centimetres"}`;
-}
-
 /** What something the player put there is called beside a plant of theirs. */
 function thingOf(id: number | undefined, items: readonly Item[]): string {
   const item = items.find((one) => one.id === id);
   if (!item) return "it";
-  if (item.kind === "rock") return items.filter(({ kind }) => kind === "rock").length > 1 ? "one of the stones" : "the stone";
+  if (item.kind === "rock") return items.filter(({ kind }) => kind === "rock").length > 1 ? "a stone" : "the stone";
   if (item.kind !== "ornament") return nameOf(item, items);
   const family = FAMILIES.find((one) => modelsOf(one).includes(item.model ?? ""));
   return family ? `the ${family.label.toLowerCase()}` : "it";
@@ -43,13 +33,18 @@ export function whenWords(then: Date, now: Date): string {
   for (let days = 2; days < 14; days++) {
     if (!isSame(day, daysBefore(today, days))) continue;
     // A day's name alone would mean the last one.
-    return days < 7 ? `On ${day.toLocaleDateString("en", { weekday: "long" })} ${part}` : days === 7 ? `A week ago` : `${numberOf(days).replace(/^./, (first) => first.toUpperCase())} days ago`;
+    return days < 7 ? `On ${day.toLocaleDateString("en", { weekday: "long" })} ${part}` : days === 7 ? "A week ago" : "Over a week ago";
   }
-  return `On ${day.getDate()} ${day.toLocaleDateString("en", { month: "long" })}`;
+  // Nobody remembers the date on which something grew.
+  const date = day.getDate();
+  return `${date <= 10 ? "In early" : date <= 20 ? "In the middle of" : "In late"} ${day.toLocaleDateString("en", { month: "long" })}`;
 }
 
 /** Something that only goes on, or several at once, has no moment of its own. */
 const AWAY = "While you were away";
+
+/** How much taller something became, as somebody would say it who has no ruler. */
+const tallerBy = (times: number): string => (times >= 3 ? "more than tripled in height" : times >= 2 ? "more than doubled in height" : "shot up");
 
 /** A flower that is ready in the night opens in the morning, or just now. */
 function opensOn(ready: Date, now: Date): Date {
@@ -72,9 +67,10 @@ export function sayTiding({ id, did, other, many = 1, ago }: Tiding, items: read
     outgrew: () => `${who} grew taller than ${thingOf(other, items)}`,
     unrolled: () => `${who} unrolled ${some(many, "frond")}`,
     seeded: () => `${who} seeded ${didOf(item.kind)}`,
-    cushioned: () => `${who} started ${some(many, "cushion")}`,
-    taller: () => `${who} grew ${lengthOf(many)}`,
-    wider: () => (item.kind === "vine" ? `${who} crept ${lengthOf(many)} further` : `${who} spread by ${lengthOf(many)}`),
+    cushioned: () => `${who} raised ${some(many, "cushion")}`,
+    taller: () => `${who} ${tallerBy(many)}`,
+    // Seen from above, that is about twice as much.
+    wider: () => (item.kind === "vine" ? `${who} crept a good way further` : `${who} spread over twice as much ground`),
   }[did]();
   return `${at}, ${what}.`;
 }
