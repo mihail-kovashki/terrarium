@@ -23,7 +23,7 @@ import type { Vessel } from "../sim/vessel";
 import { SPECIES } from "../sim/species";
 import type { JarState } from "../sim/state";
 import { castShade } from "./shade";
-import { groundOf, onWater } from "../sim/surface";
+import { groundOf, isMoss, onWater, withMoss } from "../sim/surface";
 import { materialsFor, setMoss, setShape, shapeGeometry } from "./shape";
 
 const HELD_LIFT = 0.13;
@@ -118,6 +118,7 @@ export class ItemsView {
   /** The ground as drawn, which catches up when something is put down or taken away. */
   private shown: Ground;
   private stiff: Thing[] = [];
+  private mosses: Thing[] = [];
   /** How high water stands, or undefined when there is none. Floating leaves rise and sink with it. */
   water: number | undefined;
   /** Where the next round of reshaping starts. */
@@ -277,9 +278,16 @@ export class ItemsView {
       this.water === this.layout.tops.water &&
       stiff.length === this.stiff.length &&
       stiff.every(({ item }, i) => sameItem(item, this.stiff[i]!.item));
-    if (same) return;
-    this.stiff = stiff;
-    this.layout = layOut(soil, stiff, this.water);
+    const mosses: Thing[] = [];
+    for (const { item, plant, leaving } of this.nodes.values()) {
+      if (plant && isMoss(item) && !leaving && item.id !== this.attention.held) mosses.push({ item: { ...item }, shape: plant.shape });
+    }
+    const sameMoss =
+      mosses.length === this.mosses.length &&
+      mosses.every(({ item, shape }, i) => shape === this.mosses[i]!.shape && sameItem(item, this.mosses[i]!.item));
+    if (same && sameMoss) return;
+    [this.stiff, this.mosses] = [stiff, mosses];
+    this.layout = withMoss(same ? this.layout : layOut(soil, stiff, this.water), () => mosses);
   }
 
   private drape(seconds: number): boolean {
@@ -301,7 +309,7 @@ export class ItemsView {
     };
     const lift = towards(this.shown.lift, ground.lift);
     const bare = towards(this.shown.bare, ground.bare);
-    this.shown = furthest < 0.0005 ? ground : { soil: ground.soil, lift, bare };
+    this.shown = furthest < 0.0005 ? ground : { soil: ground.soil, lift, bare, moss: ground.moss };
     return true;
   }
 
@@ -333,6 +341,11 @@ export class ItemsView {
       : layOut(this.layout.ground.soil, others, this.water);
   }
 
+  private mossy(layout: Layout): Layout {
+    const { mosses } = this;
+    return withMoss(layout, () => mosses);
+  }
+
   private thing(item: Item): Thing {
     const shape = this.nodes.get(item.id)?.shape ?? itemShape(item.kind, item.seed, looksAge(item), item.model);
     return { item, shape };
@@ -349,7 +362,7 @@ export class ItemsView {
     if (isPlant(item.kind)) return fitPlacement(this.vessel, item.kind, wanted);
     const found = placeAmong(this.layout, this.stiff, item.id, wanted);
     if (!found) return undefined;
-    [this.stiff, this.layout] = [found.things, found.layout];
+    [this.stiff, this.layout] = [found.things, this.mossy(found.layout)];
     return found.place;
   }
 
@@ -385,7 +398,7 @@ export class ItemsView {
     });
     const layout = layOut(this.layout.ground.soil, moved, this.water);
     if (pushesOut(this.layout, layout)) return undefined;
-    [this.stiff, this.layout] = [moved, layout];
+    [this.stiff, this.layout] = [moved, this.mossy(layout)];
     return places;
   }
 
@@ -423,7 +436,7 @@ export class ItemsView {
     const next = layOut(soil, this.stiff, this.water);
     if (pushesOut(this.layout, next)) return false;
     // It is about to be needed, and takes a while to work out.
-    this.layout = next;
+    this.layout = this.mossy(next);
     return true;
   }
 
@@ -509,7 +522,8 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground, water?: number):
     !samePlacement(fitted.place, item) ||
     fitted.cut !== item.cut ||
     (floats !== undefined && fitted.water !== water) ||
-    !sameGround(fitted.ground, ground, item.x, item.z, reachOf(plant));
+    !sameGround(fitted.ground, ground, item.x, item.z, reachOf(plant)) ||
+    !sameFoot(fitted.ground, ground, item);
   if (!grown && !moved) return false;
   if (grown) {
     plant.growth = growth;
@@ -521,6 +535,10 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground, water?: number):
   plant.fitted = { place: placementOf(item), cut: item.cut, ground, water };
   return true;
 }
+
+/** Moss under a plant can come and go without any change to the ground itself. */
+const sameFoot = (a: Ground, b: Ground, item: Item) =>
+  a.moss === b.moss || groundHeight(groundOf(item, a), item.x, item.z) === groundHeight(groundOf(item, b), item.x, item.z);
 
 const sameLook = (a: Item, b: Item) => a.kind === b.kind && a.seed === b.seed && a.model === b.model;
 

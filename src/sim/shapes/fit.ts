@@ -46,11 +46,7 @@ export function fitPlant(
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
 
-  // The soil ends at the glass, so beyond it the ground carries on level.
-  const under = (px: number, pz: number) => {
-    if (fromCore(vessel, px, pz) > vessel.innerRadius) [px, pz] = pullIn(vessel, px, pz, vessel.innerRadius);
-    return groundHeight(ground, px, pz);
-  };
+  const under = feeling(ground);
   const foot = under(x, z);
   const lean = leanOf(plant.positions);
 
@@ -70,26 +66,9 @@ export function fitPlant(
   };
 
   const drapes = plant.drapes && !tilt;
-  /** Puts a cushion as far from the foot as it is on level ground, but measured along the ground, and lays it on the slope. */
+  const cushion = cushionLayer(ground, { x, z, turn, scale });
   const lay = (ax: number, ay: number, az: number) => {
-    const goX = (ax * cos + az * sin) * scale;
-    const goZ = (az * cos - ax * sin) * scale;
-    const far = Math.hypot(goX, goZ);
-    let [part, walked, height] = [0, 0, foot];
-    for (let i = 1; i <= PACES && walked < far * REACHES; i++) {
-      const next = under(x + (goX * i) / PACES, z + (goZ * i) / PACES);
-      const pace = Math.hypot(far / PACES, next - height);
-      part += Math.min((far * REACHES - walked) / pace, 1) / PACES;
-      walked += pace;
-      height = next;
-    }
-    const [atX, atZ] = [x + goX * part, z + goZ * part];
-    let slopeX = (under(atX + FEELS, atZ) - under(atX - FEELS, atZ)) / (2 * FEELS);
-    let slopeZ = (under(atX, atZ + FEELS) - under(atX, atZ - FEELS)) / (2 * FEELS);
-    const steep = Math.min(STEEPEST / (Math.hypot(slopeX, slopeZ) + 1e-6), 1);
-    [slopeX, slopeZ] = [slopeX * steep, slopeZ * steep];
-    const length = Math.hypot(slopeX, 1, slopeZ);
-    Object.assign(leaf, { x: ax, y: ay, z: az, atX, atZ, upX: -slopeX / length, upY: 1 / length, upZ: -slopeZ / length });
+    Object.assign(leaf, { x: ax, y: ay, z: az }, cushion(ax, az));
   };
 
   for (let i = 0; i < positions.length; i += 3) {
@@ -113,7 +92,7 @@ export function fitPlant(
       const across = (upX * outX + upZ * outZ) / (1 + upY);
       if (drapes) {
         // Along the slope first, then down to what is really there, and out from it by the cushion's own height.
-        const wide = 1 + WIDENS * (1 - upY);
+        const wide = widthOn(upY);
         const [onX, onZ] = ay > 0 ? [leaf.atX, leaf.atZ] : [leaf.atX + (outX - upX * across) * wide, leaf.atZ + (outZ - upZ * across) * wide];
         const out = ay > 0 ? ay * scale : outY;
         [px, py, pz] = [onX + upX * out, under(onX, onZ) + upY * out, onZ + upZ * out];
@@ -163,6 +142,46 @@ export function fitPlant(
     fitted.normals[i + 2] = nz;
   }
   return fitted;
+}
+
+/** How high the ground is. The soil ends at the glass, so beyond it the ground carries on level. */
+function feeling(ground: Ground): (x: number, z: number) => number {
+  const { vessel } = ground.soil;
+  return (x, z) => {
+    if (fromCore(vessel, x, z) > vessel.innerRadius) [x, z] = pullIn(vessel, x, z, vessel.innerRadius);
+    return groundHeight(ground, x, z);
+  };
+}
+
+/** How much wider a cushion is where the ground's way up is this much upwards. */
+const widthOn = (upY: number) => 1 + WIDENS * (1 - upY);
+
+/** Puts a cushion as far from the foot as it is on level ground, but measured along the ground, and lays it on the slope. */
+export function cushionLayer(ground: Ground, { x, z, turn, scale }: Pick<Placement, "x" | "z" | "turn" | "scale">) {
+  const under = feeling(ground);
+  const foot = under(x, z);
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  return (ax: number, az: number) => {
+    const goX = (ax * cos + az * sin) * scale;
+    const goZ = (az * cos - ax * sin) * scale;
+    const far = Math.hypot(goX, goZ);
+    let [part, walked, height] = [0, 0, foot];
+    for (let i = 1; i <= PACES && walked < far * REACHES; i++) {
+      const next = under(x + (goX * i) / PACES, z + (goZ * i) / PACES);
+      const pace = Math.hypot(far / PACES, next - height);
+      part += Math.min((far * REACHES - walked) / pace, 1) / PACES;
+      walked += pace;
+      height = next;
+    }
+    const [atX, atZ] = [x + goX * part, z + goZ * part];
+    let slopeX = (under(atX + FEELS, atZ) - under(atX - FEELS, atZ)) / (2 * FEELS);
+    let slopeZ = (under(atX, atZ + FEELS) - under(atX, atZ - FEELS)) / (2 * FEELS);
+    const steep = Math.min(STEEPEST / (Math.hypot(slopeX, slopeZ) + 1e-6), 1);
+    [slopeX, slopeZ] = [slopeX * steep, slopeZ * steep];
+    const length = Math.hypot(slopeX, 1, slopeZ);
+    const upY = 1 / length;
+    return { atX, atZ, upX: -slopeX / length, upY, upZ: -slopeZ / length, wide: widthOn(upY) };
+  };
 }
 
 /** The plant leaning over from its foot, so that its top points another way. */

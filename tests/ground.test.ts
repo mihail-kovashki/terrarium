@@ -158,7 +158,7 @@ describe("ferns, which lean up what they stand beside", () => {
   const rock = thing(put("rock", 0, 0, 1.6));
   const ground = laid(soil, [rock]);
   const above = (on: Ground, x: number) => groundHeight(on, x, 0) - soilHeight(soil, x, 0);
-  const at = (x: number) => rooted(ground, { ...put("fern", 0, 0), x });
+  const at = (x: number) => rooted(ground, { ...put("fern", 0, 0), x }, 0.1);
   let edge = 0;
   while (above({ soil, lift: ground.bare }, edge) > 0.001) edge += 0.01;
 
@@ -178,8 +178,8 @@ describe("ferns, which lean up what they stand beside", () => {
   });
 
   it("feel the same ground as before where nothing is steep", () => {
-    expect(rooted(ground, put("fern", 0, 0))).toBe(ground);
-    expect(rooted(ground, { ...put("fern", 0, 0), x: 0.9 })).toBe(ground);
+    expect(rooted(ground, put("fern", 0, 0), 0.1)).toBe(ground);
+    expect(rooted(ground, { ...put("fern", 0, 0), x: 0.9 }, 0.1)).toBe(ground);
   });
 });
 

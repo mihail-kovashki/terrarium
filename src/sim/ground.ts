@@ -19,6 +19,8 @@ export interface Ground {
   level?: number | undefined;
   /** The foot of a plant that climbs: its ground rises from here no more steeply than plants can follow. */
   root?: { x: number; y: number; z: number } | undefined;
+  /** How well moss carries something with a foot this wide, from 0 to 1. Moss lies on the filled-in slopes. */
+  moss?: ((x: number, z: number, foot: number) => number) | undefined;
   /** How high water stands, for things that float. */
   water?: number | undefined;
 }
@@ -37,13 +39,16 @@ export function footing(ground: Ground, { x, z }: Placement): Ground {
 /**
  * The ground as a climbing plant with one foot feels it, such as a fern. The
  * filled-in side of a tall stone is mostly air, so the foot stands on what is
- * really there and the plant leans up the slope from that.
+ * really there and the plant leans up the slope from that. Moss is really there.
  */
-export function rooted(ground: Ground, { x, z }: Placement): Ground {
+export function rooted(ground: Ground, { x, z, scale }: Placement, foot: number): Ground {
   if (!ground.bare) return ground;
   const y = standsAt(ground, x, z);
+  const air = groundHeight(ground, x, z) - y;
   // Most plants stand clear of anything steep.
-  return groundHeight(ground, x, z) - y < 0.012 ? ground : { ...ground, root: { x, y, z } };
+  if (air < 0.012) return ground;
+  const moss = ground.moss?.(x, z, foot * scale) ?? 0;
+  return moss === 1 ? ground : { ...ground, root: { x, y: y + air * moss, z } };
 }
 
 /** Beyond this, the corners of one square of the grid lie on two different things. */
