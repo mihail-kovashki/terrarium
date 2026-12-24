@@ -2,7 +2,7 @@ import { receive } from "./app/arrival";
 import { offers } from "./app/offers";
 import { modelsAtHome } from "./app/residents";
 import { peekJar } from "./app/storage";
-import { showTrouble } from "./app/trouble";
+import { loadAgain, showTrouble, started } from "./app/trouble";
 import { FIRST_LANDSCAPE } from "./landscape";
 import { loadGlass } from "./render/glass";
 import { loadModels } from "./render/shape";
@@ -15,14 +15,22 @@ const load = async () => {
   const inJar = jar?.items.flatMap(({ model }) => model ?? []).concat(modelsAtHome(jar)) ?? [];
   // What is in the jar has to be there before it is drawn. What is on offer is fetched once the jar is showing, or as soon as it is wanted.
   await Promise.all([loadGlass(jar?.soil.vessel ?? JAR), loadModels(inJar)]);
-  await import("./main");
+  const main = await import("./main").catch((error: unknown) => {
+    if (!loadAgain()) throw error;
+  });
+  // The page is about to go.
+  if (!main) return undefined;
+  started();
   return offers(jar?.landscape ?? FIRST_LANDSCAPE).first.flatMap(({ models }) => models);
 };
 
 void load().then(
-  (onOffer) => {
+  async (onOffer) => {
+    if (!onOffer) return;
     document.querySelector("#coming")!.remove();
-    return loadModels(onOffer);
+    // Small parts that are needed later. A page can stay open for days, and after an update they could no longer be fetched.
+    void Promise.allSettled([import("./app/gift"), import("./app/filmBar")]);
+    await loadModels(onOffer);
   },
   (error: unknown) => {
     console.error(error);

@@ -9,6 +9,28 @@
     <meta property="og:title" content="Terrarium" />
     <meta property="og:description" content="A small garden in a glass jar." />
     <meta property="og:type" content="website" />
+    <script>
+      // Files of the game are named anew in every version. A page that the browser still had can ask for some
+      // that are gone, and then nothing would start. Loading once more brings the present page.
+      addEventListener("error", ({ target }) => {
+        if (!(target instanceof HTMLScriptElement || (target instanceof HTMLLinkElement && target.rel === "stylesheet"))) return;
+        let again = true;
+        try {
+          again = sessionStorage.getItem("terrarium.again") !== null;
+          sessionStorage.setItem("terrarium.again", "yes");
+        } catch {
+          // Without this note it could go round for ever, so it stays.
+        }
+        if (!again) return location.reload();
+        const say = () => {
+          document.querySelector("#trouble-again").onclick = () => location.reload();
+          document.querySelector("#trouble").hidden = false;
+          document.body.classList.add("troubled");
+        };
+        if (document.readyState === "loading") addEventListener("DOMContentLoaded", say);
+        else say();
+      }, true);
+    </script>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <link rel="stylesheet" href="/src/style.css" />
@@ -24,7 +46,7 @@
       <svg viewBox="0 0 80 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M19 8h42M22 8v7c0 5-13 9-13 23v46c0 7 4 11 11 11h40c7 0 11-4 11-11V38c0-14-13-18-13-23V8M9 66c12-7 22-5 32-1s20 2 30-3" /></svg>
     </div>
     <div id="trouble" role="alert" hidden>
-      <p id="trouble-text"></p>
+      <p id="trouble-text">The game couldn't start. That is often only the connection, and loading the page again helps.</p>
       <button id="trouble-again" type="button">Load again</button>
       <small id="trouble-version"></small>
     </div>

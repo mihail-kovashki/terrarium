@@ -444,7 +444,7 @@ In winter still water has a skin of ice, drawn by the water's own material in `s
 
 ## A film is made picture by picture
 
-`src/app/film.ts` draws each picture of a film at a fixed size, however long it takes, and hands it to the browser's own video encoder (WebCodecs). So the film is as smooth from a slow computer as from a quick one. Recording the screen with MediaRecorder was left out, because it films every stutter, and every current desktop browser has WebCodecs. Where there is none, Film doesn't show. The browser gives coded pictures without a file around them, and `src/app/mp4.ts` writes that file, which spares a library. All of it loads only when somebody takes a picture with the switch on.
+`src/app/film.ts` draws each picture of a film at a fixed size, however long it takes, and hands it to the browser's own video encoder (WebCodecs). So the film is as smooth from a slow computer as from a quick one. Recording the screen with MediaRecorder was left out, because it films every stutter, and every current desktop browser has WebCodecs. Where there is none, Film doesn't show. The browser gives coded pictures without a file around them, and `src/app/mp4.ts` writes that file, which spares a library. It is no part of the first download.
 
 A turn, a day and a year end where they began, but snow, leaves and wind do not. The last half second therefore melts into the half second before the beginning. While it is filmed, the jar is only drawn differently: `filming` in `main.ts` stands in for the hour and the season, a copy of the camera goes round, and nothing is saved.
 
