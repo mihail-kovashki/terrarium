@@ -198,7 +198,7 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 |---|---|---|---|
 | 87 | [Inside a geode](#87-inside-a-geode) | `crystal-geode` | Built |
 | 88 | [Floating islands](#88-floating-islands) | `floating-islands` | Built |
-| 89 | [Lighthouse rock](#89-lighthouse-rock) | `lighthouse-rock` | Built |
+| 89 | [Lighthouse rock](#89-lighthouse-rock) | `lighthouse-dusk` | Built |
 | 90 | [Old bones](#90-old-bones) | `whale-fall` | Built |
 | 91 | [Above the clouds](#91-above-the-clouds) | `cloud-tops` | Built |
 | 92 | [Paper garden](#92-paper-garden) | `paper-garden` | Built |
@@ -1287,6 +1287,8 @@ Retired on 2026-12-24, because jungle floor and fern gully are so close to it. `
 - **Reuses:** Trees, turf, vine.
 
 ### 89. Lighthouse rock
+
+Built anew on 2026-12-24 as `lighthouse-dusk`: the sun sets between a black cliff and the tower, and a paper boat comes home. It is a dusk, so a night still comes. The first one keeps its name `lighthouse-rock` and is retired, so jars that have it look as before.
 
 *Someone is watching over you.* Known by a turning light no taller than a thumb.
 

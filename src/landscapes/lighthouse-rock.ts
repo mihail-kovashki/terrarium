@@ -4,6 +4,7 @@ export default {
   label: "Lighthouse rock",
   group: "Coasts",
   feel: "Someone is watching over you",
+  retired: true,
   vessel: "globe",
   terrain: [
     { kind: "level", height: -0.16 },

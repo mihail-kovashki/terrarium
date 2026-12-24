@@ -172,7 +172,7 @@ export function atHour(look: Landscape, hour: number): Daylight {
     return { look, night: 0, fireflies: 0, ...asMade };
   }
   // Night, a cave or a deep wood is that at any hour, and only what comes out at night follows the clock.
-  if (isDark(look)) return { look, night, fireflies, ...asMade };
+  if (isDark(look) && !look.dusk) return { look, night, fireflies, ...asMade };
   return {
     look: {
       ...look,
