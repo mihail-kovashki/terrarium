@@ -325,6 +325,8 @@ A plant started from nothing and stayed a sprout for all of its first day, so te
 
 In the hand it is still a little folded, and it opens over the first minute and a half, quickest at first. This is only drawn. The jar has the real age from the start, so closing the page in the middle loses nothing, and nobody gains by waiting. Players who asked for less movement see it open at once.
 
+While it opens it is shaped anew in about 16 steps, at most one plant in a frame, and its leaves glide from one step to the next. Shaping it at every small change took about 110 steps for each plant. On a processor slowed four times that made every eighth frame late while 29 plants were put in.
+
 Nothing is new in the save, because every plant always had its own age, and plants that are already in a jar stay as they are. A jar with nothing in it no longer gets older, or its first plant would make it look three days old at once. One thing is left: if somebody takes out every plant from a jar that remembers earlier days and plants it anew, its label can say up to five days too many.
 
 ## Landscapes are found by mood
