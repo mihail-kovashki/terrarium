@@ -50,6 +50,8 @@ The save holds each plant's age and the time up to which it has grown. On return
 
 When another tab saves, this one stops saving and opens the newer jar. Otherwise an old tab could write over a newer arrangement.
 
+What was done in the older tab and not saved yet used to be lost without a word: the last second or two, or a longer drag. That tab now puts its jar on the shelf before it opens the newer one, and says so. It does not ask, because nothing is lost either way, and only a jar with work of its own is kept, so looking on or taking turns never fills the shelf. When both write at the same moment, one overwrites the other unseen. So a save made less than a second before the other tab was heard of counts as unsaved. If the shelf has no room, the tab stays open as it is and says that the jar is not being kept.
+
 ## Milestone 1 holds 60 fps with 30 grown items
 
 Measured on 2026-12-23 on the owner's M1 Max in Chrome at 3024 × 1964, with 30 items placed and every plant mature (about 300,000 triangles, 65 draw calls).
@@ -527,6 +529,12 @@ Older jars get their pages from the plants that are still there. They say "Drawn
 With the switch `guests`, `src/sim/draws.ts` says what in a jar draws somebody: open flowers, plants beside open water, old wood, moss in the shade of something taller, and mist within the last day. `visitors` and `life` both ask it, so chance only leaves a quiet day now and then. There is still room for three at once, and what was planted today brings somebody tomorrow. Glow-worms do not count, because they sit still, and by day they can hardly be seen.
 
 Nothing lists who has come or could come, because a list would turn this into a collection to complete. The first time somebody comes to a jar, one line says who it is and why ("A damselfly has come to the water"), and after that they come unannounced. The browser remembers that and the last misting, not the save. All lines about what is new go through `src/app/notice.ts`, so only one shows at a time.
+
+## A figure is found, never seen moving
+
+With the switch `residents`, `src/sim/residents.ts` says what a small figure does at which hour. The hedgehog sleeps by day and has its lantern lit from dusk, the mouse is out with its stick by day and reads in the evening, and the frog fishes in the morning and late afternoon. Only a figure that the player chose with "Lives here" changes, and only after an hour or more away.
+
+It keeps its spot, turn and size. The save has it as the player put it, and what it was last found doing is kept beside the save, in the browser. In the hand it is as the player put it again. Where another pose has no room, it stays as it is. A mouse at its tea belongs on a chair and a frog under its leaf may have no water before it, so those two always stay as they are.
 
 ## A jar from before an update is kept as it was
 

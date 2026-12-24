@@ -119,7 +119,7 @@ export interface Lamps {
   /** They come on as it gets dark. `night` is from 0 by day to 1 at night, for a bright landscape whose nights are not very dark. */
   dress(look: Pick<Landscape, "fill">, night?: number): void;
   /** Keeps the light in the lamps as they are moved about. */
-  follow(items: THREE.Group, state: JarState): void;
+  follow(items: THREE.Group, state: Pick<JarState, "items">): void;
 }
 
 const [ROOT, HEART, TIP] = ["#ffd98a", "#ffae45", "#f07a2a"].map((colour) => new THREE.Color(colour)) as [THREE.Color, THREE.Color, THREE.Color];
