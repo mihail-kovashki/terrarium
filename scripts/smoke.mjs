@@ -244,6 +244,8 @@ async function mouse() {
       window.frames(3);
       return document.activeElement.tagName;
     });
+    // The browser lets go of a hidden place with a frame of its own.
+    await page.waitForTimeout(50);
   }
   check("closing a window leads back to the menu it came from", where === "SUMMARY");
 

@@ -16,7 +16,10 @@ export function keepFocusTrail(): void {
   let trail: HTMLElement[] = [];
 
   const goBack = (): boolean => {
-    if (!isTabbing() || document.activeElement !== body) return false;
+    if (!isTabbing()) return false;
+    const { activeElement: now } = document;
+    // The browser may not have noticed yet that the place is gone.
+    if (now instanceof HTMLElement && now !== body && canTake(now)) return false;
     const last = trail.at(-1);
     // Still there, so it was let go on purpose, as a name is with Escape.
     if (!last || canTake(last)) return false;
