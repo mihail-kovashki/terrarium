@@ -43,6 +43,6 @@ export default {
     ["rock-basalt-low", -0.08, -0.22, 0.9, 2.2],
     ["dry-grass", 0.52, -0.1, 0.6],
     ["thrift", 0.2, -0.04, 0.75],
-    ["ornament-paperboat-written", -0.16, 0.46, 0.85, 0.5],
+    ["ornament-paperboat-written", -0.24, 0.7, 0.9, 0.35],
   ],
 } satisfies Landscape;
