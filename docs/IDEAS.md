@@ -54,7 +54,7 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 
 This was tried on 2026-12-24 by deleting each experiment's own files and looking at what no longer built. For all of them, take its file out of `src/app/tries/`, and what `main.ts` makes when the switch is on, if it is one of the older ones. `src/picture.ts` can show most of them, so its lines go too. Saves stay as they are: what an experiment saved is kept and not used, exactly as with its switch off.
 
-The switch `together` turns on all of them except those marked `apart` in `src/app/tries/`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. `touch`, `gift`, `residents`, `evening`, `bonsai` and `hurry` are apart now. `together` keeps what was chosen before, and leaving it brings that back.
+The switch `together` turns on all of them except those marked `apart` in `src/app/tries/`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. `touch`, `gift`, `residents`, `bonsai` and `hurry` are apart now. `together` keeps what was chosen before, and leaving it brings that back.
 
 | Switch | Its own files | What else to touch |
 |---|---|---|
