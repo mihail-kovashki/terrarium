@@ -17,7 +17,7 @@ import { hourOf } from "./hourControl";
 import type { MomentSounds } from "./momentSounds";
 import { keptPerJar } from "./kept";
 import type { Notice, Sight } from "./notice";
-import { hourAt, passesFor } from "./passing";
+import { hourAt, passesFor, sinceLight } from "./passing";
 import { sayFind, sayTiding, sentence } from "./tidingWords";
 
 /** After less time away than this, nothing has changed that anybody could see. */
@@ -35,6 +35,8 @@ const AGAIN_MS = 3 * DAY_MS;
 /** Time to read, and to look, before it goes back. */
 const READ_S = 4.8;
 const BACK_S = 2.6;
+/** In the evening, what is told is shown in the last light of the day. Then night falls in this time, or sooner for whoever goes on. */
+const DUSK_S = { slow: 6, quick: 2.5 } as const;
 /** A slow computer shows fewer steps on the way and takes no longer. One long wait, as for the first picture, does not swallow the show. */
 const LONGEST_S = 0.5;
 /** Time each frame for finding out what to tell, in milliseconds. */
@@ -144,6 +146,8 @@ interface Run {
   story: Story | undefined;
   leans: boolean;
   arrived: boolean;
+  /** For how many hours it has been dark. What is told waits in the light before that. */
+  dark: number;
   /** Ends what is heard of the nights. */
   hush: (() => void) | undefined;
 }
@@ -159,19 +163,35 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
   /** The jar as it was, on its way out. */
   let then: HTMLCanvasElement | undefined;
 
+  /** The night that still has to fall, once what was told has been seen. */
+  let dusk: { hours: number; waits: number; seconds: number; passed: number; last: number | undefined } | undefined;
+
   const begin = (gone: number) => {
     const [long, still] = [gone >= PLAYS_MS, calm()];
     if (run || gone < AWAY_MS || (still && !long) || state.items.length === 0) return;
     const quiet = isWithin(toldOf(state.seed).at, TELLS_MS);
     const passes = still ? FADE_S : long ? passesFor(gone) : GROWS_S;
-    run = { still, quiet, long, left: Date.now() - gone, away: gone, age: state.age, passes, seconds: 0, last: undefined, came: undefined, picking: undefined, story: undefined, leans: false, arrived: false, hush: undefined };
+    run = { still, quiet, long, left: Date.now() - gone, away: gone, age: state.age, passes, seconds: 0, last: undefined, came: undefined, picking: undefined, story: undefined, leans: false, arrived: false, dark: sinceLight(hourOf(new Date()), gone), hush: undefined };
+    dusk = undefined;
     items.comeBack(0);
     if (!long || still || quiet) return;
     document.body.classList.add("returning");
     heard?.nightsAhead();
   };
 
-  const lightAt = ({ left, away: gone }: Run, part: number) => light?.(hourAt(hourOf(new Date(left)), gone, part));
+  const HOUR_MS = DAY_MS / 24;
+  const lightAt = ({ left, away: gone, story, dark }: Run, part: number) => light?.(hourAt(hourOf(new Date(left)), gone - (story ? dark : 0) * HOUR_MS, part));
+  const hoursAgo = (hours: number) => (hourOf(new Date()) - hours + 24) % 24;
+  /** Lets it get dark at last, and returns whether it still does. */
+  const fall = (now: number): boolean => {
+    if (!dusk) return false;
+    dusk.passed += Math.min((now - (dusk.last ?? now)) / 1000, LONGEST_S);
+    dusk.last = now;
+    const part = Math.min(Math.max((dusk.passed - dusk.waits) / dusk.seconds, 0), 1);
+    light?.(part < 1 ? hoursAgo(dusk.hours * (1 - smooth(part))) : undefined);
+    if (part === 1) dusk = undefined;
+    return true;
+  };
 
   const arrive = (one: Run) => {
     if (one.arrived) return;
@@ -179,7 +199,7 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     one.hush?.();
     items.comeBack();
     for (const { show } of one.came?.splice(0) ?? []) show();
-    if (one.long) light?.(undefined);
+    if (one.long && !(one.story && one.dark > 0)) light?.(undefined);
     const before = toldOf(state.seed);
     const visits = [...before.visits, one.story?.news ?? ""].slice(-REMEMBERS);
     // A visit without news counts too, so that after some quiet ones an old piece of news is new again.
@@ -201,6 +221,11 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     if (!one) return;
     arrive(one);
     run = undefined;
+    if (one.story && one.dark > 0) {
+      const isThrough = one.seconds >= REST_S.long + one.passes;
+      light?.(hoursAgo(one.dark));
+      dusk = { hours: one.dark, waits: one.still && isThrough ? READ_S : 0, seconds: isThrough ? DUSK_S.slow : DUSK_S.quick, passed: 0, last: undefined };
+    }
     then?.remove();
     then = undefined;
     document.body.classList.remove("returning");
@@ -347,7 +372,7 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
       then.addEventListener("animationend", ({ target }) => (target as HTMLElement).remove());
       document.querySelector("#scene")!.after(then);
       items.comeBack(1);
-      light?.(undefined);
+      light?.(one.story ? hoursAgo(one.dark) : undefined);
       for (const { show } of one.came?.splice(0) ?? []) show();
     }
     if (one.seconds >= REST_S.long + one.passes) stop(false);
@@ -368,7 +393,7 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     /** `now` is in milliseconds, as `performance.now()` counts. Returns whether plants are on their way to today. */
     step(now: number): boolean {
       const one = run;
-      if (!one) return false;
+      if (!one) return fall(now);
       const rest = one.long ? REST_S.long : REST_S.short;
       const first = one.last === undefined;
       one.seconds += Math.min((now - (one.last ?? now)) / 1000, LONGEST_S);

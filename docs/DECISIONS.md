@@ -585,6 +585,12 @@ With the switch `soon`, one thing in the jar is always about to happen, where th
 
 The buds have shapes of their own (`src/sim/shapes/bud.ts`), because young mushrooms and crocuses look much like grown ones.
 
+## In the evening, what is told is shown in the last light
+
+Friends mostly come after dark, and in the playtest of 2026-12-24 the mushrooms that the news spoke of could hardly be seen. So the days that pass over the jar now stop at 18:36, when it is dark at the hour the player comes. What is told is seen in that light, and night falls over six seconds as the view goes back, or in two and a half for whoever goes on at once (`dusk` in `src/app/comeBack.ts`). A lamp of its own was the other idea, but one more light means new shaders for everything in the jar. Without news, and after a short evening away, the nights end where they did.
+
+An hour chosen under Time goes along to a tree and back after the `#` of the address (`hourAlong` in `src/app/hourControl.ts`). It is read once and taken out of the address, so it holds for this visit only.
+
 ## A jar keeps a page of itself at certain ages
 
 After a day, a week, a month and every year, `grow` in `sim/growth.ts` puts the jar as it then is on a page (`sim/pages.ts`). That is the one place where time passes, so a jar left alone for a year has the same pages as one that was watched. The page holds the arrangement and never a picture, and is drawn when somebody looks at it, so later improvements to plants show on it too.
