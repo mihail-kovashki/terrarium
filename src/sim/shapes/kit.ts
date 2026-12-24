@@ -173,3 +173,28 @@ export function bend(
   }
   return path;
 }
+
+/**
+ * A curved sheet, given as points row by row. It is shaded by how its faces really lie, so
+ * it can have folds and ledges that no formula knows the slope of.
+ */
+export function skin(shape: ShapeBuilder, rows: number, columns: number, place: (row: number, column: number) => Vec3, color: (row: number, column: number, at: Vec3) => Vec3, glow: (row: number, column: number) => number = () => 0): void {
+  const at = Array.from({ length: rows * columns }, (_, i) => place(Math.floor(i / columns), i % columns));
+  const normals = at.map((): [number, number, number] => [0, 0, 0]);
+  const face = (a: number, b: number, c: number) => {
+    const normal = cross(subtract(at[b]!, at[a]!), subtract(at[c]!, at[a]!));
+    for (const corner of [a, b, c]) for (const k of [0, 1, 2] as const) normals[corner]![k] += normal[k];
+  };
+  for (let row = 0; row < rows - 1; row++) {
+    for (let column = 0; column < columns - 1; column++) {
+      const a = row * columns + column;
+      face(a, a + 1, a + columns);
+      face(a + 1, a + columns + 1, a + columns);
+    }
+  }
+  const vertices = at.map((point, i) => {
+    const [row, column] = [Math.floor(i / columns), i % columns];
+    return shape.vertex(point, Math.hypot(...normals[i]!) > 0 ? normals[i]! : [0, 1, 0], color(row, column, point), glow(row, column));
+  });
+  shape.grid(vertices, columns);
+}
