@@ -493,3 +493,9 @@ After a day, a week, a month and every year, `grow` in `sim/growth.ts` puts the 
 In the save, a page says only how it differs from the one after it, and the last how it differs from the jar. Four pages of a jar where little was moved take less than a kilobyte. Pages that can't be read are left out, because a jar without its past is better than no jar.
 
 Older jars get their pages from the plants that are still there. They say "Drawn from what still stands here", because what was moved or taken out is not known. Missing pages and those still to come are not mentioned anywhere, so there is nothing to collect.
+
+## A jar from before an update is kept as it was
+
+Before the game first writes a jar in a newer format, its text is put aside untouched under `terrarium.older` (`src/app/olderCopies.ts`), and the Jar menu offers it: to open, or as a file that an earlier version can read. There is one copy for each jar, known by its seed. It is replaced only when it is a week old, because updates can follow each other quickly, and the last good copy should not be lost to the next one. All copies together take at most a million letters, about a fifth of what a browser allows. Whenever a jar itself finds no room, the oldest copy gives way.
+
+An earlier version of the game that meets a jar from a later one puts it aside under `terrarium.unreadable.` and starts afresh. Such a jar now comes back to the shelf by itself as soon as the game can read it.
