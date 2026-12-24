@@ -326,6 +326,8 @@ const loading = new Map<string, Promise<void>>();
 export async function loadModels(names: readonly string[]): Promise<void> {
   const load = async (name: string) => {
     try {
+      // A jar from somebody else can say anything here, and it becomes part of an address.
+      if (!/^[a-z0-9-]+$/.test(name)) throw new Error("this is not the name of a model");
       addModel(name, await loadModel(name));
     } catch (error) {
       console.warn(`The model ${name} could not be loaded`, error);

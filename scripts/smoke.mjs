@@ -203,6 +203,42 @@ async function mouse() {
   check("a copy of the jar opens in another browser, with its name", arrivedThere);
   await elsewhere.close();
 
+  // The same jar as a gift: wrapped until it is touched, and only then kept.
+  await open("?try=gift");
+  await page.evaluate(() => document.querySelector("#give").click());
+  const gift = await page.evaluate(async () => {
+    const field = (id, value) => {
+      const input = document.querySelector(id);
+      input.value = value;
+      input.dispatchEvent(new Event("input"));
+    };
+    field("#giving-from", "Somebody");
+    field("#giving-words", "For you");
+    const copied = new Promise((done) => {
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => done(text) } });
+    });
+    const button = document.querySelector("#giving-copy");
+    while (button.disabled) await new Promise((done) => setTimeout(done, 50));
+    // It is packed with the last letter that was written.
+    await new Promise((done) => setTimeout(done, 1000));
+    button.click();
+    return copied;
+  });
+  const friend = await browser.newContext();
+  const table = await friend.newPage();
+  table.on("pageerror", (error) => problems.push(String(error)));
+  await table.goto(gift);
+  await table.waitForFunction(() => document.querySelector(".gift-tag"), undefined, { polling: 100, timeout: 30_000 });
+  const wrapped = await table.evaluate(() => document.querySelector(".gift-tag").textContent.includes("Somebody") && localStorage.getItem("terrarium.save") === null);
+  await table.evaluate(() => document.querySelector(".gift").click());
+  const unwrapped = await table
+    .waitForFunction((seed) => document.querySelector(".gift-words")?.textContent === "For you" && JSON.parse(localStorage.getItem("terrarium.save")).seed === seed && location.hash === "", leaving.seed, { polling: 100, timeout: 20_000 })
+    .then(() => true, () => false);
+  check("a jar can be given in a link, and is kept only once it is opened", wrapped && unwrapped);
+  await friend.close();
+  await page.evaluate(() => localStorage.setItem("terrarium.try", ""));
+  await open();
+
   // The bench gathers the controls of the page, so a change to them can break it. All other experiments are on as well.
   await open("?try=together");
   for (const drawer of ["Ground", "Time", "Ground", "Plant", "Water", "Plant"]) {
