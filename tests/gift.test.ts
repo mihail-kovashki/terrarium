@@ -122,7 +122,7 @@ describe("a gift on the table", () => {
   it("says why it can't be opened", () => {
     const link = linkFor(gift(), false, PAGE)!;
     expect(() => arrive(link.slice(0, -20))).toThrow("cut");
-    expect(() => arrive(link.replace("#jar=c", "#jar=d"))).toThrow("newer");
+    expect(() => arrive(link.replace("#jar=d", "#jar=e"))).toThrow("newer");
   });
 });
 
@@ -132,5 +132,5 @@ it("opens a jar from the whole game in the whole game, and takes nothing else of
   const [address] = linkFor(gift(), true)!.split("#jar=");
   // Once the plain address is the whole game, it needs no word about that.
   expect(address).toBe(`https://example.com/play/${isWhole("") ? "" : "?game=whole"}`);
-  expect(linkFor(gift(), false)).toMatch(/^https:\/\/example\.com\/play\/#jar=c[\w-]+$/);
+  expect(linkFor(gift(), false)).toMatch(/^https:\/\/example\.com\/play\/#jar=d[\w-]+$/);
 });

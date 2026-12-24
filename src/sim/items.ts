@@ -3,6 +3,7 @@ import { createRandom, deriveSeed } from "./random";
 import { soilHeight, type Soil } from "./soil";
 import { SPECIES } from "./species";
 import type { Cut } from "./shapes/cut";
+import type { Snip } from "./shapes/snip";
 import type { JarState } from "./state";
 import { fromCore, pullIn, type Vessel } from "./vessel";
 
@@ -39,6 +40,8 @@ export interface Item extends Placement {
   moss: number;
   /** The shape a plant is kept to, or null when it grows as it likes. */
   cut: Cut | null;
+  /** Where scissors took something off, from the oldest to the latest. */
+  snips: readonly Snip[];
   /** The ready-made model it is drawn with, such as "rock-river-tall". Null when it is made in code. */
   model: string | null;
   /** Things with the same number are chosen and moved together. */
@@ -183,6 +186,7 @@ export function nextItem(
     trim: null,
     put: null,
     cut: null,
+    snips: [],
     moss: 0,
     model,
     group: null,

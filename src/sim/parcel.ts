@@ -7,6 +7,7 @@ import type { Trail } from "./path";
 import { createRandom, deriveSeed } from "./random";
 import { MOST_PIECES, type Piece } from "./scatter";
 import { CUT_FORMS } from "./shapes/cut";
+import { BITE, MOST_SNIPS, type Snip } from "./shapes/snip";
 import type { JarState } from "./state";
 import { fromCore, type Vessel } from "./vessel";
 import { VESSELS } from "./vessels";
@@ -30,11 +31,12 @@ const TOO_LONG = 20_000;
 /**
  * The first letter of a parcel says how it is packed. A new way of packing gets
  * a new letter, and the ones before stay readable for good. The first one knew
- * only one sender, and the first two no trodden paths.
+ * only one sender, the first two no trodden paths, and the first three nothing
+ * of what scissors did.
  */
-const PACKINGS = ["a", "b", "c"] as const;
+const PACKINGS = ["a", "b", "c", "d"] as const;
 type Packing = (typeof PACKINGS)[number];
-const PACKING: Packing = "c";
+const PACKING: Packing = "d";
 
 /** How exactly heights are kept, in units of 10 cm. The first is 0.2 mm, which nobody can see. The others are for jars that are too full. */
 const STEPS = [0.002, 0.003, 0.005, 0.008, 0.012, 0.02] as const;
@@ -50,6 +52,8 @@ const PLACE = 500;
 /** Strokes are kept to half a millimetre, and what is strewn to a whole one. */
 const STROKE = 200;
 const STREWN = 100;
+/** Where scissors cut, in parts of the plant. */
+const SNIPPED = 250;
 
 /**
  * The part of a link that carries the jar, or nothing when it is too full for
@@ -113,7 +117,7 @@ function walk(coder: Coder, packing: Packing, step: number, gift: Gift | undefin
     material: text(coder, 40, layer?.material),
     thickness: grid(coder, "layer", vessel, exact, layer?.thickness).map((value) => Math.max(value, 0)),
   }));
-  const items = things(coder, vessel, from?.items);
+  const items = things(coder, packing, vessel, from?.items);
   const strokes = (place: string, each: number, all: readonly (readonly number[])[] | undefined) =>
     listOf(coder, place, MOST_STROKES, all, (stroke) => points(coder, place, each, stroke));
   const lines = strokes("line", 3, from?.lines);
@@ -223,7 +227,7 @@ function isOutside(vessel: Vessel, column: number, row: number): boolean {
 }
 
 /** Everything placed in the jar. */
-function things(coder: Coder, vessel: Vessel, items?: readonly Item[]): Item[] {
+function things(coder: Coder, packing: Packing, vessel: Vessel, items?: readonly Item[]): Item[] {
   const sortOf = ({ kind, model }: Item) => `${kind}/${model ?? ""}`;
   const sorts = listOf(coder, "sort", MOST_ITEMS, items && [...new Set(items.map(sortOf))], (sort) => text(coder, 100, sort));
   const groups = items && [...new Set(items.map(({ group }) => group))].filter((group) => group !== null);
@@ -248,6 +252,16 @@ function things(coder: Coder, vessel: Vessel, items?: readonly Item[]): Item[] {
     const cut = coder.bit("cut", item?.cut ? 1 : 0)
       ? { form: CUT_FORMS[count(coder, "form", item?.cut ? CUT_FORMS.indexOf(item.cut.form) : 0)], size: near("size", item?.cut?.size, 100) }
       : null;
+    const snips = !["a", "b", "c"].includes(packing) && coder.bit("snipped", item && item.snips.length > 0 ? 1 : 0)
+      ? listOf(coder, "snips", MOST_SNIPS, item?.snips, (snip): Snip => {
+          const part = (value: number | undefined) => limit(near("snip", value, SNIPPED), -2, 2);
+          return {
+            at: [part(snip?.at[0]), part(snip?.at[1]), part(snip?.at[2])],
+            wide: limit(count(coder, "wide", Math.round((snip?.wide ?? 0) * SNIPPED)) / SNIPPED, 0, BITE.most),
+            age: Math.min(count(coder, "snipped at", Math.round((snip?.age ?? 0) / HOUR)) * HOUR, OLDEST),
+          };
+        })
+      : [];
     const group = count(coder, "group", item && item.group !== null ? groups!.indexOf(item.group) + 1 : 0);
     const fitted = fitPlacement(vessel, kind, wanted, model || null);
     // Nobody can put it outside the glass, whatever the parcel says. Inside, it stays where it was.
@@ -265,6 +279,7 @@ function things(coder: Coder, vessel: Vessel, items?: readonly Item[]): Item[] {
       trim,
       // A form from a newer version is left out, and the plant grows as it likes.
       cut: cut?.form ? { form: cut.form, size: limit(cut.size, 0.05, HIGHEST) } : null,
+      snips,
       moss: limit(near("moss", item?.moss, 20), 0, 1),
       group: group > 0 ? group : null,
     };

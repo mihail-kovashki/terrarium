@@ -15,6 +15,7 @@ export default {
   fill: 1.05,
   mist: { color: "#eceeec", amount: 0.95, from: 0.36, to: 1.5 },
   wind: { strength: 0.2, pace: 0.7 },
+  night: { mist: { color: "#8fa9d6", amount: 0.85, from: 0.36, to: 0.9 } },
   ground: {
     sound: "leaves",
     color: "#3a3028",

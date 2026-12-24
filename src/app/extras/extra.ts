@@ -1,3 +1,4 @@
+import type { Daylight } from "../../render/daylight";
 import type { Soil } from "../../sim/soil";
 import type { Cover } from "../covers";
 import type { Mister } from "../mister";
@@ -39,10 +40,16 @@ export interface Extra {
   ground?(soil: Soil, water: number | undefined): void;
   /** The light has changed, with the landscape, the season or the hour. Not called while a film shows other hours. */
   lit?(): void;
+  /** Changes the light of the hour before it is shown. Not asked where no hour is followed, or while a film shows others. */
+  shine?(day: Daylight): Daylight;
+  /** Goes back to how the jar is by itself at once, before a picture is taken. */
+  putAway?(): void;
   /** What it lays over the whole jar. Nothing of the jar is drawn while that is open. */
   cover?: Cover;
   /** Whether it changes for a moment how the jar looks. The little picture of the jar is only taken again afterwards. */
   passing?(): boolean;
+  /** How the jar looked on its first day, and the way to that page. */
+  firstDay?: { picture(): Promise<HTMLCanvasElement | undefined>; open(): void };
   /** A tool to spray with, for the Ground tools. */
   mister?: Mister;
 }

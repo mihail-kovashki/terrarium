@@ -14,6 +14,7 @@ export default {
   light: { color: "#ffe6b8", strength: 3.3, from: [4.2, 4.4, 2.6] },
   fill: 0.6,
   tint: { sky: "#b8d0ec", ground: "#d2b684", strength: 0.5 },
+  night: { windows: 1 },
   ground: {
     sound: "grit",
     color: "#b48f66",

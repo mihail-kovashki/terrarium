@@ -10,6 +10,7 @@ import { FURROW_PRECISION, type Furrow } from "./rake";
 import { PLACE_PRECISION, type Piece } from "./scatter";
 import { createSoil, SOIL_PRECISION, type Soil } from "./soil";
 import { CUT_FORMS } from "./shapes/cut";
+import { MOST_SNIPS, type Snip } from "./shapes/snip";
 import type { JarState, View } from "./state";
 import { VESSELS } from "./vessels";
 
@@ -17,7 +18,7 @@ import { VESSELS } from "./vessels";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 
 type Json = Record<string, unknown>;
 
@@ -67,12 +68,16 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
   // Without pages, they are guessed once the rest has been read.
   20: (save) => ({ ...save, pages: null, words: "" }),
   21: (save) => ({ ...save, hands: [], aside: false }),
-  22: (save) => ({ ...save, items: notPut(save.items), pages: Array.isArray(save.pages) ? save.pages.map((page) => ({ ...page, items: notPut(page?.items) })) : save.pages }),
+  22: (save) => onItems(save, { put: null }),
   23: (save) => ({ ...save, trails: [] }),
+  24: (save) => onItems(save, { snips: [] }),
 };
 
-/** Nobody wrote down which plants were put in by hand. On a page, a number stands for an item that hasn't changed. */
-const notPut = (items: unknown): unknown => (Array.isArray(items) ? items.map((item) => (typeof item === "object" ? { ...item, put: null } : item)) : items);
+/** Gives something new to all items, also to those on the pages. There, a number stands for an item that hasn't changed. */
+function onItems(save: Json, more: Json): Json {
+  const each = (items: unknown): unknown => (Array.isArray(items) ? items.map((item) => (typeof item === "object" ? { ...item, ...more } : item)) : items);
+  return { ...save, items: each(save.items), pages: Array.isArray(save.pages) ? save.pages.map((page) => ({ ...page, items: each(page?.items) })) : save.pages };
+}
 
 export type LoadResult =
   | { ok: true; state: JarState }
@@ -269,6 +274,7 @@ function readItem(value: unknown): Item {
     trim: item.trim === null ? null : number(item.trim, "item.trim"),
     put: item.put === null ? null : number(item.put, "item.put"),
     cut: readCut(item.cut),
+    snips: list(item.snips, "item.snips").slice(-MOST_SNIPS).map(readSnip),
     moss: number(item.moss, "item.moss"),
     model: item.model === null ? null : text(item.model, "item.model"),
     group: item.group === null ? null : number(item.group, "item.group"),
@@ -309,6 +315,12 @@ function readCut(value: unknown): Item["cut"] {
   const form = CUT_FORMS.find((known) => known === cut.form);
   // A form from a newer version is left out, and the plant grows as it likes.
   return form ? { form, size: number(cut.size, "item.cut.size") } : null;
+}
+
+function readSnip(value: unknown): Snip {
+  const snip = object(value, "item.snip");
+  const [x, y, z] = list(snip.at, "item.snip.at").map((part) => number(part, "item.snip.at"));
+  return { at: [number(x, "item.snip.at"), number(y, "item.snip.at"), number(z, "item.snip.at")], wide: number(snip.wide, "item.snip.wide"), age: number(snip.age, "item.snip.age") };
 }
 
 function readTilt(value: unknown): Item["tilt"] {

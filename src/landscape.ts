@@ -62,6 +62,8 @@ export interface Landscape {
     stars?: number;
     /** Northern lights. */
     lights?: { low: string; high: string; strength: number };
+    /** How brightly windows are lit on the far hills. Only a night brings them. */
+    windows?: number;
   };
   /** The one light that casts shadows. It comes from the front when z is above 0, and lower means longer shadows. */
   light: { color: string; strength: number; from: readonly [x: number, y: number, z: number] };
@@ -85,6 +87,8 @@ export interface Landscape {
   filter?: string;
   /** What kind of year passes there. Left out where a season would be wrong, as in a cave, under water or where it is always winter. As it was made, it is summer. */
   seasons?: Climate;
+  /** What only its nights have. The day knows nothing of it. */
+  night?: Night;
   /** Its water is the sea, which glows a little at night. */
   sea?: true;
   /** What comes by itself, when it is not what the group and the ground say. */
@@ -112,6 +116,25 @@ export interface Landscape {
    */
   sample: readonly (readonly [name: string, x: number, z: number, scale?: number, turn?: number])[];
 }
+
+/** What a place has only after dark, so that its night is more than a darker day. One of these is enough. */
+export interface Night {
+  /** Small lights that belong there, from `render/nightGlow.ts`. */
+  glow?: NightGlowKind;
+  /** Northern lights, which also colour what lies under them. */
+  lights?: { low: string; high: string; strength: number };
+  /** Its mist sinks, and the moon shines on it. */
+  mist?: { color: string; amount: number; from: number; to: number };
+  /** Windows are lit on the far hills, from 0 to 1. */
+  windows?: number;
+  /** No fireflies come, because it is too cold for them or they would be too much. */
+  noFireflies?: true;
+  /** Who else is heard there after dark, when neither its group nor its water says so. */
+  calls?: readonly ("crickets" | "frogs")[];
+}
+
+/** Moons in every pool, stars on still water, marsh lights, glow-worms, glowing wood, somebody's eyes, or fireflies that flash as one. */
+export type NightGlowKind = "moons" | "stars" | "wisps" | "worms" | "foxfire" | "eyes" | "chorus";
 
 /** What can be heard in a place, very quietly. */
 export type PlaceSound = "wind" | "waves" | "stream" | "waterfall" | "rain" | "crickets" | "birds" | "drips" | "underwater" | "leaves";

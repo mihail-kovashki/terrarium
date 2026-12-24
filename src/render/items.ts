@@ -17,14 +17,17 @@ import {
 import { fitPlacement, isPlant, placementOf, samePlacement, tiltOf, type Item, type Placement, type Tilt } from "../sim/items";
 import { creeperOf, creepOver, type Creeper } from "../sim/creep";
 import { itemShape } from "../sim/shapes";
+import type { Aim } from "./snipped";
 import { boundsOf, cutPlant, type Bounds, type Cut } from "../sim/shapes/cut";
-import { fitPlant } from "../sim/shapes/fit";
+import { hangingOf, missing, snipAt, snipPlant, SPROUTS_MS, stillShort, type Hanging, type Snip } from "../sim/shapes/snip";
+import { fitPlant, standsLike } from "../sim/shapes/fit";
 import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
 import type { Vessel } from "../sim/vessel";
 import { SPECIES } from "../sim/species";
 import type { Spot } from "../sim/whereabouts";
 import type { JarState } from "../sim/state";
+import { fallOn, heftOf, shakesFor, Trail, Tremble } from "./heft";
 import { castShade } from "./shade";
 import { groundOf, isMoss, onWater, withMoss } from "../sim/surface";
 import { withFreshLeaves } from "./freshLeaves";
@@ -98,6 +101,10 @@ interface Node {
   leaving: boolean;
   /** Has been in hand, and has not touched down since. */
   aloft: boolean;
+  /** How it stays behind the hand, if it is something heavy. */
+  trail: Trail;
+  /** For a plant beside which something heavy has just landed. */
+  trembles?: Tremble | undefined;
   shape: Shape;
   /** How mossy it is drawn. */
   moss: number;
@@ -126,7 +133,15 @@ interface Plant {
   coming?: { age: number; grown: Grown; fitted?: Fitted } | undefined;
   /** The shape after it was cut, and what it was cut from. */
   cut?: { from: Shape; by: Cut; shape: Shape };
-  fitted?: { place: Placement; cut: Cut | null; ground: Ground; water: number | undefined };
+  /** What hangs on what in it, once scissors were at it. */
+  hanging?: Hanging;
+  fitted?: { place: Placement; cut: Cut | null; snips: readonly Snip[]; sprouted: number; ground: Ground; water: number | undefined };
+}
+
+/** A cut that scissors would make. */
+export interface SnipAim extends Aim {
+  id: number;
+  snip: Snip;
 }
 
 /** What something is shown as, and where when that is not its own place. */
@@ -148,8 +163,10 @@ export interface Attention {
 export class ItemsView {
   readonly group = new THREE.Group();
   attention: Attention = {};
-  /** Called at the moment something that was put down touches what is below it. */
-  onLand: (item: Item) => void = () => {};
+  /** Called at the moment something that was put down touches what is below it. `heft` is from 0 to 1, for what has any. */
+  onLand: (item: Item, heft: number) => void = () => {};
+  /** Whether stones and wood move as if they had a weight, and whether what stands beside them feels it. */
+  weighs: { falls: boolean; shakes: boolean } = { falls: false, shakes: false };
   private readonly nodes = new Map<number, Node>();
   private readonly lean = new THREE.Quaternion();
   private readonly box = new THREE.Box3();
@@ -174,6 +191,8 @@ export class ItemsView {
   private opened = false;
   /** Things that are shown as another model than they are, or elsewhere. */
   private poses: ReadonlyMap<number, Shown> = new Map();
+  /** What scissors were last pointed at. */
+  private aimed: { id: number; corner: number; shape: Shape; snips: readonly Snip[]; aim: SnipAim | "nothing" } | undefined;
   /** Where the next round of reshaping starts. */
   private turn = 0;
 
@@ -239,6 +258,52 @@ export class ItemsView {
     const meshes = [...this.nodes.values()].filter((n) => !n.leaving).map((n) => n.mesh);
     const hit = raycaster.intersectObjects(meshes, false)[0];
     return hit && { id: hit.object.userData.id as number, point: hit.point };
+  }
+
+  /** What scissors would cut off here, or "nothing" where something is in the way that they can't cut. */
+  snipUnder(raycaster: THREE.Raycaster): SnipAim | "nothing" | undefined {
+    const nodes = [...this.nodes.values()].filter(({ leaving }) => !leaving);
+    const hit = raycaster.intersectObjects(nodes.map(({ mesh }) => mesh), false)[0];
+    if (!hit?.face) return undefined;
+    const { item, mesh, plant } = this.nodes.get(hit.object.userData.id as number)!;
+    if (!plant) return "nothing";
+    const { position } = plant.geometry.attributes as { position: THREE.BufferAttribute };
+    const cornerAt = (corner: number, to = new THREE.Vector3()) => mesh.localToWorld(to.fromBufferAttribute(position, corner));
+    const near = (corner: number) => cornerAt(corner, this.last).distanceTo(hit.point);
+    const { a, b, c } = hit.face;
+    const corner = [a, b, c].reduce((best, one) => (near(one) < near(best) ? one : best));
+    const { aimed } = this;
+    if (aimed && aimed.corner === corner && aimed.shape === plant.shape && aimed.snips === item.snips && aimed.id === item.id) return aimed.aim;
+    const aim = this.aimAt(item, plant, mesh, corner, cornerAt) ?? "nothing";
+    this.aimed = { id: item.id, corner, shape: plant.shape, snips: item.snips, aim };
+    return aim;
+  }
+
+  private aimAt(item: Item, plant: Plant, mesh: Node["mesh"], corner: number, cornerAt: (corner: number) => THREE.Vector3): SnipAim | undefined {
+    const shape = cutShape(item, plant, plant.shape);
+    const hanging = (plant.hanging = hangingOf(shape, plant.hanging));
+    const age = agedOf(item, plant);
+    const snip = snipAt(shape, corner, age);
+    if (!snip) return undefined;
+    const was = missing(shape, item.snips, age);
+    const will = missing(shape, [...item.snips, snip], age);
+    const falls = new Uint8Array(plant.geometry.getAttribute("position").count);
+    const middle = new THREE.Vector3();
+    let [count, nearest, least] = [0, corner, Infinity];
+    for (let i = 0; i < hanging.corners; i++) {
+      const [x, y, z] = [hanging.points[i * 3]! - snip.at[0], hanging.points[i * 3 + 1]! - snip.at[1], hanging.points[i * 3 + 2]! - snip.at[2]];
+      const far = Math.hypot(x, y, z);
+      if (far < least) [nearest, least] = [i, far];
+      if (!will || will[i]! < 0 || (was && was[i]! >= 0)) continue;
+      falls[i] = 1;
+      count++;
+      middle.add(cornerAt(i));
+    }
+    if (count === 0) return undefined;
+    const at = cornerAt(nearest).clone();
+    const forward = middle.divideScalar(count).sub(at);
+    if (forward.lengthSq() < 1e-8) forward.set(0, 1, 0);
+    return { id: item.id, snip, mesh, falls, at, forward: forward.normalize(), radius: snip.wide * hanging.size * item.scale * 0.5 };
   }
 
   /**
@@ -308,8 +373,17 @@ export class ItemsView {
     for (const [id, node] of this.nodes) {
       const { mesh, item, lift, size } = node;
       const up = id === held || carried?.has(id) ? HELD_LIFT : 0;
+      const heft = this.weighs.falls && !node.plant ? heftOf(mesh.geometry.boundingBox!, item.scale) : 0;
+      const falls = heft > 0 && !up && lift.value > 0;
       for (let i = 0; i < steps; i++) {
-        lift.step(up, seconds / steps);
+        if (falls) {
+          if (fallOn(lift, heft, seconds / steps) && node.aloft && !node.leaving) {
+            node.aloft = false;
+            this.onLand(item, heft);
+            this.shake(node, heft);
+          }
+          // Something heavy is not lifted in a blink either.
+        } else lift.step(up, (seconds / steps) * (1 - 0.4 * heft));
         size.step(node.leaving ? 0 : 1, seconds / steps);
       }
       const raised = lift.busy(up);
@@ -317,17 +391,26 @@ export class ItemsView {
       if (up) node.aloft = true;
       else if (node.aloft && !node.leaving && lift.value <= 0) {
         node.aloft = false;
-        this.onLand(item);
+        this.onLand(item, heft);
       }
       if (node.leaving && size.value < 0.05) {
         this.drop(id, node);
         continue;
       }
       const height = node.plant ? groundHeight(groundOf(item, this.shown), item.x, item.z) + item.lift : this.rest(node, seconds);
-      if (!mesh.position.equals(this.last.set(item.x, height + lift.value, item.z))) busy = true;
-      mesh.position.set(item.x, height + lift.value, item.z);
+      if (heft > 0 && this.weighs.shakes && node.trail.follow(item, heft, id === held, seconds)) {
+        mesh.quaternion.premultiply(node.trail.lean(this.lean));
+        busy = true;
+      }
+      if (node.trembles) {
+        if (!node.trembles.step(mesh.quaternion, seconds)) node.trembles = undefined;
+        busy = true;
+      }
+      const { x: behindX, z: behindZ } = node.trail.behind;
+      if (!mesh.position.equals(this.last.set(item.x + behindX, height + lift.value, item.z + behindZ))) busy = true;
+      mesh.position.copy(this.last);
       // Falling stretches it a little and landing squashes it, about its base.
-      const stretch = THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
+      const stretch = heft > 0 ? 0 : THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
       const scale = (node.plant ? 1 : item.scale) * Math.max(size.value, 0.001);
       if (node.swell) {
         node.swell = swellOn(node.swell, seconds);
@@ -654,6 +737,20 @@ export class ItemsView {
     return pose ? tiltOf([pose.up[0], pose.up[1], pose.up[2]]) : [0, 0];
   }
 
+  /** Lets the plants around something heavy that has just landed tremble, the nearer the more. */
+  private shake({ item, mesh }: Node, heft: number): void {
+    if (!this.weighs.shakes) return;
+    const { min, max } = mesh.geometry.boundingBox!;
+    const edge = ((max.x - min.x + max.z - min.z) / 4) * item.scale;
+    for (const node of this.nodes.values()) {
+      // Moss lies flat, and has nothing that could sway.
+      if (!node.plant || node.leaving || isMoss(node.item)) continue;
+      const [x, z] = [node.item.x - item.x, node.item.z - item.z];
+      const near = 1 - Math.max(Math.hypot(x, z) - edge, 0) / shakesFor(heft);
+      if (near > 0) node.trembles = new Tremble(x || 1, z, near * heft, node.mesh.geometry.boundingBox?.max.y ?? 0);
+    }
+  }
+
   /** Tips something stiff towards how it comes to rest, and returns its height. */
   private rest(node: Node, seconds: number): number {
     const { item, mesh, shape } = node;
@@ -693,6 +790,7 @@ export class ItemsView {
       size: new Spring(0.55, 260, 26),
       leaving: false,
       aloft: false,
+      trail: new Trail(),
       shape,
       moss: 0,
       ...(grown && { plant: { ...grown, geometry, shownAge: age, waited: 0 } }),
@@ -714,6 +812,24 @@ function cutShape({ kind, seed, cut }: Item, plant: Plant, from: Shape): Shape {
     plant.cut = { from, by: cut, shape: cutPlant(from, cut, plant.grown) };
   }
   return plant.cut.shape;
+}
+
+/** How old a plant is as it is shown, also while the days that were missed pass over it. */
+const agedOf = (item: Item, plant: Plant): number => item.age - looksAge(item) + plant.shownAge;
+
+/** Counts on while something that was cut grows back, so that the plant is drawn anew now and then. */
+function sproutedOf(item: Item, plant: Plant): number {
+  const age = agedOf(item, plant);
+  return item.snips.some((snip) => stillShort(snip, age)) ? Math.floor(age / SPROUTS_MS) : -1;
+}
+
+/** The plant after the scissors. */
+function snippedShape(item: Item, plant: Plant, from: Shape): Shape {
+  if (item.snips.length === 0) return from;
+  plant.hanging = hangingOf(from, plant.hanging);
+  const snipped = snipPlant(from, item.snips, agedOf(item, plant));
+  standsLike(snipped, from);
+  return snipped;
 }
 
 /** Shapes a plant anew and lets it glide there from how it stood, so that the step is not seen. */
@@ -771,6 +887,8 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground, water?: number):
     !fitted ||
     !samePlacement(fitted.place, item) ||
     fitted.cut !== item.cut ||
+    fitted.snips !== item.snips ||
+    fitted.sprouted !== sproutedOf(item, plant) ||
     (floats !== undefined && fitted.water !== water) ||
     !sameGround(fitted.ground, ground, item.x, item.z, reachOf(plant)) ||
     !sameFoot(fitted.ground, ground, item);
@@ -789,10 +907,10 @@ const growTo = (item: Item, age: number): Grown => ({ stage: stageAt(age), shape
 
 function fit(item: Item, plant: Plant, { shape }: Grown, ground: Ground, water?: number): Fitted {
   const under = groundOf(item, ground);
-  const cut = cutShape(item, plant, shape);
+  const cut = snippedShape(item, plant, cutShape(item, plant, shape));
   return {
     shape: { ...cut, ...fitPlant(onWater(cut, item, under, water), item, under) },
-    to: { place: placementOf(item), cut: item.cut, ground, water },
+    to: { place: placementOf(item), cut: item.cut, snips: item.snips, sprouted: sproutedOf(item, plant), ground, water },
   };
 }
 

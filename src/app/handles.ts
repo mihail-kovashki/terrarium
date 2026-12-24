@@ -59,7 +59,7 @@ interface Handle {
 const button = (id: string) => document.querySelector<HTMLButtonElement>(`#${id}`)!;
 
 /** The small bar above what is chosen. */
-export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.Camera, snapTurn: () => number) {
+export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.Camera, snapTurn: () => number, snip?: () => void) {
   const bar = document.querySelector<HTMLElement>("#handles")!;
   const { edit } = tool;
   const trim = button("trim");
@@ -193,6 +193,16 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
     forms.append(button);
     return { form, button };
   });
+
+  if (snip) {
+    const byHand = document.createElement("button");
+    byHand.id = "snip-by-hand";
+    byHand.type = "button";
+    byHand.title = "Take the scissors and cut where you like (X)";
+    byHand.textContent = "Snip by hand";
+    byHand.addEventListener("click", snip);
+    forms.append(byHand);
+  }
 
   const show = (handle: Handle | undefined) => {
     edit.finish();

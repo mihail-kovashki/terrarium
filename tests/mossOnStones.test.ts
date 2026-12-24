@@ -7,7 +7,7 @@ import type { Item } from "../src/sim/items";
 
 afterEach(() => letAge(false));
 
-const ITEM: Item = { id: 1, group: null, kind: "rock", seed: 5, x: 0, z: 0, turn: 0, scale: 1, age: 0, trim: null, put: null, cut: null, model: null, moss: 0, tilt: null, lift: 0 };
+const ITEM: Item = { id: 1, group: null, kind: "rock", seed: 5, x: 0, z: 0, turn: 0, scale: 1, age: 0, trim: null, put: null, cut: null, snips: [], model: null, moss: 0, tilt: null, lift: 0 };
 
 /** How mossy the stone is drawn, at its least and at its most, once everything has settled. */
 function drawn(moss: number, beside: Item[] = []) {
