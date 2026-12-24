@@ -9,6 +9,7 @@
  * &zoom=1.1 comes closer, whatever the vessel.
  * &whole steps back until nothing sticks out at the top.
  * &season=2 shows it in autumn: 0 is spring, 1 is summer and 3 is winter.
+ * &age=0.2 shows it at that part of its first two weeks, and &age=26 after a year.
  * &hour=23 shows it at that hour, as the experiment with day and night does.
  */
 import * as THREE from "three";
@@ -32,6 +33,7 @@ import { createSoilView } from "./render/soil";
 import { createShade } from "./render/shade";
 import { createStage } from "./render/stage";
 import { VisitorsView } from "./render/visitors";
+import { letAge } from "./sim/growth";
 import { plantsIn, rocksIn } from "./sim/items";
 import { soilHeight } from "./sim/soil";
 import { standingWater } from "./sim/water";
@@ -40,6 +42,7 @@ import { VESSELS } from "./sim/vessels";
 import { visitorsOf } from "./sim/visitors";
 
 const params = new URLSearchParams(location.search);
+letAge(true);
 const name = params.get("landscape") ?? "forest";
 const landscape = atSeason(landscapeOf(name), Number(params.get("season") ?? 1));
 const state = newJar(name, Number(params.get("seed") ?? 7), 0, VESSELS.get(params.get("vessel") ?? "") ?? vesselOf(name), params.has("art"));
@@ -64,7 +67,7 @@ if (day) stage.light(day);
 else stage.dress(landscape);
 setMoonlight(day && day.look !== landscape ? day.night : 0);
 const soil = createSoilView(state.soil);
-soil.lay(state.layers, state.lines);
+soil.lay(state.layers, state.lines, state.furrows);
 soil.dress(landscape);
 const air = createAir(state.soil);
 air.dress(day?.look ?? landscape);

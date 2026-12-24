@@ -70,6 +70,7 @@ describe("what a jar remembers", () => {
     state.soil = pullSoil(state.soil, 0.3, 0.3, 0.3);
     Object.assign(state, pour(state, "sand", { x: 0, z: 0, reach: 0.4, strength: 1, seconds: 1, level: 0.4 }));
     state.items[0]!.turn = 1.25;
+    state.furrows = [[0.1, 0.1, 0.2, 0.15]];
     placeItem(state, nextItem(state, "fern", { x: 0.5, z: 0.5 }));
     grow(state, 7 * DAY_MS);
     state.items.shift();

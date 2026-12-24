@@ -12,7 +12,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Aquarium | A long glass tank instead of the jar, chosen when starting a new one, with a few small fish. Behind the switch `tank` | Trying out |
 | Water | A level, set with a slider beside the brushes, from a small pool to a full jar. Behind the switch `water` | Trying out |
 | Mister | Spray the glass and the leaves, and wipe the glass with a finger. Fine dew gathers by itself in the morning. Behind the switch `dew` | Trying out |
-| By hand | Tweezers that plant, turn and press in with one press, and a spoon that carries ground. Behind the switch `hands` | Trying out |
+| By hand | Tweezers that plant, turn and press in with one press, a spoon that carries ground, and a rake that draws lines in it. Behind the switch `hands` | Trying out |
 | Views | The whole jar, front, above and close-up, a double click to look closer, and views to come back to | Built |
 | Pictures | Soft focus, frames, a postcard with name and age, large files | Built |
 | Pose | Tilt freely, bury and lift | Built |
@@ -32,6 +32,19 @@ A thing that was just put down has only its ring. A click on it, or resting the 
 
 The ways to look at a jar are behind one button, with the camera beside it. Redo and the list of steps appear once there is something in them.
 
+## The bench (being tried, `?try=bench`)
+
+One tray at the bottom shows everything as pictures, and drawers change what lies in it:
+
+| Drawer | What is in it |
+|---|---|
+| Plant | What suits the landscape. **See all** opens the whole collection, in a few families |
+| Ground | The brushes, drawn as real tools, and the layers. What a tool needs to know, such as which sand, shows above the tray |
+| Water | The mister and the height of the water. It is there when one of them is |
+| Time | The hour, the season and growing ahead |
+
+The corner on the left has the jar's picture and name, which lead to the shelf, new jars and landscapes. The one on the right has the views, the camera and the settings: sound, precise tools, keys, how fast it grows, and experiments. All keys work as before, and the drawers follow them.
+
 ## Ground
 
 `S` opens the brushes. `1` to `8` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and digging.
@@ -47,6 +60,8 @@ With the experiment on, Water sets how high the water stands. Pressing the groun
 With the switch `hands` on, tweezers hold whatever plant is in hand. A click plants as always. Pressing and holding sets it down, dragging sideways then turns it, dragging down presses it into the ground, and letting go is the end of it. Rocks and wood follow the same press without tweezers. Beside the jar, a drag still turns the view.
 
 The spoon is the first of the brushes. Dragging carries a spoonful from one place to another, a click adds one of the chosen material, and letting go beside the ground takes it out of the jar. Each is one step to undo. For whole hills the other brushes are quicker.
+
+The rake follows the pointer as if on a short string, which rounds off its way, and slides around stones, so that lines run around them in rings. Working on the ground wipes the lines away there. Moss and gravel don't take them.
 
 ## Views
 
@@ -103,4 +118,4 @@ Behind the switch `remember` (Time, "Still being tried"). "What it remembers" un
 - **Two fingers** turn and zoom, and take back what the first one had just begun
 - **A long press** adds a thing to what is chosen, as Shift does. On the number of a kept view it forgets the view
 - **Keyboard:** `N` and Shift with `N` go from thing to thing, and the arrows then move it. With nothing chosen they turn the jar, and `-` and `=` zoom. Among the brushes, the arrows move the brush and Space works with it. What was done or chosen is said to a screen reader
-- A phone or tablet that can't keep up draws less sharply after about a second. A computer never does
+- Where drawing can't keep up, it becomes a little less sharp: after about a second on a phone or tablet, and after three on a computer

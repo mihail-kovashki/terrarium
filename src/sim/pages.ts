@@ -3,7 +3,7 @@ import { isPlant, type Item } from "./items";
 import type { JarState } from "./state";
 
 /** What a jar looked like when it reached an age, along with what the player wrote then. */
-export interface Page extends Pick<JarState, "landscape" | "soil" | "layers" | "scatter" | "lines" | "water" | "items"> {
+export interface Page extends Pick<JarState, "landscape" | "soil" | "layers" | "scatter" | "lines" | "furrows" | "water" | "items"> {
   /** The age of the jar, in days. */
   day: number;
   words: string;
@@ -29,8 +29,8 @@ export function pagesBetween(from: number, to: number): number[] {
 const isBare = ({ items, layers, scatter }: JarState): boolean => items.length === 0 && layers.length === 0 && scatter.length === 0;
 
 const pageOf = (state: JarState, day: number, words: string, items: Item[], guessed: boolean): Page => {
-  const { landscape, soil, layers, scatter, lines, water } = state;
-  return { day, words, guessed, landscape, soil, layers, scatter, lines, water, items };
+  const { landscape, soil, layers, scatter, lines, furrows, water } = state;
+  return { day, words, guessed, landscape, soil, layers, scatter, lines, furrows, water, items };
 };
 
 /**
@@ -61,8 +61,8 @@ export function guessPages(state: JarState): Page[] {
   });
 }
 
-/** A page as a jar of its own, to be drawn. */
+/** A page as a jar of its own, to be drawn. What came by itself is not on it. */
 export function jarOn(page: Page, state: JarState): JarState {
-  const { landscape, soil, layers, scatter, lines, water, items, day } = page;
-  return { ...state, landscape, soil, layers, scatter, lines, water, items, age: day * DAY_MS, pages: [], words: "" };
+  const { landscape, soil, layers, scatter, lines, furrows, water, items, day } = page;
+  return { ...state, landscape, soil, layers, scatter, lines, furrows, water, items, age: day * DAY_MS, finds: [], livedTo: 0, pages: [], words: "" };
 }

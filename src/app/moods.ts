@@ -19,6 +19,7 @@ const flowers = ({ sample }: Landscape): number =>
 
 /** Each reads what a landscape already says about itself, so that a new one finds its own place. */
 export const MOODS: readonly Mood[] = [
+  { label: "Storybook", suits: ({ group }) => group === "Storybook" },
   {
     label: "Green and close",
     suits: (landscape) => landscape.group === "Woods" || (landscape.group === "Meadows and gardens" && landscape.sample.length > 7 && flowers(landscape) < 2 && !dryPlanted(landscape)),
@@ -29,7 +30,7 @@ export const MOODS: readonly Mood[] = [
   { label: "Cold and clear", suits: ({ group }) => group === "Winter" || group === "Mountains and moors" },
   { label: "After dark", suits: isDark },
   { label: "Room to breathe", suits: ({ sample }) => sample.length <= 7 },
-  { label: "Dreamt up", suits: ({ group }) => group === "Storybook" || group === "Imagined" || group === "Far places" },
+  { label: "Dreamt up", suits: ({ group }) => group === "Imagined" || group === "Far places" },
 ];
 
 export const inMood = ({ suits }: Mood): string[] =>
@@ -48,7 +49,7 @@ export const START_HERE: readonly string[] = [
   "mushroom-hollow",
   "floating-islands",
   "forgotten-greenhouse",
-  "glow-cave",
+  "tiny-village",
 ];
 
 /** Any landscape but the present one. */

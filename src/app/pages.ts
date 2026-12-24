@@ -106,7 +106,8 @@ export function createPages({ renderer, state, opening, closed, changed }: Optio
         await Promise.all([loadModels(leaf.jar.items.flatMap(({ model }) => model ?? [])), loadGlass(leaf.jar.soil.vessel)]);
         await new Promise((done) => window.setTimeout(done, PAUSE));
         if (!still()) break;
-        const drawn = portraits.draw(leaf.jar, SCALE);
+        const drawn = await portraits.draw(leaf.jar, still, SCALE);
+        if (!drawn) break;
         const blob = await new Promise<Blob | null>((done) => drawn.toBlob(done, "image/webp", 0.9));
         if (!still()) break;
         if (!blob) throw new Error("the picture is empty");

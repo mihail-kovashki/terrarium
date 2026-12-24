@@ -10,13 +10,14 @@ export default {
   turns: "crimson",
   foot: 0.06,
   rustle: { brushes: 7, spread: 0.3, frequency: 3400, fade: 0.035, level: 0.1 },
-  grow: (seed, growth) => growTree(seed, growth, MAPLE),
+  grow: (seed, growth, elder) => growTree(seed, growth, elder, MAPLE),
 } satisfies Species;
 
 const [ROOT, BARK, TWIG] = [linear("#4a4038"), linear("#85786a"), linear("#6d4a3f")];
 const [DARK, RED, ORANGE, AMBER] = [linear("#541a1c"), linear("#96332b"), linear("#bb5834"), linear("#d08e55")];
 
 const MAPLE: Tree = {
+  mossy: true,
   bare: 0.55,
   rise: 0.85,
   bow: 0.06,

@@ -27,7 +27,9 @@ interface Options {
 }
 
 const ORDER_KEY = "terrarium.shelf";
-const PICTURES = "terrarium-shelf-2";
+const PICTURES = "terrarium-shelf-3";
+/** Some of these show the dew of another jar. */
+const OLD_PICTURES = "terrarium-shelf-2";
 /** A quiet moment between two pictures, in milliseconds, so that the page stays quick. */
 const PAUSE = 60;
 /** Pixels to a unit on the page. The tallest vessel just fits under the next board, and all have the same scale. */
@@ -90,6 +92,7 @@ export function createShelf(options: Options) {
   const refresh = async (cards: readonly { place: Place; image: HTMLImageElement }[]) => {
     const mine = visit;
     let kept = "caches" in window ? await caches.open(PICTURES).catch(() => undefined) : undefined;
+    if (kept) void caches.delete(OLD_PICTURES).catch(() => undefined);
     const wanting: { place: Place; image: HTMLImageElement; key: string }[] = [];
     for (const { place, image } of cards) {
       const key = keyOf(place.state);
@@ -114,7 +117,8 @@ export function createShelf(options: Options) {
       if (mine !== visit || !open) return;
       try {
         portraits ??= createPortraits(options.renderer);
-        const picture = portraits.draw(place.state);
+        const picture = await portraits.draw(place.state, () => mine === visit && open);
+        if (!picture) return;
         const blob = await new Promise<Blob | null>((done) => picture.toBlob(done, "image/webp", 0.9));
         if (mine !== visit) return;
         if (!blob) throw new Error("the picture is empty");
@@ -251,7 +255,7 @@ export function createShelf(options: Options) {
 
 /** Changes whenever the jar would look different, and once a day because it grows. */
 function keyOf(state: JarState): string {
-  const still = { ...state, age: 0, pages: [], words: "", lastSeen: 0, nextId: 0, view: state.soil.vessel.view, items: state.items.map((item) => ({ ...item, age: 0 })) };
+  const still = { ...state, age: 0, finds: [], livedTo: 0, pages: [], words: "", lastSeen: 0, nextId: 0, view: state.soil.vessel.view, items: state.items.map((item) => ({ ...item, age: 0 })) };
   const text = serialize(still);
   let hash = 5381;
   for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;

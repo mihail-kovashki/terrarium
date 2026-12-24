@@ -1,8 +1,10 @@
+import { FINDS, type Find } from "./finds";
 import { isItemKind, type Item } from "./items";
 import { guessPages } from "./pages";
 import { readPages, writePages, type Parts } from "./savePages";
 import type { Layer } from "./layers";
 import { LINE_PRECISION, type Line } from "./lines";
+import { FURROW_PRECISION, type Furrow } from "./rake";
 import { PLACE_PRECISION, type Piece } from "./scatter";
 import { createSoil, SOIL_PRECISION, type Soil } from "./soil";
 import { CUT_FORMS } from "./shapes/cut";
@@ -13,7 +15,7 @@ import { VESSELS } from "./vessels";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 21;
 
 type Json = Record<string, unknown>;
 
@@ -58,8 +60,10 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
   16: (save) => ({ ...save, lines: [] }),
   // As old as its oldest plant, which is what it said of itself until then.
   17: (save) => ({ ...save, age: Math.max(0, ...list(save.items, "items").map((item) => number(object(item, "item").age, "item.age"))) }),
+  18: (save) => ({ ...save, furrows: [] }),
+  19: (save) => ({ ...save, finds: [], livedTo: 0 }),
   // Without pages, they are guessed once the rest has been read.
-  18: (save) => ({ ...save, pages: null, words: "" }),
+  20: (save) => ({ ...save, pages: null, words: "" }),
 };
 
 export type LoadResult =
@@ -67,7 +71,7 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, landscape, soil, layers, scatter, lines, water, items, nextId, age, words, lastSeen, view } = state;
+  const { seed, landscape, soil, layers, scatter, lines, furrows, water, items, nextId, age, finds, livedTo, words, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
@@ -77,10 +81,13 @@ export function serialize(state: JarState): string {
     layers: PARTS.write.layers(layers),
     scatter: writeScatter(scatter),
     lines: PARTS.write.lines(lines),
+    furrows: PARTS.write.furrows(furrows),
     water,
     items,
     nextId,
     age,
+    finds,
+    livedTo,
     pages: writePages(state, PARTS),
     words,
     lastSeen,
@@ -109,10 +116,13 @@ export function deserialize(json: string, now: number): LoadResult {
       layers: list(save.layers, "layers").map((layer) => readLayer(layer, soil.heights.length)),
       scatter: readScatter(save.scatter),
       lines: list(save.lines, "lines").map(readLine),
+      furrows: list(save.furrows, "furrows").map(readFurrow),
       water: save.water === null ? null : number(save.water, "water"),
       items: list(save.items, "items").map(readItem),
       nextId: number(save.nextId, "nextId"),
       age: number(save.age, "age"),
+      finds: list(save.finds, "finds").flatMap(readFind),
+      livedTo: number(save.livedTo, "livedTo"),
       pages: [],
       words: text(save.words, "words"),
       lastSeen: number(save.lastSeen, "lastSeen"),
@@ -133,11 +143,13 @@ const PARTS: Parts = {
     layers: (layers) => layers.map(({ material, thickness }) => ({ material, thickness: writeThickness(thickness) })),
     scatter: writeScatter,
     lines: (lines) => lines.map((line) => line.map((value) => Math.round(value * LINE_PRECISION))),
+    furrows: (furrows) => furrows.map((furrow) => furrow.map((value) => Math.round(value * FURROW_PRECISION))),
   },
   read: {
     layers: (value, points) => list(value, "layers").map((layer) => readLayer(layer, points)),
     scatter: readScatter,
     lines: (value) => list(value, "lines").map(readLine),
+    furrows: (value) => list(value, "furrows").map(readFurrow),
     item: readItem,
   },
 };
@@ -196,6 +208,11 @@ function readLine(value: unknown): Line {
   return line.slice(0, line.length - (line.length % 3));
 }
 
+function readFurrow(value: unknown): Furrow {
+  const furrow = list(value, "furrow").map((entry) => number(entry, "furrow") / FURROW_PRECISION);
+  return furrow.slice(0, furrow.length - (furrow.length % 2));
+}
+
 /** Four numbers for each piece: which kind it is, where it lies, and its seed. */
 function writeScatter(scatter: readonly Piece[]): { kinds: string[]; pieces: number[] } {
   const kinds = [...new Set(scatter.map(({ what }) => what))];
@@ -235,6 +252,22 @@ function readItem(value: unknown): Item {
     tilt: readTilt(item.tilt),
     lift: number(item.lift, "item.lift"),
   };
+}
+
+/** One that this version doesn't know, from a newer one, is left out. It came by itself, so nothing of the player's is lost. */
+function readFind(value: unknown): Find[] {
+  const find = object(value, "find");
+  const what = FINDS.find((known) => known === find.what);
+  if (!what || (find.plant !== null && !isItemKind(find.plant))) return [];
+  return [{
+    what,
+    by: number(find.by, "find.by"),
+    plant: find.plant,
+    x: number(find.x, "find.x"),
+    z: number(find.z, "find.z"),
+    seed: number(find.seed, "find.seed"),
+    born: number(find.born, "find.born"),
+  }];
 }
 
 function readCut(value: unknown): Item["cut"] {

@@ -3,6 +3,7 @@ import type { Bed } from "./sim/layers";
 import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
+import { createBench } from "./app/bench";
 import { createComeBack } from "./app/comeBack";
 import { createClipboard } from "./app/clipboard";
 import { createPrecise } from "./app/precise";
@@ -15,6 +16,7 @@ import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
 import { createHands } from "./app/extras/hands";
+import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
 import { createPlaceSounds } from "./app/extras/sounds";
 import { createVisitors } from "./app/extras/visitors";
@@ -38,7 +40,7 @@ import { createLayerBar } from "./app/layerBar";
 import { createLayerTool } from "./app/layerTool";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
-import { pictured, plantAsPictured } from "./app/planting";
+import { PICTURED, pictured, plantAsPictured, YOUNG } from "./app/planting";
 import { openJar } from "./app/storage";
 import { createSteps } from "./app/steps";
 import { createTimeControl } from "./app/timeControl";
@@ -60,6 +62,7 @@ import { blow, loadModels, setItemsWater } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
+import { letAge } from "./sim/growth";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
 import { standingWater } from "./sim/water";
 import { askCalm } from "./render/calm";
@@ -76,10 +79,11 @@ const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   if (name === state.landscape) return;
   record(setLandscape(state, name), "Changed the landscape");
   showLandscape();
-}, () => tryouts.on("tank"), () => shelf.see(), () => tryouts.on("layers"));
+}, () => tryouts.on("tank"), () => shelf.see(), () => tryouts.on("layers"), () => tryouts.on("young"));
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const tryouts = readTryouts(() => window.localStorage, window.location.search);
+letAge(tryouts.on("year"));
 const history = new History();
 /** For players who asked their computer for less movement. */
 const calm = askCalm();
@@ -88,11 +92,13 @@ const sounds = createSounds(() => window.localStorage);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
+// When the graphics were taken away and come back, what was drawn once is gone, such as the light of the room.
+canvas.addEventListener("webglcontextrestored", () => window.location.reload());
 
 const stage = createStage(renderer, vessel);
 const { scene } = stage;
 const soilView = createSoilView(state.soil);
-soilView.lay(state.layers, state.lines);
+soilView.lay(state.layers, state.lines, state.furrows);
 const itemsView = new ItemsView(state);
 const air = createAir(state.soil);
 const scatterView = createScatterView();
@@ -118,6 +124,9 @@ orbit.controls.addEventListener("change", () => {
 });
 
 // Tools
+
+/** Only with the experiment "bench". It gathers the controls once all of them are there. */
+let bench: ReturnType<typeof createBench> | undefined;
 
 const soundButton = document.querySelector<HTMLButtonElement>("#sound")!;
 const hint = document.querySelector<HTMLElement>("#hint")!;
@@ -176,22 +185,23 @@ const handles = createHandles(arrange, itemsView, orbit.camera, precise.snapTurn
 const arrangeKey = createArrangeKeys(arrange, orbit.camera, precise.toggle);
 
 /** The ground, for the tools that work on it. */
-const bedNow = (): Bed => ({ soil: state.soil, layers: state.layers, scatter: state.scatter, lines: state.lines });
+const bedNow = (): Bed => ({ soil: state.soil, layers: state.layers, scatter: state.scatter, lines: state.lines, furrows: state.furrows });
 const onGround = {
   canvas,
   view: soilView,
   pick,
   bed: bedNow,
-  spoon: tryouts.on("hands"),
+  byHand: tryouts.on("hands"),
+  stones: () => rocksIn(state),
   allows: (soil: Bed["soil"]) => itemsView.allows(soil),
-  change({ soil, layers, scatter, lines }: Bed) {
+  change({ soil, layers, scatter, lines, furrows }: Bed) {
     if (soil !== state.soil) {
       soilView.update(soil);
       air.update(soil);
       dew?.cover(soil, itemsView.water);
     }
-    Object.assign(state, { soil, layers, scatter, lines });
-    soilView.lay(layers, lines);
+    Object.assign(state, { soil, layers, scatter, lines, furrows });
+    soilView.lay(layers, lines, furrows);
   },
   moved: sounds.soil,
   finish: (before: Bed, what: string) => record(groundChange(before, bedNow()), what),
@@ -199,7 +209,10 @@ const onGround = {
 const soilTool = createSoilTool({ ...onGround, camera: orbit.camera });
 /** Room for the row of buttons on top of the bar, which shows when there is more than one way to work on the ground. */
 const KINDS_HIGH = tryouts.on("layers") || tryouts.on("dew") ? 36 : 0;
-const groundBar = createGroundBar(soilTool, (pixels) => orbit.raise(pixels > 0 ? pixels + KINDS_HIGH : pixels));
+/** The bench is as high as what lies on it, so it makes room by itself. */
+const benched = tryouts.on("bench");
+const makeRoom = (pixels: number) => void (benched || orbit.raise(pixels));
+const groundBar = createGroundBar(soilTool, (pixels) => makeRoom(pixels > 0 ? pixels + KINDS_HIGH : pixels));
 const layerTool = tryouts.on("layers") ? createLayerTool(onGround) : undefined;
 
 const help = createHelp();
@@ -249,6 +262,7 @@ const itemBar = createItemBar({
   letGo: () => ground.shape(false),
   drop: arrange.drop,
   fetch: ({ models }) => loadModels(models),
+  benched,
 });
 
 // What lives in the jar beside what the player placed. Each of these can be taken out by itself.
@@ -351,7 +365,7 @@ const ground = createGroundTools({
   soilBar: groundBar,
   layers: layerTool && {
     tool: layerTool,
-    bar: createLayerBar(layerTool, orbit.raise),
+    bar: createLayerBar(layerTool, makeRoom),
     opening() {
       // From above, there is little of them to see.
       if (orbit.view().polar < 1.25) orbit.travel({ polar: 1.38 });
@@ -370,6 +384,7 @@ function refreshBar() {
   steps.refresh();
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
   hint.hidden = planting || begun();
+  bench?.refresh();
 }
 
 /** Whether there is something in the jar, or on its way there. */
@@ -391,7 +406,7 @@ const steps = createSteps(history, (position) => {
   if (state.landscape !== landscape) showLandscape();
   else showWater();
   soilView.update(state.soil);
-  soilView.lay(state.layers, state.lines);
+  soilView.lay(state.layers, state.lines, state.furrows);
   air.update(state.soil);
   arrange.refresh();
 });
@@ -449,7 +464,7 @@ async function startPlanted() {
   }
   // Meanwhile the player may have begun, or gone somewhere else.
   if (begun() || state.landscape !== landscape) return;
-  const ids = plantAsPictured(state, itemsView, picture);
+  const ids = plantAsPictured(state, itemsView, picture, tryouts.on("young") ? YOUNG : PICTURED);
   record(together(ids.map(placedChange)), "Planted as in the picture");
   arrange.refresh();
 }
@@ -539,7 +554,10 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
-const time = createTimeControl(state, () => autosave.changed());
+const time = createTimeControl(state, () => {
+  autosave.changed();
+  bench?.refresh();
+});
 
 showTryouts(tryouts, () => {
   // The address would otherwise win over the switch.
@@ -558,18 +576,24 @@ const watchLife = createWatchLife({
   done: arrange.refresh,
 });
 if (tryouts.on("grow")) watchLife.show();
+if (benched) {
+  bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, raise: orbit.raise });
+  refreshBar();
+}
 
 const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.matches) : undefined;
 
 // None of them can swim.
 const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, scene, time.skipped) : undefined;
 
+const life = tryouts.on("life") ? createLife({ state, items: itemsView, scene, orbit, waits: () => comeBack?.on ?? false, changed: autosave.changed }) : undefined;
+
 /** Tools that can be seen at work. */
 const hands = tryouts.on("hands")
   ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, look: () => look.now, calm: () => calm.matches })
   : undefined;
 
-const extras: readonly Extra[] = [seasons, visitors, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
+const extras: readonly Extra[] = [seasons, visitors, life, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
@@ -591,6 +615,11 @@ window.addEventListener("keydown", ({ key }) => void (key === "Tab" && (document
 window.addEventListener("pointerdown", () => void delete document.body.dataset.tabbing, { capture: true });
 
 let last = performance.now();
+/**
+ * Whether the last frame was wanted at once and had nothing to work out. Only between two of those does the time say how
+ * quick the drawing is. Shaping the ground keeps the processor busy, and drawing less sharply would not help it.
+ */
+let flowing = false;
 renderer.setAnimationLoop((now) => {
   // After a long pause, such as a hidden tab, carry on as if no time had passed.
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
@@ -623,7 +652,9 @@ renderer.setAnimationLoop((now) => {
   for (const extra of extras) extra.draw?.(frame, (now - drawn) / 1000);
   // The shade under things only changes when one of them does.
   if (moving || (!turning && quiet <= AFTER_INPUT_MS)) shade.update();
-  if (now - drawn < 200) pace.frame(now - drawn);
+  const flows = wanted.includes(NOW) && !frame.busy;
+  if (flows && flowing) pace.frame(now - drawn);
+  flowing = flows;
   drawn = now;
   handles.follow();
   exactPanel.refresh();

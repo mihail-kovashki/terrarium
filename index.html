@@ -7,16 +7,26 @@
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/tools.css" />
+    <link rel="stylesheet" href="/src/bench.css" />
     <link rel="stylesheet" href="/src/pages.css" />
   </head>
   <body>
     <canvas id="scene" tabindex="0" role="application" aria-label="Your jar. N goes from thing to thing, the arrow keys turn the jar or move what is chosen, and question mark lists all keys."></canvas>
     <p id="spoken" role="status"></p>
+    <div id="trouble" role="alert" hidden>
+      <p id="trouble-text"></p>
+      <button id="trouble-again" type="button">Load again</button>
+    </div>
     <div id="hint" hidden>
       <span>Drag something in,</span>
       <button id="plant-pictured" type="button" title="Put in what stands in this landscape's picture. Undo takes it out again.">start with a planted jar</button>
       <span>or</span>
       <button id="other-landscape" type="button" title="Start in one of the other landscapes">choose a landscape</button>
+    </div>
+    <div id="noticed" role="status" hidden>
+      <span id="noticed-text"></span>
+      <button id="noticed-show" type="button" title="Look at it from close by. H shows the whole jar again">Show me</button>
+      <button id="noticed-close" type="button" aria-label="Close" title="Close">×</button>
     </div>
     <div class="bar" role="toolbar" aria-label="Tools">
       <div id="items" role="group" aria-label="Things to put in the jar"></div>
@@ -54,7 +64,7 @@
         <button id="pour-layers" type="button" aria-pressed="false" title="Pour layers that show through the glass, and draw in them with a stick (B)" hidden>Layers</button>
         <button id="mist" type="button" aria-pressed="false" title="Hold on the glass or on a plant to spray it. With Shift, wipe the glass with a finger (W)" hidden>Mist</button>
       </div>
-      <p>Hold to spray. With ⇧, a finger wipes the glass</p>
+      <p>Hold to spray<span class="with-keys">. With ⇧, a finger wipes the glass</span></p>
     </div>
     <div id="ground" class="bar" role="toolbar" aria-label="Shaping the ground" hidden>
       <div id="materials" role="group" aria-label="What to pour or paint" hidden></div>
