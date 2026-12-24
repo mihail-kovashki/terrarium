@@ -67,7 +67,7 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
-import { blow, loadModels, setItemsWater, standIns, stirs } from "./render/shape";
+import { blow, loadModels, prepareModelsWith, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
@@ -722,6 +722,16 @@ window.addEventListener("pointerdown", () => void delete document.body.dataset.t
 // What is still to be put in the jar comes along, because one shader takes longer than all the others.
 scene.add(standIns());
 renderer.compile(scene, orbit.camera);
+/** Stands for the reflection in water, because whatever is drawn into a picture needs shaders of its own. */
+const picture = new THREE.WebGLRenderTarget(1, 1);
+prepareModelsWith((thing) => {
+  const onScreen = renderer.compileAsync(thing, orbit.camera, scene);
+  const before = renderer.getRenderTarget();
+  renderer.setRenderTarget(picture);
+  const mirrored = renderer.compileAsync(thing, orbit.camera, scene);
+  renderer.setRenderTarget(before);
+  return Promise.all([onScreen, mirrored]);
+});
 
 let last = performance.now();
 /**
