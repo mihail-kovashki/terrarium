@@ -558,3 +558,9 @@ The PC does not give the Mac's models, even on the processor and with the script
 With the switch `touch`, what the hand tools do is cut from real recordings (`docs/ASSETS.md`) into one file, `public/sounds/hand.mp3`, which is fetched only with the switch on. Sand and soil from the spoon, the rake and the cloth on glass are strips that sound for as long as the hand moves, louder and brighter when it is quick. A plant and the spray are single takes, never the same twice in a row. Until the file is there, today's sounds play.
 
 The recorded hand had strokes of its own, so `hand.py` evens them out, and the player's hand brings them back. The rake keeps most of its strokes, because an even hiss sounds like a fan. A stone keeps the sound made in code: the only recording found was a dropped brick, a short tap without weight. All of it was set by measuring and not by ear.
+
+## A bonsai is its seed, its age and what was done to it
+
+The tree behind the switch `bonsai` keeps a list of cuts and wires, each with the limb's name, the place and the tree's age. The limbs are worked out from that every time (`src/sim/bonsai/tree.ts`). Names say where a limb comes from, such as "0/3~1a", so a cut finds its limb however old the tree is. Limbs grow only at their tips and thicken by the age of their wood, not by what they carry, or a trunk would grow thin when a branch is cut.
+
+At first every cut twig forked. After twelve weekly clippings that made 61,000 limbs. Now a limb forks twice at most and fine wood simply grows again, and twenty weekly clippings end at 13,000 triangles.

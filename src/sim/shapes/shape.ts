@@ -62,6 +62,11 @@ export class ShapeBuilder {
     this.anchor = LOOSE;
   }
 
+  /** How many vertices there are so far. */
+  get size(): number {
+    return this.positions.length / 3;
+  }
+
   /** Adds a vertex and returns its index. The normal does not need unit length. */
   vertex(position: Vec3, normal: Vec3, color: Vec3, glow = 0): number {
     const length = Math.hypot(...normal) || 1;

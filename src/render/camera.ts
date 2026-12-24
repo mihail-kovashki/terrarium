@@ -94,7 +94,7 @@ export function createOrbitCamera(
 
   /** Moves what the camera circles back into the jar, and the camera with it. */
   const shift = new THREE.Vector3();
-  const usual = vessel.rim - BELOW_RIM;
+  const usual = (vessel.stands ?? vessel.rim) - BELOW_RIM;
   /** A trip may lead higher than the player's hand goes, to a flower that stands out of a low bowl. */
   let highest = Math.max(usual, view.at.y);
   const stayInside = () => {
