@@ -4,6 +4,7 @@ export default {
   label: "Waterfall gorge",
   group: "Mountains and moors",
   feel: "A loud place, heard from far away",
+  retired: true,
   terrain: [
     { kind: "level", height: 0.02 },
     { kind: "slope", towards: 90, height: 0.3 },
