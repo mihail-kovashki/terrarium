@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { addCut, rounded } from "../sim/bonsai/keep";
-import { growLimbs, pointAt, type Deed } from "../sim/bonsai/tree";
+import { addCut, type Bonsai } from "../sim/bonsai/keep";
+import { growLimbs, pointAt, type Cut } from "../sim/bonsai/tree";
 import { DAY_MS } from "../sim/growth";
 import { lerp } from "../sim/math";
 
@@ -9,11 +9,11 @@ const MOST = 40;
 const RESTS = 0.35;
 const FADES = 5;
 /** All that a cut wakes has opened by then. */
-const OPEN_BY = 8 * DAY_MS;
+const OPEN_BY = 15 * DAY_MS;
 
 /** Where buds would wake after a cut, and how strong each would get, from 0 to 1. */
-export function wakesAt(seed: number, deeds: readonly Deed[], cut: { limb: string; from: number; regrows: boolean }, at: number): { at: readonly [number, number, number]; strong: number }[] {
-  const after = growLimbs(seed, addCut(deeds, { do: "cut", at, limb: cut.limb, from: rounded(cut.from) }, cut.regrows), at + OPEN_BY, cut.limb);
+export function wakesAt({ seed, kind, deeds }: Pick<Bonsai, "seed" | "kind" | "deeds">, cut: Cut, regrows: boolean): { at: readonly [number, number, number]; strong: number }[] {
+  const after = growLimbs(seed, addCut(deeds, cut, regrows), cut.at + OPEN_BY, cut.limb, kind);
   const woken = after.filter(({ name }) => name.startsWith(cut.limb) && /^[~+][^/~+]*$/.test(name.slice(cut.limb.length)));
   const longest = Math.max(...woken.map(({ full }) => full));
   return woken.slice(-MOST).map((limb) => ({ at: pointAt(limb, Math.min(0.02, limb.length)), strong: limb.full / longest }));

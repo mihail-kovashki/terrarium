@@ -623,6 +623,8 @@ Eight seconds after three things stand in the jar, at least one of them a plant,
 The tree behind the switch `bonsai` keeps a list of cuts and wires, each with the limb's name, the place and the tree's age. The limbs are worked out from that every time (`src/sim/bonsai/tree.ts`). Names say where a limb comes from, such as "0/3~1a", so a cut finds its limb however old the tree is. Limbs grow only at their tips and thicken by the age of their wood, not by what they carry, or a trunk would grow thin when a branch is cut.
 
 At first every cut twig forked. After twelve weekly clippings that made 61,000 limbs. Now a limb forks twice at most and fine wood simply grows again, and twenty weekly clippings end at 13,000 triangles.
+
+A maple follows the year (`src/bonsai/year.ts`). Its shape does not know the season: every leaf carries its foot and its turn in `grain`, and the shader opens, colours and drops it. A cut on a maple remembers the season it was made in, because the season changes the answer and can be picked freely, so it can't be worked out from the age. Elms are drawn exactly as before.
 ## All jars in one file
 
 "Save all jars" writes every jar into one file, as a list of what each would be in a file of its own (`packAll` in `src/app/beside.ts`). "Open a copy" takes both kinds. Jars from such a file go on the shelf and never in place of anything: one that is here exactly like that is passed over, and one that differs is kept beside the other. Either all that can be read are kept or none, and what came from a newer version stays in the file and is counted. A jar keeps its seed, because chance in it comes from there, so two versions of one jar share a name.
