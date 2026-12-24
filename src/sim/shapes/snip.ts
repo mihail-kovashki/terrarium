@@ -24,8 +24,9 @@ const APART = 0.035;
 const CLOSE = 0.05;
 /** Going over to another part counts as this much further, so that a leaf hangs on its twig and not on the leaf beside it. */
 const OVER = 0.15;
-/** And each step through the air counts so many times, so that it is the twig it touches and not one close by. */
-const AIR = 12;
+/** Two parts that are no further apart than this touch. Whatever touches something hangs on that, and only the rest on what is nearest. */
+const TOUCHES = 0.01;
+const AIR = 1000;
 /** The least and the most that the blades take. */
 export const BITE = { least: 0.03, most: 0.09 } as const;
 /** One snip never takes more than this part of a plant. */
@@ -63,6 +64,8 @@ interface Part {
   points: Uint32Array;
   /** The point of another part that it hangs on, or -1 when it stands by itself. */
   on: number;
+  /** The next point along the edge that it touches, when it hangs between the two. Otherwise the same one. */
+  towards: number;
 }
 
 const known = new WeakMap<Float32Array, Hanging>();
@@ -164,8 +167,27 @@ export function hangingOf(shape: Shape, like?: Hanging): Hanging {
   const entered = new Uint8Array(count);
   const entry = new Int32Array(count).fill(-1);
   const holds = new Int32Array(count).fill(-1);
+  const apart = new Float32Array(count);
+  const leadsTo = new Int32Array(count).fill(-1);
   const order = new Uint32Array(count);
   const queue = createQueue(cost);
+  /** How near something this far from a point comes to the edges that go out from there, squared. The points lie too far apart to say which twig a leaf touches. */
+  let touched = -1;
+  const besideEdge = (at: number, dx: number, dy: number, dz: number, far: number): number => {
+    let least = far;
+    touched = at;
+    for (let i = starts[at]!; i < starts[at + 1]!; i++) {
+      const next = beside[i]! * 3;
+      const [ex, ey, ez] = [points[next]! - points[at * 3]!, points[next + 1]! - points[at * 3 + 1]!, points[next + 2]! - points[at * 3 + 2]!];
+      const along = dx * ex + dy * ey + dz * ez;
+      const long = ex * ex + ey * ey + ez * ez;
+      if (along <= 0 || long === 0) continue;
+      const t = Math.min(along / long, 1);
+      const near = (dx - ex * t) ** 2 + (dy - ey * t) ** 2 + (dz - ez * t) ** 2;
+      if (near < least) [least, touched] = [near, beside[i]!];
+    }
+    return least;
+  };
   let settled = 0;
   /** From this point of a part, which hangs on another one or stands by itself. */
   const spread = (first?: number) => {
@@ -180,8 +202,9 @@ export function hangingOf(shape: Shape, like?: Hanging): Hanging {
         if (entered[name]) continue;
         entered[name] = 1;
         const [corner, from] = [entry[name]!, holds[name]!];
-        cost[corner] = cost[at]!;
-        way[corner] = way[from]! + Math.max(cost[at]! - cost[from]! - OVER, 0) / AIR;
+        // The gap decides what it hangs on, and is no part of the way from there on.
+        cost[corner] = cost[from]! + OVER;
+        way[corner] = way[from]! + apart[name]!;
         to[corner] = from;
         queue.push(corner);
         continue;
@@ -211,12 +234,15 @@ export function hangingOf(shape: Shape, like?: Hanging): Hanging {
             if (name === own || entered[name]) continue;
             const [dx, dy, dz] = [points[other * 3]! - x, points[other * 3 + 1]! - y, points[other * 3 + 2]! - z];
             const far = dx * dx + dy * dy + dz * dz;
-            if (far > CLOSE * CLOSE) continue;
-            const total = Math.fround(cost[at]! + Math.sqrt(far) * AIR + OVER);
+            if (far > CLOSE * CLOSE || cost[at]! + OVER >= cost[count + name]!) continue;
+            const gap = Math.sqrt(besideEdge(at, dx, dy, dz, far));
+            const total = Math.fround(cost[at]! + Math.max(gap - TOUCHES, 0) * AIR + OVER);
             if (total >= cost[count + name]!) continue;
             cost[count + name] = total;
             entry[name] = other;
             holds[name] = at;
+            apart[name] = gap;
+            leadsTo[name] = touched;
             queue.push(count + name);
           }
         }
@@ -244,7 +270,7 @@ export function hangingOf(shape: Shape, like?: Hanging): Hanging {
     if (some) some.push(i);
     else members.set(part[i]!, [i]);
   }
-  const parts = [...members.values()].map((points): Part => ({ points: Uint32Array.from(points), on: to[points[0]!]! }));
+  const parts = [...members.values()].map((points): Part => ({ points: Uint32Array.from(points), on: to[points[0]!]!, towards: to[points[0]!]! < 0 ? -1 : leadsTo[part[points[0]!]!]! }));
   const hanging = { size, points, between, corners, triangles: indices.length, part, to, way, beside, starts, parts };
   known.set(positions, hanging);
   return hanging;
@@ -365,15 +391,18 @@ export function missing(shape: Shape, snips: readonly Snip[], age: number, like?
   const until = new Float32Array(way.length).fill(Infinity);
   let any = false;
   for (const part of hanging.parts) {
-    const { points, on } = part;
+    const { points, on, towards } = part;
     if (on >= 0 && until[on]! < Infinity) for (const i of points) until[i] = until[on]!;
     for (const cut of cuts) {
       const { loose, from } = severed(hanging, part, cut) ?? {};
       if (!loose) continue;
-      const grown = from! + (Math.max(age - cut.age, 0) / DAY_MS) * REGROWS;
       const isLeaf = way[points.at(-1)!]! - way[points[0]!]! < LEAF;
+      const grown = (isLeaf ? way[points[0]!]! : from!) + (Math.max(age - cut.age, 0) / DAY_MS) * REGROWS;
       for (const i of isLeaf ? points : loose) until[i] = Math.min(until[i]!, grown);
     }
+    // What hangs between two points goes with the first of them that does, or it would be left in the air.
+    const falls = on >= 0 && end[towards]! >= 0;
+    if (falls) for (const i of points) until[i] = Math.min(until[i]!, way[points[0]!]!);
     const gone = new Set([...points].filter((i) => way[i]! >= until[i]!));
     if (gone.size === 0) continue;
     any = true;
