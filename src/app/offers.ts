@@ -21,7 +21,8 @@ const GROUPS: Record<string, string> = { rock: "rocks", wood: "wood", ornament: 
 /** Ornaments are too many for one group. One that isn't listed here stays under "ornaments". */
 const ORNAMENTS: Record<string, readonly string[]> = {
   garden: ["bridge", "gate", "greenhouse", "lantern", "pot", "step", "well"],
-  "buildings and ruins": ["arch", "block", "cog", "column", "cottage", "lighthouse", "rail", "wall"],
+  "buildings and ruins": ["arch", "block", "cog", "column", "lighthouse", "rail", "wall"],
+  storybook: ["campfire", "cottage", "door", "frog", "hedgehog", "mouse", "signpost", "tea", "washing", "windmill"],
   "sea and shore": ["boat", "coral", "paperboat", "shell", "starfish", "urchin", "whale"],
   "fossils and crystals": ["amethyst", "ammonite", "crystal", "fossil", "geode", "skull"],
 };
@@ -33,6 +34,7 @@ const ALSO: Record<string, string> = {
   "ornament-arch": "stone",
   "ornament-block": "stone",
   "ornament-boat": "ship wreck",
+  "ornament-campfire": "camp kettle light warm",
   "ornament-cog": "gear machine metal",
   "ornament-column": "pillar temple stone",
   "ornament-cottage": "house home mushroom",
@@ -47,9 +49,12 @@ const ALSO: Record<string, string> = {
   "ornament-rail": "train track mine cart",
   "ornament-skull": "bone ram deer",
   "ornament-step": "path",
+  "ornament-tea": "teapot cup teacup table mushroom picnic",
   "ornament-wall": "stone brick",
+  "ornament-washing": "laundry clothes socks",
   "ornament-well": "water",
   "ornament-whale": "skeleton rib",
+  "ornament-windmill": "house mill tower",
   "rock-crag": "mountain",
   "rock-dripstone": "cave stalagmite",
   "rock-island": "sky grass flying",
