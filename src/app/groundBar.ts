@@ -50,7 +50,11 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
       dot.className = "swatch";
       dot.style.setProperty("--dark", dark);
       dot.style.setProperty("--light", light);
-      button.append(dot, one.label);
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = one.label;
+      button.setAttribute("aria-label", one.label);
+      button.append(dot, name);
       button.addEventListener("click", () => {
         pick(one);
         refresh();

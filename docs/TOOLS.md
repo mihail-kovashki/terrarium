@@ -39,7 +39,7 @@ One tray at the bottom shows everything as pictures, and drawers change what lie
 | Drawer | What is in it |
 |---|---|
 | Plant | What suits the landscape. **See all** opens the whole collection, in a few families |
-| Ground | The six tools that do most of the work, drawn as real ones: spoon, rake, pull, smooth, pour and layers. **More** shows the others beside them, and a key takes any of them in hand. What a tool needs to know, such as which sand, shows above the tray |
+| Ground | The six tools that do most of the work, drawn as real ones: spoon, rake, pull, smooth, pour and layers. **More** shows the others beside them, and a key takes any of them in hand. What a tool needs to know, such as which sand, shows above the tray, and only while that tool is in hand. The spoon shows just the chosen material until it is pressed, and all eleven tools fit beside the drawers from 1280 pixels up |
 | Water | The mister and the height of the water. It is there when one of them is |
 | Time | The hour, the season and growing ahead |
 
