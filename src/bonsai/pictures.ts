@@ -12,7 +12,7 @@ const WIDE = TRAY.half.x * 2 + 0.9;
 /** The camera looks at this height, from as low as somebody who admires a bonsai. */
 const LOOKS = { at: 0.8, polar: 1.4, distance: 7 };
 
-export type Shown = Pick<Bonsai, "kind" | "seed" | "deeds" | "age">;
+export type Shown = Pick<Bonsai, "kind" | "seed" | "id" | "deeds" | "age">;
 
 interface Picture {
   shows: Shown;
@@ -48,13 +48,13 @@ export function createPictures({ renderer, scene, place, turn, shade, from, hide
     tree = undefined;
   };
 
-  const draw = ({ shows: { kind, seed, deeds, age }, canvas }: Picture) => {
+  const draw = ({ shows: { kind, seed, id, deeds, age }, canvas }: Picture) => {
     if (tree?.seed !== seed || tree.kind !== kind) {
       clear();
       tree = { kind, seed, view: createTreeView({ kind, seed }, place) };
     }
     const { view } = tree!;
-    const year = yearOf({ kind, seed });
+    const year = yearOf({ kind, id });
     view.year = year;
     turn(year);
     view.show(deeds, age);

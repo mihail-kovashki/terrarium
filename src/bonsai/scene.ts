@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { atHour } from "../render/daylight";
+import { setMoonlight } from "../render/moonlight";
 import type { Landscape } from "../landscape";
 import { atSeason } from "../render/seasons";
 import { createSoilView } from "../render/soil";
@@ -54,6 +56,8 @@ const AROUND: readonly (readonly [kind: string, x: number, z: number, scale: num
 ];
 /** How far from the middle anything casts a shadow. */
 const SHADED = 2.6;
+/** At this hour the light is as it was made. */
+const NOON = 12;
 /** Where the tree stands. */
 const FOOT = { x: -0.08, z: -0.03 };
 
@@ -65,7 +69,8 @@ export function createTrayScene(renderer: THREE.WebGLRenderer) {
     if (isPlant(kind)) item.age = MATURE_MS;
     placeItem(state, item);
   }
-  const { scene, dress } = createStage(renderer, TRAY);
+  const stage = createStage(renderer, TRAY);
+  const { scene, dress, around } = stage;
   // The tray needs less of the table in its shadow than a jar, so the shadows of the leaves can be finer.
   scene.traverse((light) => {
     if (!(light instanceof THREE.DirectionalLight) || !light.castShadow) return;
@@ -80,20 +85,36 @@ export function createTrayScene(renderer: THREE.WebGLRenderer) {
   soil.dress(LOOK);
   const items = new ItemsView(state);
   for (let i = 0; i < 200 && items.step(state.soil, 0.05); i++);
-  scene.add(soil.mesh, items.group, createPot());
+  const pot = createPot();
+  scene.add(soil.mesh, items.group, pot);
   const foot = new THREE.Vector3(FOOT.x, groundHeight(items.lying.tops, FOOT.x, FOOT.z), FOOT.z);
+  const shade = createShade(renderer, scene, TRAY);
   return {
     scene,
     foot,
+    /** With the stand under it. */
+    pot,
+    /** What is behind all of it, which can be left out. */
+    around,
     /** What the moss and the stone are, for whatever lies on them. */
     ground: items.lying.tops,
-    shade: createShade(renderer, scene, TRAY),
-    /** Puts the tray in the light of a time of the year, from 0 for spring to 4. Quick enough for every picture. */
-    turn(year: number): void {
-      const look = atSeason(LOOK, year);
-      dress(look);
+    shade,
+    /** Puts the tray in the light of a time of the year, from 0 for spring to 4, and of an hour, and says how it looks now. Quick enough for every picture. */
+    turn(year: number, hour = NOON): Landscape {
+      const day = atHour(atSeason(LOOK, year), hour);
+      const { look } = day;
+      stage.light(day);
+      setMoonlight(day.night);
       dressItems(look, TRAY);
       soil.dress(look);
+      return look;
+    },
+    /** Frees what it keeps on the graphics card. */
+    dispose(): void {
+      for (const part of [items.group, pot]) part.traverse((one) => void (one instanceof THREE.Mesh && (one.geometry as THREE.BufferGeometry).dispose()));
+      soil.dispose();
+      shade.dispose();
+      stage.dispose();
     },
   };
 }

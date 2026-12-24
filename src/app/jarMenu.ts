@@ -1,6 +1,6 @@
 import { landscapeOf, newJar } from "../landscape";
 import { serialize } from "../sim/save";
-import { jarsIn, pack, packAll, unpackBeside } from "./beside";
+import { jarsIn, pack, packAll, treesIn, unpackBeside, unpackBesideTree } from "./beside";
 import { createChooser } from "./chooser";
 import { copySaved } from "./copyHint";
 import { keep, readKept } from "./kept";
@@ -8,12 +8,14 @@ import { nameOfJar } from "./names";
 import { askToKeep, askToKeepQuietly } from "./keepStorage";
 import type { OpenedJar, Received, Swap } from "./storage";
 import { download } from "./download";
+import { receiveTrees, treeTexts } from "./trees";
 
 /** All jars that a browser can hold don't come near this size, so a bigger file is not worth reading. */
 const MAX_FILE_BYTES = 20_000_000;
 
 const NOT_A_JAR = "That file isn't a jar, so nothing was changed.";
 const NO_ROOM = "This browser has no room for these jars, so nothing was changed. They are still in the file.";
+const NO_ROOM_FOR_TREES = "There was no room for the trees. They are still in the file.";
 const REFUSALS: Record<Exclude<Swap, "opened">, string> = {
   "not a jar": NOT_A_JAR,
   newer: "That jar comes from a newer version of the game, so nothing was changed.",
@@ -53,6 +55,15 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
     window.location.reload();
   };
 
+  const SAVE_ALL = saveAllButton.textContent;
+  const hasMore = () => jar.hasBefore() || treeTexts(Date.now()).length > 0;
+  const showOthers = () => {
+    backButton.hidden = !jar.hasBefore();
+    saveAllButton.hidden = !hasMore();
+    const trees = treeTexts(Date.now()).length > 0;
+    saveAllButton.textContent = trees ? "Save all jars and trees" : SAVE_ALL;
+  };
+
   const olderButton = document.querySelector<HTMLButtonElement>("#older")!;
   const olderChoices = document.querySelector<HTMLElement>("#older-choices")!;
   const showOlder = (open: boolean) => {
@@ -73,7 +84,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
 
   panel.addEventListener("toggle", () => {
     message.textContent = "";
-    backButton.hidden = saveAllButton.hidden = !jar.hasBefore();
+    showOthers();
     const copy = jar.older();
     olderButton.hidden = !copy;
     if (copy) olderButton.textContent = `Before the update of ${new Date(copy.at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`;
@@ -84,13 +95,13 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
     message.textContent = "";
     download(copyName(new Date(), nameOfJar(jar.state.seed) || landscapeOf(jar.state.landscape).label), new Blob([pack(serialize(jar.state), jar.state.seed)], { type: "application/json" }));
     // With others on the shelf, this one alone is not all there is to lose.
-    if (!jar.hasBefore()) copySaved(Date.now());
+    if (!hasMore()) copySaved(Date.now());
     askToKeep();
   });
 
   saveAllButton.addEventListener("click", () => {
     message.textContent = "";
-    download(copyName(new Date(), "terrarium all jars"), new Blob([packAll(jar.all(jar.state))], { type: "application/json" }));
+    download(copyName(new Date(), "terrarium all jars"), new Blob([packAll(jar.all(jar.state), treeTexts(Date.now()))], { type: "application/json" }));
     copySaved(Date.now());
     askToKeep();
   });
@@ -116,8 +127,11 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
     if (several) {
       const received = jar.receive(several, jar.state, Date.now());
       if (received) several.forEach(unpackBeside);
-      message.textContent = received ? sayReceived(received) : NO_ROOM;
-      backButton.hidden = saveAllButton.hidden = !jar.hasBefore();
+      const inFile = treesIn(text);
+      const trees = received && receiveTrees(inFile, newSeed);
+      trees?.came.forEach(({ text, id }) => unpackBesideTree(text, id));
+      message.textContent = received ? [sayReceived(received), inFile.length > 0 && (trees ? sayTrees(trees.came.length, trees.known) : NO_ROOM_FOR_TREES)].filter(Boolean).join(" ") : NO_ROOM;
+      showOthers();
       return;
     }
     const swap = jar.open(text, jar.state, Date.now());
@@ -182,6 +196,12 @@ export function sayReceived({ came, known, newer, broken }: Received): string {
     ...jars(broken, "couldn't be read", "couldn't be read"),
   ];
   return lines.join(" ") || "There is no jar in that file.";
+}
+
+/** The same for the trees that came with them. */
+export function sayTrees(came: number, known: number): string {
+  const trees = (count: number, one: string, more: string) => (count === 0 ? [] : [count === 1 ? `1 tree ${one}.` : `${count} trees ${more}.`]);
+  return [...trees(came, "came with them", "came with them"), ...trees(known, "was here already", "were here already")].join(" ");
 }
 
 /** Named after the jar, in letters that every computer takes, and after the player's own day, not the day in Greenwich. */
