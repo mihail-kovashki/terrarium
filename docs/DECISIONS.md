@@ -414,6 +414,8 @@ In winter still water has a skin of ice, drawn by the water's own material in `s
 
 A turn, a day and a year end where they began, but snow, leaves and wind do not. The last half second therefore melts into the half second before the beginning. While it is filmed, the jar is only drawn differently: `filming` in `main.ts` stands in for the hour and the season, a copy of the camera goes round, and nothing is saved.
 
+On a Mac in Chrome, with 30 grown items at 1080 × 1080, a turn of 12 seconds takes 16 seconds to make and is 13 MB, and a year of 16 seconds takes 23 seconds and is 18 MB. The longest pause was 0.22 seconds.
+
 ## A planted jar is the jar in the picture
 
 Each new jar used to shift its hills a little, and its stones leaned and turned in their own way. A landscape's things are arranged for one ground, so in some jars a cactus came to stand on top of the pinnacle it should stand beside. Now the ground of a new jar, its sand and everything that "start with a planted jar" puts in it come from the seed of the picture (`PICTURE_SEED` in `src/landscape.ts`). The jar keeps a seed of its own for its name, its visitors and what the player adds, so jars still grow apart. Jars from before keep their ground.
@@ -437,3 +439,7 @@ A spoonful keeps its size wherever it goes. While it fills and while it tips out
 ## The jar grows before your eyes when you return
 
 With the switch `return` the plants are drawn as they were when the jar was last saved, and then as they grow to today. Growth slows down with age, so playing the time evenly would show all of it in the first moment after two months away. `ageBetween` therefore spreads the change evenly and not the time. Only the drawing waits, and the jar can be used from the first moment. The first click, key or scroll does what it always does, and the plants catch up in the usual way, which takes about a second.
+
+## Small things come by themselves
+
+With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence names the best of them, and leads to it.

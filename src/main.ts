@@ -15,6 +15,7 @@ import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
 import { createHands } from "./app/extras/hands";
+import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
 import { createVisitors } from "./app/extras/visitors";
 import { createGroundBar } from "./app/groundBar";
@@ -546,12 +547,14 @@ const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.mat
 // None of them can swim.
 const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, scene, time.skipped) : undefined;
 
+const life = tryouts.on("life") ? createLife({ state, items: itemsView, scene, orbit, waits: () => comeBack?.on ?? false, changed: autosave.changed }) : undefined;
+
 /** Tools that can be seen at work. */
 const hands = tryouts.on("hands")
   ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, look: () => look.now, calm: () => calm.matches })
   : undefined;
 
-const extras: readonly Extra[] = [seasons, visitors, dew, day, fish, hands].filter((extra) => extra !== undefined);
+const extras: readonly Extra[] = [seasons, visitors, life, dew, day, fish, hands].filter((extra) => extra !== undefined);
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;

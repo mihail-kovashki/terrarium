@@ -80,7 +80,8 @@ body {
   cursor: default;
 }
 
-#hint {
+#hint,
+#noticed {
   position: fixed;
   bottom: 88px;
   left: 0;
@@ -99,11 +100,13 @@ body {
   pointer-events: none;
 }
 
-#hint[hidden] {
+#hint[hidden],
+#noticed[hidden] {
   display: none;
 }
 
-#hint button {
+#hint button,
+#noticed button {
   padding: 4px 0;
   border: 0;
   background: none;
@@ -116,14 +119,41 @@ body {
   pointer-events: auto;
 }
 
-#hint button:hover {
+#hint button:hover,
+#noticed button:hover {
   text-decoration-color: currentColor;
 }
 
-#hint button:focus-visible {
+#hint button:focus-visible,
+#noticed button:focus-visible {
   outline: 2px solid #6c7f58;
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+#noticed {
+  animation: noticed 1.6s ease-out;
+}
+
+#noticed button {
+  margin-left: 8px;
+}
+
+#noticed #noticed-close {
+  padding: 4px;
+  text-decoration: none;
+}
+
+@keyframes noticed {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #noticed {
+    animation: none;
+  }
 }
 
 .divider {
@@ -623,7 +653,8 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
 .watching #views,
 .watching .corner,
 .watching .time,
-.watching #hint {
+.watching #hint,
+.watching #noticed {
   opacity: 0;
   pointer-events: none;
 }

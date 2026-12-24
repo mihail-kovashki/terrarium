@@ -711,7 +711,8 @@
     bottom: 100px;
   }
 
-  #hint {
+  #hint,
+  #noticed {
     bottom: 106px;
   }
 
