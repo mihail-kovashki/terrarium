@@ -15,6 +15,14 @@ export interface Shot {
 /** The picture is made of this many, each seen through another part of the lens. */
 export const SAMPLES = 96;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+/** A large picture is made in strips of about this many pixels, because all of it at once is more than a phone can hold. */
+const STRIP = 1_500_000;
+
+/** Where each strip of a picture begins and how high it is, in rows from the top. */
+export function strips(width: number, height: number, most = STRIP): { top: number; rows: number }[] {
+  const rows = Math.max(Math.floor(most / width), 1);
+  return Array.from({ length: Math.ceil(height / rows) }, (_, i) => ({ top: i * rows, rows: Math.min(rows, height - i * rows) }));
+}
 
 /**
  * Makes pictures with a soft background the way a lens does: the jar is drawn
@@ -31,7 +39,9 @@ export function createPhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
     return target;
   };
   const one = make(4);
-  const sum = new THREE.WebGLRenderTarget(1, 1, { type: THREE.FloatType, depthBuffer: false });
+  // No iPhone can add up in numbers this fine. Coarser ones do as well there, with a little grain so that their rounding evens out.
+  const fine = renderer.extensions.has("EXT_float_blend");
+  const sum = new THREE.WebGLRenderTarget(1, 1, { type: fine ? THREE.FloatType : THREE.HalfFloatType, depthBuffer: false });
   const result = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
 
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
@@ -51,9 +61,15 @@ export function createPhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
     });
   // Light adds up as light and not as the numbers of a picture, so that bright points stay bright when they blur.
   const add = pass(
-    "uniform sampler2D picture;\nvoid main() { gl_FragColor = vec4(pow(max(texture2D(picture, at).rgb, 0.0), vec3(2.2)), 1.0); }",
+    `uniform sampler2D picture;
+    uniform float grain;
+    uniform float turn;
+    void main() {
+      float chance = fract(sin(dot(gl_FragCoord.xy + turn * 7.31, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+      gl_FragColor = vec4(pow(max(texture2D(picture, at).rgb, 0.0), vec3(2.2)) * (1.0 + grain * chance), 1.0);
+    }`,
     THREE.CustomBlending,
-    { picture: { value: one.texture } },
+    { picture: { value: one.texture }, grain: { value: fine ? 0 : 0.1 }, turn: { value: 0 } },
   );
   Object.assign(add, { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });
   const show = pass(
@@ -96,11 +112,13 @@ export function createPhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
     camera.updateMatrixWorld();
   };
 
-  const expose = (shot: Shot, width: number, height: number, count: number, all = SAMPLES) => {
-    if (one.width !== width || one.height !== height) {
-      for (const target of [one, sum]) target.setSize(width, height);
+  const expose = (shot: Shot, width: number, height: number, count: number, all = SAMPLES, { top, rows } = { top: 0, rows: height }) => {
+    if (one.width !== width || one.height !== rows) {
+      for (const target of [one, sum]) target.setSize(width, rows);
       taken = 0;
     }
+    // The whole picture is drawn, and what lies beyond the strip is cut off, because the backdrop fills whatever is drawn.
+    one.viewport.set(0, top + rows - height, width, height);
     const clear = renderer.autoClear;
     if (taken === 0) {
       renderer.setRenderTarget(sum);
@@ -118,6 +136,7 @@ export function createPhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
       // The light is the same through every part of the lens.
       renderer.shadowMap.autoUpdate = false;
       renderer.autoClear = false;
+      add.uniforms.turn!.value = taken;
       draw(add, sum);
     }
     renderer.shadowMap.autoUpdate = autoUpdate;
@@ -138,19 +157,22 @@ export function createPhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
     },
     /** Takes the whole picture at once, as large as asked for. For a film, fewer samples will do. */
     take(shot: Shot, width: number, height: number, samples = SAMPLES): ImageData {
-      taken = 0;
-      expose(shot, width, height, samples, samples);
-      result.setSize(width, height);
-      draw(show, result);
-      const pixels = new Uint8ClampedArray(width * height * 4);
-      renderer.readRenderTargetPixels(result, 0, 0, width, height, pixels);
+      const image = new ImageData(width, height);
+      for (const strip of strips(width, height)) {
+        const { top, rows } = strip;
+        taken = 0;
+        expose(shot, width, height, samples, samples, strip);
+        result.setSize(width, rows);
+        draw(show, result);
+        const pixels = new Uint8ClampedArray(width * rows * 4);
+        renderer.readRenderTargetPixels(result, 0, 0, width, rows, pixels);
+        // The graphics card counts rows from the bottom.
+        for (let row = 0; row < rows; row++) {
+          image.data.set(pixels.subarray((rows - 1 - row) * width * 4, (rows - row) * width * 4), (top + row) * width * 4);
+        }
+      }
       renderer.setRenderTarget(null);
       taken = 0;
-      // The graphics card counts rows from the bottom.
-      const image = new ImageData(width, height);
-      for (let row = 0; row < height; row++) {
-        image.data.set(pixels.subarray((height - 1 - row) * width * 4, (height - row) * width * 4), row * width * 4);
-      }
       return image;
     },
     /** Gives back the memory once no more pictures are taken. */
