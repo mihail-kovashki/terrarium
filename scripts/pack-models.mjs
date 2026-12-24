@@ -10,13 +10,14 @@
  */
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { Logger, NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS, EXTMeshoptCompression } from "@gltf-transform/extensions";
-import { quantize, reorder } from "@gltf-transform/functions";
-import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 
 /** @param {Uint8Array} file a GLB */
 export async function pack(file) {
+  // Only fetched here, so that playing from a clone that was just brought up to date works before the next `npm install`.
+  const { Logger, NodeIO } = await import("@gltf-transform/core");
+  const { ALL_EXTENSIONS, EXTMeshoptCompression } = await import("@gltf-transform/extensions");
+  const { quantize, reorder } = await import("@gltf-transform/functions");
+  const { MeshoptDecoder, MeshoptEncoder } = await import("meshoptimizer");
   await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
   const io = new NodeIO()
     .setLogger(new Logger(Logger.Verbosity.WARN))
