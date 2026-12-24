@@ -1,8 +1,8 @@
 /**
  * The merge queue, run by .github/workflows/queue.yml. docs/QUEUE.md says how to use it.
  *
- *   node scripts/queue.mjs pick      finds the pull request whose turn it is
- *   node scripts/queue.mjs finish    merges it, or says on it why not
+ *   node scripts/queue.mjs pick      finds the pull requests whose turn it is
+ *   node scripts/queue.mjs finish    merges them, or says why not
  *
  * Whatever it doesn't expect ends it, and leaves main alone.
  *
@@ -15,6 +15,10 @@ import { appendFileSync } from "node:fs";
 const REPO = process.env.GITHUB_REPOSITORY ?? "mihail-kovashki/terrarium";
 const LABEL = "queued";
 const TRIAL_BRANCH = "queue/trial";
+/** So many are checked together. When they don't pass, each is checked alone, up to the last of them. */
+const TOGETHER = 4;
+/** Its newest commit says up to which pull request that is. */
+const ALONE_BRANCH = "queue/alone";
 const { DRY } = process.env;
 
 function api(path, { method = "GET", ...fields } = {}) {
@@ -37,6 +41,7 @@ function all(path) {
 }
 
 const git = (...given) => execFileSync("git", given, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const BOT = ["-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"];
 const isQueued = ({ labels }) => labels.some(({ name }) => name === LABEL);
 /** Takes it out of the queue and says why. Putting the label back puts it at the end. */
 function putBack(number, why) {
@@ -50,7 +55,17 @@ function queuedAt(number) {
   return times.at(-1)?.created_at ?? "";
 }
 
-/** Merges it into main as it is now, without touching either. Gives nothing when there is a conflict. */
+/** The last of those that did not pass together, as long as it waits. Until then each goes alone, to find out which one it was. */
+function aloneUntil() {
+  try {
+    git("fetch", "origin", `refs/heads/${ALONE_BRANCH}`);
+  } catch {
+    return undefined;
+  }
+  return Number(git("log", "-1", "--format=%s", "FETCH_HEAD"));
+}
+
+/** Merges it into main as it is now, or into what would become main, without touching either. Gives nothing when there is a conflict. */
 function tryOut({ number, title, head }, main) {
   git("fetch", "origin", head.sha);
   let tree;
@@ -60,8 +75,7 @@ function tryOut({ number, title, head }, main) {
     if (error.status === 1) return undefined;
     throw error;
   }
-  const by = ["-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"];
-  return git(...by, "commit-tree", tree, "-p", main, "-p", head.sha, "-m", `Merge pull request #${number} from ${head.label.replace(":", "/")}`, "-m", title);
+  return git(...BOT, "commit-tree", tree, "-p", main, "-p", head.sha, "-m", `Merge pull request #${number} from ${head.label.replace(":", "/")}`, "-m", title);
 }
 
 /** Whether it has passed its own checks with all of main in it, so that they need not run again. */
@@ -82,42 +96,66 @@ function pick() {
     .sort((a, b) => a.since.localeCompare(b.since) || a.number - b.number);
   console.log(`In the queue: ${waiting.map(({ number }) => `#${number}`).join(", ") || "nothing"}`);
   const main = git("rev-parse", "origin/main");
+  const isForHand = (number) => all(`pulls/${number}/files`).some(({ filename }) => filename.startsWith(".github/"));
+  const until = aloneUntil();
+  const alone = waiting.some(({ number }) => number === until);
+  const taken = [];
+  let trial = main;
+  let checked = false;
   for (const { number } of waiting) {
-    if (all(`pulls/${number}/files`).some(({ filename }) => filename.startsWith(".github/"))) {
-      putBack(number, "This changes what runs on GitHub, so somebody has to look at it and merge it by hand.");
+    const isFirst = taken.length === 0;
+    if (isForHand(number)) {
+      if (isFirst) putBack(number, "This changes what runs on GitHub, so somebody has to look at it and merge it by hand.");
       continue;
     }
     const pull = api(`pulls/${number}`);
-    const trial = tryOut(pull, main);
-    if (!trial) {
-      putBack(number, "This has a conflict with main. Please merge main in and solve it.");
+    const next = tryOut(pull, trial);
+    if (!next) {
+      // What only conflicts with the others here gets its turn once they are in.
+      if (isFirst) putBack(number, "This has a conflict with main. Please merge main in and solve it.");
       continue;
     }
-    const checked = isChecked(pull, main);
-    console.log(`It is the turn of #${number}${checked ? ", and its checks have passed already" : ""}`);
-    if (!DRY) git("push", "--force", "origin", `${trial}:refs/heads/${TRIAL_BRANCH}`);
-    const told = { number, head: pull.head.sha, trial, checked: checked || "" };
-    for (const [name, value] of Object.entries(told)) if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
-    return;
+    trial = next;
+    taken.push({ number, head: pull.head.sha });
+    checked = isFirst && isChecked(pull, main);
+    if (checked || alone || taken.length === TOGETHER) break;
   }
+  if (taken.length === 0) return;
+  // The checks look at what the newest commit changes, so for several that has to be all of it.
+  if (taken.length > 1) trial = git(...BOT, "commit-tree", `${trial}^{tree}`, "-p", main, "-p", trial, "-m", `Merge ${taken.map(({ number }) => `#${number}`).join(", ")} together`);
+  console.log(`It is the turn of ${taken.map(({ number }) => `#${number}`).join(", ")}${checked ? ", and its checks have passed already" : ""}`);
+  if (!DRY) git("push", "--force", "origin", `${trial}:refs/heads/${TRIAL_BRANCH}`);
+  const told = { number: taken.map(({ number }) => number).join(" "), head: taken.map(({ head }) => head).join(" "), trial, checked: checked || "" };
+  for (const [name, value] of Object.entries(told)) if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
 }
 
 function finish() {
-  const { NUMBER: number, HEAD, TRIAL, PASSED, CANCELLED, RUN } = process.env;
+  const { NUMBER, HEAD, TRIAL, PASSED, CANCELLED, RUN } = process.env;
   // Somebody stopped it by hand, so it stays stopped until somebody starts it.
   if (CANCELLED === "true") return console.log("The checks were stopped, and the queue with them");
-  const pull = api(`pulls/${number}`);
-  if (pull.state !== "open" || !isQueued(pull)) console.log(`#${number} is no longer in the queue`);
-  else if (pull.head.sha !== HEAD) console.log(`#${number} has changed meanwhile, so it is checked again`);
-  else if (PASSED !== "true") putBack(number, `Together with main, this does not pass the checks: ${RUN}`);
-  else {
+  const numbers = NUMBER.split(" ");
+  const heads = HEAD.split(" ");
+  const names = numbers.map((number) => `#${number}`).join(", ");
+  const changed = numbers.filter((number, i) => {
+    const pull = api(`pulls/${number}`);
+    return pull.state !== "open" || !isQueued(pull) || pull.head.sha !== heads[i];
+  });
+  if (changed.length > 0) console.log(`#${changed.join(", #")} changed or left the queue meanwhile, so ${names} are looked at again`);
+  else if (PASSED !== "true") {
+    if (numbers.length === 1) putBack(numbers[0], `Together with main, this does not pass the checks: ${RUN}`);
+    else {
+      console.log(`${names} do not pass together, so each is checked alone`);
+      const note = git(...BOT, "commit-tree", `${TRIAL}^{tree}`, "-p", TRIAL, "-m", numbers.at(-1));
+      if (!DRY) git("push", "--force", "origin", `${note}:refs/heads/${ALONE_BRANCH}`);
+    }
+  } else {
     // Exactly what was checked becomes main. If main has moved meanwhile, this is refused.
     try {
       if (!DRY) git("push", "origin", `${TRIAL}:refs/heads/main`);
-      change(`#${number} is merged`, `issues/${number}/labels/${LABEL}`, { method: "DELETE" });
+      for (const number of numbers) change(`#${number} is merged`, `issues/${number}/labels/${LABEL}`, { method: "DELETE" });
     } catch (error) {
       if (/fetch first|non-fast-forward/.test(error.stderr)) console.log("Main has moved meanwhile, so this is checked again");
-      else putBack(number, `GitHub refused to merge this: ${RUN}`);
+      else for (const number of numbers) putBack(number, `GitHub refused to merge this: ${RUN}`);
     }
   }
   // What a workflow does with its own token starts no other workflow, except when it asks for one.
