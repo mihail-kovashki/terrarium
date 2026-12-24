@@ -37,7 +37,7 @@ export function createSky(): Sky {
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
-    depthTest: false,
+    // It lies as far away as can be and comes last of all that is solid, so only what shows of it is worked out.
     depthWrite: false,
     vertexShader: /* glsl */ `
       varying vec2 place;
@@ -157,7 +157,7 @@ export function createSky(): Sky {
   geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -10;
+  mesh.renderOrder = 100;
   const size = new THREE.Vector2();
   mesh.onBeforeRender = (renderer, _scene, camera) => {
     renderer.getDrawingBufferSize(size);

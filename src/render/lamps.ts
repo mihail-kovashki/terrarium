@@ -109,6 +109,19 @@ const GLOWING: ReadonlyMap<string, { color: THREE.Color; height: number; strengt
 ]);
 /** More would cost time for every point on the screen. Any further ones still show their flame. */
 const LIGHTS = 3;
+
+/**
+ * A lamp that is out gives no light, but three.js would work out its shine all the same, at every point of
+ * everything in the jar. The lights have to stay there, so each point asks first whether this one is lit and near.
+ */
+const SHINES = "RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );";
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(
+  /pointLight = pointLights\[ i \];[\s\S]*?RE_Direct\([^;]*;/,
+  (light) => `pointLight = pointLights[ i ];
+    if ( pointLight.color != vec3( 0.0 ) ) {
+      ${light.replace("pointLight = pointLights[ i ];", "").replace(SHINES, `if ( directLight.visible ) { ${SHINES} }`)}
+    }`,
+);
 /** How much of a night it is when every lamp is lit. That is before the moon has come. */
 const LIT_BY = 0.5;
 const FLAME = new THREE.Color("#ffb65c");
