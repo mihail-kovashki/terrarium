@@ -17,8 +17,8 @@ const { chromium, firefox, webkit } = findPlaywright();
 const args = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
 const launch = {
   chromium: () => chromium.launch({ args }).catch(() => chromium.launch({ args, channel: "chrome" })),
-  // Without a graphics card, Firefox has to be told that slow drawing will do.
-  firefox: () => firefox.launch({ firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disable-fail-if-major-performance-caveat": true } }),
+  // Without a graphics card, Firefox has to be told that slow drawing will do, and only finds a driver for it beside a screen.
+  firefox: () => firefox.launch({ headless: !process.env.DISPLAY, firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disable-fail-if-major-performance-caveat": true } }),
   webkit: () => webkit.launch(),
 };
 const engine = process.argv[2] ?? "chromium";
@@ -91,6 +91,7 @@ try {
   check("it is still there after a reload", (await placed()) === 1);
 } catch (error) {
   problems.push(String(error));
+  problems.push(`The page says: ${await page.evaluate(() => document.querySelector("#trouble")?.innerText || document.body.innerText).catch(() => "nothing")}`);
 } finally {
   await browser.close();
   await server.close();
