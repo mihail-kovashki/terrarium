@@ -40,7 +40,7 @@ export function createWelcome({ state, plant, chooseLandscape, notice, busy }: O
     // By now something may stand in the jar, because its buttons work beside a closed question.
     else if (way === "empty" && state.items.length === 0) document.body.classList.add("newcomer");
   });
-  if (readKept(TOLD) === null) tellOnce(state, notice, busy);
+  tellOnce(state, notice, busy);
 
   return {
     /** What there is to do besides planting waits until the first thing stands in the jar. */
@@ -50,10 +50,14 @@ export function createWelcome({ state, plant, chooseLandscape, notice, busy }: O
   };
 }
 
+/** Somebody else has just said it, such as the note that comes with a gift. */
+export const growingIsKnown = (): void => keep(TOLD, "yes");
+
 /** Says a single time in this browser why to come back, once there is something to come back to. */
 function tellOnce(state: JarState, notice: Notice, busy: () => boolean) {
   let since: number | undefined;
   const look = () => {
+    if (readKept(TOLD) !== null) return;
     const now = Date.now();
     since = isWorthReturning(state) ? (since ?? now) : undefined;
     if (since === undefined || now - since < AFTER_MS || busy() || !isQuiet()) return void window.setTimeout(look, LOOK_MS);

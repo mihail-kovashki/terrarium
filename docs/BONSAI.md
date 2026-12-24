@@ -14,7 +14,7 @@ Players see the tree grow only in its own time. To try things out, `bonsai.html?
 
 **The first five minutes.** The first tree was shaped once and then left alone for three months, so its shape is there to be found. Its top has shot up far above the crown and glows a little, and a line says that a click there cuts it off. Two more branches hide the trunk, and the tree asks for these next. A click anywhere on what glows takes all of it, so nobody has to aim at their first cut. After three cuts, wherever they were, it asks for nothing more. Whoever began before there was a first tree gets it as their next. After that, a new tree is a young one with too many branches, and you look for the tree in it yourself. Shears open over the place under the pointer, what would fall lights up, and a line says how long it took to grow. A click closes them, slower through thick wood, and the branch drops into the tray. Cutting away shows the trunk, which is a pleasure at once and needs no waiting.
 
-**The next day.** Pale green shoots stand where you cut. They are lit for a moment when you come back.
+**The next day.** Pale green shoots stand where you cut. When you come back, what came of your work is lit once, with one line: the shoots at a cut, or the wire that came off and left the branch as you bent it. When neither happened, it may be a branch or the trunk that got clearly thicker. After some seconds it is gone, and nothing is said when there is nothing to tell (`src/bonsai/news.ts`).
 
 **The tenth visit.** The crown is denser where you clipped it, the trunk is a little thicker, and the cuts have healed. You shorten what grew too long, or change your mind about a branch. **Its story** shows how it came to be.
 
@@ -66,6 +66,16 @@ Growers do different things in each season, so the tree answers by the season th
 | Winter | The time for big cuts, because every branch can be seen | Shoots are longer, and even a lighter cut wakes buds all the way back |
 
 **How it is drawn.** The shape of the tree is the same all year. Each leaf carries where its foot is and when its turn comes, and the graphics card opens, reddens and drops it. So a season costs nothing to work out, and no wood moves. Fallen leaves and snow belong to the season, as in the jars, and are never saved. How a kind of tree differs is in `src/sim/bonsai/kinds.ts`, the leaves in `src/bonsai/year.ts`.
+
+## The worst that can be done to it
+
+An elm and a maple were cut in the worst ways a script could think of, and looked at after 2, 6 and 12 weeks. A trunk cut to a stump, and branches cut to stubs, already gave good trees. Two ways were dead ends: with every branch taken off at the trunk, a bare pole stood there for months, and branches without a twig stayed bare except at their tips.
+
+![An elm and a maple that lost every branch](pr/bonsai-recovers.jpg)
+
+Real elms and maples shoot from old wood after such a loss, and now these do too. When hardly any branch is left, up to eight buds wake along the trunk within about a week, and a branch that lost all its twigs does the same. Which of the shoots stay is the next decision. A tree with a real crown left on top keeps its bare trunk, because that is a shape one may want, and one side can stay empty for the same reason.
+
+What woke is written into the save beside the cut (`src/sim/bonsai/sprout.ts`), and undo takes back both. So a tree that was stripped before this change stays as it was until its next hard cut.
 
 ## How it stays calm
 
