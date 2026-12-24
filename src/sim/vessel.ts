@@ -36,6 +36,8 @@ export interface Vessel {
   closed?: boolean;
   /** How far below the glass the table is, for one that stands on a base. */
   base?: number;
+  /** How far that base reaches from the core. As far as the round wooden one when left out. */
+  baseReach?: number;
   /** How high what stands in it reaches, for one that is far lower than that. The rim when left out. */
   stands?: number;
   /** It is made of clay instead of glass, so it gathers no light on the table. */

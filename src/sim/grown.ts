@@ -53,7 +53,7 @@ function sizeOf({ kind, seed }: Item, age: number): { tall: number; wide: number
 }
 
 /** How old a plant looked this long ago. */
-const lookedAge = (item: Item, ms: number): number => looksAge({ ...item, age: Math.max(item.age - ms, 0) });
+export const lookedAge = (item: Item, ms: number): number => looksAge({ ...item, age: Math.max(item.age - ms, 0) });
 
 /** Whether its flowers opened in this time. */
 function flowered(item: Item, ms: number): boolean {

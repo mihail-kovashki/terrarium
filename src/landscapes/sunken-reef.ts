@@ -4,6 +4,7 @@ export default {
   label: "Sunken reef",
   group: "Water",
   feel: "Weightless and bright",
+  retired: true,
   vessel: "globe",
   terrain: [
     { kind: "level", height: -0.08 },

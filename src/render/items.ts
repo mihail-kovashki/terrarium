@@ -67,8 +67,13 @@ class Spring {
   }
 }
 
+/** What decides which mesh something gets. */
+type Look = Readonly<Pick<Item, "kind" | "seed" | "model">>;
+
 interface Node {
   item: Item;
+  /** How the item was when it was drawn. The item itself may have been given another shape since. */
+  look: Look;
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
   lift: Spring;
   size: Spring;
@@ -130,7 +135,7 @@ export class ItemsView {
   /** How high water stands, or undefined when there is none. Floating leaves rise and sink with it. */
   water: number | undefined;
   /** While the player watches what grew while they were away: how each plant was when they left, and how far it is on its way from there, from 0 to 1. */
-  private back: { ages: ReadonlyMap<number, number>; part: number } | undefined;
+  private back: { ages: ReadonlyMap<number, number>; part: number; days: boolean } | undefined;
   /** Plants that were just put in and are still opening, with the seconds since. Undoing and redoing gives back the same item, so it goes on from there. */
   private readonly settling = new WeakMap<Item, number>();
   /** Things that are shown as another model than they are. */
@@ -158,8 +163,12 @@ export class ItemsView {
       const item = posed(placed, this.poses.get(placed.id));
       present.add(item.id);
       const node = this.nodes.get(item.id);
-      if (node && !node.leaving && sameLook(node.item, item)) node.item = item;
-      else {
+      if (node && !node.leaving && sameLook(node.look, item)) {
+        node.item = item;
+        // Things rest on what came before them, so they have to stay in the jar's order. Otherwise they would lie differently after a reload.
+        this.nodes.delete(item.id);
+        this.nodes.set(item.id, node);
+      } else {
         if (node) this.drop(item.id, node);
         this.add(item);
       }
@@ -198,12 +207,13 @@ export class ItemsView {
 
   /**
    * Shows how far the plants have come from how they were last seen to today,
-   * from 0 to 1. Without a part, they catch up by themselves as always.
+   * from 0 to 1. Without a part, they catch up by themselves as always. With
+   * `days`, that is a part of the time in between, and otherwise of the growing.
    */
-  comeBack(part?: number): void {
+  comeBack(part?: number, days = false): void {
     if (part === undefined) this.back = undefined;
-    else if (this.back) this.back.part = part;
-    else this.back = { part, ages: new Map([...this.nodes].flatMap(([id, { plant }]) => (plant ? [[id, plant.shownAge]] : []))) };
+    else if (this.back) Object.assign(this.back, { part, days });
+    else this.back = { part, days, ages: new Map([...this.nodes].flatMap(([id, { plant }]) => (plant ? [[id, plant.shownAge]] : []))) };
   }
 
   /** Shows a plant that is taken in hand a little folded. Once it stands, it opens to its real age by itself. */
@@ -315,7 +325,9 @@ export class ItemsView {
       const age = looksAge(item);
       const left = this.back?.ages.get(item.id);
       if (left !== undefined && left < age) {
-        plant.shownAge = ageBetween(left, age, this.back!.part);
+        const { part, days } = this.back!;
+        // A trimmed plant grows only until it looks as it was trimmed.
+        plant.shownAge = days ? Math.min(left + Math.max(item.age - left, 0) * part, age) : ageBetween(left, age, part);
         continue;
       }
       const settled = this.settling.get(item);
@@ -587,6 +599,7 @@ export class ItemsView {
     this.group.add(mesh);
     this.nodes.set(item.id, {
       item,
+      look: { kind: item.kind, seed: item.seed, model: item.model },
       mesh,
       lift: new Spring(0, 190, 17),
       size: new Spring(0.55, 260, 26),
@@ -662,10 +675,10 @@ const sameFoot = (a: Ground, b: Ground, item: Item) =>
 const posed = (item: Item, model: string | undefined): Item =>
   model === undefined || model === item.model ? item : new Proxy(item, { get: (from, key) => (key === "model" ? model : Reflect.get(from, key)) });
 
-const sameLook = (a: Item, b: Item) => a.kind === b.kind && a.seed === b.seed && a.model === b.model;
+const sameLook = (a: Look, b: Look) => a.kind === b.kind && a.seed === b.seed && a.model === b.model;
 
 const sameItem = (a: Item, b: Item) =>
-  a.id === b.id && samePlacement(a, b);
+  a.id === b.id && sameLook(a, b) && samePlacement(a, b);
 
 /** How far from its foot a fitted plant reaches across the ground, with room for the slope beside it. */
 function reachOf({ geometry }: Plant): number {

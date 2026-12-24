@@ -99,6 +99,43 @@ async function fingers() {
   await phone.close();
 }
 
+/** Gives the jar away in a link, and opens that as somebody else: wrapped until it is touched, and only then kept. */
+async function gifts() {
+  await open("?try=gift");
+  const { seed } = await page.evaluate(() => JSON.parse(localStorage.getItem("terrarium.save")));
+  await page.evaluate(() => document.querySelector("#give").click());
+  const gift = await page.evaluate(async () => {
+    const field = (id, value) => {
+      const input = document.querySelector(id);
+      input.value = value;
+      input.dispatchEvent(new Event("input"));
+    };
+    field("#giving-from", "Somebody");
+    field("#giving-words", "For you");
+    const copied = new Promise((done) => {
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => done(text) } });
+    });
+    const button = document.querySelector("#giving-copy");
+    while (button.disabled) await new Promise((done) => setTimeout(done, 50));
+    // It is packed with the last letter that was written.
+    await new Promise((done) => setTimeout(done, 1000));
+    button.click();
+    return copied;
+  });
+  const friend = await browser.newContext();
+  const table = await friend.newPage();
+  table.on("pageerror", (error) => problems.push(String(error)));
+  await table.goto(gift);
+  await table.waitForFunction(() => document.querySelector(".gift-tag"), undefined, { polling: 100, timeout: 30_000 });
+  const wrapped = await table.evaluate(() => document.querySelector(".gift-tag").textContent.includes("Somebody") && localStorage.getItem("terrarium.save") === null);
+  await table.evaluate(() => document.querySelector(".gift").click());
+  const unwrapped = await table
+    .waitForFunction((seed) => document.querySelector(".gift-words")?.textContent === "For you" && JSON.parse(localStorage.getItem("terrarium.save")).seed === seed && location.hash === "", seed, { polling: 100, timeout: 20_000 })
+    .then(() => true, () => false);
+  check("a jar can be given in a link, and is kept only once it is opened", wrapped && unwrapped);
+  await friend.close();
+}
+
 /** On a computer: the first moments, a reload, and then the bench with everything there is. */
 async function mouse() {
   await open();
@@ -117,7 +154,7 @@ async function mouse() {
   );
   check(`the bar's buttons show${hidden.length ? `, but not ${hidden.join(", ")}` : ""}`, hidden.length === 0);
 
-  await page.locator("#items button").first().click({ timeout: 5_000 });
+  await page.locator("#items button").first().click({ timeout: 40_000 });
   await page.mouse.move(450, 440);
   await page.evaluate(() => window.frames(1));
   await page.mouse.click(450, 440);
@@ -169,11 +206,13 @@ async function mouse() {
   const together = await saved();
   // Wherever the camera has turned to by now, some of these places are on one of the things.
   let dragged = together;
+  let grabbed = 450;
   for (let x = 250; x <= 650 && spots(dragged) === spots(together); x += 20) {
     for (const y of [400, 430, 460, 490]) {
       await page.mouse.move(x, y);
       await page.evaluate(() => window.frames(1));
       if (!(await page.evaluate(() => document.querySelector("#scene").style.cursor === "pointer"))) continue;
+      grabbed = x;
       await page.mouse.down();
       for (let i = 1; i <= 6; i++) {
         await page.mouse.move(x + i * 6, y + i * 2);
@@ -187,6 +226,22 @@ async function mouse() {
   check("a group can be dragged by one of its things", spots(dragged) !== spots(together));
   await page.keyboard.press("Control+z");
   check("and that can be undone", spots(await saved()) === spots(together));
+
+  // While a picture is taken, a drag looks for the view and leaves everything where it stands.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("p");
+  for (const y of [360, 390, 420, 450, 480]) {
+    await page.mouse.move(grabbed, y);
+    await page.mouse.down();
+    await page.mouse.move(grabbed + 12, y + 4, { steps: 3 });
+    await page.mouse.up();
+    await page.mouse.move(grabbed, y);
+    await page.mouse.down();
+    await page.mouse.move(grabbed - 12, y - 4, { steps: 3 });
+    await page.mouse.up();
+  }
+  await page.keyboard.press("p");
+  check("turning the jar for a picture moves nothing in it", spots(await saved()) === spots(together));
 
   // A jar has to survive leaving the browser, with its name.
   await page.evaluate(() => localStorage.setItem("terrarium.names", JSON.stringify({ [JSON.parse(localStorage.getItem("terrarium.save")).seed]: "Traveller" })));
@@ -229,30 +284,42 @@ async function mouse() {
   await open();
   check("and it goes back as well", standing(await saved()) === left);
 
+  const newcomer = await browser.newPage({ viewport: { width: 900, height: 675 } });
+  newcomer.on("pageerror", (error) => problems.push(String(error)));
+  await newcomer.goto(`${address}${WHOLE}`);
+  await newcomer.locator("#welcome .ways button").first().click({ timeout: 30_000 });
+  const planted = await newcomer
+    .waitForFunction(() => JSON.parse(localStorage.getItem("terrarium.save") ?? "{}").items?.length > 3, undefined, { polling: 250, timeout: 30_000 })
+    .then(() => true, () => false);
+  check("a newcomer can begin with a planted jar", planted);
+  await newcomer.close();
+
   // The bench gathers the controls of the page, so a change to them can break it. All other experiments are on as well.
   await open(WHOLE);
+  // Without a graphics card, a busy computer needs many seconds for the first pictures, and the page answers nothing meanwhile.
   for (const drawer of ["Ground", "Time", "Ground", "Plant", "Water", "Plant"]) {
-    await page.locator(".drawer", { hasText: drawer }).click({ timeout: 5_000 });
+    await page.locator(".drawer", { hasText: drawer }).click({ timeout: 40_000 });
     const opened = await page.evaluate(() => {
       const panes = [...document.querySelectorAll("#bench .pane")].filter((pane) => pane.offsetWidth > 0).length;
       return panes === 1 && document.querySelector(".drawer[aria-pressed=true]")?.textContent;
     });
     check(`the bench opens its drawer ${drawer}`, opened === drawer);
   }
-  await page.locator(".drawer", { hasText: "Water" }).click({ timeout: 5_000 });
-  await page.locator("#wipe").click({ timeout: 5_000 });
+  await page.locator(".drawer", { hasText: "Water" }).click({ timeout: 40_000 });
+  await page.locator("#wipe").click({ timeout: 40_000 });
   check("the mister can wipe the glass as well", (await page.locator("#wipe").getAttribute("aria-pressed")) === "true");
-  await page.locator(".drawer", { hasText: "Plant" }).click({ timeout: 5_000 });
+  await page.locator(".drawer", { hasText: "Plant" }).click({ timeout: 40_000 });
   const plain = await page.evaluate(() => [...document.querySelectorAll("#brushes button, #other-brushes button")].filter((button) => !button.querySelector("svg")).map((button) => button.textContent));
   check(`every brush on the bench has its drawing${plain.length ? `, but not ${plain.join(", ")}` : ""}`, plain.length === 0);
-  await page.locator("#more").click({ timeout: 5_000 });
-  await page.locator("#tiles button").first().click({ timeout: 5_000 });
+  await page.locator("#more").click({ timeout: 40_000 });
+  await page.locator("#tiles button").first().click({ timeout: 40_000 });
   check("the bench shows everything there is, and something can be taken from it", await page.evaluate(() => document.querySelector("#catalogue").hidden));
   await arrived();
 }
 
 try {
   if (part !== "fingers") await mouse();
+  if (part !== "fingers") await gifts();
   // Only Chromium lets a test move a finger, or two of them.
   if (engine === "chromium" && part !== "mouse") await fingers();
 } catch (error) {
