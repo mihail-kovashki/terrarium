@@ -4,6 +4,7 @@ export default {
   label: "Tea under the cherry",
   group: "Storybook",
   feel: "Two sugars and no hurry",
+  retired: true,
   vessel: "bell",
   terrain: [
     { kind: "level", height: 0.04 },

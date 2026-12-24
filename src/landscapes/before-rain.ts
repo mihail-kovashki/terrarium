@@ -22,8 +22,8 @@ export default {
     crumbs: "#a08560",
     crumbsShow: 0.3,
     patches: [
-      { color: "#56703f", amount: 1, size: 0.5, fuzzy: true },
-      { color: "#8a8a4c", amount: 0.25, size: 0.3, fuzzy: true },
+      { color: "#56703f", amount: 0.93, size: 0.5, fuzzy: true },
+      { color: "#83884a", amount: 0.45, size: 0.36, fuzzy: true },
     ],
     layers: [
       { to: 0.18, color: "#6b5a48", stones: { size: 0.07, dark: "#6f675b", light: "#b8ae9a" } },
@@ -39,5 +39,8 @@ export default {
     ["wheat", 0.2, -0.76, 1.05],
     ["wheat", 0.5, -0.66, 1],
     ["poppy", -0.7, 0.3, 0.85],
+    ["grass", 0.8, 0.42, 0.7],
+    ["meadow-daisy", -0.5, 0.66, 0.6],
+    ["grass", -0.86, -0.02, 0.6],
   ],
 } satisfies Landscape;
