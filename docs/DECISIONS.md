@@ -797,6 +797,14 @@ Between the first question and the jar there was only the outline of one. Now a 
 - The picture stays behind the question until it is answered, however long that takes, and the models of the planted jar are fetched meanwhile. So nobody who chose plants sees a bare jar first. Where one is seen all the same, it is "being planted" and not "still empty".
 - They show the jar by day. At other hours the melting takes twice as long, and looks as if the light changed.
 - When the first landscape or its planting changes, the pictures have to be taken again. `tests/welcomePictures.test.mjs` fails until that is done. It knows how the landscape is made, its models and the size of its plants, but not how the ground, the glass or the light are drawn.
+- When the first landscape or its planting changes, the pictures have to be taken again.
+## Five things in the jar's menu
+
+The menu had grown to ten entries and covered a phone's screen. It keeps the name, "What it remembers", "Show or give", "New jar or landscape" and "Your shelf". A picture, a film, the story and a gift open in place under "Show or give". Everything about copies is in Settings, because a copy is for safety and no part of tending a jar. The reminder to save one still does it with one press.
+
+The camera button goes straight to the picture, because a choice before it would be one more step. "Watch it grow" is a look back, so it stands in "What it remembers". On a phone, Settings leaves out the keys and the precise tools.
+
+After coming back, "Show me" is only offered when the view has not been there yet.
 A flat drag along the tray belongs to the browser, which scrolls and cancels the pointer. It goes on telling where the finger touches, so `sweepOut.ts` hands the thing over once the finger leaves the tray upwards. Scrolling by hand instead would have lost the way a phone glides.
 
 ## Three moments have a sound of their own
