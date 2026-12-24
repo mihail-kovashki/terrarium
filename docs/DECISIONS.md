@@ -50,6 +50,8 @@ The save holds each plant's age and the time up to which it has grown. On return
 
 When another tab saves, this one stops saving and opens the newer jar. Otherwise an old tab could write over a newer arrangement.
 
+What was done in the older tab and not saved yet used to be lost without a word: the last second or two, or a longer drag. That tab now puts its jar on the shelf before it opens the newer one, and says so. It does not ask, because nothing is lost either way, and only a jar with work of its own is kept, so looking on or taking turns never fills the shelf. When both write at the same moment, one overwrites the other unseen. So a save made less than a second before the other tab was heard of counts as unsaved. If the shelf has no room, the tab stays open as it is and says that the jar is not being kept.
+
 ## Milestone 1 holds 60 fps with 30 grown items
 
 Measured on 2026-12-23 on the owner's M1 Max in Chrome at 3024 × 1964, with 30 items placed and every plant mature (about 300,000 triangles, 65 draw calls).
@@ -452,9 +454,13 @@ Only frames that follow each other at once are counted. Snow, fish and wind are 
 
 Without graphics, or when the game's files don't arrive, the page says so (`src/app/trouble.ts`). It used to show buttons that did nothing.
 
-## Safari's players hear once about copies
+## A quiet word about copies, now and then
 
-With the switch `copies`, a player in Safari reads one line about saving a copy, when their jar is three days old, and never again (`src/app/copyHint.ts`). It waits until nothing else is being said, which `src/app/quiet.ts` decides for every line that speaks up by itself. It doesn't suggest adding the game to the Dock, though such a web app is said to be spared from clearing: Safari [does not copy local storage](https://developer.apple.com/videos/play/wwdc2023/10120/) into it, so the player would find an empty jar there. Not tested in real Safari.
+Jars live in one browser alone, so with the switch `copies` one line offers to save all of them in a file (`src/app/copyHint.ts`). It speaks when there are several jars, or one that is two weeks old, and never in the first three days with the game. After that it is quiet for two weeks, and each time it is passed over the pause doubles, up to 16 weeks. After a copy of everything it is quiet for 30 days. Saving one jar doesn't count while others are on the shelf.
+
+In Safari any jar with something in it is reason enough, because Safari clears what a page has kept after seven days of use without a visit, and the line says so. It doesn't suggest adding the game to the Dock, though such a web app is said to be spared from clearing: Safari [does not copy local storage](https://developer.apple.com/videos/play/wwdc2023/10120/) into it, so the player would find an empty jar there. Not tested in real Safari.
+
+The line leaves by itself after a minute. It waits until nothing else is being said, which `src/app/quiet.ts` decides for every line that speaks up by itself.
 
 ## The bench moves the controls and makes none
 
@@ -528,6 +534,13 @@ With the switch `guests`, `src/sim/draws.ts` says what in a jar draws somebody: 
 
 Nothing lists who has come or could come, because a list would turn this into a collection to complete. The first time somebody comes to a jar, one line says who it is and why ("A damselfly has come to the water"), and after that they come unannounced. The browser remembers that and the last misting, not the save. All lines about what is new go through `src/app/notice.ts`, so only one shows at a time.
 
+## A figure is found, never seen moving
+
+With the switch `residents`, `src/sim/residents.ts` says what a small figure does at which hour. The hedgehog sleeps by day and has its lantern lit from dusk, the mouse is out with its stick by day and reads in the evening, and the frog fishes in the morning and late afternoon. The tortoise is out while it is warm and rests in its shell at noon and at night. Only a figure that the player chose with "Lives here" changes, and only after an hour or more away.
+
+It keeps its spot, turn and size. The save has it as the player put it, and what it was last found doing is kept beside the save, in the browser. In the hand it is as the player put it again. Where another pose has no room, it stays as it is. A mouse at its tea belongs on a chair and a frog under its leaf may have no water before it, so those two always stay as they are.
+Who and what comes also keeps to the season that the player picked. Damselflies, butterflies and glow-worms come in spring and summer, and in winter only a moth is about. Mushrooms, wild flowers, fallen leaves and snails do not turn up in winter either, and no line says that a flower opened. When the player turns to another season, the visitors are chosen again halfway there. What had come by itself before stays. `seasonFelt` in `src/render/seasons.ts` says what a season means in a landscape: the tropics are warm all year, and a winter without snow or frost counts as autumn.
+
 ## A jar from before an update is kept as it was
 
 Before the game first writes a jar in a newer format, its text is put aside untouched under `terrarium.older` (`src/app/olderCopies.ts`), and the Jar menu offers it: to open, or as a file that an earlier version can read. There is one copy for each jar, known by its seed. It is replaced only when it is a week old, because updates can follow each other quickly, and the last good copy should not be lost to the next one. All copies together take at most a million letters, about a fifth of what a browser allows. Whenever a jar itself finds no room, the oldest copy gives way.
@@ -553,6 +566,11 @@ Tried on 2026-12-24 on the owner's PC (RTX 4070, Blender 5.3.1) with `ornament-d
 The PC does not give the Mac's models, even on the processor and with the scripts as they were when the model was made. The door has 2,894 corners instead of 2,918 and `ornament-step-a` 629 instead of 632, with the same number of triangles. Building twice on the PC gives the same file. It is rounding: both have the same number of places in their mesh (1,476 and 502), and the surfaces are at most 0.0043 apart on the door, which is 0.46 at its longest, and 0.0009 on the step. Moving half the numbers of the detailed model by the smallest step a computer can make, three times on the PC alone, gave 2,883 to 2,927 corners for the door and 629 to 632 for the step. Unwrapping the texture places its seams a little differently each time, and corners are counted on both sides of a seam. `docs/MACHINES.md` says what follows from it.
 The PC does not give the Mac's models, even on the processor and with the scripts as they were when the model was made. The door has 2,894 corners instead of 2,918 and `ornament-step-a` 629 instead of 632, with the same number of triangles. Building twice on the PC gives the same file. Why the two differ was not looked into. `docs/MACHINES.md` says what follows from it.
 
+## A file holds the jar and what is kept beside it
+
+A jar's name, season, kept views and plan stay in the browser and not in the save. "Save a copy" used to leave them behind, so a jar arrived in another browser without its name. The file now has them under `beside` (`src/app/beside.ts`), which earlier versions pass over. When the browser already knows something about that jar, that stays, so opening an old copy never takes back a new name.
+
+A plant or vessel this version has never heard of means that the file is from a newer one, even in the same save format, and the message says so. A landscape or a shape it doesn't know is no reason to refuse a jar.
 ## The hand is heard through recordings
 
 With the switch `touch`, what the hand tools do is cut from real recordings (`docs/ASSETS.md`) into one file, `public/sounds/hand.mp3`, which is fetched only with the switch on. Sand and soil from the spoon, the rake and the cloth on glass are strips that sound for as long as the hand moves, louder and brighter when it is quick. A plant and the spray are single takes, never the same twice in a row. Until the file is there, today's sounds play.
@@ -579,3 +597,20 @@ Medians by the graphics card's own clock on the owner's M1 Max at 3024 × 1964, 
 A whole frame takes 2 to 3 ms longer than the card works: under 1 ms is our own code, and the rest is handing the work over and waiting for the answer. Shadows cost less than 0.1 ms there, and hiding the plants makes a close view slower, because the ground behind them is dearer than they are.
 
 `npm run measure` takes such numbers, and with `--parts` what each part costs. `npm run compare` holds the pictures of two checkouts against each other: over 16 landscapes by day, close up and by night, no point differed by more than 1 of 255.
+## A bonsai is its seed, its age and what was done to it
+
+The tree behind the switch `bonsai` keeps a list of cuts and wires, each with the limb's name, the place and the tree's age. The limbs are worked out from that every time (`src/sim/bonsai/tree.ts`). Names say where a limb comes from, such as "0/3~1a", so a cut finds its limb however old the tree is. Limbs grow only at their tips and thicken by the age of their wood, not by what they carry, or a trunk would grow thin when a branch is cut.
+
+At first every cut twig forked. After twelve weekly clippings that made 61,000 limbs. Now a limb forks twice at most and fine wood simply grows again, and twenty weekly clippings end at 13,000 triangles.
+## All jars in one file
+
+"Save all jars" writes every jar into one file, as a list of what each would be in a file of its own (`packAll` in `src/app/beside.ts`). "Open a copy" takes both kinds. Jars from such a file go on the shelf and never in place of anything: one that is here exactly like that is passed over, and one that differs is kept beside the other. Either all that can be read are kept or none, and what came from a newer version stays in the file and is counted. A jar keeps its seed, because chance in it comes from there, so two versions of one jar share a name.
+
+## A better model keeps the old shape to lie on
+
+On 2026-12-24 four storybook models got better looks, with outlines and heights within 0.003 of the old ones. That was not enough: in 61 jars laid out by a script with the old and the new files, 20 of 243 things tilted differently by more than a degree, one stone by 50, because which way a leaning thing tips can hang on a hair. So the new files also hold the old shape as a part named `lying` (`assets-src/lying.py`), about 40 KB before packing. Things rest on that, and the footprint is measured from it. In the same jars nothing moved at all.
+## The ground's shader is written for Windows' compiler
+
+On Windows a browser hands every shader to Direct3D's compiler, which pastes in each function wherever it is used and unrolls each loop it can count. The ground's took 25 to 34 seconds there, on a first visit and on a strong computer, and nothing showed until it was done. The Mac's compiler does neither, so nobody saw it. Later visits are quick, because the browser keeps what it made.
+
+The same look comes from less text now: the surface is called from one place, the noise works out four corners at once and is asked for once with a chosen place, and loops end at a uniform. A first visit takes 3.3 to 3.8 seconds. Pictures differ in single grains, where rounding tips the other way. `tests/shaderSize.test.ts` counts what is pasted in. To time it for real, use a browser profile that is new each time.

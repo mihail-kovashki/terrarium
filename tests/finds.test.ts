@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { sayNews } from "../src/app/findWords";
+import { fitsSeason, sayNews } from "../src/app/findWords";
 import { newJar } from "../src/landscape";
 import { FINDS, live, stays, type Climate } from "../src/sim/finds";
 import { DAY_MS, grow } from "../src/sim/growth";
 import { nextItem, placeItem, reachOf } from "../src/sim/items";
+import { SEASONS, type SeasonName } from "../src/sim/season";
 import { deserialize, serialize } from "../src/sim/save";
 import { findShape } from "../src/sim/shapes/found";
 import type { JarState } from "../src/sim/state";
@@ -118,4 +119,23 @@ it("brings mushrooms to old wood and not to a stone, when what was built decides
   expect(found.length).toBeGreaterThan(0);
   expect(found.every(({ by }) => by === wood.items[1]!.id)).toBe(true);
   expect(live(jar(["rock", "rock"]), { mushrooms: 1 }, undefined, { misted: false })).toEqual([]);
+});
+
+it("lets only what fits the season come by itself", () => {
+  const came = (season: SeasonName) => {
+    const all = Array.from({ length: 60 }, (_, seed) => {
+      const jar = planted(seed + 1);
+      placeItem(jar, { ...nextItem(jar, "cherry", { x: -0.2, z: 0.55 }), age: 14 * DAY_MS });
+      grow(jar, 4 * DAY_MS);
+      return live(jar, ALL, undefined, undefined, true, season).map(({ what, by }) => ({ what, on: jar.items.find(({ id }) => id === by)!.kind }));
+    }).flat();
+    return { what: [...new Set(all.map(({ what }) => what))].sort(), petals: all.some(({ what, on }) => what === "leaves" && on === "cherry") };
+  };
+  const [spring, summer, autumn, winter] = SEASONS.map(came);
+  expect(summer!.what).toEqual([...FINDS].sort());
+  expect(spring!.what).not.toContain("acorn");
+  expect(autumn!.what).toEqual(["acorn", "leaves", "mushrooms", "shoot", "snail"]);
+  expect([summer!.petals, autumn!.petals]).toEqual([true, false]);
+  expect(winter!.what).toEqual(["acorn", "shoot"]);
+  expect(SEASONS.filter((season) => fitsSeason({ id: 1, did: "flowered" }, season))).toEqual(["spring", "summer", "autumn"]);
 });

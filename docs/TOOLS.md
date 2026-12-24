@@ -112,6 +112,8 @@ They are off until someone chooses "Precise tools" under Jar or presses `E`, and
 
 `L`, "Your other jars" among the buttons of "Start a new jar", or "Your shelf" under Jar, shows all jars side by side as they look today. A click opens one, its paper label can be written on, and the empty place at the end starts a new jar.
 
+"Save all jars" under Jar puts every jar in one file, and "Open a copy" brings them to the shelf in another browser or on another computer. No jar that is there already is ever replaced.
+
 ## What a jar remembers
 
 Behind the switch `remember` (Time, "Still being tried"). "What it remembers" under Jar shows the jar as it was after its first day, a week, a month and each year, and today, always from the same side. Every page has room for a few words. The arrow keys turn the pages and Escape closes them. What is written today moves to the next page when the jar gets there.

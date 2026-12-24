@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { isWinter, landscapeOf } from "../../landscape";
 import type { ItemsView } from "../../render/items";
 import { VisitorsView } from "../../render/visitors";
 import type { Lately } from "../../sim/draws";
 import { DAY_MS } from "../../sim/growth";
+import type { SeasonName } from "../../sim/season";
 import type { JarState } from "../../sim/state";
 import { invitingVisitors, type Visitor } from "../../sim/visitors";
 import { askCalm } from "../../render/calm";
@@ -54,14 +54,14 @@ function dawnOf(now: number): number {
 /**
  * Lets small creatures turn up in the jar. Who is there is decided when the jar
  * is opened, or looked at again on another day, and never while the player is
- * watching. `skipped` is how many days a tester has jumped ahead, and `compile`
+ * watching, unless they turn to another season. `skipped` is how many days a tester has jumped ahead, and `compile`
  * gets the graphics card ready to draw something without holding up the picture.
  */
-export function createVisitors(state: JarState, items: ItemsView, scene: THREE.Scene, skipped: () => number, compile: (what: THREE.Object3D) => Promise<unknown>, drawn?: Drawn): Extra {
+export function createVisitors(state: JarState, items: ItemsView, scene: THREE.Scene, skipped: () => number, compile: (what: THREE.Object3D) => Promise<unknown>, season: () => SeasonName, drawn?: Drawn): Extra {
   const view = new VisitorsView();
   scene.add(view.group);
   const calm = askCalm();
-  let shown: { dawn: number; skipped: number; opened: number } | undefined;
+  let shown: { dawn: number; skipped: number; season: SeasonName; opened: number } | undefined;
   let opened = false;
   let opening = true;
   let work: Generator<void> | undefined;
@@ -70,6 +70,8 @@ export function createVisitors(state: JarState, items: ItemsView, scene: THREE.S
   let guests: readonly Visitor[] = [];
   let settled = 0;
   let told = false;
+  /** Takes back what was said about somebody who has left. */
+  let takeBack: (() => void) | undefined;
 
   const ray = new THREE.Raycaster();
   /** A side from which no leaf is in the way, or the nearest side of the glass when there is none. */
@@ -102,20 +104,21 @@ export function createVisitors(state: JarState, items: ItemsView, scene: THREE.S
     const guest = guests[at];
     if (!guest) return;
     greeted.keep(state.seed, [...before, guest.kind]);
-    notice.say(WORDS[guest.kind]!, [{ at: () => (guests[at] === guest ? view.placeOf(at) : undefined), from: clearSide, distance: 1.3 }]);
+    takeBack = notice.say(WORDS[guest.kind]!, [{ at: () => (guests[at] === guest ? view.placeOf(at) : undefined), from: clearSide, distance: 1.3 }]);
   };
 
   function* invite(now: number): Generator<void> {
     const dawn = dawnOf(now);
-    shown = { dawn, skipped: skipped(), opened: now };
+    shown = { dawn, skipped: skipped(), season: season(), opened: now };
     told = false;
     // Noon keeps the count right on days when the clocks change.
     const day = Math.floor((dawn + DAY_MS / 2 - new Date(dawn).getTimezoneOffset() * 60_000) / DAY_MS) + shown.skipped;
-    const winter = isWinter(landscapeOf(state.landscape));
-    const visitors = yield* invitingVisitors(state, day, now - dawn, winter, items.lying, items.water, drawn?.lately());
+    const visitors = yield* invitingVisitors(state, day, now - dawn, shown.season, items.lying, items.water, drawn?.lately());
     if (visitors.length > 0) yield* view.prepare(state, items.lying);
     view.show(visitors);
     guests = visitors;
+    takeBack?.();
+    takeBack = undefined;
   }
 
   document.addEventListener("visibilitychange", () => {
@@ -129,7 +132,7 @@ export function createVisitors(state: JarState, items: ItemsView, scene: THREE.S
       if (watching) return RESTS;
       const now = Date.now();
       let fresh = false;
-      if (!shown || shown.skipped !== skipped()) {
+      if (!shown || shown.skipped !== skipped() || shown.season !== season()) {
         work = invite(now);
         work.next();
         // The jar itself is shown first and does not wait for them.

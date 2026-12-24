@@ -1,8 +1,9 @@
 import type { OrbitCamera } from "../render/camera";
 import type { ArrangeTool } from "./arrangeTool";
+import type { Covers } from "./covers";
 import type { createGroundBar } from "./groundBar";
 import type { GroundTools } from "./groundTools";
-import type { createMister } from "./mister";
+import type { Mister } from "./mister";
 import type { SoilTool } from "./soilTool";
 
 /** Returns whether the key was for this one. */
@@ -16,9 +17,8 @@ interface Options {
   soil: SoilTool;
   soilBar: ReturnType<typeof createGroundBar>;
   ground: GroundTools;
-  mister?: ReturnType<typeof createMister> | undefined;
-  /** What fills the whole page, and then has the keys to itself. Each of them may also open with a key. */
-  above: readonly { readonly open: boolean; key: TakesKey }[];
+  mister?: Mister | undefined;
+  covers: Covers;
   viewKey: TakesKey;
   announce(text: string): void;
   undo(steps: 1 | -1): void;
@@ -38,7 +38,7 @@ const ARROWS: Record<string, [right: number, down: number]> = {
 
 /** Everything that can be done from the keyboard, in the order in which it is asked. */
 export function createKeys(options: Options): void {
-  const { canvas, orbit, arrange, arrangeKey, soil, soilBar, ground, mister, above, viewKey, announce, undo, close, settle, others } = options;
+  const { canvas, orbit, arrange, arrangeKey, soil, soilBar, ground, mister, covers, viewKey, announce, undo, close, settle, others } = options;
 
   /** Keys for the jar itself: to look around, to move the brush, and to go from thing to thing. */
   const lookKey: TakesKey = (event) => {
@@ -82,11 +82,7 @@ export function createKeys(options: Options): void {
       return;
     }
     if (event.defaultPrevented) return;
-    const held = event.metaKey || event.ctrlKey;
-    const cover = above.find(({ open }) => open);
-    // Nothing may happen to a jar that cannot be seen, and a dialog closes by itself.
-    if (cover || document.querySelector("dialog[open]")) return void (!held && cover?.key(event));
-    if (!held && above.some(({ key }) => key(event))) return;
+    if (covers.key(event)) return;
     if (lookKey(event) || (!ground.held && arrangeKey(event))) {
       event.preventDefault();
     } else if (event.metaKey || event.ctrlKey) {

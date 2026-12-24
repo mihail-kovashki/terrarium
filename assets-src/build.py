@@ -30,6 +30,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import lying
+
 WINDOWS = os.name == "nt"
 if WINDOWS:
     import windows
@@ -124,9 +126,13 @@ def build(family, shape, draft):
     command = BLENDER + [str(HERE / family["script"]), "--", "--look", family["look"], "--shape", shape]
     if draft:
         command += ["--draft", "--render", draft]
-    else:
-        command += ["--glb", str(MODELS / f"{name}-{shape}.glb")]
-    return blender(command, f"{name}-{shape}")
+        return blender(command, f"{name}-{shape}")
+    target = MODELS / f"{name}-{shape}.glb"
+    kept = lying.part_of(target.read_bytes()) if target.exists() else None
+    ok = blender(command + ["--glb", str(target)], f"{name}-{shape}")
+    if ok and kept:
+        target.write_bytes(lying.with_part(target.read_bytes(), kept))
+    return ok
 
 
 def pictures(family):
@@ -173,12 +179,15 @@ def opened(path):
     return json.loads(data[20 : 20 + length]), data
 
 
-def corners(model, data):
-    """Every corner of a model, those of a part that turns where it is at rest."""
+def seen(model):
+    """The parts that are drawn, which is not the one that things only lie on (see lying.py)."""
+    return [node for node in model["nodes"] if "mesh" in node and node.get("name") != lying.PART]
+
+
+def corners(model, data, nodes):
+    """Every corner of these parts, those of a part that turns where it is at rest."""
     points = []
-    for node in model["nodes"]:
-        if "mesh" not in node:
-            continue
+    for node in nodes:
         for primitive in model["meshes"][node["mesh"]]["primitives"]:
             part = model["accessors"][primitive["attributes"]["POSITION"]]
             view = model["bufferViews"][part["bufferView"]]
@@ -198,7 +207,9 @@ def placed(node, point):
 
 def footprint(path):
     """How much room a model takes, for src/sim/footprints.ts."""
-    points = corners(*opened(path))
+    model, data = opened(path)
+    # A better version of a model takes the room of the released one, so that nothing moves in saved jars.
+    points = corners(model, data, [node for node in model["nodes"] if node.get("name") == lying.PART] or seen(model))
     outline = []
     for step in range(20):
         turn = step * math.pi / 10
@@ -228,8 +239,8 @@ def build_vessels(names):
 
 def measure(path):
     model, data = opened(path)
-    sides = list(zip(*corners(model, data)))
-    parts = [part for mesh in model["meshes"] for part in mesh["primitives"]]
+    sides = list(zip(*corners(model, data, seen(model))))
+    parts = [part for node in seen(model) for part in model["meshes"][node["mesh"]]["primitives"]]
     count = sum(model["accessors"][part["indices"]]["count"] for part in parts) // 3
     return [min(side) for side in sides], [max(side) for side in sides], count, len(data)
 

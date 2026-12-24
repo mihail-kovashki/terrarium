@@ -2,10 +2,10 @@ import type { Ground, Landscape } from "../landscape";
 import { blend, brightnessOf } from "./colors";
 import { PATCHES } from "./groundShader";
 import { ease, lerp } from "../sim/math";
+import { SEASONS, type SeasonName } from "../sim/season";
 import { PETALS, SUMMER, YEARS, type Turn } from "./years";
 
-export const SEASONS = ["spring", "summer", "autumn", "winter"] as const;
-export type SeasonName = (typeof SEASONS)[number];
+export { SEASONS, type SeasonName };
 
 /** How a season shows on what grows in the jar. Each runs from 0 to 1. */
 export interface Leaves {
@@ -55,6 +55,18 @@ export const middleOf = (season: SeasonName): number => SEASONS.indexOf(season);
 
 /** What the season shows there, in a few words. */
 export const seasonSays = ({ seasons }: Landscape, season: SeasonName): string => (seasons ? YEARS[seasons][season].says : "");
+
+/**
+ * The season as whoever lives there feels it, when the player has picked this
+ * one. Where snow always lies it is always winter, and the tropics are warm all
+ * year. A winter without snow or frost is no harder than autumn elsewhere.
+ */
+export function seasonFelt({ seasons, ground }: Landscape, picked: SeasonName): SeasonName {
+  if (!seasons) return ground.sound === "snow" ? "winter" : "summer";
+  if (seasons === "tropics") return "summer";
+  const { snow, frost } = YEARS[seasons][picked];
+  return picked === "winter" && snow === 0 && frost === 0 ? "autumn" : picked;
+}
 
 /** From 0 by daylight to 1 where a landscape was made dim. It keeps its own dusk all year. */
 const dimness = ({ backdrop }: Landscape): number => 1 - ease(0.43, 0.45, brightnessOf(typeof backdrop === "string" ? backdrop : backdrop.top));

@@ -12,13 +12,13 @@ import numpy as np
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from garden import BROWN, FIELD, GREY, X, Y, Z, Part, assemble, bark, beam, darkness, dead_leaf, hoop, log, mix, pebble, rope, soil, together, turned_stuff  # noqa: E402
-from hearth import cushion  # noqa: E402
+from hearth import cared, curve, cushion  # noqa: E402
 from kit import fractal, linear, noise, run, smoothstep  # noqa: E402
 from solids import ball, box, cut, join, tube, turning  # noqa: E402
 
 FAMILIES = [
     {"kind": "ornament", "look": "beehive", "label": "Beehive", "shapes": ["straw", "log"], "triangles": 3400, "cage": 0.01},
-    {"kind": "ornament", "look": "barrow", "label": "Wheelbarrow", "shapes": ["flowers", "tipped"], "triangles": 3400, "cage": 0.01},
+    {"kind": "ornament", "look": "barrow", "label": "Wheelbarrow", "shapes": ["flowers", "tipped"], "triangles": 3490, "cage": 0.005, "shine": 512, "quality": 72},
     {"kind": "ornament", "look": "tent", "label": "Little tent", "shapes": ["cloth", "leaf"], "triangles": 3400, "cage": 0.01},
 ]
 STANDING = lambda q: q[:, [2, 1, 0]]
@@ -266,59 +266,139 @@ def barrow_parts():
     return parts
 
 
-def petals(dark, light, heart="#b98a45"):
+def petals(dark, light, throat=None):
+    """Thin petals of felted clay: deeper toward the middle, with fine lines that run outward."""
+
     def stuff(c):
         q = c["q"]
-        r = np.hypot(q[:, 0], q[:, 1])
-        colour = mix(linear(dark), linear(light), smoothstep(0.003, 0.018, r) + fractal(q * 90, 261, 2) * 0.3 + c["tint"] * 0.25)
-        return np.zeros(len(r)), mix(colour, linear(heart), smoothstep(0.0066, 0.0052, r) * (c["n"][:, 2] > 0.1))
+        a, r = np.arctan2(q[:, 1], q[:, 0]), np.linalg.norm(q, axis=1)
+        lines = fractal(np.stack([np.cos(a) * 13, np.sin(a) * 13, r * 30], -1), 261, 2)
+        colour = mix(linear(dark), linear(light), 0.10 + smoothstep(0.003, 0.017, r) * 0.85 + lines * 0.30 + c["tint"] * 0.12 + c["edge"] * 0.22 - c["hollow"] * 0.45)
+        if throat:
+            colour = mix(colour, linear(throat), smoothstep(0.0095, 0.0050, r) * 0.7)
+        c["rough"] = 0.70 + lines * 0.08
+        return lines * 0.0003, colour
 
     stuff.mossy = 0.0
     return stuff
 
 
-ROSE, CREAM, LILAC = petals("#8c4a4c", "#c98683"), petals("#b7a67f", "#e3d9bd"), petals("#66577a", "#a596b5")
-STALK = plain("#3c4a28", "#77864f")
+def pollen(c):
+    q = c["q"]
+    grains = fractal(q * 420, 262, 1)
+    c["rough"] = np.full(len(q), 0.80)
+    return grains * 0.0005, mix(linear("#8d5f2a"), linear("#d9ab58"), 0.60 + grains * 0.6 - c["hollow"] * 0.5)
 
 
-def flower(at, high, size, lean, heading, stuff, seed):
-    """A stalk, a head of five petals and two leaves, all thick enough to last."""
+def stalk(c):
+    """Stalks and leaves, with a pale rib along each leaf."""
+    cloud, up = fractal(c["q"] * 40 + c["part"][:, None] * 1.3, 201, 3), np.clip(c["n"][:, 2], 0, 1)
+    c["rough"] = 0.58 + cloud * 0.08
+    return cloud * 0.0004, mix(linear("#3c4a28"), linear("#7f8d56"), 0.42 + cloud * 0.4 + up * 0.18 + c["tint"] * 0.2 + c["edge"] * 0.35 - c["hollow"] * 0.4)
+
+
+pollen.mossy = stalk.mossy = 0.0
+ROSE, CREAM, LILAC = petals("#8c4a4c", "#cf8c88"), petals("#b09c6c", "#e6dcc0", "#c3a75f"), petals("#736391", "#ad9ebd")
+
+
+def petal(long, wide, thick, turn, rise, out, up=0.0):
+    """One rounded petal, a little hollow like a spoon, that starts `out` from the middle."""
+    m = turning(Z, turn) @ turning(Y, -rise)
+    at = turning(Z, turn) @ np.array([out, 0, up])
+
+    def field(p):
+        q = (p - at) @ m
+        t = q[:, 0] / long
+        # Narrow where it is held and widest beyond the middle.
+        half = wide * (0.86 + 0.26 * np.clip(t, -1, 1))
+        dish = q[:, 2] - 13.0 * (q[:, 1] ** 2 + 0.35 * q[:, 0] ** 2)
+        flat = (np.hypot(t, q[:, 1] / half) - 1) * wide * 0.8
+        k = np.stack([flat + thick, np.abs(dish) - thick * 0.2], -1)
+        return np.linalg.norm(np.maximum(k, 0), axis=-1) + np.minimum(k.max(-1), 0) - thick * 0.8
+
+    return field
+
+
+def open_head(size, seed):
+    """Five broad petals around a yellow button."""
+    crown = [petal(size * 0.52, size * 0.515, 0.0024, k * 72 + seed * 25, 20 + 6 * np.sin(k * 2.3 + seed), size * 0.53, 0.0016 * (k % 2)) for k in range(5)]
+    return join(*crown, soft=0.0012), ball((0.0056, 0.0056, 0.0048), (0, 0, 0.0034))
+
+
+def bell_head(size, seed):
+    """A cup with a softly waved rim that opens upward."""
+    deep = size * 0.95
+
+    def cup(p):
+        a, r, z = np.arctan2(p[:, 1], p[:, 0]), np.hypot(p[:, 0], p[:, 1]), p[:, 2] + 0.002
+        t = np.clip(z / deep, 0, 1.2)
+        lobes = np.abs(np.cos(a * 2.5 + seed))
+        wall = size * (0.18 + 0.72 * t ** 0.55 + 0.10 * lobes * t**2)
+        top = z - deep * (0.76 + 0.17 * lobes)
+        k = np.stack([(np.abs(r - wall) - 0.0024) * 0.75, top, -z], -1) + 0.0014
+        return np.linalg.norm(np.maximum(k, 0), axis=-1) + np.minimum(k.max(-1), 0) - 0.0014
+
+    foot = ball((size * 0.26, size * 0.26, 0.0045), (0, 0, 0.0005))
+    return join(cup, foot, soft=0.002), tube([(0, 0, 0.002), (0, 0, deep * 0.50)], [0.0032, 0.0048])
+
+
+def full_head(size, seed):
+    """A double flower: a ring of petals, and a smaller ring that stands up inside it."""
+    crown = [petal(size * 0.46, size * 0.52, 0.0025, k * 60 + seed * 31, 12 + 4 * np.sin(k * 1.9 + seed), size * 0.58) for k in range(6)]
+    inner = [petal(size * 0.33, size * 0.46, 0.0025, k * 90 + seed * 31 + 30, 46, size * 0.33, 0.0034) for k in range(4)]
+    return join(*crown, *inner, soft=0.0012), ball((0.0040, 0.0040, 0.0044), (0, 0, 0.0050))
+
+
+def blade(long, wide, turn, rise):
+    """A leaf that rises, bends over and is folded a little along its rib."""
+    m = turning(Z, turn)
+
+    def field(p):
+        q = p @ m
+        t = np.clip(q[:, 0] / long, 0, 1)
+        half = wide * np.sin(np.pi * np.clip(t, 0.02, 1) ** 0.75) ** 0.8
+        height = rise * long * (1.55 * t - 1.25 * t**2) + 0.42 * np.abs(q[:, 1])
+        side = np.hypot(np.maximum(np.abs(q[:, 1]) - half, 0), q[:, 0] - t * long)
+        return np.hypot(side, np.maximum(np.abs(q[:, 2] - height) * 0.85 - 0.0006, 0)) - 0.0017
+
+    return field
+
+
+def flower(at, high, size, lean, heading, stuff, seed, head):
+    """A stalk with its head and three leaves, all thick enough to last."""
     turns = [(X, lean), (Z, heading)]
     at = np.array(at, float)
-
-    def head(p):
-        a, r = np.arctan2(p[:, 1], p[:, 0]), np.hypot(p[:, 0], p[:, 1])
-        edge = size * (0.74 + 0.26 * np.abs(np.cos(a * 2.5 + seed)))
-        leaf = np.maximum((r - edge) * 0.7, np.abs(p[:, 2] - r * r * 9) - 0.0034) - 0.0008
-        return np.minimum(leaf, ball((0.0068, 0.0068, 0.0058), (0, 0, 0.003))(p))
-
-    stalk = tube([(0, 0, -0.012), (0.002, 0.001, high * 0.5), (0, 0, high)], [0.0042, 0.0036, 0.0034])
-    leaf = lambda p: np.minimum(*[ball((0.0150, 0.0062, 0.0034))((p - [k * 0.011, 0, high * 0.36]) @ turning(Y, -k * 34)) for k in (-1, 1)])
-    m = Part(head, 1, stuff, at, turns).turn
+    crown, heart = head(size, seed)
+    stem = curve([(0, 0, -0.012), (0.0022, 0.0012, high * 0.45), (0, 0, high)], [0.0040, 0.0033, 0.0032], 10)
+    leaves = [blade(0.0245 - 0.003 * (k % 2), 0.0078, seed * 47 + k * 124, 0.62 + 0.2 * (k % 2)) for k in range(3)]
+    facing = [(X, 16), *turns]
+    top = Part(crown, 1, stuff, at, turns).turn @ [0, 0, high]
     return [
-        Part(join(stalk, leaf, soft=0.002), (0.028, 0.012, high / 2 + 0.014), STALK, at, turns, (0, 0, high / 2)),
-        Part(head, (size * 1.05, size * 1.05, 0.013), stuff, at + m @ [0, 0, high], [(X, 16), *turns], tint=np.sin(seed * 2.1)),
+        *cared(0.6, Part(join(stem, *leaves, soft=0.0015), (0.028, 0.028, high / 2 + 0.014), stalk, at, turns, (0, 0, high / 2), tint=np.sin(seed * 1.3))),
+        *cared(1.0, Part(crown, (size * 1.15, size * 1.15, size * 0.95 + 0.004), stuff, at + top, facing, (0, 0, size * 0.45), tint=np.sin(seed * 2.1))),
+        *cared(1.0, Part(heart, (0.0075, 0.0075, 0.0120), pollen, at + top, facing, (0, 0, 0.004))),
     ]
 
 
 def barrow_flowers():
-    parts = barrow_parts()
+    parts = cared(0.22, *barrow_parts())
 
     def earth(p):
         top = p[:, 2] - 0.158 - 0.024 * np.clip(1 - (p[:, 0] / 0.12) ** 2 - (p[:, 1] / 0.09) ** 2, 0, 1)
         return np.maximum(tray_inside(p) - 0.004, top)
 
-    parts.append(Part(earth, (0.16, 0.10, 0.052), soil, middle=(0, 0, 0.140)))
+    parts += cared(0.05, Part(earth, (0.16, 0.10, 0.052), soil, middle=(0, 0, 0.140)))
     beds = ((-0.070, -0.020, 0.030), (0.030, 0.030, 0.034), (0.070, -0.034, 0.028), (-0.024, 0.046, 0.026))
-    parts += [Part(ball((s, s * 0.85, s * 0.6)), s, cushion, (x, y, 0.168)) for x, y, s in beds]
+    parts += cared(0.12, *[Part(ball((s, s * 0.85, s * 0.6)), s, cushion, (x, y, 0.168)) for x, y, s in beds])
     planted = (
         (-0.098, -0.040, 0.050, 0.0190, 14, -10, ROSE), (-0.064, 0.030, 0.078, 0.0205, 5, 20, CREAM), (-0.052, -0.050, 0.044, 0.0180, 20, 6, CREAM),
-        (-0.018, -0.006, 0.086, 0.0215, 8, 10, ROSE), (0.004, -0.058, 0.044, 0.0185, 24, 14, LILAC), (0.032, 0.044, 0.080, 0.0195, 2, -30, LILAC),
+        (-0.018, -0.006, 0.086, 0.0215, 8, 10, ROSE), (0.004, -0.058, 0.044, 0.0185, 24, 14, LILAC), (0.032, 0.044, 0.083, 0.0195, 2, -30, LILAC),
         (0.046, -0.020, 0.062, 0.0205, 14, 30, CREAM), (0.088, -0.048, 0.046, 0.0190, 20, 44, ROSE), (0.094, 0.022, 0.066, 0.0195, 12, 60, LILAC),
     )
+    heads = {id(ROSE): full_head, id(CREAM): open_head, id(LILAC): bell_head}
     for k, (x, y, high, size, lean, heading, stuff) in enumerate(planted):
-        parts += flower((x, y, 0.166), high, size, lean, heading, stuff, k)
-    return dict(parts=together(parts, (-0.012, 0, 0), (Z, 14)), moss=-0.16, soft=0.001, fine=0.0032, wet=-0.01, stain=0.4)
+        parts += flower((x, y, 0.166), high, size, lean, heading, stuff, k, heads[id(stuff)])
+    return dict(parts=together(parts, (-0.012, 0, 0), (Z, 14)), moss=-0.16, soft=0.001, fine=0.0024, wet=-0.01, stain=0.4)
 
 
 def pumpkin_skin(dark, light):

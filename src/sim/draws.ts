@@ -13,7 +13,7 @@ export interface Lately {
 }
 
 /** Trees that are in blossom. */
-const BLOSSOMS: ReadonlySet<ItemKind> = new Set(["cherry", "apple"]);
+export const BLOSSOMS: ReadonlySet<ItemKind> = new Set(["cherry", "apple"]);
 /** Before this a flower is still a bud, and a tree is young. */
 const OPEN = 0.6;
 /** Plants that stand or float in water where someone can sit on them. */
