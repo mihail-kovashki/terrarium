@@ -207,6 +207,15 @@ def knuckle(at, forward, size, spike, wing):
     return field
 
 
+def nearby(p, at, reach, solid):
+    """Measures a solid only where it is close, to save time."""
+    d = np.maximum(np.linalg.norm(p - at, axis=1) - reach, 0.012)
+    near = d < 0.013
+    if near.any():
+        d[near] = solid(p[near])
+    return d
+
+
 def bones(shape, draft):
     random = np.random.default_rng(SEED + 20)
     parts, joints = [], []
@@ -225,25 +234,23 @@ def bones(shape, draft):
             parts.append(lambda p, blade=Line(blade): blade(p * np.array([0.6, 1, 1])) * 0.9)
             parts.append(knuckle((x - 0.002, 0.064 + 0.006 * np.sin(k * 0.9), 0.008 + 0.003 * (k % 2)), (1, 0.10 * np.cos(k * 0.9), 0.03), 0.0300, 0.55, 0.35))
         low, high = (-0.23, -0.19, -0.055), (0.24, 0.17, 0.26)
+        joints = [np.array([-0.150 + 0.052 * k + 0.024, 0.066, 0.010]) for k in range(5)]
         turn, foot = turning((0, 0, 1), -16), 0.035
     else:
-        # A back, in a slow curve, going down into the ground at one end, with a leg bone beside it.
-        count = 8
-        t = np.linspace(0, 1, count)
-        line = np.stack([-0.175 + 0.35 * t, 0.045 * np.sin(t * 4.4 + 0.3) + 0.03, 0.026 + 0.030 * np.sin(np.pi * np.clip(t * 1.12, 0, 1)) - 0.030 * t], -1)
-        for k in range(count):
-            forward = line[min(k + 1, count - 1)] - line[max(k - 1, 0)]
-            parts.append(knuckle(line[k], forward, 0.0330 * (1 - 0.34 * t[k]), 1.25 - 0.5 * t[k], 0.42 - 0.2 * t[k]))
-        a, b = np.array([-0.120, -0.100, 0.012]), np.array([0.085, -0.128, 0.018])
-        side = np.array([0.13, 0.95, 0.0]) * 0.0125
-        shaft = Line(smooth([(*a, 0.0125), (*(a * 0.7 + b * 0.3 + (0, 0, 0.004)), 0.0092), (*(a * 0.3 + b * 0.7 + (0, 0, 0.004)), 0.0092), (*b, 0.0120)], 14))
-        parts.append(join(shaft, ball(0.0175, a + side), ball(0.0165, a - side), ball(0.0160, b + side * 0.9), ball(0.0150, b - side * 0.9), soft=0.012))
-        low, high = (-0.225, -0.165, -0.05), (0.215, 0.145, 0.17)
-        turn, foot = turning((0, 0, 1), 12), 0.030
-    if shape == "spine":
-        joints = [(line[k] + line[k + 1]) / 2 for k in range(count - 1)]
-    else:
-        joints = [np.array([-0.150 + 0.052 * k + 0.024, 0.066, 0.010]) for k in range(5)]
+        # A few stout bones of a back that has come apart: three still in line, two rolled away, and a leg bone.
+        backs = [
+            ((-0.132, 0.070, 0.026), 0.0530, -16, -8, 4), ((-0.048, 0.054, 0.024), 0.0500, -4, 7, -3), ((0.030, 0.056, 0.016), 0.0465, 10, -6, 6),
+            ((0.128, 0.098, 0.014), 0.0430, 52, 24, 12), ((0.150, -0.020, 0.020), 0.0400, -38, -66, 10),
+        ]
+        for at, size, a, b, c in backs:
+            m = turning((0, 0, 1), a) @ turning((1, 0, 0), b) @ turning((0, 1, 0), c)
+            parts.append(lambda p, at=np.array(at), size=size, m=m: nearby(p, at, size * 2.6, lambda q: drum_bone((q - at) @ m / size) * size * 0.8))
+        a, b = np.array([-0.150, -0.072, 0.014]), np.array([0.066, -0.118, 0.022])
+        side = np.array([0.21, 0.98, 0.0]) * 0.0165
+        shaft = Line(smooth([(*a, 0.0170), (*(a * 0.7 + b * 0.3 + (0, 0, 0.005)), 0.0118), (*(a * 0.3 + b * 0.7 + (0, 0, 0.005)), 0.0118), (*b, 0.0165)], 14))
+        parts.append(join(shaft, ball(0.0225, a + side), ball(0.0205, a - side), ball(0.0205, b + side * 0.9), ball(0.0190, b - side * 0.9), soft=0.014))
+        low, high = (-0.22, -0.16, -0.05), (0.22, 0.19, 0.16)
+        turn, foot = turning((0, 0, 1), 8), 0.034
     solid = join(*parts, soft=0.004)
     obj, p, out = carve(solid, low, high, 0.0028, 1, draft)
     relief, colour = bone_look(p, out, SEED + 30)

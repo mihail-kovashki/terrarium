@@ -133,7 +133,11 @@ try {
     });
     check(`the bench opens its drawer ${drawer}`, opened === drawer);
   }
-  const plain = await page.evaluate(() => [...document.querySelectorAll("#brushes button")].filter((button) => !button.querySelector("svg")).map((button) => button.textContent));
+  await page.locator(".drawer", { hasText: "Water" }).click({ timeout: 5_000 });
+  await page.locator("#wipe").click({ timeout: 5_000 });
+  check("the mister can wipe the glass as well", (await page.locator("#wipe").getAttribute("aria-pressed")) === "true");
+  await page.locator(".drawer", { hasText: "Plant" }).click({ timeout: 5_000 });
+  const plain = await page.evaluate(() => [...document.querySelectorAll("#brushes button, #other-brushes button")].filter((button) => !button.querySelector("svg")).map((button) => button.textContent));
   check(`every brush on the bench has its drawing${plain.length ? `, but not ${plain.join(", ")}` : ""}`, plain.length === 0);
   await page.locator("#more").click({ timeout: 5_000 });
   await page.locator("#tiles button").first().click({ timeout: 5_000 });
