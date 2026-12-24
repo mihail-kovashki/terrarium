@@ -1,0 +1,354 @@
+import { DAY_MS } from "../growth";
+import { createRandom, deriveSeed } from "../random";
+import { add, along, between, clamp, cross, ease, lerp, scale, sideOf, unit } from "../shapes/kit";
+import { noise, type Vec3 } from "../shapes/shape";
+
+/**
+ * A tree made of limbs that a player can cut and bend. What is kept is its seed,
+ * its age and what was done to it and when. The tree is worked out from those.
+ *
+ * It grows as wood does: only at the tips. A place on a limb never moves once it is
+ * there, so growth can add to what the player shaped and never undo it.
+ */
+export type Deed = Cut | Wire;
+
+/** Everything on a limb beyond this place went. */
+export interface Cut {
+  do: "cut";
+  /** The tree's age when it happened, in milliseconds. */
+  at: number;
+  /** The limb's name, as in `Limb`. */
+  limb: string;
+  /** How far along the limb. */
+  from: number;
+}
+
+/** A limb was wrapped in wire and bent near its foot. Angles are in radians, and those of several wires add up. */
+export interface Wire {
+  do: "wire";
+  at: number;
+  limb: string;
+  /** Around the upright axis. */
+  turn: number;
+  /** Up, or down when negative. */
+  rise: number;
+}
+
+export interface Limb {
+  /** Where it comes from: "0" is the trunk, "0/3" is on its third bud, and "0/3~1a" grew where that was cut. Never changes. */
+  name: string;
+  /** Its place in the list, or -1 for the trunk. */
+  parent: number;
+  /** How far along its parent it starts. */
+  foot: number;
+  /** 0 for the trunk, 1 for a branch on it, up to 3 for a twig. */
+  order: number;
+  /** How many cuts it owes its place to. The more there are, the finer everything on it is. */
+  finer: number;
+  /** Its middle, from its foot to its tip, `STEP` apart. */
+  path: Vec3[];
+  /** How long it is now, and would be if it were left alone. */
+  length: number;
+  full: number;
+  /** When its bud opened. */
+  born: number;
+  /** How long it takes to reach its full length. */
+  takes: number;
+  /** Its thickness when old, at its foot. */
+  stout: number;
+  /** When its tip was cut off, unless it grew again. */
+  cutAt?: number;
+  /** Fine wood does not fork when it is cut. It grows again from there, so that a tree which is clipped for years stays a tree. */
+  regrows: boolean;
+  /** Where and when it began to grow again. */
+  again?: { from: number; at: number };
+  /** When it was last wired, while the wire is still on it. */
+  wiredAt?: number;
+}
+
+/** How far apart the points of a path are. */
+export const STEP = 0.03;
+const COLLAR = 0.045;
+/** A cut this close to the foot of a branch takes it away for good. */
+export const collarOf = ({ full }: Pick<Limb, "full">): number => Math.min(COLLAR, full * 0.3);
+/** This much of the trunk always stays, so that there is always a tree. */
+export const LEAST_TRUNK = 0.2;
+/** After this long the wire comes off by itself, and the limb stays as it was bent. */
+export const WIRE_STAYS = 12 * DAY_MS;
+/** The furthest that all wires together bend a limb. */
+const MOST_BENT = 1.3;
+/** A tree to begin with has been left alone for this long. */
+export const STARTS_AT = 45 * DAY_MS;
+const UP: Vec3 = [0, 1, 0];
+
+interface Plan {
+  name: string;
+  parent: number;
+  foot: number;
+  order: number;
+  finer: number;
+  at: Vec3;
+  towards: Vec3;
+  full: number;
+  born: number;
+  /** It can be no thicker than what it stands on. */
+  most: number;
+}
+
+/** By order: how long its growing takes in days, the space between buds, and where the first one is. */
+const ORDERS = [
+  { days: 30, apart: 0.052, first: 0.27, stout: (full: number) => 0.012 + full * 0.06 },
+  { days: 18, apart: 0.046, first: 0.09, stout: (full: number) => 0.012 + full * 0.045 },
+  { days: 8, apart: 0.027, first: 0.03, stout: (full: number) => 0.004 + full * 0.03 },
+  { days: 5, apart: Infinity, first: Infinity, stout: () => 0.0032 },
+] as const;
+
+const HOUR = DAY_MS / 24;
+/** By order, after how many cuts a limb no longer forks. */
+const FORKS = [2, 2, 1, 0] as const;
+/** Fine wood waits this long before it grows again. */
+const RESTS = 12 * HOUR;
+
+/** When the tip of a limb passed this place, for the last time. */
+export function passed({ born, takes, full, again }: Pick<Limb, "born" | "takes" | "full" | "again">, s: number): number {
+  const [at, from] = again && s > again.from ? [again.at, again.from] : [born, 0];
+  return at + takes * (1 - Math.sqrt(Math.max(1 - (s - from) / (full - from), 0)));
+}
+
+/** How long a limb is at a time, if nothing more is done to it. */
+function lengthAt({ born, takes, full, again }: Pick<Limb, "born" | "takes" | "full" | "again">, now: number): number {
+  const [at, from] = again ? [again.at, again.from] : [born, 0];
+  return from + (full - from) * (1 - (1 - clamp((now - at) / takes)) ** 2);
+}
+
+/** The radius of a limb at a place. Wood only ever gets thicker, quickly at first and then for a year and more. */
+export function radiusAt(limb: Limb, s: number, now: number): number {
+  const days = Math.max(now - passed(limb, s), 0) / DAY_MS;
+  const age = 0.3 + 0.55 * (1 - Math.exp(-days / 14)) + 0.4 * (1 - Math.exp(-days / 200));
+  // It is slender towards a tip that still grows, and blunt where it was cut.
+  const slender = limb.cutAt === undefined ? 0.22 + 0.78 * ease(0, limb.full * 0.3, limb.length - s) : 1;
+  return limb.stout * age * slender * (1 - 0.8 * (s / limb.full));
+}
+
+/** How thick a limb gets at a place in the end. */
+const stoutAt = ({ stout, full }: Limb, s: number) => stout * 1.25 * (1 - 0.8 * (s / full));
+
+export function pointAt({ path, length }: Limb, s: number): Vec3 {
+  const last = path.length - 1;
+  const i = Math.min(Math.floor(s / STEP), last - 1);
+  const from = path[i]!;
+  const to = path[i + 1]!;
+  // The last piece is shorter than the others.
+  const piece = i === last - 1 ? length - i * STEP : STEP;
+  const t = clamp((s - i * STEP) / (piece || 1));
+  return [lerp(from[0], to[0], t), lerp(from[1], to[1], t), lerp(from[2], to[2], t)];
+}
+
+export function forwardAt({ path }: Limb, s: number): Vec3 {
+  const i = Math.min(Math.floor(s / STEP), path.length - 2);
+  const [a, b] = [path[Math.max(i - 1, 0)]!, path[i + 1]!];
+  return unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+}
+
+/** All limbs of the tree at this age, each after the one it grows on. */
+export function growLimbs(seed: number, deeds: readonly Deed[], now: number): Limb[] {
+  const done = new Map<string, Deed[]>();
+  for (const deed of deeds) {
+    if (deed.at > now) continue;
+    const list = done.get(deed.limb);
+    if (list) list.push(deed);
+    else done.set(deed.limb, [deed]);
+  }
+
+  const limbs: Limb[] = [];
+  const grow = (plan: Plan): void => {
+    if (plan.born >= now) return;
+    const { name, order, finer, full } = plan;
+    const own = deriveSeed(seed, hash(name));
+    const random = createRandom(own);
+    const kind = ORDERS[order]!;
+    const limb: Limb = {
+      name,
+      parent: plan.parent,
+      foot: plan.foot,
+      order,
+      finer,
+      path: [],
+      length: 0,
+      full,
+      born: plan.born,
+      takes: kind.days * DAY_MS * (finer > 0 ? 0.55 : 1) * between(random, 0.85, 1.15),
+      stout: Math.min(kind.stout(full), plan.most),
+      regrows: finer >= FORKS[order]!,
+    };
+    /** What was done to it since its bud opened. One that grew again may have had buds here before. */
+    const deedsHere = (done.get(name) ?? []).filter(({ at }) => at > plan.born);
+
+    let [turn, rise, cuts, went] = [0, 0, 0, 0];
+    for (const deed of deedsHere) {
+      if (deed.do === "wire") {
+        turn += deed.turn;
+        rise += deed.rise;
+        if (now - deed.at < WIRE_STAYS) limb.wiredAt = deed.at;
+      } else {
+        const long = limb.cutAt === undefined ? lengthAt(limb, deed.at) : limb.length;
+        cuts++;
+        if (deed.from >= long) continue;
+        went = long - deed.from;
+        if (limb.regrows && deed.from >= collarOf(limb)) limb.again = { from: deed.from, at: deed.at + RESTS };
+        else {
+          limb.length = deed.from;
+          limb.cutAt = deed.at;
+        }
+      }
+    }
+    if (limb.cutAt === undefined) limb.length = lengthAt(limb, now);
+    limb.path = pathOf(plan, own, limb.length, clamp(turn, -MOST_BENT, MOST_BENT), clamp(rise, -MOST_BENT, MOST_BENT));
+    const index = limbs.push(limb) - 1;
+
+    // Buds along it. One that the tip has not reached yet waits, and a twig has none.
+    const side = random() < 0.5 ? 1 : -1;
+    const phase = random() * Math.PI * 2;
+    const last = order < 3 ? full * 0.97 : 0;
+    for (let bud = 0, s = Math.min(kind.first, full * 0.28); s < last; bud++, s += kind.apart) {
+      const [far, bias, lean] = [between(random, 0.75, 1.2), between(random, -0.3, 0.3), between(random, -0.12, 0.12)];
+      if (s >= limb.length) continue;
+      const u = s / full;
+      const next = sizeOf(order, full, s, u) * far;
+      if (next < 0.035) continue;
+      const forward = forwardAt(limb, s);
+      const level = sideOf(forward);
+      let towards: Vec3;
+      if (order === 0) {
+        // Around the trunk, each well away from the last.
+        const angle = phase + bud * 2.4 + bias;
+        const up = lerp(0.35, 1, u) + lean;
+        towards = unit([Math.cos(angle), up, Math.sin(angle)]);
+      } else {
+        const hand = bud % 2 === 0 ? side : -side;
+        towards = unit(add(add(scale(forward, 0.75), scale(level, hand * (0.85 + bias))), scale(UP, 0.22 + lean)));
+      }
+      grow({
+        name: `${name}/${bud}`,
+        parent: index,
+        foot: s,
+        order: order + 1,
+        finer,
+        at: pointAt(limb, s),
+        towards,
+        full: next,
+        born: passed(limb, s) + (order === 0 ? 2 : 1) * DAY_MS,
+        most: stoutAt(limb, s) * 0.72,
+      });
+    }
+
+    // A cut also wakes the buds that slept between the others, which is why a tree grows dense when it is clipped.
+    const woken = deedsHere.find((deed) => deed.do === "cut");
+    if (woken && finer < 2 && (order === 1 || order === 2) && limb.length >= collarOf(limb)) {
+      for (let k = 0, s = Math.min(kind.first, full * 0.28) - kind.apart / 2; s < limb.length; k++, s += kind.apart / (order === 1 ? 2 : 1)) {
+        const [far, late] = [between(random, 0.75, 1.2), between(random, 0, 48)];
+        if (s < collarOf(limb) / 2 || passed(limb, s) > woken.at) continue;
+        const forward = forwardAt(limb, s);
+        const hand = k % 2 === 0 ? 1 : -1;
+        grow({
+          name: `${name}+${k}`,
+          parent: index,
+          foot: s,
+          order: order + 1,
+          finer: finer + 1,
+          at: pointAt(limb, s),
+          towards: unit(add(add(scale(forward, 0.6), scale(sideOf(forward), hand * 0.7)), scale(UP, 0.45))),
+          full: (order === 1 ? 0.1 : 0.06) * far,
+          born: woken.at + (20 + late) * HOUR,
+          most: stoutAt(limb, s) * 0.6,
+        });
+      }
+    }
+
+    // Where it was cut, new shoots carry on. They make up for a good part of what went, and never for all of it.
+    if (limb.cutAt === undefined || (order > 0 && limb.length < collarOf(limb))) return;
+    const forward = forwardAt(limb, limb.length);
+    const level = sideOf(forward);
+    const across = cross(level, forward);
+    const count = order === 0 ? 4 : 2;
+    const [spin, back] = [random() * Math.PI * 2, order === 0 ? 0.035 : 0.004];
+    for (let i = 0; i < count; i++) {
+      const [far, late] = [between(random, 0.8, 1.15), between(random, 0, 14)];
+      const angle = order === 0 ? spin + i * 2.4 : (i === 0 ? 0 : Math.PI) + between(random, -0.5, 0.5);
+      const out = add(scale(level, Math.cos(angle)), scale(across, Math.sin(angle)));
+      const leads = order === 0 && i === 0;
+      const s = Math.max(limb.length - (leads ? 0.01 : back * (i + 1)), limb.length * 0.6);
+      const wanted = went * (leads ? 0.85 : order === 0 ? 0.6 : 0.62) * far;
+      grow({
+        name: `${name}~${cuts}${"abcd"[i]}`,
+        parent: index,
+        foot: s,
+        // The leader is a trunk again. Beside it, branches sprout.
+        order: order === 0 && !leads ? 1 : order,
+        finer: finer + 1,
+        at: pointAt(limb, s),
+        towards: unit(along(along(forward, out, leads ? 0.25 : 0.62), UP, 0.12)),
+        full: Math.max(wanted, 0.05),
+        born: limb.cutAt + (10 + late) * HOUR,
+        most: stoutAt(limb, s) * 0.85,
+      });
+    }
+  };
+
+  grow({ name: "0", parent: -1, foot: 0, order: 0, finer: 0, at: [0, -0.03, 0], towards: UP, full: 1.18, born: 0, most: Infinity });
+  return limbs;
+}
+
+/** How long a limb gets that starts at this place of another one. */
+function sizeOf(order: number, full: number, s: number, u: number): number {
+  if (order === 0) return Math.min(lerp(0.78, 0.24, u ** 0.9), full * 0.62);
+  if (order === 1) return Math.min(0.05 + (full - s) * 0.42, 0.24);
+  return Math.min(0.045 + (full - s) * 0.3, 0.085);
+}
+
+/** It winds as it goes, and never depends on how far it has come. */
+function pathOf({ at, towards, order, full }: Plan, seed: number, length: number, turn: number, rise: number): Vec3[] {
+  const path: Vec3[] = [at];
+  const phase = noise(seed, 0.5, 0, 0) * Math.PI * 2;
+  let now = at;
+  for (let s = 0; s < length - 1e-6; s += STEP) {
+    const u = s / full;
+    let heading = Math.atan2(towards[2], towards[0]);
+    let pitch = Math.asin(clamp(towards[1], -1, 1));
+    const wander = (part: number, often: number) => noise(seed + part, s * often, 0, 0) - 0.5;
+    if (order === 0 && full > 0.5) {
+      // Swings one way and back, less and less towards the top.
+      heading = phase + 0.5 * Math.sin(u * 5);
+      pitch = Math.PI / 2 - 0.62 * Math.sin(u * 7.4 + 0.35) * (1 - 0.55 * u);
+    } else {
+      heading += wander(1, 9) * (order === 1 ? 1 : 0.7);
+      // Branches level out on their way, and lift their tips to the light.
+      pitch = lerp(pitch, order === 0 ? 1.35 : 0.12, ease(0, 0.6, u) * 0.7) + wander(2, 11) * 0.8 + 0.35 * ease(0.6, 1, u);
+    }
+    const bent = ease(0, 0.3, u + 0.06);
+    heading += turn * bent;
+    pitch = clamp(pitch + rise * bent, -1.5, order === 0 ? 3 : 1.55);
+    const pace = Math.min(STEP, length - s);
+    now = along(now, [Math.cos(pitch) * Math.cos(heading), Math.sin(pitch), Math.cos(pitch) * Math.sin(heading)], pace);
+    path.push(now);
+  }
+  if (path.length === 1) path.push(along(at, towards, 1e-4));
+  return path;
+}
+
+/** A number for a name, the same everywhere. */
+function hash(name: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
+
+/** Which limbs would go with everything beyond this place, the limb itself left out. */
+export function beyond(limbs: readonly Limb[], limb: number, from: number): Set<number> {
+  const gone = new Set<number>();
+  for (let i = limb + 1; i < limbs.length; i++) {
+    const { parent, foot } = limbs[i]!;
+    if (gone.has(parent) || (parent === limb && foot >= from)) gone.add(i);
+  }
+  return gone;
+}

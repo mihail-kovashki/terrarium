@@ -1,0 +1,60 @@
+/* Only what the page with the bonsai has beside the bar and the canvas. */
+#words,
+#back,
+#again {
+  position: fixed;
+  margin: 0;
+  color: #5d5b4f;
+  font: 400 14px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+#words {
+  bottom: 92px;
+  left: 0;
+  right: 0;
+  padding: 0 24px;
+  text-align: center;
+  pointer-events: none;
+}
+
+#back {
+  top: 20px;
+  left: 24px;
+  text-underline-offset: 3px;
+}
+
+#again {
+  top: 16px;
+  right: 20px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+#back:focus-visible,
+#again:focus-visible {
+  outline: 2px solid #6c7f58;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+#scene.cutting {
+  cursor: crosshair;
+}
+
+@media (max-width: 720px) {
+  .bar {
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+    overflow-x: auto;
+    justify-content: safe center;
+  }
+
+  .bar button {
+    flex: none;
+    padding: 9px 11px;
+  }
+}

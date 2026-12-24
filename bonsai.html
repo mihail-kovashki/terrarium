@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>A bonsai</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/bonsai/bonsai.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-label="A small tree in an open tray"></canvas>
+    <p id="words" role="status"></p>
+    <a id="back" href="./">Back to the jars</a>
+    <div class="bar" role="toolbar" aria-label="Tools">
+      <button id="cut" type="button" title="Click a branch to cut it there (C)">Cut</button>
+      <button id="clip" type="button" title="Stroke over the leaves to shorten the twigs under the pointer (V)">Clip</button>
+      <button id="wire" type="button" title="Take hold of a branch and bend it (B)">Wire</button>
+      <span class="divider"></span>
+      <button id="undo" type="button" title="Undo (⌘Z)">Undo</button>
+      <button id="redo" type="button" title="Redo (⇧⌘Z)">Redo</button>
+      <span class="divider"></span>
+      <button id="day" type="button" title="For trying it out: let a day pass">+ 1 day</button>
+      <button id="week" type="button" title="For trying it out: let a week pass">+ 1 week</button>
+      <button id="life" type="button" title="From its first shoot to today, with everything you did">Watch its life</button>
+    </div>
+    <button id="again" type="button" title="Start with another young tree. This one goes for good">Another tree</button>
+    <script type="module" src="/src/bonsai/start.ts"></script>
+  </body>
+</html>
