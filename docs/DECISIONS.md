@@ -1003,3 +1003,12 @@ The other two are small pictures on white paper, laid down beside the jar on a r
 They come when nothing else speaks and the hand is still, only to a jar with six things in it, and go after half a minute. While the first day is drawn, the jar stands still for a moment, because both share their light. All of it is behind the switch `doors`.
 
 Films, the spoon, the path and precise tools are left to be found. The surprises of a landscape are never hinted at.
+
+## The camera begins with finished pictures
+
+A good picture of a jar takes the right side, height, light and sharpness at once, and most people never try the four together. So when the camera opens, up to six small pictures of the player's own jar lie beside the frame: as they see it now, whole in the last light, one or two things close up, at night, and from above. Pressing one goes to exactly where it was taken, and everything can still be changed from there (`src/app/angles.ts`, behind the switch `angles`).
+
+- Whatever has the most to look at is chosen first: a figure or something built, then flowers and mushrooms, then the largest plant. Moss, climbers and stones are never the subject. What came by itself isn't either, so that nothing hidden is given away.
+- A figure is seen from its front. For the rest the camera goes round until as little as possible stands in the way, and if nothing works there is no close-up.
+- A place that is dark at any hour gets no evening and no night.
+- Each is drawn by the same lens as the real picture, 184 pixels wide and in ten steps instead of 96, one after the other.
