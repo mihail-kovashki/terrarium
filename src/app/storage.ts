@@ -1,6 +1,7 @@
 import { deserialize, serialize } from "../sim/save";
 import { FIRST_LANDSCAPE, newJar, PICTURE_SEED } from "../landscape";
 import type { JarState } from "../sim/state";
+import { LAST_LOOK } from "./waiting";
 import { giveUpOldest, keepOlder, olderCopies, type OlderCopy } from "./olderCopies";
 
 export const SAVE_KEY = "terrarium.save";
@@ -100,7 +101,9 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
       try {
         return store!.setItem(key, value);
       } catch (error) {
-        if (!giveUpOldest(store!)) throw error;
+        // How a jar looked last is only for show.
+        if (store!.getItem(LAST_LOOK)) store!.setItem(LAST_LOOK, "");
+        else if (!giveUpOldest(store!)) throw error;
       }
     }
   };

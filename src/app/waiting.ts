@@ -4,6 +4,8 @@
  * first question, so it must not import anything large.
  */
 
+import { readKeptJson } from "./kept";
+
 /** What there is a picture of. `npm run pictures -- --welcome` takes them. */
 export type Pictured = "planted" | "empty";
 
@@ -41,21 +43,25 @@ export function sizeOf(width: number, height: number): { width: number; height: 
 /** Has a picture fetched before it is wanted. */
 export const fetchPicture = (what: Pictured): void => void (new Image().src = fileOf(what));
 
-let shown: Pictured | undefined;
+/** How large a picture is shown in a window, and how far the jar in it was moved up. */
+type Frame = (width: number, height: number) => { width: number; height: number; lifted: number };
+/** What is shown, or is about to be. */
+let shown: string | undefined;
+let frame: Frame = sizeOf;
 /** How far the game has moved the jar up, once it is known. */
 let raised: number | undefined;
 /** What is left of that beside the usual room goes for the whole picture. It is only a few points. */
 const settle = () => {
-  const { lifted } = sizeOf(window.innerWidth, window.innerHeight);
+  const { lifted } = frame(window.innerWidth, window.innerHeight);
   place()?.style.setProperty("--lifted", `${lifted - (raised ?? lifted)}px`);
 };
 
 /** Puts a picture where the jar will be. Once the jar can be seen, it does nothing. */
-export async function standIn(what: Pictured): Promise<void> {
-  shown = what;
+async function put(source: string, framed: Frame): Promise<void> {
+  shown = source;
   const image = new Image();
   image.alt = "";
-  image.src = fileOf(what);
+  image.src = source;
   try {
     await image.decode();
   } catch {
@@ -63,9 +69,10 @@ export async function standIn(what: Pictured): Promise<void> {
     return;
   }
   const coming = place();
-  if (!coming || coming.classList.contains("melting") || shown !== what) return;
+  if (!coming || coming.classList.contains("melting") || shown !== source) return;
+  frame = framed;
   const fit = () => {
-    const { width, height } = sizeOf(window.innerWidth, window.innerHeight);
+    const { width, height } = framed(window.innerWidth, window.innerHeight);
     Object.assign(image.style, { width: `${width}px`, height: `${height}px` });
     settle();
   };
@@ -73,10 +80,60 @@ export async function standIn(what: Pictured): Promise<void> {
   window.addEventListener("resize", fit);
   // The one before stays below it until it is there.
   const before = coming.querySelectorAll("img");
+  // The first one is there at once, because the page may stand still before it has faded in.
+  if (before.length === 0) image.style.animation = "none";
   coming.append(image);
   coming.classList.add("pictured");
   image.addEventListener("animationend", () => before.forEach((one) => one.remove()), { once: true });
 }
+
+/** Puts there what somebody new is about to get. */
+export const standIn = (what: Pictured): Promise<void> => put(fileOf(what), sizeOf);
+
+/** Where the browser keeps how a jar looked when it was last seen. It is only for show, and `storage.ts` throws it away when a jar needs the room. */
+export const LAST_LOOK = "terrarium.lastLook";
+export interface LastLook {
+  /** Whose jar it is, and from where it was seen. */
+  seed: number;
+  view: unknown;
+  /** The window then, how narrow it could have been for that vessel, and how far the jar was moved up. */
+  width: number;
+  height: number;
+  narrowest: number;
+  lifted: number;
+  /** The picture itself, as an address. */
+  picture: string;
+}
+
+/** The jar's size goes by this. */
+const scaleOf = (width: number, height: number, narrowest: number) => Math.min(height, width / narrowest);
+/** How the picture of a jar has to be shown in another window. */
+export const frameOf =
+  ({ narrowest, ...then }: Pick<LastLook, "width" | "height" | "narrowest" | "lifted">): Frame =>
+  (width, height) => {
+    const larger = scaleOf(width, height, narrowest) / scaleOf(then.width, then.height, narrowest);
+    return { width: then.width * larger, height: then.height * larger, lifted: then.lifted * larger };
+  };
+
+/** The last look at the jar that is about to be opened, if there is one that still fits it. */
+export function lastLookAt(look: Partial<LastLook> | undefined, jar: { seed?: unknown; view?: unknown } | undefined, width: number, height: number): LastLook | undefined {
+  if (!look || !jar || typeof look.picture !== "string" || !look.picture.startsWith("data:image/")) return undefined;
+  if (look.seed !== jar.seed || JSON.stringify(look.view) !== JSON.stringify(jar.view)) return undefined;
+  if (![look.width, look.height, look.narrowest].every((one) => typeof one === "number" && one > 0) || typeof look.lifted !== "number") return undefined;
+  // In a window of another shape there would be nothing beside it.
+  const now = frameOf(look as LastLook)(width, height);
+  return now.width >= width - 1 && now.height >= height - 1 ? (look as LastLook) : undefined;
+}
+
+/** Shows a returning player their own jar as they left it. */
+export function standInOwn(): void {
+  const look = lastLookAt(readKeptJson(LAST_LOOK) as LastLook | undefined, readKeptJson("terrarium.save") as { seed?: unknown } | undefined, window.innerWidth, window.innerHeight);
+  if (!look) return;
+  own = true;
+  void put(look.picture, frameOf(look));
+}
+/** Whether it is the player's own jar, whose light is the right one already. */
+let own = false;
 
 /** Whether a picture stands in front of the jar. */
 export function isCovered(): boolean {
@@ -105,7 +162,7 @@ export function melt(hour = new Date().getHours() + new Date().getMinutes() / 60
   const coming = place();
   if (!coming) return;
   if (!coming.classList.contains("pictured")) return coming.remove();
-  const takes = hour >= DAY.from && hour <= DAY.to ? MELTS_MS.day : MELTS_MS.else;
+  const takes = own || (hour >= DAY.from && hour <= DAY.to) ? MELTS_MS.day : MELTS_MS.else;
   coming.style.setProperty("--melts", `${takes}ms`);
   coming.classList.add("melting");
   setTimeout(() => coming.remove(), takes);

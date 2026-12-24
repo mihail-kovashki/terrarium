@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { NARROWEST, SHAPES, sizeOf } from "../src/app/waiting";
+import { frameOf, LAST_LOOK, lastLookAt, NARROWEST, SHAPES, sizeOf } from "../src/app/waiting";
+import { openJar, SAVE_KEY, type Store } from "../src/app/storage";
 import { JAR } from "../src/sim/jar";
 
 describe("the picture that stands where the jar will be", () => {
@@ -21,5 +22,45 @@ describe("the picture that stands where the jar will be", () => {
     // Only very wide windows show more than there is in the picture.
     expect(picture.width).toBeGreaterThanOrEqual(width - 1);
     expect(picture.height).toBeGreaterThanOrEqual(height - 1);
+  });
+});
+
+describe("the last look at a player's own jar", () => {
+  const view = { azimuth: 0.4, polar: 1.1, distance: 7, at: { x: 0, y: 1, z: 0 } };
+  const jar = { seed: 7, view };
+  const look = { seed: 7, view, width: 1500, height: 1000, narrowest: 0.64, lifted: 20, picture: "data:image/webp;base64,AAAA" };
+
+  it("is shown as large as the jar will be", () => {
+    expect(frameOf(look)(1500, 1000)).toEqual({ width: 1500, height: 1000, lifted: 20 });
+    expect(frameOf(look)(1200, 800)).toEqual({ width: 1200, height: 800, lifted: 16 });
+    // Where the window is narrower than the jar, its size goes by the width.
+    expect(frameOf({ ...look, width: 400, height: 800 })(300, 600).width).toBeCloseTo(300, 6);
+  });
+
+  it("is only shown for the same jar, seen from the same place, in a window it fills", () => {
+    expect(lastLookAt(look, jar, 1500, 1000)).toBe(look);
+    expect(lastLookAt(look, { ...jar, seed: 8 }, 1500, 1000)).toBeUndefined();
+    expect(lastLookAt(look, { ...jar, view: { ...view, azimuth: 0.5 } }, 1500, 1000)).toBeUndefined();
+    expect(lastLookAt(look, jar, 1900, 1000)).toBeUndefined();
+    expect(lastLookAt(look, undefined, 1500, 1000)).toBeUndefined();
+    expect(lastLookAt(undefined, jar, 1500, 1000)).toBeUndefined();
+    expect(lastLookAt({ ...look, picture: "https://example.com/a.png" }, jar, 1500, 1000)).toBeUndefined();
+    expect(lastLookAt({ ...look, narrowest: 0 }, jar, 1500, 1000)).toBeUndefined();
+  });
+
+  it("makes room for a jar", () => {
+    const all = new Map<string, string>([[LAST_LOOK, "x".repeat(50_000)]]);
+    const store: Store = {
+      getItem: (key) => all.get(key) ?? null,
+      setItem(key, value) {
+        const others = [...all].reduce((sum, [name, text]) => sum + (name === key ? 0 : text.length), 0);
+        if (others + value.length > 52_000) throw new Error("full");
+        all.set(key, value);
+      },
+    };
+    const opened = openJar(() => store, 0, 7);
+    expect(opened.save(opened.state)).toBe(true);
+    expect(all.get(SAVE_KEY)?.length).toBeGreaterThan(2_000);
+    expect(all.get(LAST_LOOK)).toBe("");
   });
 });
