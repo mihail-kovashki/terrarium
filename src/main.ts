@@ -26,7 +26,6 @@ import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
 import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
-import { onMac } from "./app/keyNames";
 import { createLately } from "./app/lately";
 import { createLook } from "./app/look";
 import { createHand } from "./app/hand";
@@ -561,8 +560,10 @@ for (const end of ["pointerup", "pointercancel"] as const) {
   });
 }
 
-// A Mac shows scrollbars only while they are used, and others all the time.
-if (!onMac()) document.documentElement.dataset.bars = "always";
+// Some systems always show scrollbars, and a Mac does once a mouse is plugged in. Then they take room.
+const probe = document.body.appendChild(Object.assign(document.createElement("div"), { style: "position: absolute; width: 50px; overflow-y: scroll; visibility: hidden" }));
+if (probe.offsetWidth > probe.clientWidth) document.documentElement.dataset.bars = "always";
+probe.remove();
 
 // Ctrl and a click would otherwise open the browser's menu on a Mac.
 canvas.addEventListener("contextmenu", (event) => event.preventDefault());
