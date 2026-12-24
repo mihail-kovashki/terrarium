@@ -100,6 +100,15 @@
   color: inherit;
 }
 
+/* All eleven fit beside the drawers on a laptop. */
+#bench :is(#brushes, #other-brushes) button {
+  scroll-margin: 0 24px;
+}
+
+#bench .pane:has(#other-brushes.open) :is(.thing, #brushes button, #other-brushes button) {
+  min-width: 64px;
+}
+
 /* One that was taken in hand by its key shows as well. */
 #bench #other-brushes:not(.open) button[aria-pressed="false"],
 #bench[data-brushing="false"] #other-brushes:not(.open) button {
@@ -245,6 +254,41 @@
 
 .benched :is(#ground-kinds, #more-brushes, #brush-row > .divider) {
   display: none;
+}
+
+/* A material shows its colour, and the chosen one its name too, as among the layers. */
+.benched #materials button:not([aria-pressed="true"]) .name {
+  display: none;
+}
+
+.benched #materials button:not([aria-pressed="true"]) {
+  padding: 7px;
+}
+
+/* All nine in one row on a phone. */
+@media (max-width: 760px) {
+  .benched #materials button:not([aria-pressed="true"]) {
+    padding: 7px 4px;
+  }
+}
+
+/* With the spoon there is only the chosen one, until it is pressed. */
+.benched #ground.spooning:not(.choosing) {
+  flex-direction: row;
+}
+
+.benched #ground.spooning:not(.choosing) #materials button:not([aria-pressed="true"]) {
+  display: none;
+}
+
+.benched #ground.spooning:not(.choosing) #materials button[aria-pressed="true"]::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin: 0 2px 3px 7px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  rotate: 45deg;
 }
 
 /* The jar's own label */

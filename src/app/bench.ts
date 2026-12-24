@@ -147,8 +147,19 @@ export function createBench({ state, ground, hasWater, away, waits, raise }: Opt
     return { name, button };
   });
   // The brushes stay in sight while layers are poured, and choosing one takes it in hand again.
+  // With the spoon, the material only matters for a click that adds some, so the others wait behind the chosen one.
+  const panel = find("#ground");
+  find("#materials").addEventListener("click", () => panel.classList.toggle("choosing"));
+  /** On a narrow screen the tools go on beyond the edge, and one taken by its key may lie there. */
+  const inSight = new MutationObserver((changes) => {
+    for (const { target } of changes) {
+      if (target instanceof HTMLElement && target.getAttribute("aria-pressed") === "true") target.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  });
   for (const row of [brushes, others]) {
+    inSight.observe(row, { subtree: true, attributeFilter: ["aria-pressed"] });
     row.addEventListener("click", () => {
+      panel.classList.remove("choosing");
       if (!isInHand("#shape-ground")) ground.shape(true);
     });
   }
