@@ -11,6 +11,7 @@ import { catchUp, DAY_MS } from "../sim/growth";
 import { serialize } from "../sim/save";
 import type { JarState } from "../sim/state";
 import { ageOf } from "./age";
+import { foundDoor } from "./doors";
 import { download, share, sharesPictures } from "./download";
 import { hourAlong } from "./hourControl";
 import { createGlows, darkAt, lowSunAt, NIGHT_HOUR, NO_GLOWS, readGlows, type Glows } from "./evening";
@@ -27,6 +28,8 @@ import { allTrees } from "./trees";
 interface Options {
   renderer: THREE.WebGLRenderer;
   current: JarState;
+  /** Whether plants are on their way into it. */
+  planting(): boolean;
   /** The other jars. */
   shelf(): Shelved[];
   /** Those that can't be read, and so can't be shown. */
@@ -262,7 +265,7 @@ export function createShelf(options: Options) {
     return {
       id: state.seed,
       label: landscapeOf(state.landscape).label,
-      age: state.aside ? `${ageOf(state)}, as you had it` : ageOf(state),
+      age: state.aside ? `${ageOf(state)}, as you had it` : ageOf(state, !shelved && options.planting()),
       names: "Name of the jar",
       size: { wide: wideOf(vessel), high: rim + 0.42 },
       outline: () => outlineOf(vessel, UNIT),
@@ -489,6 +492,7 @@ export function createShelf(options: Options) {
       options.closed();
       return;
     }
+    foundDoor("shelf");
     const others = options.shelf().reverse().map((shelved): Place => {
       catchUp(shelved.state, Date.now());
       return placeOfJar(shelved.state, shelved);
@@ -559,6 +563,7 @@ export function createShelf(options: Options) {
 
   return {
     see,
+    close: () => show(false),
     get open() {
       return open;
     },
