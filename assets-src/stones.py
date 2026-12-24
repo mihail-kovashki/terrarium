@@ -23,7 +23,7 @@ FAMILIES = [
     {"kind": "rock", "look": "sandstone", "label": "Carved sandstone", "shapes": ["arch", "hoodoo"], "triangles": 3000, "cage": 0.018},
     {"kind": "rock", "look": "granite", "label": "Granite", "shapes": ["boulder", "split", "tor"], "triangles": 2600, "cage": 0.018},
     {"kind": "rock", "look": "lava", "label": "Lava rock", "shapes": ["lump", "spire", "ropes"], "triangles": 3200, "cage": 0.018},
-    {"kind": "rock", "look": "quartz", "label": "Milky quartz", "shapes": ["block", "spur", "pieces"], "triangles": 2600, "cage": 0.016, "roughness": 0.6},
+    {"kind": "rock", "look": "quartz", "label": "Milky quartz", "shapes": ["block", "spur", "pieces"], "triangles": 3000, "cage": 0.022, "roughness": 0.6},
 ]
 
 
@@ -661,16 +661,21 @@ def lava(shape, draft):
 # Quartz from a vein: milky, broken sharp, and stained by iron.
 
 
-def shard(random, half, at, m=np.eye(3), faces=11, near_=0.58):
+def shard(random, half, at, m=np.eye(3), faces=11, near_=0.58, also=()):
     n = random.normal(size=(faces, 3))
     n /= np.linalg.norm(n, axis=1, keepdims=True)
     depths = near_ + random.random(faces) * 0.34
+    for normal, depth in also:
+        n, depths = np.vstack([n, np.array(normal) / np.linalg.norm(normal)]), np.r_[depths, depth]
     half = np.array(half, float)
 
     def field(p):
         q = p / half
         q = q + warp(q, 1.6, 3) * 0.035
-        return np.maximum((q @ n.T - depths).max(-1), np.linalg.norm(q, axis=-1) - 1.22) * half.min()
+        d = np.c_[q @ n.T - depths, np.linalg.norm(q, axis=-1) - 1.22]
+        most = d.max(-1)
+        # Edges a little rounded, because a knife edge tears when it is simplified.
+        return (most + np.log(np.exp((d - most[:, None]) * 32).sum(-1)) / 32) * half.min()
 
     placed = lambda p: field((p - np.array(at, float)) @ m)
     return placed
@@ -685,7 +690,7 @@ def quartz(shape, draft):
         top = 0.42
     elif shape == "spur":
         parts = [
-            shard(random, (0.155, 0.13, 0.44), (0.0, 0.03, 0.27), lean(9, 3), 13), shard(random, (0.12, 0.11, 0.29), (-0.125, -0.01, 0.13), lean(-14, 2), 12),
+            shard(random, (0.155, 0.13, 0.44), (0.0, 0.03, 0.27), lean(9, 3), 13, also=(((-0.75, -0.70, 0.10), 0.50), ((0.55, -0.85, 0.16), 0.46), ((0.2, -0.75, 0.60), 0.66), ((-0.35, -0.1, 1.0), 0.70))), shard(random, (0.12, 0.11, 0.29), (-0.125, -0.01, 0.13), lean(-14, 2), 12),
             shard(random, (0.11, 0.10, 0.20), (0.135, -0.05, 0.08), lean(24, -5), 11), shard(random, (0.13, 0.10, 0.10), (-0.02, -0.15, 0.02), lean(5, 14)),
         ]
         top = 0.76
@@ -693,7 +698,7 @@ def quartz(shape, draft):
         parts = [
             shard(random, (0.17, 0.13, 0.12), (-0.12, 0.04, 0.05), lean(14, -8, 20)), shard(random, (0.12, 0.11, 0.11), (0.12, 0.08, 0.04), lean(-12, 6)),
             shard(random, (0.11, 0.085, 0.07), (0.08, -0.12, 0.022), lean(6, 18, 40)), shard(random, (0.07, 0.06, 0.05), (-0.10, -0.15, 0.012), lean(-20, 0, 70)),
-            shard(random, (0.055, 0.045, 0.04), (0.235, -0.04, 0.01), lean(9, 4)), shard(random, (0.08, 0.07, 0.055), (0.0, -0.01, 0.02), lean(0, 24)),
+            shard(random, (0.055, 0.045, 0.04), (0.235, -0.04, 0.01), lean(9, 4)),
         ]
         top = 0.20
     solid = join(*parts)
@@ -711,13 +716,13 @@ def quartz(shape, draft):
         sheet = p @ (way / np.linalg.norm(way)) * 7 + fractal(p * 6, seed + 20 + k, 4) * 0.55 + k * 0.37
         gone = smoothstep(-0.05, 0.3, fractal(p * 6, seed + 30 + k, 2))
         crack = np.maximum(crack, np.exp(-(((sheet - np.round(sheet)) / 0.022) ** 2)) * gone)
-    tone = 0.62 + (tint - 0.5) * 0.36 + (tint2 - 0.5) * 0.16 + worn * 0.22 + grain * 0.14 + worn_edge * 0.35 - crease * 0.35 - crack * 0.25
+    tone = 0.62 + (tint - 0.5) * 0.36 + (tint2 - 0.5) * 0.10 + worn * 0.22 + grain * 0.14 + worn_edge * 0.35 - crease * 0.35 - crack * 0.25
     colour = linear("#85878a") + (linear("#d9d7d2") - linear("#85878a")) * np.clip(tone, 0, 1)[:, None]
     # Iron seeps along the cracks and out over some of the faces.
     rust = np.clip(crack * 0.7 + crease * 0.5 + smoothstep(-0.08, 0.55, broad + worn * 0.75 + grain * 0.35 + (tint2 - 0.5) * 0.35 - p[:, 2] * 0.3) * 0.85 + smoothstep(0.12, 0.0, p[:, 2] + worn * 0.06) * 0.35, 0, 1)
     colour = mix(colour, linear("#74442c") + (linear("#b98a55") - linear("#74442c")) * np.clip(0.5 + worn * 0.6 + grain * 0.5, 0, 1)[:, None], rust * 0.8)
     colour = soil(colour, p, worn)
-    relief = flat * 0.022 + flat2 * 0.0035 + worn * 0.0016 + grain * 0.0007 - crack * 0.003
+    relief = flat * 0.022 + flat2 * 0.0010 + fractal(bent_ * np.array([16, 16, 11]), seed + 8, 3) * 0.0035 + worn * 0.0016 + grain * 0.0007 - crack * 0.003
     return finish(obj, p + out * relief[:, None], colour)
 
 

@@ -349,7 +349,8 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   margin-top: 4px;
 }
 
-.time div[hidden] {
+.time div[hidden],
+.jar div[hidden] {
   display: none;
 }
 
@@ -367,6 +368,12 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
 
 .jar p:not(:empty) {
   padding: 6px 12px 8px;
+}
+
+.jar #older-choices:not([hidden]) {
+  margin: 0 0 0 14px;
+  padding: 0;
+  border: 0;
 }
 
 #unsaved:not(:empty) {
@@ -967,6 +974,11 @@ body:has(#hint:not([hidden])) #views {
 #chooser :focus-visible {
   outline: 2px solid #6c7f58;
   outline-offset: 2px;
+}
+
+/* These are only for the bench, whose styles show them. */
+body:not(.benched) :is(#chooser-glass, #chooser-what, #more-moods) {
+  display: none;
 }
 
 /* On a phone, glasses and moods are one row each to swipe along, so that landscapes are in sight at once. */

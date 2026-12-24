@@ -2,11 +2,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { creeperOf, creepOver } from "../src/sim/creep";
 import { DAY_MS, growthAt, letAge, looksAge, MATURE_MS, stageAt, trimPlant, YEAR_MS } from "../src/sim/growth";
 import { itemShape } from "../src/sim/shapes";
+import { fitPlant } from "../src/sim/shapes/fit";
+import { createSoil } from "../src/sim/soil";
 import { SPECIES } from "../src/sim/species";
 import type { Item } from "../src/sim/items";
 
 const TREES = ["birch", "pine", "maple", "apple", "cherry", "willow", "olive", "acacia"];
-const OLD = ["fern", "bronze-fern", "moss", "vine", "saguaro", "cactus", "succulent", ...TREES];
+const SEEDING = ["cornflower", "crocus", "edelweiss", "meadow-daisy", "poppy", "thrift"];
+const OLD = ["fern", "bronze-fern", "moss", "vine", "saguaro", "cactus", "succulent", ...SEEDING, ...TREES];
 
 afterEach(() => letAge(false));
 
@@ -56,6 +59,29 @@ describe("a year in the jar", () => {
 
   it("leaves every other plant as it is", () => {
     for (const [kind, { grow }] of SPECIES) if (!OLD.includes(kind)) expect(grow.length, kind).toBeLessThan(3);
+  });
+
+  it("shows a good part of it in the first two months, and lets old moss start cushions around it", () => {
+    expect(stageAt(60 * DAY_MS)).toBeGreaterThan(1.35);
+    const cushions = (age: number) => {
+      const { anchors } = itemShape("moss", 3, age);
+      const middles = new Set<string>();
+      // Stalks have their anchor above the ground.
+      for (let i = 0; i < anchors!.length; i += 3) if (anchors![i + 1] === 0) middles.add(`${anchors![i]},${anchors![i + 2]}`);
+      return middles.size;
+    };
+    expect(cushions(60 * DAY_MS)).toBeGreaterThan(cushions(MATURE_MS));
+    expect(cushions(YEAR_MS)).toBe(cushions(MATURE_MS) + 7);
+  });
+
+  it.each(SEEDING)("lets %s seed itself without moving the plant", (kind) => {
+    const [young, old] = [MATURE_MS, 60 * DAY_MS].map((age) => itemShape(kind, 3, age));
+    expect(old!.positions.length).toBeGreaterThan(young!.positions.length);
+    expect(old!.own).toBe(young!.positions.length / 3);
+    const ground = { soil: createSoil(3) };
+    const item = { ...ITEM, kind, x: 0.45, z: 0.2 };
+    const [before, after] = [young!, old!].map((shape) => fitPlant(shape, item, ground).positions);
+    expect(after!.subarray(0, before!.length).join() === before!.join()).toBe(true);
   });
 
   it("can be undone by trimming", () => {
