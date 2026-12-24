@@ -585,7 +585,9 @@ With the switch `soon`, one thing in the jar is always about to happen, where th
 - **Under water** it is a shell with only a chink open: beside corals a small giant clam, which then shows its blue lips, and elsewhere a mussel, as rivers and cold seas have them (`src/sim/shapes/clam.ts`). A young coral or anemone is a round knob at first, because that is how they settle. Clams only come announced, so with the switch off there are none.
 - **In the snow** it is the tip of a crocus, also in a winter that the player chose, where that brings snow (`aheadIn`). Tracks that lead somewhere were left out: whoever follows them would look for what isn't there.
 
-The buds have shapes of their own (`src/sim/shapes/bud.ts`), because young mushrooms and crocuses look much like grown ones.
+- **A chrysalis** hangs from a twig that stands in the ground, in woods, meadows, mountains and storybook places, in spring and summer. It darkens until the wings show through. By the next visit it hangs empty and split, and its butterfly sits on the same twig and dries its wings. However long somebody was away, it opened only just before they came, so that they always meet the butterfly. It stays for six hours, and leaves only while nobody looks. The empty case hangs there for five days (`src/sim/shapes/chrysalis.ts`). It only comes announced.
+
+The buds have shapes of their own (`src/sim/shapes/bud.ts`), because young mushrooms and crocuses look much like grown ones. Each flower that can come has a bud like its real one (`flowerBuds.ts`), and young mushrooms tear the ground open (`caps.ts`). They stay in code and are not modelled in Blender, because each has to open bit by bit and look different in every jar.
 
 ## Small flowers spread once the plants are grown
 
