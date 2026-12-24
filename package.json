@@ -16,6 +16,7 @@
     "measure": "node scripts/measure.mjs",
     "compare": "node scripts/compare.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "first-visit": "node scripts/first-visit.mjs",
     "freeze": "node scripts/freeze.mjs",
     "play:random": "node scripts/play-random.mjs",
     "check": "npm run types && npm test && npm run build"
