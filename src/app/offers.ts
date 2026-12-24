@@ -20,7 +20,7 @@ const GROUPS: Record<string, string> = { rock: "rocks", wood: "wood", ornament: 
 
 /** Ornaments are too many for one group. One that isn't listed here stays under "ornaments". */
 const ORNAMENTS: Record<string, readonly string[]> = {
-  garden: ["bridge", "gate", "greenhouse", "lantern", "pot", "step", "well"],
+  garden: ["bridge", "cairn", "gate", "greenhouse", "lantern", "pot", "step", "well"],
   "buildings and ruins": ["arch", "block", "cog", "column", "lighthouse", "rail", "wall"],
   storybook: ["campfire", "cottage", "door", "frog", "hedgehog", "mouse", "signpost", "tea", "washing", "windmill"],
   "sea and shore": ["boat", "coral", "paperboat", "shell", "starfish", "urchin", "whale"],
@@ -34,11 +34,13 @@ const ALSO: Record<string, string> = {
   "ornament-arch": "stone",
   "ornament-block": "stone",
   "ornament-boat": "ship wreck",
+  "ornament-cairn": "cairn balanced pile zen",
   "ornament-campfire": "camp kettle light warm",
   "ornament-cog": "gear machine metal",
   "ornament-column": "pillar temple stone",
   "ornament-cottage": "house home mushroom",
   "ornament-crystal": "gem mineral",
+  "ornament-door": "house home hill hole",
   "ornament-gate": "door japanese torii moon",
   "ornament-geode": "gem mineral amethyst",
   "ornament-greenhouse": "glasshouse",
@@ -47,6 +49,7 @@ const ALSO: Record<string, string> = {
   "ornament-paperboat": "ship origami",
   "ornament-pot": "terracotta",
   "ornament-rail": "train track mine cart",
+  "ornament-signpost": "sign post postbox letterbox mail letter arrow",
   "ornament-skull": "bone ram deer",
   "ornament-step": "path",
   "ornament-tea": "teapot cup teacup table mushroom picnic",
