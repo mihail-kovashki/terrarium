@@ -573,6 +573,11 @@ With the switch `touch`, what the hand tools do is cut from real recordings (`do
 
 The recorded hand had strokes of its own, so `hand.py` evens them out, and the player's hand brings them back. The rake keeps most of its strokes, because an even hiss sounds like a fan. A stone keeps the sound made in code: the only recording found was a dropped brick, a short tap without weight. All of it was set by measuring and not by ear.
 
+## A bonsai is its seed, its age and what was done to it
+
+The tree behind the switch `bonsai` keeps a list of cuts and wires, each with the limb's name, the place and the tree's age. The limbs are worked out from that every time (`src/sim/bonsai/tree.ts`). Names say where a limb comes from, such as "0/3~1a", so a cut finds its limb however old the tree is. Limbs grow only at their tips and thicken by the age of their wood, not by what they carry, or a trunk would grow thin when a branch is cut.
+
+At first every cut twig forked. After twelve weekly clippings that made 61,000 limbs. Now a limb forks twice at most and fine wood simply grows again, and twenty weekly clippings end at 13,000 triangles.
 ## All jars in one file
 
 "Save all jars" writes every jar into one file, as a list of what each would be in a file of its own (`packAll` in `src/app/beside.ts`). "Open a copy" takes both kinds. Jars from such a file go on the shelf and never in place of anything: one that is here exactly like that is passed over, and one that differs is kept beside the other. Either all that can be read are kept or none, and what came from a newer version stays in the file and is counted. A jar keeps its seed, because chance in it comes from there, so two versions of one jar share a name.

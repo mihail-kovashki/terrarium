@@ -16,7 +16,7 @@ export interface Table {
 /**
  * Where a vessel meets the table: a dark line right under its edge that fades
  * outwards, and on the side away from the light a faint bright band, where the
- * glass gathers the light. A wooden base gathers none. It is one flat piece, and only paints.
+ * glass gathers the light. A wooden base or clay gathers none. It is one flat piece, and only paints.
  */
 export function createTable(vessel: Vessel): Table {
   const uniforms = {
@@ -77,7 +77,7 @@ export function createTable(vessel: Vessel): Table {
       const [x, y, z] = light.from;
       const flat = Math.hypot(x, z);
       // Light from straight above falls through the glass without being gathered on one side.
-      uniforms.away.value.set(-x / flat, -z / flat, (vessel.base ? 0 : 0.014) * light.strength * Math.min(flat / y, 1) * gathers);
+      uniforms.away.value.set(-x / flat, -z / flat, (vessel.base || vessel.clay ? 0 : 0.014) * light.strength * Math.min(flat / y, 1) * gathers);
       // On paper, a brush would only hint at it.
       uniforms.deep.value = paper || filter ? 0.3 : 1;
       uniforms.lightColor.value.set(light.color);
