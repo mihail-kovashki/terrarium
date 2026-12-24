@@ -559,7 +559,10 @@ window.addEventListener("keydown", ({ key }) => void (key === "Tab" && (document
 window.addEventListener("pointerdown", () => void delete document.body.dataset.tabbing, { capture: true });
 
 let last = performance.now();
-/** Whether the last frame was wanted at once. Only between two of those does the time say how quick the drawing is. */
+/**
+ * Whether the last frame was wanted at once and had nothing to work out. Only between two of those does the time say how
+ * quick the drawing is. Shaping the ground keeps the processor busy, and drawing less sharply would not help it.
+ */
 let flowing = false;
 renderer.setAnimationLoop((now) => {
   // After a long pause, such as a hidden tab, carry on as if no time had passed.
@@ -592,7 +595,7 @@ renderer.setAnimationLoop((now) => {
   for (const extra of extras) extra.draw?.(frame, (now - drawn) / 1000);
   // The shade under things only changes when one of them does.
   if (moving || (!turning && quiet <= AFTER_INPUT_MS)) shade.update();
-  const flows = wanted.includes(NOW);
+  const flows = wanted.includes(NOW) && !frame.busy;
   if (flows && flowing) pace.frame(now - drawn);
   flowing = flows;
   drawn = now;
