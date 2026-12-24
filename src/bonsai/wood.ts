@@ -26,6 +26,12 @@ const PLATES = /* glsl */ `
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.027, 0.02), crack * 0.82);
           fissure = 0.0;`;
 
+/** The bark of a cherry is smooth, and pale bands of pores run around it. */
+const BANDS = /* glsl */ `
+          float band = noise3(vec3(vGrain.xy * 13.0, vGrain.z * 95.0 + bends * 2.0));
+          diffuseColor.rgb *= 1.0 + smoothstep(0.62, 0.76, band) * 1.1 * (1.0 - smoothstep(0.5, 1.8, size)) * smoothstep(0.012, 0.03, length(vGrain.xy));
+          fissure *= 0.3;`;
+
 /** Old wood without its bark: fine cracks that wind along it, and a dark line where the bark ends. */
 const DEADWOOD = /* glsl */ `
           float bare = vGrain.w - 1.0;
@@ -71,7 +77,7 @@ export function createWood(year: { value: number }, changes: Changes): THREE.Mat
           float plate = noise3(way + vec3(bends * 1.4) + 40.0);
           // Fissures run between the plates, and each plate has its own shade and a fine grain.
           float fissure = 1.0 - smoothstep(0.0, 0.11, abs(plate - 0.5));
-          float grain = noise3(way * vec3(5.0, 5.0, 3.0));${pine ? PLATES : ""}
+          float grain = noise3(way * vec3(5.0, 5.0, 3.0));${pine ? PLATES : changes === "flowers" ? BANDS : ""}
           diffuseColor.rgb *= 1.0 + shows * ((bends - 0.5) * 0.4 + (plate - 0.5) * 0.35 - fissure * 0.36) + finest * (grain - 0.5) * 0.4;
           // Here and there a pale spot of lichen.
           float lichen = smoothstep(0.7, 0.76, noise3(vec3(vGrain.xy * 26.0, vGrain.z * 22.0) + 70.0)) * smoothstep(0.03, 0.07, length(vGrain.xy));
@@ -79,7 +85,7 @@ export function createWood(year: { value: number }, changes: Changes): THREE.Mat
         }`,
       )
       // Light shines through a leaf, so from below it is a little darker and not black.
-      .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nif (vGrain.w <= 0.0 && !gl_FrontFacing) {\n  normal = normalize(vNormal);\n  diffuseColor.rgb *= vec3(0.72, 0.78, 0.6);\n}")
+      .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nif (vGrain.w <= 0.0 && !gl_FrontFacing) {\n  normal = normalize(vNormal);\n  diffuseColor.rgb *= vGrain.w < -1.0 ? vec3(0.95, 0.86, 0.89) : vec3(0.72, 0.78, 0.6);\n}")
       // Snow lies on branches. A twig is too thin to hold any, and would be lost against the sky.
       .replace("if (dust > 0.0) {", "if (dust > 0.0 && length(vGrain.xy) > 0.011) {");
   };

@@ -1,6 +1,7 @@
 import { DAY_MS } from "../sim/growth";
 import type { Bonsai } from "../sim/bonsai/keep";
-import { growLimbs, radiusAt, WIRE_STAYS, type Limb } from "../sim/bonsai/tree";
+import { HABITS } from "../sim/bonsai/kinds";
+import { budsOn, growLimbs, radiusAt, WIRE_STAYS, type Limb } from "../sim/bonsai/tree";
 import { BRANCH, TRUNK } from "./words";
 
 /** What became of the player's work while they were away: where it shows, and a line about it. */
@@ -35,6 +36,15 @@ function thickened({ seed, kind, deeds }: Pick<Bonsai, "seed" | "kind" | "deeds"
   return which;
 }
 
+/** So many more flower buds than before are worth a word. */
+const MANY_MORE = 120;
+/** The twigs on which flower buds have set, if they are many. */
+function budded({ seed, kind, deeds }: Pick<Bonsai, "seed" | "kind" | "deeds">, limbs: readonly Limb[], from: number, to: number): number[] {
+  const before = new Map(growLimbs(seed, deeds, from, undefined, kind).map((limb) => [limb.name, budsOn(limb, from).length]));
+  const more = limbs.map((limb) => budsOn(limb, to).length - (before.get(limb.name) ?? 0));
+  return more.reduce((sum, one) => sum + Math.max(one, 0), 0) < MANY_MORE ? [] : more.flatMap((one, i) => (one > 0 ? [i] : []));
+}
+
 /** `limbs` are those at the later of the two ages. */
 export function newsBetween(tree: Pick<Bonsai, "seed" | "kind" | "deeds">, limbs: readonly Limb[], from: number, to: number): News | undefined {
   const shoots = limbs.flatMap((limb, i) => {
@@ -46,15 +56,17 @@ export function newsBetween(tree: Pick<Bonsai, "seed" | "kind" | "deeds">, limbs
   // One that was wired again since still has a wire on it.
   const set = limbs.flatMap(({ name, wiredAt }, i) => (freed.has(name) && wiredAt === undefined ? [i] : []));
 
+  const blooming = HABITS[tree.kind].flowers && from >= 0 ? budded(tree, limbs, from, to) : [];
   const silver = limbs.flatMap(({ dead }, i) => (dead?.stripped.some(({ at }) => at + SILVER_AFTER > from && at + SILVER_AFTER <= to) ? [i] : []));
 
   const words = [
     ...(set.length > 0 ? [set.length === 1 ? "the wire came off, and the branch stayed as you bent it" : "the wires came off, and the branches stayed as you bent them"] : []),
     ...(silver.length > 0 ? ["the wood you stripped has turned silver"] : []),
+    ...(blooming.length > 0 ? ["flower buds have set on the short twigs. They open in spring"] : []),
     // Shoots from bare wood come seldom, so they are the news.
     ...(woke > 0 ? [wokeWords(woke)] : shoots.length > 0 ? [cutWords(shoots.length)] : []),
   ].join(". ");
-  if (words) return { which: new Set([...set, ...silver, ...shoots]), words: words.replace(/(^|\. )[a-z]/g, (first) => first.toUpperCase()) };
+  if (words) return { which: new Set([...set, ...silver, ...blooming, ...shoots]), words: words.replace(/(^|\. )[a-z]/g, (first) => first.toUpperCase()) };
 
   const thick = thickened(tree, limbs, from, to);
   if (thick < 0) return undefined;

@@ -733,6 +733,8 @@ What the tree does about a cut that leaves almost nothing is worked out once, wh
 
 On a pine, which wood is dead is worked out from the cuts every time (`findDead` in `src/sim/bonsai/tree.ts`), because nothing else can change it. Only taking the bark off is a deed of its own (`strip`, bonsai save version 5). Dead wood stops getting thicker on the day it dies. Its needles stay all year, so only the candles follow the year in the shader.
 
+The flower buds of a cherry are worked out too (`budsOn` in `src/sim/bonsai/tree.ts`), from how old the wood is, how long the shoot is and in which season it was cut. So flowers need nothing in the save. They are part of the shape all year, and the shader closes them, opens them and lets them fall.
+
 A tree on the shelf is drawn by `src/bonsai/portrait.ts`, which shares `src/render/cutout.ts` with the jars and is only fetched when there is a tree. Two windows may tend different trees: each saves its own tree wherever it is kept (`saveTree` in `src/app/trees.ts`), never over the other one.
 
 ## All jars in one file

@@ -721,9 +721,9 @@
 .tree-kinds {
   display: grid;
   align-self: end;
-  gap: 10px;
+  gap: 6px;
   width: 150px;
-  height: 216px;
+  height: 224px;
   margin-bottom: 10px;
 }
 

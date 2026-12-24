@@ -97,6 +97,8 @@ export interface Limb {
   heft: number;
   /** How much of its leaves it has lost in the shade of the others, from 0 to 1. They come back with the light. */
   thin: number;
+  /** How readily it sets flower buds, from 0 to 1, on a tree that has any. What a cut has brought does so by the season of the cut. */
+  blooms: number;
   /** How large its leaves are, compared to others, and from where on. */
   small: { by: number; from: number };
   /** When it was last wired, while the wire is still on it. */
@@ -163,6 +165,14 @@ const OF_PINE: Record<SeasonName, Answer> = {
 };
 const answerTo = (cut: Cut | Sprout | undefined, { wakens }: Habit): Answer => (cut?.in ? (wakens ? ANSWERS : OF_PINE)[cut.in] : USUAL);
 
+/**
+ * How readily the shoots that a cut brings set flower buds. After a cut in winter they are strong, long and have
+ * leaves alone, and after one in summer they are short and full of buds. What was never cut puts its strength into length.
+ */
+const BLOOMS: Record<SeasonName, number> = { spring: 0.8, summer: 1, autumn: 0.5, winter: 0.12 };
+const NEVER_CUT = 0.2;
+const bloomsAfter = (cut: Cut | Sprout | undefined): number => BLOOMS[cut?.in ?? "spring"];
+
 /** By order, the part of a limb that carries no leaves of its own. */
 const BARE = [0.86, 0.5, 0.12, 0] as const;
 /** From here on it does. One that owes its place to cuts carries them further in. */
@@ -189,6 +199,8 @@ interface Plan {
   shaded: number;
   /** How large its leaves are, compared to others. */
   leaf: number;
+  /** As in `Limb`. */
+  blooms: number;
 }
 
 /** By order: how long its growing takes in days, the space between buds, and where the first one is. */
@@ -344,6 +356,7 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
       regrows: finer >= FORKS[order]!,
       runs: finer >= FORKS[order]! ? 0 : plan.runs,
       heft: 1,
+      blooms: plan.blooms,
       small: { by: plan.leaf, from: 0 },
       thin: order < 2 ? 0 : Math.min(shadeOf(branchIn(name)), clamp((now - plan.born) / DAY_MS / SHADE.takes)) * plan.shaded * habit.thins,
     };
@@ -372,6 +385,7 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
         if (limb.regrows && !kills && deed.from >= collarOf(limb)) {
           const { waits, leaf } = answerTo(deed, habit);
           limb.again = { from: deed.from, at: deed.at + RESTS + waits * DAY_MS };
+          limb.blooms = bloomsAfter(deed);
           limb.small = { by: Math.min(plan.leaf, leaf), from: leaf < plan.leaf ? deed.from : 0 };
         }
         else {
@@ -427,6 +441,7 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
         born: passed(limb, s) + (order === 0 ? 2 : 1) * DAY_MS,
         most: stoutAt(limb, s) * 0.72,
         leaf: plan.leaf,
+        blooms: limb.blooms,
         ...placeOf(plan, order + 1, u),
       });
     }
@@ -451,7 +466,8 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
           full: (order === 0 ? 0.17 : 0.075) * far,
           born: passed(limb, s) + 2 * DAY_MS,
           most: stoutAt(limb, s) * 0.72,
-        leaf: plan.leaf,
+          leaf: plan.leaf,
+          blooms: NEVER_CUT,
           ...placeOf(plan, order + 1, 1),
         });
       }
@@ -482,6 +498,7 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
         born: deed.at + (SPROUTS.first + late * SPROUTS.over + answer.waits) * DAY_MS,
         most: stoutAt(limb, s) * 0.6,
         leaf: Math.min(plan.leaf, answer.leaf),
+        blooms: bloomsAfter(deed),
         ...placeOf(plan, order + 1, u),
       });
     }
@@ -511,6 +528,7 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
           born: woken.at + (20 + late + behind * 96) * HOUR + answer.waits * DAY_MS,
           most: stoutAt(limb, s) * 0.6,
           leaf: Math.min(plan.leaf, answer.leaf),
+          blooms: bloomsAfter(woken),
           ...placeOf(plan, order + 1, s / full),
         });
       }
@@ -544,15 +562,35 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
         full: Math.max(answer.long > 1 ? Math.min(wanted * answer.long, Math.max(wanted, went * 0.9)) : wanted * answer.long, 0.05),
         born: limb.cutAt + (10 + late + i * 14) * HOUR + answer.waits * DAY_MS,
         leaf: Math.min(plan.leaf, answer.leaf),
+        blooms: bloomsAfter(ended),
         most: stoutAt(limb, s) * 0.85,
         ...(order === 0 && !leads ? placeOf(plan, 1, clamp(s / full)) : { runs: plan.runs * 0.8, shaded: plan.shaded }),
       });
     }
   };
 
-  grow({ name: "0", parent: -1, foot: 0, order: 0, finer: 0, at: [0, -0.03, 0], towards: UP, full: 1.18, born: 0, most: Infinity, runs: 0.3, shaded: 0, leaf: 1 });
+  grow({ name: "0", parent: -1, foot: 0, order: 0, finer: 0, at: [0, -0.03, 0], towards: UP, full: 1.18, born: 0, most: Infinity, runs: 0.3, shaded: 0, leaf: 1, blooms: NEVER_CUT });
   if (!habit.wakens) findDead(limbs);
   return limbs;
+}
+
+/** Where flower buds sit along a twig, this far apart. */
+const BUDS_APART = 0.024;
+/** Wood sets its first ones this many days after it grew, and has all of them after so many. */
+export const BUDS_SET = [18, 36] as const;
+/** The places along a limb where flower buds sit at this age, and a number from 0 to 1 for each. Once one is there it stays for as long as the wood does. */
+export function budsOn(limb: Limb, now: number): { s: number; own: number }[] {
+  if (limb.order < 2) return [];
+  const { length, full, blooms, thin, seed } = limb;
+  const random = createRandom(deriveSeed(seed, 9));
+  // Spurs are short. A long shoot has only a few.
+  const ready = blooms * (1 - 0.6 * ease(0.09, 0.2, full)) * (1 - thin);
+  const buds: { s: number; own: number }[] = [];
+  for (let s = BUDS_APART * 0.6; s <= length; s += BUDS_APART) {
+    const [takes, own] = [random(), random()];
+    if (takes < ready * ease(...BUDS_SET, (now - passed(limb, s)) / DAY_MS)) buds.push({ s, own });
+  }
+  return buds;
 }
 
 /** Whether it still counts as a branch, and not as a place where one was taken off. */
