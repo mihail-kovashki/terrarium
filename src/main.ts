@@ -680,7 +680,14 @@ const waits = () => comeBack?.on ?? false;
 sayKeptAside((line) => notice.say(line, []));
 const lost = arrivalTrouble();
 if (lost) notice.say(lost, []);
-if (tryouts.on("welcome")) {
+if (jar.unread) {
+  notice.say(
+    jar.unread === "newer"
+      ? "Your jar was last opened in a newer version of the game, so this one can't show it. It is kept, and is on your shelf again once the newer version is back."
+      : "Your jar couldn't be read, so here is an empty one. Yours is kept as it was.",
+    [],
+  );
+} else if (tryouts.on("welcome")) {
   welcome = createWelcome({
     state,
     others: jar.hasBefore(),

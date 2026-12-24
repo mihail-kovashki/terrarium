@@ -28,12 +28,9 @@ void load().then(
   async (onOffer) => {
     if (!onOffer) return;
     document.querySelector("#coming")!.remove();
-    try {
-      await loadModels(onOffer);
-    } finally {
-      // Small parts that are needed later. A page can stay open for days, and after an update they could no longer be fetched.
-      await Promise.allSettled([import("./app/gift"), import("./app/filmBar")]);
-    }
+    // Small parts that are needed later. A page can stay open for days, and after an update they could no longer be fetched.
+    void Promise.allSettled([import("./app/gift"), import("./app/filmBar")]);
+    await loadModels(onOffer);
   },
   (error: unknown) => {
     console.error(error);
