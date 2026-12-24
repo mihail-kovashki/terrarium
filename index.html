@@ -21,6 +21,7 @@
     <div id="trouble" role="alert" hidden>
       <p id="trouble-text"></p>
       <button id="trouble-again" type="button">Load again</button>
+      <small id="trouble-version"></small>
     </div>
     <div id="hint" hidden>
       <span>Drag something in,</span>
@@ -284,7 +285,7 @@
       </details>
       <p id="unsaved" role="status"></p>
       <div id="copy-hint" role="status" hidden>
-        <p>Safari clears what a page has kept when you stay away for a week or more. A copy of your own keeps this jar safe.</p>
+        <p></p>
         <button id="copy-hint-save" type="button">Save a copy</button>
         <button id="copy-hint-close" type="button">Not now</button>
       </div>
@@ -323,6 +324,7 @@
       <div id="season" role="group" aria-label="Season" hidden></div>
       <div id="try" role="group" aria-labelledby="try-title" hidden><h3 id="try-title">Still being tried</h3></div>
       <output id="frames" hidden></output>
+      <small id="version"></small>
     </details>
     <script type="module" src="/src/start.ts"></script>
   </body>
