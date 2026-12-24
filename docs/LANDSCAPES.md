@@ -224,6 +224,7 @@ Little scenes with someone just out of sight. Each has one warm light, one small
 | 105 | Campfire clearing | `campfire` | Built |
 | 106 | Tea under the cherry | `tea-party` | Built |
 | 107 | Miller's hill | `millers-hill` | Built |
+| 108 | The open gate | `open-gate` | Built |
 
 ## The landscapes
 

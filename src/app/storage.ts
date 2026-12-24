@@ -1,4 +1,4 @@
-import { deserialize, SAVE_VERSION, serialize } from "../sim/save";
+import { deserialize, serialize } from "../sim/save";
 import { FIRST_LANDSCAPE, newJar, PICTURE_SEED } from "../landscape";
 import type { JarState } from "../sim/state";
 import { giveUpOldest, keepOlder, olderCopies, type OlderCopy } from "./olderCopies";
@@ -10,6 +10,9 @@ export const BEFORE_KEY = "terrarium.before";
 
 /** The part of localStorage we use, so tests can pass a stand-in. */
 export type Store = Pick<Storage, "getItem" | "setItem"> & Partial<Pick<Storage, "key" | "length" | "removeItem">>;
+
+/** Two tabs that write within this time cannot have read each other's jar: opening it takes one of them longer. */
+const SAME_MOMENT_MS = 1000;
 
 /** What came of putting another jar in place of this one. Only "opened" changes anything. */
 export type Swap = "opened" | "not a jar" | "newer" | "not kept";
@@ -30,6 +33,12 @@ export interface OpenedJar {
   save(state: JarState): boolean;
   /** Puts the jar from a file in place of this one, which is kept. Reload afterwards. */
   open(text: string, current: JarState, now: number): Swap;
+  /**
+   * For a tab that is out of date: puts its jar on the shelf when something was
+   * done in it that is not in the save, or else it would be lost. `since` is when
+   * this tab first heard of the other's save.
+   */
+  keepAside(current: JarState, since: number): "nothing" | "kept" | "not kept";
   hasBefore(): boolean;
   /** This jar as it was before the game first wrote it in a newer format, if there is such a copy. */
   older(): OlderCopy | undefined;
@@ -67,6 +76,8 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
   let state: JarState | undefined;
   /** What this tab last read or wrote. Anything else in its place came from another tab. */
   let known: string | null = null;
+  /** When this tab last wrote. */
+  let wrote = -Infinity;
 
   /** Writes a jar. When there is no room, copies from before an update give way first. */
   const write = (key: string, value: string): void => {
@@ -115,7 +126,7 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
       const text = given ?? before.at(at ?? -1);
       if (text === undefined) return "not a jar";
       const next = deserialize(text, now);
-      if (!next.ok) return isNewer(text) ? "newer" : "not a jar";
+      if (!next.ok) return next.newer ? "newer" : "not a jar";
 
       // A file is a copy already. One from the shelf is about to be written anew.
       if (given === undefined) keepOlder(store, text, now);
@@ -167,10 +178,31 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
         if (!written.ok) throw new Error(`the jar could not be read again: ${written.reason}`);
         write(SAVE_KEY, text);
         known = text;
+        wrote = Date.now();
         return true;
       } catch (error) {
         console.warn("Could not save the jar.", error);
         return false;
+      }
+    },
+    keepAside(current, since) {
+      // This visit is not being kept, or its jar was put on the shelf already.
+      if (!writable || !store || known === null) return "nothing";
+      try {
+        const mine = workIn(current);
+        const has = (text: string | null) => {
+          const read = deserialize(text ?? "", current.lastSeen);
+          return read.ok && workIn(read.state) === mine;
+        };
+        if (has(store.getItem(SAVE_KEY))) return "nothing";
+        // Saved once, and the other tab went on from there. But when both wrote at the same moment, it never saw this.
+        if (since - wrote > SAME_MOMENT_MS && has(known)) return "nothing";
+        write(BEFORE_KEY, JSON.stringify([...readBefore(store), serialize(current)]));
+        known = null;
+        return "kept";
+      } catch (error) {
+        console.warn("Could not put this jar on the shelf.", error);
+        return "not kept";
       }
     },
     open: (text, current, now) => swap(current, now, text),
@@ -224,6 +256,13 @@ function bringBack(store: Store, now: number): void {
   }
 }
 
+/** Everything in a jar that the player did, without what time does by itself or where it is looked at from. */
+function workIn(state: JarState): string {
+  const items = state.items.map((item) => ({ ...item, age: 0 }));
+  const words = state.pages.map((page) => page.words).filter(Boolean);
+  return JSON.stringify(words) + serialize({ ...state, items, pages: [], finds: [], age: 0, livedTo: 0, lastSeen: 0, nextId: 0, view: state.soil.vessel.view });
+}
+
 /** Whether a jar is still exactly as it started, apart from its age and where it is looked at from. */
 function isUntouched(state: JarState): boolean {
   // A page without words says nothing that the jar itself doesn't.
@@ -244,13 +283,4 @@ function readBefore(store: Store): string[] {
     throw new Error("the list of earlier jars is not readable");
   }
   return list;
-}
-
-function isNewer(text: string): boolean {
-  try {
-    const version: unknown = JSON.parse(text)?.version;
-    return typeof version === "number" && version > SAVE_VERSION;
-  } catch {
-    return false;
-  }
 }

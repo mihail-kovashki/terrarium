@@ -130,6 +130,8 @@ export class ItemsView {
   water: number | undefined;
   /** While the player watches what grew while they were away: how each plant was when they left, and how far it is on its way from there, from 0 to 1. */
   private back: { ages: ReadonlyMap<number, number>; part: number } | undefined;
+  /** Things that are shown as another model than they are. */
+  private poses: ReadonlyMap<number, string> = new Map();
   /** Where the next round of reshaping starts. */
   private turn = 0;
 
@@ -149,7 +151,8 @@ export class ItemsView {
   /** Matches what is drawn to what is in the jar, plus one item that is still being carried. */
   sync(state: JarState, carried?: Item): void {
     const present = new Set<number>();
-    for (const item of carried ? [...state.items, carried] : state.items) {
+    for (const placed of carried ? [...state.items, carried] : state.items) {
+      const item = posed(placed, this.poses.get(placed.id));
       present.add(item.id);
       const node = this.nodes.get(item.id);
       if (node && !node.leaving && sameLook(node.item, item)) node.item = item;
@@ -159,6 +162,29 @@ export class ItemsView {
       }
     }
     for (const [id, node] of this.nodes) if (!present.has(id)) node.leaving = true;
+  }
+
+  /** Shows some things as another model than they are, on the same spot, without any movement. */
+  pose(state: JarState, poses: ReadonlyMap<number, string>): void {
+    this.poses = poses;
+    const before = new Map([...this.nodes].map(([id, { mesh }]) => [id, mesh]));
+    this.refresh(state);
+    for (const [id, { mesh, size }] of this.nodes) if (before.has(id) && before.get(id) !== mesh) size.value = 1;
+  }
+
+  /** Whether another model has room where something stands, and leaves everything else where it is. */
+  fits(id: number, model: string): boolean {
+    const thing = this.stiff.find(({ item }) => item.id === id);
+    if (!thing) return false;
+    const item = { ...thing.item, model };
+    const other = { item, shape: itemShape(item.kind, item.seed, 0, model) };
+    const place = placeAmong(this.layout, this.stiff.map((one) => (one === thing ? other : one)), id, item)?.place;
+    return !!place && Math.hypot(place.x - item.x, place.z - item.z) < 0.001 && place.scale === item.scale;
+  }
+
+  /** Everything as it is shown, which is not always how the jar keeps it. */
+  get drawn(): Item[] {
+    return [...this.nodes.values()].filter(({ leaving }) => !leaving).map(({ item }) => item);
   }
 
   pick(raycaster: THREE.Raycaster): { id: number; point: THREE.Vector3 } | undefined {
@@ -607,6 +633,10 @@ function spread(from: Float32Array | undefined, to: Float32Array | undefined, pa
 /** Moss under a plant can come and go without any change to the ground itself. */
 const sameFoot = (a: Ground, b: Ground, item: Item) =>
   a.moss === b.moss || groundHeight(groundOf(item, a), item.x, item.z) === groundHeight(groundOf(item, b), item.x, item.z);
+
+/** The same item with another model. Everything else is read from the item itself, which may still be moved. */
+const posed = (item: Item, model: string | undefined): Item =>
+  model === undefined || model === item.model ? item : new Proxy(item, { get: (from, key) => (key === "model" ? model : Reflect.get(from, key)) });
 
 const sameLook = (a: Item, b: Item) => a.kind === b.kind && a.seed === b.seed && a.model === b.model;
 

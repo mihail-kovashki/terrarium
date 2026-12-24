@@ -55,4 +55,6 @@ After the hedgehog, mouse and frog are finished as figurines:
 4. **Bench.** A plank on two stones, worn in the middle, with room for two figures and usually one.
 5. **Gathering basket.** Two shapes: empty, and with an acorn, two berries and a mushroom. Woven, with a bent handle.
 
+All five are in the game. The ladder, boots, bench and basket were built on the PC, and are under "storybook belongings".
+
 Then stop and look. If a jar with one figure and two of these does not make someone smile, more pieces will not help.

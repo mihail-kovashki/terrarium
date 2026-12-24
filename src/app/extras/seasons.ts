@@ -2,7 +2,7 @@ import type * as THREE from "three";
 import type { Landscape } from "../../landscape";
 import type { ItemsView } from "../../render/items";
 import { createSeasonal } from "../../render/seasonal";
-import { atSeason } from "../../render/seasons";
+import { atSeason, type SeasonName } from "../../render/seasons";
 import type { JarState } from "../../sim/state";
 import { createSeasonControl } from "../seasonControl";
 import { NOW, RESTS, type Extra } from "./extra";
@@ -10,6 +10,8 @@ import { NOW, RESTS, type Extra } from "./extra";
 export interface Seasons extends Extra {
   /** The landscape at this moment of the jar's year. */
   bend(look: Landscape): Landscape;
+  /** The season that the player picked. */
+  readonly season: SeasonName;
   /** Whether leaves are falling. */
   readonly lively: boolean;
   /** Shows another time of the year for a while, as a film does. */
@@ -36,6 +38,9 @@ export function createSeasons(state: JarState, items: ItemsView, scene: THREE.Sc
       control?.offer(look);
       const year = held ?? control?.year;
       return (shown = year === undefined ? look : atSeason(look, year));
+    },
+    get season() {
+      return control?.season ?? "summer";
     },
     get lively() {
       return seasonal.lively;

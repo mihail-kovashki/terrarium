@@ -9,6 +9,7 @@ import { between, clamp, ease, scale } from "./shapes/kit";
 import type { Vec3 } from "./shapes/shape";
 import { SPECIES } from "./species";
 import { fromCore } from "./vessel";
+import type { SeasonName } from "./season";
 import type { JarState } from "./state";
 import { findingOpenness, finish, groundOf, isCover, isMoss, layingSurface, layOutItems, onWater, type Openness, type Surface } from "./surface";
 import { detour, evenly, insideAt, lay, onCushion, timeWalk, type Foot, type Pace, type Spot, type Walk } from "./walk";
@@ -63,11 +64,11 @@ function atDawn({ items }: JarState, sinceDawn: number): Item[] {
 
 /**
  * Today's visitors. `day` counts the player's days, and `sinceDawn` is how many
- * milliseconds of it have passed. In `winter` only the moth is about. Nobody walks
- * where `water` stands.
+ * milliseconds of it have passed. In winter only the moth is about, and what
+ * needs warmth comes in spring and summer. Nobody walks where `water` stands.
  */
-export const visitorsOf = (state: JarState, day: number, sinceDawn: number, winter = false, water?: number, lately?: Lately): Visitor[] =>
-  finish(invitingVisitors(state, day, sinceDawn, winter, layOutItems(state.soil, state.items, water), water, lately));
+export const visitorsOf = (state: JarState, day: number, sinceDawn: number, season: SeasonName = "summer", water?: number, lately?: Lately): Visitor[] =>
+  finish(invitingVisitors(state, day, sinceDawn, season, layOutItems(state.soil, state.items, water), water, lately));
 
 /**
  * The same, stopping often so that it can be spread over several frames.
@@ -79,11 +80,13 @@ export function* invitingVisitors(
   state: JarState,
   day: number,
   sinceDawn: number,
-  winter: boolean,
+  season: SeasonName,
   layout: Layout,
   water?: number,
   lately?: Lately,
 ): Generator<void, Visitor[]> {
+  const winter = season === "winter";
+  const warm = season === "spring" || season === "summer";
   const items = atDawn(state, sinceDawn);
   const plants = items.filter(({ kind }) => isPlant(kind));
   const grown = (some: readonly Item[]) => some.reduce((sum, item) => sum + growthAt(item.age), 0);
@@ -104,19 +107,19 @@ export function* invitingVisitors(
   const flowers = lately ? openFlowers(items) : [];
   const fliers: { kind: FlierKind; to: readonly Item[] }[] = [];
   if (lately) {
-    if (!winter && shore.length > 0 && comes(5, 0.9)) fliers.push({ kind: "damselfly", to: shore });
-    if (!winter && flowers.length > 0 && comes(6, 0.9)) fliers.push({ kind: "butterfly", to: flowers });
+    if (warm && shore.length > 0 && comes(5, 0.9)) fliers.push({ kind: "damselfly", to: shore });
+    if (warm && flowers.length > 0 && comes(6, 0.9)) fliers.push({ kind: "butterfly", to: flowers });
     if (fliers.length === 0 && tall.length > 0 && comes(3, 0.3 * ease(0, 3, grown(tall)))) fliers.push({ kind: "moth", to: tall });
   } else if (comes(3, 0.55 * ease(0, 3, grown(tall) + grown(shore) + grown(inGroup("flowers"))))) {
     const kind =
-      !winter && shore.length > 0 && comes(5, tall.length > 0 ? 0.6 : 1)
+      warm && shore.length > 0 && comes(5, tall.length > 0 ? 0.6 : 1)
         ? "damselfly"
-        : !winter && comes(6, 0.6 * ease(0, 2, grown(inGroup("grasses", "flowers", "trees", "dry"))))
+        : warm && comes(6, 0.6 * ease(0, 2, grown(inGroup("grasses", "flowers", "trees", "dry"))))
           ? "butterfly"
           : "moth";
     fliers.push({ kind, to: kind === "damselfly" ? shore : tall });
   }
-  const glows = lately !== undefined && !winter && plants.some(isMoss);
+  const glows = lately !== undefined && warm && plants.some(isMoss);
   if (!snail && !beetle && !glows && fliers.length === 0) return [];
 
   const visitors: Visitor[] = [];

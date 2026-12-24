@@ -52,7 +52,8 @@ export function createNotice(orbit: OrbitCamera) {
     get busy(): boolean {
       return !words.hidden;
     },
-    say(line: string, to: readonly Sight[]): void {
+    /** Returns what takes the line back once it is no longer true. */
+    say(line: string, to: readonly Sight[]): () => void {
       sights = to;
       next = 0;
       text.textContent = line;
@@ -60,6 +61,9 @@ export function createNotice(orbit: OrbitCamera) {
       look.hidden = to.length === 0;
       words.hidden = false;
       linger();
+      return () => {
+        if (sights === to) hide();
+      };
     },
   };
 }
