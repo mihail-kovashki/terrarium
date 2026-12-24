@@ -47,7 +47,7 @@ interface Leaf {
  * when asked, and says nothing about pages that are missing or still to come.
  * The best of it can be saved as one picture.
  */
-export function createPages({ renderer, state, putDown, dress, changed }: Game): Cover {
+export function createPages({ renderer, state, putDown, dress, changed, atDusk }: Game): Cover {
   const page = document.querySelector<HTMLElement>("#pages")!;
   const find = <E extends HTMLElement>(id: string) => page.querySelector<E>(`#pages-${id}`)!;
   const [stage, title, name, note] = [find("stage"), find("title"), find("name"), find("note")];
@@ -224,7 +224,7 @@ export function createPages({ renderer, state, putDown, dress, changed }: Game):
       createLeaf({
         title: "Today",
         note: oldAt(Math.floor(state.age / DAY_MS)),
-        jar: state,
+        jar: atDusk(),
         hour: HOURS.last,
         line: "",
         // The jar may reach its next page while this is open, and takes the words along.
