@@ -132,6 +132,9 @@ function brightness({ backdrop }: Landscape): number {
 /** Whether the backdrop is dark, as at night. */
 export const isDark = (look: Landscape): boolean => brightness(look) < 0.16;
 
+/** Whether it is night there at any hour, and not only a dark sky over a day. */
+export const isAlwaysNight = (look: Landscape): boolean => isDark(look) && !look.daylit;
+
 /** In a dim place the glass has no light to gather, and on paper nobody would draw it. */
 const gathers = ({ fill, paper, filter }: Landscape): number => (paper || filter ? 0 : THREE.MathUtils.smoothstep(fill, 0.25, 0.5));
 

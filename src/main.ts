@@ -79,7 +79,7 @@ import { caughtUp, drawOnce, prepare, seenIn } from "./render/prepare";
 import { rendererOn } from "./render/rehearse";
 import { blow, loadModels, prepareModelsWith, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
-import { createStage, isDark } from "./render/stage";
+import { createStage, isAlwaysNight } from "./render/stage";
 import { arrivalAge } from "./sim/arrival";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
 import { letAge } from "./sim/growth";
@@ -730,7 +730,7 @@ const season = () => seasonFelt(landscapeOf(state.landscape), seasons?.season ??
 
 // None of them can swim.
 const visitors = (tryouts.on("visitors") || invites) && vessel.water === undefined
-  ? createVisitors(state, itemsView, scene, time.skipped, (what) => renderer.compileAsync(what, orbit.camera, scene), season, invites ? { lately: lately.now, dark: () => (isDark(look.now) ? 1 : (day?.night() ?? 0)), notice, waits } : undefined)
+  ? createVisitors(state, itemsView, scene, time.skipped, (what) => renderer.compileAsync(what, orbit.camera, scene), season, invites ? { lately: lately.now, dark: () => (isAlwaysNight(look.now) ? 1 : (day?.night() ?? 0)), notice, waits } : undefined)
   : undefined;
 
 const life = tryouts.on("life")

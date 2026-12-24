@@ -1,6 +1,6 @@
 import { isWinter, type Landscape, type LandscapeGroup } from "../landscape";
 import type { InSeason } from "../render/seasons";
-import { isDark } from "../render/stage";
+import { isAlwaysNight } from "../render/stage";
 import { ease } from "../sim/math";
 
 /** Everything a place can sound like. Each is made once, and a landscape is a mix of a few. */
@@ -81,7 +81,7 @@ export function mixOf(look: Landscape, { hour, water, grown = true }: { hour?: n
 
   // It is always night where a landscape is dark by itself, unless it is only shady, as a wood is.
   const shady = look.group === "Woods" || named.has("birds");
-  const now = isDark(look) && !shady ? BY_NIGHT : (hour ?? BY_DAY);
+  const now = isAlwaysNight(look) && !shady ? BY_NIGHT : (hour ?? BY_DAY);
   for (const layer of LAYERS) layers[layer] *= HOURS[layer]?.(now) ?? 1;
 
   const season = "leaves" in look ? (look as InSeason).leaves : undefined;

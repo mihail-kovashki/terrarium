@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createAutosave } from "../src/app/autosave";
+import { followOtherTabs } from "../src/app/otherTabs";
 import { BEFORE_KEY, openJar, SAVE_KEY, type Store } from "../src/app/storage";
 import { DAY_MS, grow } from "../src/sim/growth";
 import { nextItem, placeItem } from "../src/sim/items";
+import { serialize } from "../src/sim/save";
 import type { JarState } from "../src/sim/state";
 
 const storage = () => {
@@ -72,6 +75,78 @@ describe("one jar open in two windows", () => {
     expect(store.getItem(SAVE_KEY)).not.toBe(mine);
     expect(second.keepAside(second.state, Date.now())).toBe("kept");
     expect(shelf(first)).toEqual([[0, 0.5]]);
+  });
+
+  it("keeps the first thing done in a window when the very first jar was opened in two", () => {
+    const store = storage();
+    const [first, second] = [7, 8].map((seed) => openJar(() => store, Date.now(), seed)) as [ReturnType<typeof openJar>, ReturnType<typeof openJar>];
+    vi.advanceTimersByTime(60_000);
+    plant(first.state, -0.5);
+    first.save(first.state);
+    expect(second.keepAside(second.state, Date.now())).toBe("nothing");
+    plant(second.state, 0.5);
+    expect(second.keepAside(second.state, Date.now())).toBe("kept");
+    expect(shelf(first)).toEqual([[0.5]]);
+  });
+
+  it("keeps both when another jar is opened before this window has heard of the other's save", () => {
+    const { store, first, second } = both();
+    plant(second.state, 0.5);
+    plant(first.state, -0.5);
+    first.save(first.state);
+    const another = openJar(storage, Date.now(), 3).state;
+    plant(another, 0.9);
+    expect(second.open(serialize(another), second.state, Date.now())).toBe("opened");
+    expect(at(openJar(() => store, Date.now(), 9).state)).toEqual([0.9]);
+    expect(shelf(first)).toEqual([[0, 0.5], [0, -0.5]]);
+    // Nothing is left to keep when the page goes.
+    expect(second.keepAside(second.state, Date.now())).toBe("nothing");
+  });
+
+  it("puts only the other window's jar on the shelf when nothing was done in this one", () => {
+    const { first, second } = both();
+    plant(first.state, -0.5);
+    first.save(first.state);
+    const another = openJar(storage, Date.now(), 3).state;
+    plant(another, 0.9);
+    second.open(serialize(another), second.state, Date.now());
+    expect(shelf(first)).toEqual([[0, -0.5]]);
+  });
+
+  describe("when a window is left", () => {
+    afterEach(() => void vi.unstubAllGlobals());
+
+    /** The second window with what it does on leaving, as `main.ts` puts it together. */
+    const leaving = (second: ReturnType<typeof openJar>) => {
+      const leave: (() => void)[] = [];
+      const target = { addEventListener: (name: string, does: () => void) => void (name === "pagehide" && leave.push(does)), setTimeout, clearTimeout };
+      vi.stubGlobal("window", target);
+      vi.stubGlobal("document", target);
+      const autosave = createAutosave(() => void second.save(second.state));
+      followOtherTabs(autosave.stop, (since) => second.keepAside(second.state, since));
+      return { changed: autosave.changed, leave: () => leave.forEach((does) => does()) };
+    };
+
+    it("keeps the last thing done, also before it has heard of the other's save", () => {
+      const { first, second } = both();
+      const { changed, leave } = leaving(second);
+      plant(second.state, 0.5);
+      changed();
+      plant(first.state, -0.5);
+      first.save(first.state);
+      leave();
+      expect(shelf(first)).toEqual([[0, 0.5]]);
+    });
+
+    it("only saves when there is no other window", () => {
+      const { store, second } = both();
+      const { changed, leave } = leaving(second);
+      plant(second.state, 0.5);
+      changed();
+      leave();
+      expect(at(openJar(() => store, Date.now(), 9).state)).toEqual([0, 0.5]);
+      expect(shelf(second)).toEqual([]);
+    });
   });
 
   it("says so when there is no room on the shelf", () => {

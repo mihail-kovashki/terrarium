@@ -50,7 +50,7 @@ The save holds each plant's age and the time up to which it has grown. On return
 
 When another tab saves, this one stops saving and opens the newer jar. Otherwise an old tab could write over a newer arrangement.
 
-What was done in the older tab and not saved yet used to be lost without a word: the last second or two, or a longer drag. That tab now puts its jar on the shelf before it opens the newer one, and says so. It does not ask, because nothing is lost either way, and only a jar with work of its own is kept, so looking on or taking turns never fills the shelf. When both write at the same moment, one overwrites the other unseen. So a save made less than a second before the other tab was heard of counts as unsaved. If the shelf has no room, the tab stays open as it is and says that the jar is not being kept.
+What was done in the older tab and not saved yet used to be lost without a word: the last second or two, or a longer drag. That tab now puts its jar on the shelf before it opens the newer one, and says so. It does not ask, because nothing is lost either way, and only a jar with work of its own is kept, so looking on or taking turns never fills the shelf. When both write at the same moment, one overwrites the other unseen. So a save made less than a second before the other tab was heard of counts as unsaved. If the shelf has no room, the tab stays open as it is and says that the jar is not being kept. A tab does the same when it is closed, or when another jar is opened in it, before it has heard of the other's save.
 
 ## Milestone 1 holds 60 fps with 30 grown items
 
@@ -179,6 +179,8 @@ A leaf or a pebble can't be chosen or moved by itself. It is a place and a seed 
 ## The hour bends the light and is never saved
 
 This is the experiment `day`. `atHour` in `src/render/daylight.ts` takes a landscape and an hour and gives back the same landscape with its light, backdrop and fill changed. From 10:30 to 15:30 it gives back the landscape itself. The hours are the same all year, so that an evening in December is as golden as one in June. The sun hands over to the moon at dawn and dusk, when there is almost no direct light, so that the shadows are never seen to turn. At night a moon stands where the light comes from, with stars, and a landscape's own low sun is gone by then. The room that the glass reflects is drawn again only when its colour has changed a little.
+
+A landscape with a dark sky is taken for night, a cave or a deep wood, and looks the same at any hour. Two words in its file say otherwise. `dusk` is for a place that is made for the evening and still has a night, such as the lighthouse. `daylit` is for a day whose sky only happens to be dark, such as the coming storm or the moss temple: evening and night come there as anywhere. From 10:30 to 15:30 neither changes anything.
 
 Fireflies are drawn apart from the specks of a landscape, because each keeps to a plant and comes and goes on its own. They light nothing around them. A landscape with glowing specks of its own gets no others, and none come to snow. They keep the jar drawing 20 times a second, 10 times once the page has been left alone for a minute, and not at all after ten minutes.
 
@@ -318,6 +320,9 @@ When it is fully night, only the night pictures are drawn, and by day only those
 At night no frame shows which jar is open or which one the keyboard is at, because it would be the only thing that isn't in the room. The jar and its label are a little brighter instead, and it is lifted when the keyboard reaches it.
 
 The button on the shelf saves it as a picture as large as the player's screen (`src/app/shelfPicture.ts`). It is drawn anew on a canvas, in rows that fill the picture, because the page can be longer than the screen and browsers don't let a page save itself. So the wall, the boards and the glow are written down twice, there and in `tools.css`. Whoever changes one has to look at the other.
+
+
+Most jars have some light of their own at night: a lamp, a fire, glowing mushrooms or fireflies. Landscapes whose water is the `sea` have plankton (`src/render/plankton.ts`), which lights up along the beach or drifts between the corals, in the jar and in its picture on the shelf. A few places stay dark on purpose, such as the canyon and the blossom hill, so that the others shine. Whatever adds light, such as this and the fireflies, covers only as much as it shines (`src/render/glow.ts`), or its dark rims would show in a picture without a background.
 
 ## An empty jar offers to start planted
 
