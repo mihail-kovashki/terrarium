@@ -10,6 +10,7 @@ export default {
     { kind: "table", x: 0, z: -0.34, height: 0.2, width: 0.95 },
     { kind: "table", x: 0, z: -0.42, height: 0.16, width: 0.6 },
   ],
+  daylit: true,
   backdrop: { top: "#33483a", bottom: "#8ba070" },
   sky: { horizon: { shape: "trees", color: "#3e5641", height: 0.3, shows: 0.6, from: 0.4 } },
   light: { color: "#f6f5c0", strength: 3.6, from: [0.8, 7, 1] },

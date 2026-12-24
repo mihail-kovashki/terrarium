@@ -15,6 +15,7 @@ import { createGlass, setRain, stepRain } from "./glass";
 import { ItemsView } from "./items";
 import { createLamps } from "./lamps";
 import { setMoonlight } from "./moonlight";
+import { createPlankton, PLANKTON } from "./plankton";
 import { createScatterView } from "./scatter";
 import { dressItems, setItemsWater } from "./shape";
 import { createSoilView } from "./soil";
@@ -137,6 +138,12 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       lamps.dress(look, night);
       items.group.updateMatrixWorld(true);
       lamps.follow(items.group, state);
+      const plankton = night > 0 && plain.sea ? createPlankton() : undefined;
+      if (plankton) {
+        plankton.settle(state.soil, level, state.seed);
+        plankton.glow(night, 2);
+        parts.push(plankton.points);
+      }
       parts.push(soil.mesh, carpet.mesh, scatter.group, lamps.group, air.group, glass);
       scene.add(...parts);
 
@@ -158,9 +165,11 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
         return { x: (x + 1) / 2, y: (1 - y) / 2, color, strength };
       };
       const lit = day ? lamps.lights.filter(({ intensity }) => intensity > 0).map(({ position, color, intensity }) => glowAt(position, `#${color.getHexString()}`, intensity)) : [];
+      // Beside a lamp, nobody would see that the sea throws light too.
+      if (lit.length === 0) for (const at of plankton?.middles() ?? []) lit.push(glowAt(at, PLANKTON, 0));
       const flies = day && day.fireflies > 0 ? restingFlies(state, items).map((at) => glowAt(at, "", 1)) : [];
 
-      await cutout.prepare(scene, camera);
+      await cutout.prepare(scene, camera, wanted);
       if (!wanted()) return void clear();
       // The dew is on the glass of the jar that is open, not on this one.
       const dew = dewUniforms.dewShown.value;

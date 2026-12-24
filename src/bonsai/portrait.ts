@@ -62,7 +62,7 @@ export async function createTreePortraits(renderer: THREE.WebGLRenderer) {
       camera.lookAt(middle);
 
       stage.turn(year, hour);
-      await cutout.prepare(scene, camera);
+      await cutout.prepare(scene, camera, wanted);
       if (!wanted()) return void clear();
       // Another picture may have dressed what they share while the shaders were prepared.
       stage.turn(year, hour);

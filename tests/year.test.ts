@@ -13,7 +13,7 @@ const OLD = ["fern", "bronze-fern", "moss", "vine", "saguaro", "cactus", "succul
 
 afterEach(() => letAge(false));
 
-const ITEM: Item = { id: 1, group: null, kind: "rock", seed: 5, x: 0, z: 0, turn: 0, scale: 1, age: 0, trim: null, cut: null, model: null, moss: 0, tilt: null, lift: 0 };
+const ITEM: Item = { id: 1, group: null, kind: "rock", seed: 5, x: 0, z: 0, turn: 0, scale: 1, age: 0, trim: null, put: null, cut: null, model: null, moss: 0, tilt: null, lift: 0 };
 
 /** Every number of a shape, as text, because comparing long lists one by one is slow. */
 const print = (kind: string, age: number): string => {

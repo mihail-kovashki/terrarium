@@ -1,7 +1,11 @@
 import type { History } from "../sim/history";
 
-/** Undo, redo, and a list of everything that was done on this visit. `go` takes how many steps should be in effect. */
-export function createSteps(history: History, go: (position: number) => void) {
+/**
+ * Undo, redo, and a list of everything that was done on this visit. `go` takes
+ * how many steps should be in effect. `settle` ends whatever is still being
+ * done, which then is a step of its own and the first to be taken back.
+ */
+export function createSteps(history: History, settle: () => void, go: (position: number) => void) {
   const undo = document.querySelector<HTMLButtonElement>("#undo")!;
   const redo = document.querySelector<HTMLButtonElement>("#redo")!;
   const button = document.querySelector<HTMLButtonElement>("#steps")!;
@@ -22,6 +26,7 @@ export function createSteps(history: History, go: (position: number) => void) {
       if (position === history.position) entry.setAttribute("aria-current", "step");
       entry.classList.toggle("undone", position > history.position);
       entry.addEventListener("click", () => {
+        settle();
         go(position);
         fill();
       });
@@ -29,7 +34,10 @@ export function createSteps(history: History, go: (position: number) => void) {
     });
     list.replaceChildren(...entries);
   };
-  const by = (count: number) => go(history.position + count);
+  const by = (count: number) => {
+    settle();
+    go(history.position + count);
+  };
 
   undo.addEventListener("click", () => by(-1));
   redo.addEventListener("click", () => by(1));

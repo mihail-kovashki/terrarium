@@ -46,7 +46,7 @@ The rule: show what makes the first jar lovely or the second visit worth it, and
 | **Show if the owner likes how they sound:** sounds of the place | No machine can judge them |
 | **Show:** the storybook side as it is | It has a mood of its own in the chooser, and nobody meets it who does not look |
 | **Show:** plants that arrive young instead of as sprouts, and the first question | A first evening ends with something to look at |
-| **Show once sending back and forth is finished and tested:** giving a jar to somebody | Whoever is given a jar wants to give one back. Today friends can open one, but not send one |
+| **Show:** giving a jar to somebody | Whoever is given a jar wants to give one back. Since #328 a jar can go back and forth. Friends can only open one until the experiment `gift` is no longer `apart` |
 | **Behind a switch:** figures that live in the jar, sounds of the hand | New today, and not yet played for long |
 | **Behind a switch:** bonsai | A new way to play needs its own test, and would blur what we learn from this one |
 | **Leave out:** speeding up time, the list of experiments, the frame rate | Tools for us. Jumping ahead would spoil the one thing we want to know |
@@ -120,4 +120,4 @@ What they do decides the order. This is the guess today:
 
 1. Which experiments become the game? (The table above. Until there is an answer, the plain address stays as it is.)
 2. Who are the first friends, and does one of them have an ordinary laptop, one a Mac with Safari, and one only a phone?
-3. May friends give a jar to somebody? (Recommended, once sending one back and forth is finished and tested.)
+3. May friends give a jar to somebody? (Recommended. Sending one back and forth works since #328.)

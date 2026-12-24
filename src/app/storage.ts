@@ -1,6 +1,7 @@
 import { deserialize, serialize } from "../sim/save";
 import { FIRST_LANDSCAPE, newJar, PICTURE_SEED } from "../landscape";
 import type { JarState } from "../sim/state";
+import { LAST_LOOK } from "./waiting";
 import { giveUpOldest, keepOlder, olderCopies, type OlderCopy } from "./olderCopies";
 
 export const SAVE_KEY = "terrarium.save";
@@ -96,6 +97,8 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
   let known: string | null = null;
   /** When this tab last wrote. */
   let wrote = -Infinity;
+  /** Whether what this tab holds was put on the shelf, so that it has nothing more to keep. */
+  let done = false;
 
   const write = (key: string, value: string): void => writeTo(store!, key, value);
 
@@ -124,6 +127,22 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
 
   if (store && writable) bringBack(store, now);
 
+  /** Whether another tab has saved, and something was done in this one that is in no save. `since` as for `keepAside`. */
+  const hasOwnWork = (current: JarState, since: number): boolean => {
+    // This visit is not being kept, or its jar was put on the shelf already.
+    if (!writable || !store || done) return false;
+    const saved = store.getItem(SAVE_KEY);
+    if (saved === known || isUntouched(current)) return false;
+    const mine = workIn(current);
+    const has = (text: string | null) => {
+      const read = deserialize(text ?? "", current.lastSeen);
+      return read.ok && workIn(read.state) === mine;
+    };
+    if (has(saved)) return false;
+    // Saved once, and the other tab went on from there. But when both wrote at the same moment, it never saw this.
+    return since - wrote <= SAME_MOMENT_MS || !has(known);
+  };
+
   /**
    * Keeps the present jar, then puts another in its place: the one given, or the
    * last one that was replaced. The order matters. Being cut short may leave a
@@ -146,9 +165,9 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
       // An unreadable save that could not be copied earlier gets another try.
       if (!writable && saved !== null && !fromAnotherTab) write(ASIDE_PREFIX + now, saved);
 
-      const present = fromAnotherTab ? saved : serialize(current);
+      const mine = serialize(current);
       // Looking through the landscapes would otherwise fill the shelf with bare jars.
-      const kept = !fromAnotherTab && isUntouched(current) ? [] : [present];
+      const kept = fromAnotherTab ? [saved, ...(hasOwnWork(current, Date.now()) ? [mine] : [])] : isUntouched(current) ? [] : [mine];
       write(BEFORE_KEY, JSON.stringify([...before, ...kept]));
       try {
         write(SAVE_KEY, serialize(next.state));
@@ -158,6 +177,7 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
       }
       // This tab still holds the old jar, and must not write it over the new one.
       known = null;
+      done = true;
       if (given === undefined) {
         try {
           // Going back goes round the whole list. Taking one from the shelf puts this one in reach of going back.
@@ -197,19 +217,11 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
       }
     },
     keepAside(current, since) {
-      // This visit is not being kept, or its jar was put on the shelf already.
-      if (!writable || !store || known === null) return "nothing";
       try {
-        const mine = workIn(current);
-        const has = (text: string | null) => {
-          const read = deserialize(text ?? "", current.lastSeen);
-          return read.ok && workIn(read.state) === mine;
-        };
-        if (has(store.getItem(SAVE_KEY))) return "nothing";
-        // Saved once, and the other tab went on from there. But when both wrote at the same moment, it never saw this.
-        if (since - wrote > SAME_MOMENT_MS && has(known)) return "nothing";
+        if (!store || !hasOwnWork(current, since)) return "nothing";
         write(BEFORE_KEY, JSON.stringify([...readBefore(store), serialize(current)]));
         known = null;
+        done = true;
         return "kept";
       } catch (error) {
         console.warn("Could not put this jar on the shelf.", error);
@@ -312,13 +324,15 @@ function workIn(state: JarState): string {
   return JSON.stringify(words) + serialize({ ...state, items, pages: [], finds: [], age: 0, livedTo: 0, lastSeen: 0, nextId: 0, view: state.soil.vessel.view });
 }
 
-/** Writes a jar. When there is no room, copies from before an update give way first. */
+/** Writes a jar. When there is no room, the last picture gives way first, and then copies from before an update. */
 export function writeTo(store: Store, key: string, value: string): void {
   for (;;) {
     try {
       return store.setItem(key, value);
     } catch (error) {
-      if (!giveUpOldest(store)) throw error;
+      // How a jar looked last is only for show.
+      if (store.getItem(LAST_LOOK)) store.setItem(LAST_LOOK, "");
+      else if (!giveUpOldest(store)) throw error;
     }
   }
 }

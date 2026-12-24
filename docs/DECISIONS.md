@@ -50,7 +50,7 @@ The save holds each plant's age and the time up to which it has grown. On return
 
 When another tab saves, this one stops saving and opens the newer jar. Otherwise an old tab could write over a newer arrangement.
 
-What was done in the older tab and not saved yet used to be lost without a word: the last second or two, or a longer drag. That tab now puts its jar on the shelf before it opens the newer one, and says so. It does not ask, because nothing is lost either way, and only a jar with work of its own is kept, so looking on or taking turns never fills the shelf. When both write at the same moment, one overwrites the other unseen. So a save made less than a second before the other tab was heard of counts as unsaved. If the shelf has no room, the tab stays open as it is and says that the jar is not being kept.
+What was done in the older tab and not saved yet used to be lost without a word: the last second or two, or a longer drag. That tab now puts its jar on the shelf before it opens the newer one, and says so. It does not ask, because nothing is lost either way, and only a jar with work of its own is kept, so looking on or taking turns never fills the shelf. When both write at the same moment, one overwrites the other unseen. So a save made less than a second before the other tab was heard of counts as unsaved. If the shelf has no room, the tab stays open as it is and says that the jar is not being kept. A tab does the same when it is closed, or when another jar is opened in it, before it has heard of the other's save.
 
 ## Milestone 1 holds 60 fps with 30 grown items
 
@@ -179,6 +179,8 @@ A leaf or a pebble can't be chosen or moved by itself. It is a place and a seed 
 ## The hour bends the light and is never saved
 
 This is the experiment `day`. `atHour` in `src/render/daylight.ts` takes a landscape and an hour and gives back the same landscape with its light, backdrop and fill changed. From 10:30 to 15:30 it gives back the landscape itself. The hours are the same all year, so that an evening in December is as golden as one in June. The sun hands over to the moon at dawn and dusk, when there is almost no direct light, so that the shadows are never seen to turn. At night a moon stands where the light comes from, with stars, and a landscape's own low sun is gone by then. The room that the glass reflects is drawn again only when its colour has changed a little.
+
+A landscape with a dark sky is taken for night, a cave or a deep wood, and looks the same at any hour. Two words in its file say otherwise. `dusk` is for a place that is made for the evening and still has a night, such as the lighthouse. `daylit` is for a day whose sky only happens to be dark, such as the coming storm or the moss temple: evening and night come there as anywhere. From 10:30 to 15:30 neither changes anything.
 
 Fireflies are drawn apart from the specks of a landscape, because each keeps to a plant and comes and goes on its own. They light nothing around them. A landscape with glowing specks of its own gets no others, and none come to snow. They keep the jar drawing 20 times a second, 10 times once the page has been left alone for a minute, and not at all after ten minutes.
 
@@ -319,6 +321,9 @@ At night no frame shows which jar is open or which one the keyboard is at, becau
 
 The button on the shelf saves it as a picture as large as the player's screen (`src/app/shelfPicture.ts`). It is drawn anew on a canvas, in rows that fill the picture, because the page can be longer than the screen and browsers don't let a page save itself. So the wall, the boards and the glow are written down twice, there and in `tools.css`. Whoever changes one has to look at the other.
 
+
+Most jars have some light of their own at night: a lamp, a fire, glowing mushrooms or fireflies. Landscapes whose water is the `sea` have plankton (`src/render/plankton.ts`), which lights up along the beach or drifts between the corals, in the jar and in its picture on the shelf. A few places stay dark on purpose, such as the canyon and the blossom hill, so that the others shine. Whatever adds light, such as this and the fireflies, covers only as much as it shines (`src/render/glow.ts`), or its dark rims would show in a picture without a background.
+
 ## An empty jar offers to start planted
 
 The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.
@@ -331,13 +336,17 @@ The plants in a landscape's picture are ten and a half days old, which is 97% of
 
 ## A plant put in by hand is young, and not a sprout
 
-A plant started from nothing and stayed a sprout for all of its first day, so ten minutes of planting looked bare. Behind the switch `nursery` a new plant comes three days old. That is about two thirds of its height, and less than half of its growing. A flower comes in bud, a day and a half before it opens, because the green tufts of younger ones can't be told apart, and because something then opens for whoever comes back on the second or third day.
+A plant started from nothing and stayed a sprout for all of its first day, so ten minutes of planting looked bare. Behind the switch `nursery` a new plant comes three days old. That is about two thirds of its height, and less than half of its growing. A flower comes in bud, a day and a half before it opens, because the green tufts of younger ones can't be told apart, and because something then opens for whoever comes back on the second or third day. A tree comes six days old, with a trunk and about 85 percent of its height, because a jar is often built around it.
 
 In the hand it is still a little folded, and it opens over the first minute and a half, quickest at first. This is only drawn. The jar has the real age from the start, so closing the page in the middle loses nothing, and nobody gains by waiting. Players who asked for less movement see it open at once.
 
 While it opens it is shaped anew in about 16 steps, at most one plant in a frame, and its leaves glide from one step to the next. Shaping it at every small change took about 110 steps for each plant. On a processor slowed four times that made every eighth frame late while 29 plants were put in.
 
 Nothing is new in the save, because every plant always had its own age, and plants that are already in a jar stay as they are. A jar with nothing in it no longer gets older, or its first plant would make it look three days old at once. One thing is left: if somebody takes out every plant from a jar that remembers earlier days and plants it anew, its label can say up to five days too many.
+
+Five things in an empty jar still looked like almost nothing, because young ferns and moss were as green as the ground. Behind the same switch, the leaves of a plant put in by hand are now lighter for two days, and moss a little lighter for six. The soil around it is dark and loose for a day. The view of a jar begun empty comes closer to the first things, as far as the whole jar stays in the picture, and draws back as it fills, until 14 stand in it. The view belongs to the player as soon as they move it, also after a reload, because the browser remembers how close it was brought. From version 23 a save says of each plant how old it was when it was put in, so nothing in a planted or an older jar looks different. A parcel doesn't say it, so its plants look a few days older on arrival. Letting the first plants start older was tried and left out: they were still as green as the ground, and had less left to grow by the next visit.
+
+Working on the next step of an opening plant takes three frames, one each for growing it, fitting it and showing it. No plant glides in those frames, and three at most in the others, because Windows with a slowed processor had frames over 50 ms when all of it came together.
 
 ## Landscapes are found by mood
 
@@ -837,6 +846,16 @@ A flat drag along the tray belongs to the browser, which scrolls and cancels the
 
 An empty jar has only wind and leaves. The first plant is answered by a bird, and the other animals come after it, because creatures live only where something grows. Coming back, crickets swell once while the missed nights pass: once and not with every night, since a sound that comes and goes quickly was found choppy before. A gift's cloth is heard as it slides down. Everything else that could sound stays silent on purpose. `src/app/momentSounds.ts` has them. None is waited for: a browser may keep the page silent until it is touched, and with less movement or the sound off nothing is even fetched.
 
+## A returning player sees their own jar at once
+
+With the switch `welcome`, the page keeps a small picture of the jar when it is left (`src/app/lastLook.ts`), and shows it on the next visit until the jar can be drawn. Then the two melt into each other.
+
+- It is taken from the canvas itself, 18 to 26 KB in two jars, only once the page is hidden, and that took 32 to 41 ms on the owner's Mac. Nothing is taken while a picture still stands there, a shelf or the photo mode is open, something is in the hand, or a gift is on the table.
+- It is only shown for the same jar seen from the same place, and only in a window that it fills. Otherwise the outline of a jar stands there as before.
+- It is for show. When a jar finds no room in the browser, it is the first to go.
+- The moment of coming back begins when the picture goes, and until then the jar behind it stands as it was left.
+
+On the owner's Mac on 2026-12-24 the picture was there after 0.03 s, and began to melt after 0.4 s, or after 2.1 to 2.3 s with programs the Mac had never seen. Held against the real jar, the best match was with no shift and no change of size.
 ## Faint mist takes fewer sheets
 
 Mist was always drawn in 15 sheets over the same part of the screen, however thin it was. A sheet shows as a faint line where it meets a stem or the ground, the more so the denser it is. So faint mist now takes only as many sheets as keep each of them below 7 % (`sheetsFor` in `src/render/air.ts`): 10 for the mossy forest and the stone circle, 13 for the greenhouse, and still all 15 from an amount of 0.2 on. With 10 % one line could be seen on the ground of the greenhouse.

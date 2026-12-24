@@ -28,11 +28,15 @@ export function openGift(letters: string, { kept }: { kept(): void }, getStore: 
 
   let text = serialize(gift.state);
   let accepted = false;
+  /** This browser had no room for it. */
+  let lost = false;
   let keeps: { state: JarState; text: string } | undefined;
   const store: Store = {
     getItem(key) {
       if (key !== SAVE_KEY) return getStore().getItem(key);
       if (!accepted) return text;
+      // The page would take the jar that is there for another window's, and call its own saved.
+      if (lost) throw new Error("there was no room for this jar");
       const there = getStore().getItem(key);
       // The page wrote this jar itself, only without what was added on the way in. It would take that for another window's.
       return there !== null && there === keeps?.text ? text : there;
@@ -63,7 +67,7 @@ export function openGift(letters: string, { kept }: { kept(): void }, getStore: 
       } catch (error) {
         console.warn("This browser can't keep the jar.", error);
         // From here on, nothing of this page may be saved over what is there.
-        accepted = true;
+        accepted = lost = true;
         return "not kept";
       }
       // One's own link, or a jar that has gone on in another window: this one was only looked at.

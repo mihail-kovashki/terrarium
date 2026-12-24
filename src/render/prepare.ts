@@ -55,12 +55,11 @@ export async function prepare(renderer: THREE.WebGLRenderer, things: THREE.Objec
 /**
  * Draws one of each kind of these things by itself, on a single point of the screen or of a picture. Even a
  * finished program costs a Mac up to 0.3 s when something is drawn with it for the first time, and a picture of
- * the whole jar would pay for all of them at once.
+ * the whole jar would pay for all of them at once. What is `known` has been drawn before.
  */
-export async function drawOnce(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, things: readonly THREE.Object3D[], target: THREE.WebGLRenderTarget | null = null): Promise<void> {
+export async function drawOnce(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, things: readonly THREE.Object3D[], target: THREE.WebGLRenderTarget | null = null, known = new Set<string>()): Promise<void> {
   const alone = new THREE.PerspectiveCamera();
   scene.traverse((one) => void ((one as THREE.Light).isLight && one.layers.enable(ALONE)));
-  const known = new Set<string>();
   for (const thing of things) {
     const { material, isInstancedMesh } = thing as Partial<THREE.InstancedMesh>;
     if (!material || Array.isArray(material)) continue;
