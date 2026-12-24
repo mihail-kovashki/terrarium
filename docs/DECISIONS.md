@@ -577,6 +577,13 @@ With the switch `touch`, what the hand tools do is cut from real recordings (`do
 
 The recorded hand had strokes of its own, so `hand.py` evens them out, and the player's hand brings them back. The rake keeps most of its strokes, because an even hiss sounds like a fan. A stone keeps the sound made in code: the only recording found was a dropped brick, a short tap without weight. All of it was set by measuring and not by ear.
 
+## A newcomer chooses between two pictures
+
+With the switch `welcome`, somebody without a jar in this browser is asked how to begin: with a planted jar or an empty one, in two pictures of the same size, and a quiet line for another landscape. The planted picture is as young as the jar one gets. Neither is marked as chosen. Escape leaves the bare jar with the hint as it was.
+
+Whoever takes the empty jar sees only Plant and Ground, and one line about dragging something in. Water, Time, undo and the settings come with the first thing that stands in the jar, because before that there is nothing to do with them.
+
+Eight seconds after three things stand in the jar, at least one of them a plant, one line says that the jar grows while the player is away and is kept in this browser. It waits its turn (`src/app/quiet.ts`), and is only counted as said once it has stood there for four seconds.
 ## A bonsai is its seed, its age and what was done to it
 
 The tree behind the switch `bonsai` keeps a list of cuts and wires, each with the limb's name, the place and the tree's age. The limbs are worked out from that every time (`src/sim/bonsai/tree.ts`). Names say where a limb comes from, such as "0/3~1a", so a cut finds its limb however old the tree is. Limbs grow only at their tips and thicken by the age of their wood, not by what they carry, or a trunk would grow thin when a branch is cut.

@@ -6,6 +6,7 @@
  *   npm run pictures -- forest --close --empty
  *   npm run pictures -- --plants=grass,fern   plants at five ages, with the first at three seeds
  *   npm run pictures -- --thumbs              small ones for the New jar menu, into public/landscapes
+ *   npm run pictures -- --welcome             the two ways to begin, into public/welcome
  *   npm run pictures -- --plant-thumbs        small ones of every plant for the catalogue, into public/thumbs
  *
  * They land in pictures/, which git ignores. It needs Playwright with Chromium, installed for
@@ -72,6 +73,23 @@ async function each(list, run, together = 2) {
   return results;
 }
 
+/** A small picture as the game itself shows it. */
+async function small(path, side, file) {
+  const page = await browser.newPage({ viewport: { width: side, height: side }, deviceScaleFactor: 1 });
+  await page.goto(address + path);
+  await page.waitForFunction(() => document.body.dataset.ready, undefined, { timeout: 30_000 });
+  await page.waitForTimeout(150);
+  const png = (await page.screenshot({ type: "png" })).toString("base64");
+  const webp = await page.evaluate(async (data) => {
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+    canvas.getContext("2d").drawImage(image, 0, 0);
+    return canvas.toDataURL("image/webp", 0.8).split(",")[1];
+  }, png);
+  writeFileSync(file, Buffer.from(webp, "base64"));
+  await page.close();
+}
+
 async function sheet(pictures, labels, columns, width, file) {
   const page = await browser.newPage({ viewport: { width: columns * width, height: 100 } });
   const cells = pictures.map((picture, i) =>
@@ -107,21 +125,13 @@ try {
     }
   } else if (thumbs) {
     mkdirSync("public/landscapes", { recursive: true });
-    await each(names, async (name) => {
-      const page = await browser.newPage({ viewport: { width: 300, height: 300 }, deviceScaleFactor: 1 });
-      await page.goto(`${address}/picture.html?landscape=${name}&zoom=1.14&whole`);
-      await page.waitForFunction(() => document.body.dataset.ready, undefined, { timeout: 30_000 });
-      await page.waitForTimeout(150);
-      const png = (await page.screenshot({ type: "png" })).toString("base64");
-      const webp = await page.evaluate(async (data) => {
-        const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-        const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
-        canvas.getContext("2d").drawImage(image, 0, 0);
-        return canvas.toDataURL("image/webp", 0.8).split(",")[1];
-      }, png);
-      writeFileSync(`public/landscapes/${name}.webp`, Buffer.from(webp, "base64"));
-      await page.close();
-    });
+    await each(names, (name) => small(`/picture.html?landscape=${name}&zoom=1.14&whole`, 300, `public/landscapes/${name}.webp`));
+  } else if (flag("welcome")) {
+    mkdirSync("public/welcome", { recursive: true });
+    const { FIRST_LANDSCAPE } = await server.ssrLoadModule("/src/landscape.ts");
+    // As young as a planted jar begins: YOUNG in src/app/planting.ts.
+    await small(`/picture.html?landscape=${FIRST_LANDSCAPE}&zoom=1.14&whole&age=0.357`, 480, "public/welcome/planted.webp");
+    await small(`/picture.html?landscape=${FIRST_LANDSCAPE}&zoom=1.14&whole&empty`, 480, "public/welcome/empty.webp");
   } else {
     mkdirSync(out, { recursive: true });
     const options = ["close", "empty"].filter(flag).map((name) => `&${name}`).join("") + (value("view") ? `&${value("view")}` : "");
