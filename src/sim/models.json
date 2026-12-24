@@ -37,6 +37,7 @@
   {"kind": "ornament", "look": "swing", "label": "Swing", "shapes": ["branch", "tyre"]},
   {"kind": "ornament", "look": "tea", "label": "Tea things", "shapes": ["table", "cup"]},
   {"kind": "ornament", "look": "tent", "label": "Little tent", "shapes": ["cloth", "leaf"]},
+  {"kind": "ornament", "look": "tortoise", "label": "Tortoise", "shapes": ["looking", "resting"]},
   {"kind": "ornament", "look": "urchin", "label": "Sea urchin shell", "shapes": ["round", "broken"]},
   {"kind": "ornament", "look": "wall", "label": "Old wall", "shapes": ["long", "corner"]},
   {"kind": "ornament", "look": "washing", "label": "Washing line", "shapes": ["line"]},

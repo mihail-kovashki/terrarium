@@ -22,6 +22,7 @@ FAMILIES = [
     {"kind": "ornament", "look": "hedgehog", "label": "Hedgehog", "shapes": ["lantern", "asleep"], "triangles": 3490, "cage": 0.008, "shine": 512, "quality": 76},
     {"kind": "ornament", "look": "mouse", "label": "Mouse", "shapes": ["scarf", "reading", "sipping"], "triangles": 3490, "cage": 0.006, "shine": 512, "quality": 76},
     {"kind": "ornament", "look": "frog", "label": "Frog", "shapes": ["umbrella", "fishing"], "triangles": 3490, "cage": 0.006, "shine": 512, "quality": 76},
+    {"kind": "ornament", "look": "tortoise", "label": "Tortoise", "shapes": ["looking", "resting"], "triangles": 3490, "cage": 0.007, "shine": 512, "quality": 76},
 ]
 SEED = 607
 # Where the flame of the hedgehog's lantern is, with z up. The model is turned by TURN about the upright axis.
@@ -871,9 +872,228 @@ def frog_fishing(draft):
     return figure(parts, (-0.150, -0.185, -0.035), (0.175, 0.125, 0.315), draft, details, 2, finer=finer, middle=(0, 0.016))
 
 
+# The tortoise. Its head points along -y, and the whole is turned at the end so that its side shows too.
+
+
+SHELL = np.array([0.093, 0.111, 0.116])
+OLIVE = ("#62664f", "#9b9d82")
+
+
+def dome(p):
+    """The smooth shell with its flared rim, standing on z = 0, before its openings are cut."""
+    q = np.stack([p[:, 0], p[:, 1], np.maximum(p[:, 2], 0) * 1.0], -1) / SHELL
+    top = np.maximum((np.sum(np.abs(q) ** 2.25, axis=1) ** (1 / 2.25) - 1) * 0.100, -p[:, 2])
+    a = np.arctan2(p[:, 1] / 0.121, p[:, 0] / 0.103)
+    out = (np.hypot(p[:, 0] / 0.103, p[:, 1] / 0.121) - 1) * 0.110
+    rim = np.hypot(out, (p[:, 2] - 0.0135) * 0.90) - 0.0115 - 0.0010 * np.cos(a * 22)
+    h = np.maximum(0.024 - np.abs(top - rim), 0) / 0.024
+    return np.minimum(top, rim) - h * h * 0.024 / 4
+
+
+# Where the head and the legs come out.
+OPENINGS = join(egg((0.0465, 0.052, 0.044), (0, -0.124, 0.032)), both(egg((0.032, 0.037, 0.034), (0.090, -0.070, 0.008))), both(egg((0.033, 0.037, 0.031), (0.082, 0.080, 0.006))))
+
+
+def plates():
+    """The middles of the large plates, as directions from the middle of the shell: five along the back and four to each side."""
+    each = [(0, np.sin(np.radians(a)), np.cos(np.radians(a))) for a in (-66, -34, 0, 34, 66)]
+    for side in (-1, 1):
+        each += [(side * 0.80, y, z) for y, z in ((-0.66, 0.42), (-0.24, 0.62), (0.24, 0.62), (0.66, 0.42))]
+    each = np.array(each)
+    return each / np.linalg.norm(each, axis=1, keepdims=True)
+
+
+PLATES = plates()
+
+
+def shell_paint(p, out):
+    """Ochre and brown plates, each worn pale in its middle, with a row of small ones round the rim."""
+    n = p / SHELL
+    n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6)
+    n = n + np.stack([fractal(p * 16 + 9 * k, SEED + 160 + k, 2) for k in range(3)], -1) * 0.05
+    far = np.sort(np.linalg.norm(n[:, None] - PLATES[None], axis=2), axis=1)
+    gap, middle = far[:, 1] - far[:, 0], far[:, 0] / (far[:, 0] + far[:, 1]) * 2
+    # The rim has its own plates, below a groove that runs all the way round.
+    low = smoothstep(0.036, 0.030, p[:, 2])
+    a = np.arctan2(p[:, 1] / 0.121, p[:, 0] / 0.103) * 22 / (2 * np.pi)
+    small = np.abs(a - np.round(a - 0.5) - 0.5)
+    groove = np.exp(-(((p[:, 2] - 0.033) / 0.0026) ** 2))
+    seam = smoothstep(0.10, 0.0, gap) * (1 - low) + smoothstep(0.12, 0.0, 0.5 - small) * low
+    seam = np.clip(np.maximum(seam, groove), 0, 1)
+    heart = smoothstep(0.86, 0.26, middle) * (1 - low) + smoothstep(0.42, 0.10, small) * low * 0.55
+    strokes = fractal(p * np.array([70, 70, 40]), SEED + 164, 3)
+    broad, worn = fractal(p * 12, SEED + 165, 3), fractal(p * 38, SEED + 166, 3)
+    rings = np.sin(middle * 27 + broad * 1.5) * (1 - low) * (1 - seam)
+    colour = mix("#6d482d", "#a67a48", 0.42 + strokes * 0.40 + broad * 0.45 + rings * 0.07 + heart * 0.25)
+    colour = mix(colour, "#e0c48d", heart * np.clip(0.62 + worn * 0.9 + strokes * 0.35, 0, 1) * 0.88)
+    colour = mix(colour, "#3f2a1b", seam * 0.80)
+    # Dark within the openings.
+    inside = smoothstep(0.0045, 0.0, np.abs(OPENINGS(p))) * smoothstep(-0.0015, -0.0060, dome(p))
+    colour = mix(colour, "#33251a", inside * 0.92)
+    bulge = smoothstep(0.0, 0.26, gap) * (1 - low) * 0.0052 - seam * 0.0014 + smoothstep(0.5, 0.2, small) * low * 0.0012
+    return colour, (bulge + rings * 0.00030 + strokes * 0.0005) * (1 - inside)
+
+
+def blanket_at(p):
+    """Where a point is on the blanket: along the stripes, across them, and how far above the shell."""
+    q = p @ turning((0, 0, 1), 5)
+    u = np.arctan2(q[:, 0] / SHELL[0], np.maximum(p[:, 2], 0.001) / SHELL[2]) * 0.103
+    v = np.arctan2(q[:, 1] / SHELL[1], np.maximum(p[:, 2], 0.001) / SHELL[2]) * 0.113 - 0.004
+    return u, v, dome(p)
+
+
+def blanket_edge(u, v):
+    """How far outside the folded blanket. Its sides are not quite straight."""
+    q = np.stack([np.abs(u) - 0.080 - 0.0022 * np.sin(v * 70 + 1), np.abs(v) - 0.047 - 0.0020 * np.sin(u * 52)], -1) + 0.010
+    return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.010
+
+
+def blanket(p):
+    u, v, high = blanket_at(p)
+    # Folded in two, soft, and pressed in where the cord goes over it.
+    thick = 0.0175 - 0.0065 * np.exp(-((v / 0.011) ** 2)) + 0.0012 * np.sin(u * 60 + v * 45)
+    edge = blanket_edge(u, v)
+    flat = np.maximum(high - thick, -0.004 - high)
+    q = np.stack([edge, flat], -1) + 0.0065
+    d = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.0065
+    # The line between its two layers, seen from the side.
+    return np.where(p[:, 2] > 0.02, d + 0.0022 * np.exp(-(((high - thick * 0.52) / 0.0016) ** 2)) * smoothstep(-0.008, -0.001, edge), 0.05) * 0.85
+
+
+def woollen(p, out):
+    u, v, high = blanket_at(p)
+    hairs = fractal(p * 210 + fractal(p * 60, SEED + 170, 2)[:, None] * 2.0, SEED + 171, 2, ridged=True)
+    weave = np.sin(u * 2 * np.pi / 0.0052) * np.sin(v * 2 * np.pi / 0.0052)
+    fold = fractal(p * 22, SEED + 172, 3)
+    tone = 0.52 + weave * 0.22 + hairs * 0.18 + fold * 0.5
+    rust, cream, blue = mix("#7c4331", "#aa6c51", tone), mix("#c6b793", "#e9dec4", tone), mix("#56666f", "#84939a", tone)
+    w = np.abs(v + fractal(p * 14, SEED + 173, 2) * 0.0015)
+    line = lambda low, high_: (smoothstep(low - 0.0008, low + 0.0008, w) * smoothstep(high_ + 0.0008, high_ - 0.0008, w))[:, None]
+    colour = rust.copy()
+    for low, high_, tint in ((0.0105, 0.0150, cream), (0.0150, 0.0265, blue), (0.0265, 0.0310, cream)):
+        colour = colour + (tint - colour) * line(low, high_)
+    # Short fringes at both ends.
+    end = smoothstep(0.0715, 0.0730, np.abs(u))
+    threads = np.sin(v * 2 * np.pi / 0.0056) * 0.5 + 0.5
+    colour = colour + (cream * (0.55 + 0.45 * threads)[:, None] - colour) * end[:, None]
+    return colour, (weave * 0.00055 + hairs * 0.0005 + fold * 0.0012) * (1 - end) + end * (threads - 0.6) * 0.0022
+
+
+def cord(p):
+    u, v, high = blanket_at(p)
+    on = smoothstep(0.004, -0.010, blanket_edge(u, v))
+    # Straight across the shell, over its rim and on below.
+    across = (p @ turning((0, 0, 1), 5))[:, 1] - 0.004
+    return (np.hypot(high - 0.0062 - 0.0072 * on * (p[:, 2] > 0.02), across) - 0.0046) * 0.85
+
+
+def bow():
+    top = np.array([0.004, 0.004, 0.1335])
+    loops = join(*[moved(cut(ball((0.0205, 0.0125, 0.0078)), ball((0.0095, 0.0048, 0.02), (0.003 * side, 0, 0))), top + np.array([side * 0.0205, 0.001, 0.0040]), (0, 1, 0), side * 14) for side in (-1, 1)])
+    ends = join(bend([top, top + (0.012, -0.014, 0.0035), top + (0.017, -0.030, -0.0045)], [0.0040, 0.0040, 0.0046]), bend([top, top + (-0.010, -0.015, 0.0035), top + (-0.020, -0.027, -0.0035)], [0.0040, 0.0040, 0.0046]))
+    return join(loops, ends, ball((0.0082, 0.0078, 0.0070), top + np.array([0, 0, 0.0025])), soft=0.002)
+
+
+def twisted(p, out):
+    turn = np.sin((p[:, 0] * 0.8 + p[:, 2] * 0.8 + p[:, 1] * 1.3) * 2 * np.pi / 0.0068)
+    return mix("#8b7147", "#d2ba85", 0.5 + turn * 0.26 + fractal(p * 90, SEED + 175, 2) * 0.3), turn * 0.0005
+
+
+def tortoise_skin(p, out, deep=1.0):
+    """Dusty painted clay, with large soft scales pressed into it, `deep` or hardly at all."""
+    colour, relief = brushed(*OLIVE, (40, 40, 30), 0.0005, 180)(p, out)
+    _, own, gap = chips(p * 74, SEED + 183)
+    scale = smoothstep(0.0, 0.34, gap)
+    colour = mix(colour, "#4c4f3b", (1 - scale) * 0.20 * deep)
+    return colour * (1 + (own - 0.5) * 0.08 * deep)[:, None], relief + scale * 0.0005 * deep
+
+
+
+
+def tortoise_head(at, turn, awake):
+    """The head in its own space, looking along -y. Gives its parts, the way into that space, and its painted face."""
+    at = np.array(at, float)
+    into = lambda p: (p - at) @ turn
+    skull = join(egg((0.0425, 0.0470, 0.0390), (0, 0, 0)), egg((0.0290, 0.0250, 0.0235), (0, -0.0370, -0.0085)), soft=0.020)
+    head = lambda p: skull(into(p))
+    look, size = np.array([0.0262, -0.0364, 0.0085]), 0.0108
+    beads = lambda p: both(ball(size, look))(into(p))
+    shine = eye(look, size, light=0.27)
+    bead = cared(made_of(lambda p, out: shine(into(p), out @ turn), 0.30))
+    bead.bead = True
+
+    def face(p, colour, mine):
+        q = into(p)
+        front = smoothstep(-0.008, -0.024, q[:, 1]) * mine
+        below = smoothstep(0.002, -0.008, q[:, 2] + 0.0170) * front
+        colour = mix(colour, "#cfc9a6", below * 0.70)
+        level = -0.0160 + 0.0016 * smoothstep(0.008, 0.022, np.abs(q[:, 0])) * awake
+        mouth = smoothstep(0.0024, 0.0011, np.abs(q[:, 2] - level)) * smoothstep(0.0225, 0.0200, np.abs(q[:, 0])) * front
+        colour = mix(colour, "#33352a", mouth * 0.92)
+        nose = np.maximum(spot(q, (0.0060, -0.060, -0.0010), (0.0021, 0.008, 0.0019)), spot(q, (-0.0060, -0.060, -0.0010), (0.0021, 0.008, 0.0019)))
+        colour = mix(colour, "#3b3d2f", nose * mine * 0.85)
+        cheeks = np.maximum(spot(q, (0.0320, -0.028, -0.0090), (0.0110, 0.02, 0.0080), 0.7), spot(q, (-0.0320, -0.028, -0.0090), (0.0110, 0.02, 0.0080), 0.7))
+        colour = mix(colour, "#b98368", cheeks * mine * 0.50)
+        if awake:
+            return colour
+        # Shut eyes, as on the hedgehog: soft arcs that hang down.
+        side = np.abs(q[:, 0]) * 0.80 + -q[:, 1] * -0.60
+        r = np.hypot((side - 0.0070) * 1.0, q[:, 2] - 0.0100)
+        arc = smoothstep(0.0036, 0.0019, np.abs(r - 0.0108)) * (q[:, 2] < 0.0106) * front
+        lid = smoothstep(0.0115, 0.0085, r) * front
+        colour = mix(colour, "#b3b397", lid * 0.45)
+        return mix(colour, "#23231b", arc)
+
+    return head, (beads, bead) if awake else None, face
+
+
+def tortoise(shape, draft):
+    awake = shape == "looking"
+    up = 0.043 if awake else -0.002
+    lifted = lambda solid: lambda p: solid(p - np.array([0, 0, up]))
+    painted = lambda paint: lambda p, out: paint(p - np.array([0, 0, up]), out)
+    carved = cut(dome, OPENINGS, soft=0.012)
+    if awake:
+        # Turned a little to the viewer, and up to the light.
+        at = np.array([-0.010, -0.146, 0.205])
+        turn = turning((0, 0, 1), -29) @ turning((1, 0, 0), -14)
+        neck = bend([(0, -0.060, 0.074), (0, -0.108, 0.098), (-0.004, -0.130, 0.140), (-0.009, -0.136, 0.182)], [0.0360, 0.0330, 0.0290, 0.0275])
+        legs = [both(bend([(0.056, -0.056, 0.068), (0.074, -0.076, 0.040), (0.076, -0.084, 0.004)], [0.0310, 0.0280, 0.0285])), both(bend([(0.054, 0.062, 0.066), (0.071, 0.082, 0.038), (0.073, 0.086, 0.004)], [0.0310, 0.0275, 0.0280]))]
+        feet = [(0.076, -0.086), (0.073, 0.082)]
+        tail = bend([(0, 0.105, 0.055), (0, 0.130, 0.042), (0.004, 0.146, 0.026)], [0.0150, 0.0100, 0.0052])
+    else:
+        at = np.array([0, -0.088, 0.0365])
+        turn = turning((1, 0, 0), 4)
+        neck = egg((0.036, 0.030, 0.030), (0, -0.060, 0.032))
+        # Elbows and soles, drawn in as far as they go.
+        legs = [both(egg((0.0290, 0.0300, 0.0245), (0.0745, -0.0720, 0.0130), (0, 0, 1), 28)), both(egg((0.0270, 0.0290, 0.0225), (0.0715, 0.0790, 0.0110), (0, 0, 1), -28))]
+        feet = [(0.083, -0.086), (0.079, 0.092)]
+        tail = bend([(0, 0.110, 0.012), (0.012, 0.130, 0.007), (0.026, 0.132, 0.004)], [0.0110, 0.0085, 0.0050])
+    head, eyes, face = tortoise_head(at, turn, awake)
+
+    def details(p, out, colour, nearest):
+        colour = face(p, colour, nearest == 0)
+        # Blunt pale nails.
+        for k, (x, y) in enumerate(feet):
+            for toe in (-1, 0, 1):
+                way = np.radians(toe * 30 + (18 if k == 0 else 34))
+                reach = 0.0285 if awake else 0.0200
+                q = np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], -1)
+                nail = spot(q, (x + np.sin(way) * reach, y - np.cos(way) * reach, 0.0065), (0.0056, 0.0072, 0.0068), 0.25) * (nearest == 1)
+                colour = mix(colour, "#d8cba4", nail * 0.92)
+        return colour
+
+    parts = [(join(head, neck, soft=0.012), cared(made_of(lambda p, out: tortoise_skin(p, out, 0.15 + 0.85 * smoothstep(0.036, 0.062, np.linalg.norm(p - at, axis=1))), 0.54, "#c9c5a8"), 0.85)), (join(*legs, tail), cared(made_of(lambda p, out: tortoise_skin(p, out), 0.56, "#c9c5a8"), 0.55)),
+             (lifted(carved), cared(made_of(painted(shell_paint), 0.50, "#e6d3a6"), 0.55)), (lifted(blanket), cared(made_of(painted(woollen), 0.97), 0.6)), (join(lifted(cord), lifted(bow())), cared(made_of(painted(twisted), 0.92), 1.0))]
+    if eyes:
+        parts.append(eyes)
+    return figure(parts, (-0.13, -0.225, -0.025), (0.13, 0.165, 0.27), draft, details, 38, fine=0.0023)
+
+
 def detailed(look, shape, draft):
     return {
         "lantern": hedgehog_awake, "asleep": hedgehog_asleep, "scarf": mouse_scarf, "reading": mouse_reading, "sipping": mouse_sipping, "umbrella": frog_umbrella, "fishing": frog_fishing,
+        "looking": lambda draft: tortoise("looking", draft), "resting": lambda draft: tortoise("resting", draft),
     }[shape](draft)
 
 
