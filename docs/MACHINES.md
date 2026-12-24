@@ -29,4 +29,5 @@ Still, a finished model is only built again on the machine that made it, so that
 - Use Blender through background scripts. The owner has to start its MCP by hand.
 - Ubuntu 24.04 (WSL) is ready and may be used. It is shared with the other project, so never reset or reconfigure it, and leave the other project's folder in it alone. It may take up to 6 GB of memory, so count on that. That limit is in `.wslconfig`, which stays as it is.
 - Node.js and `gh` are in `.tools/` in the project's folder, which Git ignores there. The Node.js installed in Windows is older and belongs to other projects, so leave it as it is.
+- Before a big update, and after any change to a large shader, run `npm run build` and `npm run first-visit` there, and `npm run first-visit edge`. It plays first visits in new browser profiles and fails when the first picture takes too long or something halts the game. Only Windows shows this, and only on a first visit.
 - The graphics card is stronger than the Mac's. Frame times from it say nothing about a weak computer.
