@@ -796,6 +796,7 @@ Between the first question and the jar there was only the outline of one. Now a 
 - The reflection in water comes about a second after the jar on a first visit, so it is not in the pictures either. Waiting for it kept the tools away for a second longer.
 - The picture stays behind the question until it is answered, however long that takes, and the models of the planted jar are fetched meanwhile. So nobody who chose plants sees a bare jar first. Where one is seen all the same, it is "being planted" and not "still empty".
 - They show the jar by day. At other hours the melting takes twice as long, and looks as if the light changed.
+- When the first landscape or its planting changes, the pictures have to be taken again. `tests/welcomePictures.test.mjs` fails until that is done. It knows how the landscape is made, its models and the size of its plants, but not how the ground, the glass or the light are drawn.
 - When the first landscape or its planting changes, the pictures have to be taken again.
 ## Five things in the jar's menu
 

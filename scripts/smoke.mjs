@@ -173,23 +173,27 @@ async function gifts() {
 
 /** After an update the files of the version before are gone, while some pages still ask for them. */
 async function updates() {
+  const ready = (old) => old.waitForFunction(() => !document.querySelector("#coming") && document.querySelector("#items button"), undefined, { polling: 100, timeout: 40_000 });
+  // The page that the browser kept asks for a file that is no longer there, and the one it then loads does not. It may be any of the files that follow each other.
+  for (const part of ["index", "load", "main"]) {
+    // A browser that had the game before would not ask for it.
+    const context = await browser.newContext();
+    const old = await context.newPage();
+    old.on("pageerror", (error) => problems.push(String(error)));
+    let pages = 0;
+    old.on("framenavigated", () => pages++);
+    await old.route(new RegExp(`/assets/${part}-[^/]*\\.js$`), (route) => (pages < 2 ? route.fulfill({ status: 404 }) : route.continue()));
+    await old.goto(`${address}${BEFORE}&try=gift`);
+    await old.waitForFunction(() => performance.getEntriesByType("navigation")[0]?.type === "reload", undefined, { polling: 100, timeout: 40_000 }).catch(() => {});
+    await ready(old);
+    check(`a page from before an update loads once more by itself (${part})`, pages === 2);
+    await context.close();
+  }
   const before = await browser.newContext();
   const old = await before.newPage();
   old.on("pageerror", (error) => problems.push(String(error)));
-  const ready = () => old.waitForFunction(() => !document.querySelector("#coming") && document.querySelector("#items button"), undefined, { polling: 100, timeout: 40_000 });
-  // The page that the browser kept asks for a file that is no longer there, and the one it then loads does not. It may be any of the files that follow each other.
-  let pages = 0;
-  old.on("framenavigated", () => pages++);
-  for (const part of ["index", "load", "main"]) {
-    const gone = new RegExp(`/assets/${part}-[^/]*\\.js$`);
-    pages = 0;
-    await old.route(gone, (route) => (pages < 2 ? route.fulfill({ status: 404 }) : route.continue()));
-    await old.goto(`${address}${BEFORE}&try=gift`);
-    await old.waitForFunction(() => performance.getEntriesByType("navigation")[0]?.type === "reload", undefined, { polling: 100, timeout: 40_000 }).catch(() => {});
-    await ready();
-    check(`a page from before an update loads once more by itself (${part})`, pages === 2);
-    await old.unroute(gone);
-  }
+  await old.goto(`${address}${BEFORE}&try=gift`);
+  await ready(old);
   await old.waitForFunction(() => performance.getEntriesByType("resource").some(({ name }) => /\/filmBar-[^/]*\.js$/.test(name)), undefined, { polling: 100, timeout: 30_000 });
   await old.waitForTimeout(500);
   await old.route(/\/assets\//, (route) => route.fulfill({ status: 404 }));
