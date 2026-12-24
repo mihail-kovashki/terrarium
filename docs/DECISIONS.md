@@ -579,3 +579,11 @@ Medians by the graphics card's own clock on the owner's M1 Max at 3024 × 1964, 
 A whole frame takes 2 to 3 ms longer than the card works: under 1 ms is our own code, and the rest is handing the work over and waiting for the answer. Shadows cost less than 0.1 ms there, and hiding the plants makes a close view slower, because the ground behind them is dearer than they are.
 
 `npm run measure` takes such numbers, and with `--parts` what each part costs. `npm run compare` holds the pictures of two checkouts against each other: over 16 landscapes by day, close up and by night, no point differed by more than 1 of 255.
+
+## A program carries only what shows
+
+A graphics card pays for what a program might do, not only for what it does. Moss, autumn, snow, folded paper, light under water and dew were all in the program of every plant and stone, and rain and dew in that of the glass, also where there is none of it. `leanly` in `src/render/lean.ts` leaves out what no uniform asks for. That is about a tenth of a very close view, and no picture changes.
+
+When something new shows up, such as the first dew, a program with everything in it takes over at once and the shorter one is made beside it, so no picture waits. That full program is made three seconds after the first picture. Its price on Windows, where programs take far longer to prepare, has to be measured there.
+
+Only cushions of moss have the fine look of moss, so they have materials of their own.

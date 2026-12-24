@@ -184,7 +184,8 @@ const DROPS = /* glsl */ `
 
 /** Only for the near wall, because drops on the far one hardly show. */
 const RAIN = /* glsl */ `
-  if (RAINY > 0 && rain.x > 0.0) {
+#if RAINY > 0
+  if (rain.x > 0.0) {
     vec3 drop = dropsAt(onGlass);
     // A drop shows the bright sky upside down: light at its foot and dark at its top.
     float light = smoothstep(-0.75, 0.75, -drop.y);
@@ -193,6 +194,7 @@ const RAIN = /* glsl */ `
     seen = mix(seen, vec3(1.0), spark);
     gl_FragColor = mix(gl_FragColor, vec4(seen, 0.62), drop.z * 0.9);
   }
+#endif
 `;
 
 function createMaterial(side: THREE.Side): THREE.Material {

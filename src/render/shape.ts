@@ -112,7 +112,8 @@ export function dryItems(seconds: number, dew: number): boolean {
 }
 
 const BEADS = /* glsl */ `
-        if (WET > 0 && wet.x > 0.0 && vPlace.y > underWater.x) {
+#if WET > 0
+        if (wet.x > 0.0 && vPlace.y > underWater.x) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
           float damp = wet.y * smoothstep(0.0, 0.8, up);
           // Most mornings nothing was sprayed, and plants cover each other many times over.
@@ -129,7 +130,8 @@ const BEADS = /* glsl */ `
             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25 + 0.035, bead);
             totalEmissiveRadiance += vec3(0.85, 0.92, 0.95) * wetLight * bead * smoothstep(0.62, 0.1, length(from - vec3(-0.25, 0.45, 0.25)));
           }
-        }`;
+        }
+#endif`;
 
 /** Gives everything in the jar the weather and the light of a landscape. */
 export function dressItems(look: Pick<Landscape, "dusting" | "fill" | "water" | "wind" | "paper"> & Partial<Pick<InSeason, "leaves">>, vessel: Vessel): void {
@@ -233,7 +235,8 @@ export function addDusting(made: THREE.Material): void {
       .replace(
         "#include <normal_fragment_maps>",
         /* glsl */ `#include <normal_fragment_maps>
-        if (MOSSY > 0 && vMoss > 0.0) {
+#if MOSSY > 0
+        if (vMoss > 0.0) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
           float broad = noise3(vPlace * 7.0) * 0.65 + noise3(vPlace * 19.0) * 0.35;
           float tufts = noise3(vPlace * 95.0) * 0.6 + noise3(vPlace * 210.0) * 0.4;
@@ -245,7 +248,9 @@ export function addDusting(made: THREE.Material): void {
           vec3 rough = vec3(tufts, noise3(vPlace * 95.0 + 9.0), noise3(vPlace * 95.0 + 23.0)) - 0.5;
           normal = normalize(normal + rough * 0.9 * lies);
         }
-        if (CUSHION > 0 && vMoss < 0.0) {
+#endif
+#if CUSHION > 0
+        if (vMoss < 0.0) {
           // Between the blades there are countless smaller ones.
           float tufts = noise3(vOwn * 130.0) * 0.55 + noise3(vOwn * 290.0) * 0.45;
           // Not on the brown stalks.
@@ -254,8 +259,12 @@ export function addDusting(made: THREE.Material): void {
           vec3 rough = vec3(tufts, noise3(vOwn * 150.0 + 9.0), noise3(vOwn * 150.0 + 23.0)) - 0.5;
           normal = normalize(normal + rough * 1.1 * green);
         }
-        if (SEASONAL > 0 && vTurns > 0.5 && dot(season, season) > 0.0) diffuseColor.rgb = inSeason(diffuseColor.rgb, vTurns, vOwn);
-        if (FOLDED > 0 && folded > 0.0) {
+#endif
+#if SEASONAL > 0
+        if (vTurns > 0.5 && dot(season, season) > 0.0) diffuseColor.rgb = inSeason(diffuseColor.rgb, vTurns, vOwn);
+#endif
+#if FOLDED > 0
+        if (folded > 0.0) {
           // One flat face for each triangle, in one of a few plain colours, with a little grain.
           normal = normalize(cross(dFdx(-vViewPosition), dFdy(-vViewPosition)));
           float bright = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
@@ -263,7 +272,9 @@ export function addDusting(made: THREE.Material): void {
           float grain = fract(sin(dot(floor(vPlace * 260.0), vec3(12.99, 78.23, 37.72))) * 43758.5);
           diffuseColor.rgb = hue * (0.16 + 0.84 * (floor(sqrt(bright) * 5.0 + 0.5) / 5.0)) * (0.95 + 0.07 * grain);
         }
-        if (DUSTED > 0 && dust > 0.0) {
+#endif
+#if DUSTED > 0
+        if (dust > 0.0) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
           // Only faces near the edge need its grain. It is smooth noise, because cells would show as chequers.
           if (up > 0.86 - dust) {
@@ -272,10 +283,13 @@ export function addDusting(made: THREE.Material): void {
             diffuseColor.rgb = mix(diffuseColor.rgb, dustColor, lies * 0.94);
           }
         }
-        if (RIPPLED > 0 && vPlace.y < underWater.x && underWater.y > 0.0) {
+#endif
+#if RIPPLED > 0
+        if (vPlace.y < underWater.x && underWater.y > 0.0) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
           diffuseColor.rgb *= 1.0 + underWater.y * smoothstep(-0.2, 0.7, up) * (ripplesOfLight(vPlace.xz + vPlace.y * 0.3) - 0.25);
         }
+#endif
         ${BEADS}`,
       );
   };
