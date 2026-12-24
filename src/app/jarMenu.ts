@@ -1,16 +1,18 @@
-import { newJar } from "../landscape";
+import { landscapeOf, newJar } from "../landscape";
 import { serialize } from "../sim/save";
-import { pack, unpackBeside } from "./beside";
+import { jarsIn, pack, packAll, unpackBeside } from "./beside";
 import { createChooser } from "./chooser";
 import { keep, readKept } from "./kept";
+import { nameOfJar } from "./names";
 import { askToKeep, askToKeepQuietly } from "./keepStorage";
-import type { OpenedJar, Swap } from "./storage";
+import type { OpenedJar, Received, Swap } from "./storage";
 import { download } from "./download";
 
-/** No jar comes near this size, so a bigger file is not worth reading. */
-const MAX_FILE_BYTES = 5_000_000;
+/** All jars that a browser can hold don't come near this size, so a bigger file is not worth reading. */
+const MAX_FILE_BYTES = 20_000_000;
 
 const NOT_A_JAR = "That file isn't a jar, so nothing was changed.";
+const NO_ROOM = "This browser has no room for these jars, so nothing was changed. They are still in the file.";
 const REFUSALS: Record<Exclude<Swap, "opened">, string> = {
   "not a jar": NOT_A_JAR,
   newer: "That jar comes from a newer version of the game, so nothing was changed.",
@@ -33,6 +35,7 @@ export function startsPlanted(seed: number): boolean {
 export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLandscape: (name: string) => void, offersTank: () => boolean, seeShelf: () => boolean, withArt: () => boolean, startsYoung: () => boolean) {
   const panel = document.querySelector<HTMLDetailsElement>(".jar")!;
   const saveButton = document.querySelector<HTMLButtonElement>("#save-copy")!;
+  const saveAllButton = document.querySelector<HTMLButtonElement>("#save-all")!;
   const openButton = document.querySelector<HTMLButtonElement>("#open-copy")!;
   const backButton = document.querySelector<HTMLButtonElement>("#go-back")!;
   const file = document.querySelector<HTMLInputElement>("#copy-file")!;
@@ -69,7 +72,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
 
   panel.addEventListener("toggle", () => {
     message.textContent = "";
-    backButton.hidden = !jar.hasBefore();
+    backButton.hidden = saveAllButton.hidden = !jar.hasBefore();
     const copy = jar.older();
     olderButton.hidden = !copy;
     if (copy) olderButton.textContent = `Before the update of ${new Date(copy.at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`;
@@ -78,7 +81,13 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
 
   saveButton.addEventListener("click", () => {
     message.textContent = "";
-    download(copyName(new Date()), new Blob([pack(serialize(jar.state), jar.state.seed)], { type: "application/json" }));
+    download(copyName(new Date(), nameOfJar(jar.state.seed) || landscapeOf(jar.state.landscape).label), new Blob([pack(serialize(jar.state), jar.state.seed)], { type: "application/json" }));
+    askToKeep();
+  });
+
+  saveAllButton.addEventListener("click", () => {
+    message.textContent = "";
+    download(copyName(new Date(), "terrarium all jars"), new Blob([packAll(jar.all(jar.state))], { type: "application/json" }));
     askToKeep();
   });
 
@@ -98,6 +107,14 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
     } finally {
       // Choosing the same file again should count as a change.
       file.value = "";
+    }
+    const several = jarsIn(text);
+    if (several) {
+      const received = jar.receive(several, jar.state, Date.now());
+      if (received) several.forEach(unpackBeside);
+      message.textContent = received ? sayReceived(received) : NO_ROOM;
+      backButton.hidden = saveAllButton.hidden = !jar.hasBefore();
+      return;
     }
     const swap = jar.open(text, jar.state, Date.now());
     if (swap === "opened") unpackBeside(text);
@@ -151,8 +168,21 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
 
 export const newSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0]!;
 
-/** Named after the player's own day, not the day in Greenwich. */
-export function copyName(date: Date, name = "terrarium"): string {
+/** What became of the jars in a file. */
+export function sayReceived({ came, known, newer, broken }: Received): string {
+  const jars = (count: number, one: string, more: string) => (count === 0 ? [] : [count === 1 ? `1 jar ${one}.` : `${count} jars ${more}.`]);
+  const lines = [
+    ...jars(came, "from the file is on your shelf now", "from the file are on your shelf now"),
+    ...jars(known, "was here already", "were here already"),
+    ...jars(newer, "comes from a newer version of the game and stayed in the file", "come from a newer version of the game and stayed in the file"),
+    ...jars(broken, "couldn't be read", "couldn't be read"),
+  ];
+  return lines.join(" ") || "There is no jar in that file.";
+}
+
+/** Named after the jar, in letters that every computer takes, and after the player's own day, not the day in Greenwich. */
+export function copyName(date: Date, jar = ""): string {
+  const name = jar.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "terrarium";
   const two = (value: number) => String(value).padStart(2, "0");
   return `${name}-${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}.json`;
 }
