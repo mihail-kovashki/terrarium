@@ -9,6 +9,17 @@ const HOUR_MS = DAY_MS / 24;
 /** How much of the time away is shown. Whole days are left out, so that it ends at the hour it is. */
 export const shownOf = (gone: number): number => gone - Math.max(Math.floor(gone / DAY_MS) - MOST_NIGHTS, 0) * DAY_MS;
 
+/** Until this hour there is light enough to see something small. */
+const LAST_LIGHT = 18.6;
+/** From here on it is morning. */
+const FIRST_LIGHT = 7;
+
+/** How many hours ago the last light was, when it is dark at this hour. Nothing when it was dark already as the player left. */
+export function sinceLight(hour: number, gone: number): number {
+  const since = (hour - LAST_LIGHT + 24) % 24;
+  return since < FIRST_LIGHT - LAST_LIGHT + 24 && since * HOUR_MS < gone ? since : 0;
+}
+
 /** How many seconds that takes. */
 export const passesFor = (gone: number): number => Math.max(PASS_S.least, (PASS_S.day * shownOf(gone)) / DAY_MS);
 
