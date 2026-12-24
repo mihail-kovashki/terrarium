@@ -17,9 +17,12 @@ const dryPlanted = ({ sample }: Landscape): boolean => {
 const flowers = ({ sample }: Landscape): number =>
   sample.filter(([name]) => name === "cherry" || SPECIES.get(name)?.group === "flowers").length;
 
+/** The storybook side is a guest in the game: it is found by whoever looks for it. */
+export const STORYBOOK = "Storybook";
+
 /** Each reads what a landscape already says about itself, so that a new one finds its own place. */
 export const MOODS: readonly Mood[] = [
-  { label: "Storybook", suits: ({ group }) => group === "Storybook" },
+  { label: STORYBOOK, suits: ({ group }) => group === "Storybook" },
   {
     label: "Green and close",
     suits: (landscape) => landscape.group === "Woods" || (landscape.group === "Meadows and gardens" && landscape.sample.length > 7 && flowers(landscape) < 2 && !dryPlanted(landscape)),
@@ -45,18 +48,18 @@ export const START_HERE: readonly string[] = [
   "blossom-hill",
   "red-canyon",
   "sunken-reef",
-  "tulip-rows",
+  "white-atoll",
   "aurora-snow",
   "waterfall-gorge",
   "lighthouse-rock",
   "mushroom-hollow",
   "floating-islands",
   "forgotten-greenhouse",
-  "tiny-village",
+  "moonlit-dunes",
 ];
 
-/** Any landscape but the present one. */
-export function surprise(current: string, random: () => number): string {
-  const others = [...OFFERED.keys()].filter((name) => name !== current);
+/** Any landscape but the present one. Only who is looking at the mood Storybook gets one of those, and then nothing else. */
+export function surprise(current: string, mood: string | undefined, random: () => number): string {
+  const others = [...OFFERED].filter(([name, { group }]) => name !== current && (group === "Storybook") === (mood === STORYBOOK)).map(([name]) => name);
   return others[Math.floor(random() * others.length)] ?? current;
 }

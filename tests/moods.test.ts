@@ -34,9 +34,17 @@ describe("moods", () => {
 
   it("surprises with another landscape than the present one", () => {
     const random = createRandom(1);
-    const names = Array.from({ length: 200 }, () => surprise("forest", random));
+    const names = Array.from({ length: 200 }, () => surprise("forest", "In flower", random));
     expect(names).not.toContain("forest");
     expect(names.every((name) => OFFERED.has(name))).toBe(true);
     expect(new Set(names).size).toBeGreaterThan(40);
+    expect(names.filter((name) => LANDSCAPES.get(name)!.group === "Storybook")).toEqual([]);
+  });
+
+  it("surprises with a storybook scene only where those are shown", () => {
+    const random = createRandom(2);
+    const names = Array.from({ length: 50 }, () => surprise("tea-party", "Storybook", random));
+    expect(names).not.toContain("tea-party");
+    expect(names.every((name) => LANDSCAPES.get(name)!.group === "Storybook")).toBe(true);
   });
 });

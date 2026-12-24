@@ -196,7 +196,7 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
     surpriseMe.type = "button";
     surpriseMe.id = "surprise";
     surpriseMe.textContent = "Surprise me";
-    surpriseMe.addEventListener("click", () => choose(mode, surprise(current(), Math.random)));
+    surpriseMe.addEventListener("click", () => choose(mode, surprise(current(), chips.find((one) => one.getAttribute("aria-pressed") === "true")?.textContent ?? undefined, Math.random)));
     const moreMoods = document.createElement("button");
     moreMoods.type = "button";
     moreMoods.id = "more-moods";
