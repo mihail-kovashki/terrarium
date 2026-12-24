@@ -594,6 +594,8 @@ Whoever takes such a figure in hand takes it from where it is seen. If it is onl
 
 Coming back may tell of a new place once, and of a look at a plant. The last picture of a jar's story shows them where they like to be at dusk. They never want anything and are never sad.
 
+One deliberate exception to "a saved jar opens as it was left" came with this. The sleeping hedgehog and the reading mouse used to be set upright on a slope, so that they hung over it on one side. They now lean as the ground does, and in jars that already had one they sit 1 to 5 mm differently. Their place and turn are the same, nothing else in the jar moves, and lying on the ground is what the player meant. Only these two have it (`UPRIGHT` in `src/sim/ground.ts`). For everything else the rule stays. The coordinator decided this on 2026-12-24.
+
 Who and what comes also keeps to the season that the player picked. Damselflies, butterflies and glow-worms come in spring and summer, and in winter only a moth is about. Mushrooms, wild flowers, fallen leaves and snails do not turn up in winter either, and no line says that a flower opened. When the player turns to another season, the visitors are chosen again halfway there. What had come by itself before stays. `seasonFelt` in `src/render/seasons.ts` says what a season means in a landscape: the tropics are warm all year, and a winter without snow or frost counts as autumn.
 
 ## A jar from before an update is kept as it was
