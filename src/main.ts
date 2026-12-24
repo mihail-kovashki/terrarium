@@ -23,7 +23,7 @@ import { createKeys } from "./app/keys";
 import { createLook } from "./app/look";
 import { createHelp } from "./app/help";
 import { createItemBar } from "./app/itemBar";
-import { createJarMenu, newSeed } from "./app/jarMenu";
+import { createJarMenu, newSeed, startsPlanted } from "./app/jarMenu";
 import { offerNamed, offers } from "./app/offers";
 import { followOtherTabs } from "./app/otherTabs";
 import { createKeptViews } from "./app/keptViews";
@@ -117,6 +117,8 @@ orbit.controls.addEventListener("change", () => {
 
 const soundButton = document.querySelector<HTMLButtonElement>("#sound")!;
 const hint = document.querySelector<HTMLElement>("#hint")!;
+/** While the jar is being planted as in its picture, there is nothing to offer. */
+let planting = false;
 const pick = createPicker(canvas, orbit.camera);
 
 const spoken = document.querySelector<HTMLElement>("#spoken")!;
@@ -361,7 +363,12 @@ function refreshBar() {
   itemBar.refresh();
   steps.refresh();
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
-  hint.hidden = state.items.length > 0 || arrange.carrying !== undefined || ground.inHand();
+  hint.hidden = planting || begun();
+}
+
+/** Whether there is something in the jar, or on its way there. */
+function begun(): boolean {
+  return state.items.length > 0 || arrange.carrying !== undefined || ground.inHand();
 }
 
 /** Ends whatever is being dragged, so that a key pressed meanwhile starts from a finished step. */
@@ -411,16 +418,24 @@ const gestures = createGestures({
 /** For who would rather change a planted jar than start with bare ground. It is one step, so one undo takes it out. */
 async function startPlanted() {
   const { landscape } = state;
-  const planting = pictured(landscape);
-  await planting.load();
+  const picture = pictured(landscape);
+  planting = true;
+  refreshBar();
+  try {
+    await picture.load();
+  } finally {
+    planting = false;
+    refreshBar();
+  }
   // Meanwhile the player may have begun, or gone somewhere else.
-  if (hint.hidden || state.landscape !== landscape) return;
-  const ids = plantAsPictured(state, itemsView, planting);
+  if (begun() || state.landscape !== landscape) return;
+  const ids = plantAsPictured(state, itemsView, picture);
   record(together(ids.map(placedChange)), "Planted as in the picture");
   arrange.refresh();
 }
 document.querySelector("#plant-pictured")!.addEventListener("click", () => void startPlanted());
 document.querySelector("#other-landscape")!.addEventListener("click", jarMenu.choose);
+if (startsPlanted(state.seed)) void startPlanted();
 
 // Listening on the way down lets a press on the soil or an item keep the camera still.
 canvas.addEventListener(
