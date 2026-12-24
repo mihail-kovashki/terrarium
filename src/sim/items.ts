@@ -152,6 +152,15 @@ function pickModel(state: JarState, seed: number, models: readonly string[]): st
   return rare[Math.floor(createRandom(deriveSeed(seed, 1))() * rare.length)] ?? null;
 }
 
+/** Models with a face, a door or another side to be seen from. All of them are made to look along z. */
+const FRONTS = /^ornament-(barrow|beehive|boots|cottage|door|frog|hedgehog|lighthouse|mouse|signpost|skull|tent|tortoise|windmill)-/;
+
+/** How something turns to be seen from its front by whoever looks from this side, or nothing when it has none. Each turns a little differently. */
+export function turnTowards({ model, seed }: Pick<Item, "model" | "seed">, azimuth: number): number | undefined {
+  if (!FRONTS.test(model ?? "")) return undefined;
+  return azimuth + (createRandom(deriveSeed(seed, 2))() - 0.5) * 0.7;
+}
+
 /** The next item of a kind, not yet in the jar. Each comes turned and sized a little differently, as one of the models on offer. */
 export function nextItem(
   state: JarState,

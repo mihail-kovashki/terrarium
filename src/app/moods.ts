@@ -46,16 +46,16 @@ export const inMood = ({ suits }: Mood): string[] =>
 export const START_HERE: readonly string[] = [
   "mossy-forest",
   "blossom-cloud",
-  "red-canyon",
+  "canyon-river",
   "blue-reef",
-  "white-atoll",
+  "blue-hole",
   "aurora-camp",
   "maple-falls",
   "lighthouse-dusk",
-  "mushroom-hollow",
-  "floating-islands",
+  "fairy-ring",
+  "island-above",
   "winter-garden",
-  "moonlit-dunes",
+  "stranded-ship",
 ];
 
 /** Any landscape but the present one. Only who is looking at the mood Storybook gets one of those, and then nothing else. */

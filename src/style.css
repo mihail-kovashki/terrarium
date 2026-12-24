@@ -100,6 +100,30 @@ body {
   pointer-events: none;
 }
 
+#other-shape {
+  position: fixed;
+  bottom: 88px;
+  left: 50%;
+  z-index: 1;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 20px;
+  background: #f6f3eae6;
+  color: #5d5b4f;
+  font: 500 14px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+#other-shape[hidden] {
+  display: none;
+}
+
+/* Only one line has room there, and this one is about what the hand is doing. */
+#other-shape:not([hidden]) ~ #noticed {
+  visibility: hidden;
+}
+
 #hint[hidden],
 #noticed[hidden] {
   display: none;
@@ -1310,4 +1334,10 @@ body:has(#welcome) :is(.bar, .corner, .time, #views, #hint) {
 .newcomer .time,
 .newcomer #bench :is(.drawer:nth-child(n + 3), #bench-ends > :not(#more)) {
   display: none;
+}
+
+/* Where scrollbars always show, they are narrow and in the colours of the rest. */
+:where([data-bars] *) {
+  scrollbar-width: thin;
+  scrollbar-color: #4b4a3f59 transparent;
 }

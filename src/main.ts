@@ -15,6 +15,7 @@ import { createDay } from "./app/extras/day";
 import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
+import { createFullSize } from "./app/extras/fullSize";
 import { createHands } from "./app/extras/hands";
 import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
@@ -25,6 +26,7 @@ import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
 import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
+import { onMac } from "./app/keyNames";
 import { createLately } from "./app/lately";
 import { createLook } from "./app/look";
 import { createHand } from "./app/hand";
@@ -67,7 +69,7 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
-import { blow, loadModels, setItemsWater, standIns, stirs } from "./render/shape";
+import { blow, loadModels, prepareModelsWith, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
@@ -77,6 +79,8 @@ import { standingWater } from "./sim/water";
 import { askCalm } from "./render/calm";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
+/** Figures strike a pose, and everything else has a shape. */
+const POSES = /^ornament-(frog|hedgehog|mouse|tortoise)-/;
 
 /** A jar that somebody sent, still wrapped. */
 const arrival = arrived();
@@ -328,6 +332,8 @@ const moments = createMomentSounds(sounds);
 const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, state, itemsView, () => day?.hour()) : undefined;
 const fish = hasWater ? createFishInJar(state, itemsView, scene) : undefined;
 
+/** From 0 to 1, while a gift is being opened. */
+let warmth = 0;
 let comeBack: ReturnType<typeof createComeBack> | undefined;
 
 const look = createLook({
@@ -340,6 +346,7 @@ const look = createLook({
   sounds,
   bend: seasons?.bend,
   light: day?.light,
+  warmth: () => warmth,
   heard: placeSounds?.hear ?? ((look) => sounds.setPlace(look.sounds)),
   // A year in a few seconds would be a lot to hear.
   hushed: () => !!filming?.on,
@@ -415,6 +422,10 @@ const ground = createGroundTools({
   changed: refreshBar,
 });
 
+/** Changes what is in hand, for whoever has no keys. */
+const otherShape = document.querySelector<HTMLButtonElement>("#other-shape")!;
+otherShape.addEventListener("click", () => void arrange.nextInHand());
+
 function refreshBar() {
   ground.refresh();
   waterControl?.refresh();
@@ -422,6 +433,8 @@ function refreshBar() {
   steps.refresh();
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
   hint.hidden = planting || begun();
+  otherShape.hidden = !arrange.hasOthers;
+  otherShape.textContent = POSES.test(arrange.carrying?.models[0] ?? "") ? "Another pose" : "Another shape";
   bench?.refresh();
   welcome?.refresh();
 }
@@ -527,6 +540,9 @@ for (const end of ["pointerup", "pointercancel"] as const) {
     orbit.controls.enabled = true;
   });
 }
+
+// A Mac shows scrollbars only while they are used, and others all the time.
+if (!onMac()) document.documentElement.dataset.bars = "always";
 
 // Ctrl and a click would otherwise open the browser's menu on a Mac.
 canvas.addEventListener("contextmenu", (event) => event.preventDefault());
@@ -684,6 +700,10 @@ const gift = arrival?.lay({
   vessel,
   calm: () => calm.matches,
   heard: moments,
+  warm(amount) {
+    warmth = amount;
+    look.showLight();
+  },
   accepted(kept) {
     jarMenu.saved(kept);
     if (kept) autosave.changed();
@@ -691,7 +711,9 @@ const gift = arrival?.lay({
 });
 if (gift?.cover) covers.add(gift.cover);
 
-const extras: readonly Extra[] = [gift, seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
+const fullSize = tryouts.on("fullsize") ? createFullSize({ scene, items: itemsView, arrange }) : undefined;
+
+const extras: readonly Extra[] = [gift, fullSize, seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
@@ -722,6 +744,16 @@ window.addEventListener("pointerdown", () => void delete document.body.dataset.t
 // What is still to be put in the jar comes along, because one shader takes longer than all the others.
 scene.add(standIns());
 renderer.compile(scene, orbit.camera);
+/** Stands for the reflection in water, because whatever is drawn into a picture needs shaders of its own. */
+const picture = new THREE.WebGLRenderTarget(1, 1);
+prepareModelsWith((thing) => {
+  const onScreen = renderer.compileAsync(thing, orbit.camera, scene);
+  const before = renderer.getRenderTarget();
+  renderer.setRenderTarget(picture);
+  const mirrored = renderer.compileAsync(thing, orbit.camera, scene);
+  renderer.setRenderTarget(before);
+  return Promise.all([onScreen, mirrored]);
+});
 
 let last = performance.now();
 /**
