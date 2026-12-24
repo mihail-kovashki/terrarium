@@ -21,7 +21,10 @@ export default {
     color: "#6a5240",
     crumbs: "#97805f",
     crumbsShow: 0.35,
-    patches: [{ color: "#66803e", amount: 1, size: 0.5, fuzzy: true }],
+    patches: [
+      { color: "#66803e", amount: 0.93, size: 0.5, fuzzy: true },
+      { color: "#8a9450", amount: 0.45, size: 0.34, fuzzy: true },
+    ],
     layers: [
       { to: 0.18, color: "#4a3f36", stones: { size: 0.07, dark: "#5a554d", light: "#9a9284" } },
       { to: 0.62, color: "#5a4230", streaks: "#7d624a", wavy: 0.03 },
@@ -37,5 +40,8 @@ export default {
     ["ornament-mouse-scarf", 0.36, 0.6, 1.4, 2.7],
     ["ornament-basket-full", 0.04, 0.72, 1.25, 0.4],
     ["apple", 0.5, -0.44, 1.35],
+    ["grass", -0.72, 0.2, 0.7],
+    ["meadow-daisy", -0.46, 0.56, 0.7],
+    ["grass", 0.8, 0.1, 0.6],
   ],
 } satisfies Landscape;
