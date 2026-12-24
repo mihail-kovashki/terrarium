@@ -141,7 +141,7 @@ export function createBench({ state, ground, hasWater, raise }: Options) {
   const settings = find<HTMLDetailsElement>(".time");
   const gear = settings.querySelector("summary")!;
   gear.innerHTML = SETTINGS;
-  gear.title = "Sound, precise tools, keys, how fast it grows, and what is still being tried";
+  gear.title = document.body.classList.contains("together") ? "Sound, precise tools and keys" : "Sound, precise tools, keys, how fast it grows, and what is still being tried";
   gear.setAttribute("aria-label", "Settings");
   const precise = find("#precise");
   const emptied = precise.parentElement!;
