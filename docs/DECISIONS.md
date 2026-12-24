@@ -315,6 +315,10 @@ With the switch `evening`, the shelf follows the hour of the jars. Each jar and 
 
 When it is fully night, only the night pictures are drawn, and by day only those of the day. Coming from a dark jar, one finds the shelf in the last light, which then falls for three seconds. Whoever wants less movement finds it dark at once. Names stay dark ink on paper, which only gets dimmer, because ink that turned light would be lost halfway.
 
+At night no frame shows which jar is open or which one the keyboard is at, because it would be the only thing that isn't in the room. The jar and its label are a little brighter instead, and it is lifted when the keyboard reaches it.
+
+The button on the shelf saves it as a picture as large as the player's screen (`src/app/shelfPicture.ts`). It is drawn anew on a canvas, in rows that fill the picture, because the page can be longer than the screen and browsers don't let a page save itself. So the wall, the boards and the glow are written down twice, there and in `tools.css`. Whoever changes one has to look at the other.
+
 ## An empty jar offers to start planted
 
 The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.
