@@ -61,6 +61,11 @@
   height: 52px;
 }
 
+/* One that comes into sight stays clear of the fading edge. */
+#bench #items .item {
+  scroll-margin: 0 24px;
+}
+
 #bench #items img.missing {
   visibility: hidden;
 }
