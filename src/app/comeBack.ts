@@ -65,6 +65,19 @@ const evenly = (t: number): number => {
   return way / (1 - EASES);
 };
 
+/** Something else that may be told, of a thing in the jar. */
+export interface Hearsay {
+  id: number;
+  /** What it has to do with. */
+  other: number;
+  line: string;
+  /** What it is about, so that it is not told again soon. */
+  news: string;
+  worth: number;
+  /** Called when it was told. */
+  told?(): void;
+}
+
 interface Options {
   state: JarState;
   items: ItemsView;
@@ -77,6 +90,8 @@ interface Options {
   season(): SeasonName;
   /** Shows the light of another hour, or that of now again. Without it, no nights pass. */
   light?: ((hour: number | undefined) => void) | undefined;
+  /** What those who live in the jar are up to. */
+  folk?(): readonly Hearsay[];
   /** Draws the jar as it stands and gives back a picture of it. */
   picture(): HTMLCanvasElement;
 }
@@ -99,6 +114,7 @@ interface Story {
   line: string;
   news: string;
   sight: Sight;
+  told?: (() => void) | undefined;
 }
 
 interface Run {
@@ -129,7 +145,7 @@ interface Run {
  * and one sentence tells what is seen there. Then it goes back. Only the drawing
  * waits. Whatever the player does ends it at once.
  */
-export function createComeBack({ state, items, orbit, notice, away, calm, season, light, picture }: Options) {
+export function createComeBack({ state, items, orbit, notice, away, calm, season, light, folk, picture }: Options) {
   let run: Run | undefined;
   /** The jar as it was, on its way out. */
   let then: HTMLCanvasElement | undefined;
@@ -155,6 +171,7 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     if (!one.story) return;
     const recent = Object.entries(toldOf(state.seed).news).filter(([, at]) => isWithin(at, AGAIN_MS));
     toldIn.keep(state.seed, { at: Date.now(), news: { ...Object.fromEntries(recent), [one.story.news]: Date.now() } } satisfies Told);
+    one.story.told?.();
     notice.say(one.story.line, [one.story.sight]);
   };
 
@@ -253,14 +270,18 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     const newsOf = ({ did }: Tiding, kind: string) => `${kind} ${did}`;
     const chance = (find: Find) => createRandom(deriveSeed(find.seed, turn))();
     const jar: Extent[] = [];
-    for (const item of state.items) {
+    for (const item of items.drawn) {
       jar.push(extentOf(item));
       yield;
     }
     const plants = yield* tidings(state.items, items.lying.ground, passed, turn, season(), (tiding, kind) => isTold(newsOf(tiding, kind)));
     const told = [
+      ...(folk?.() ?? [])
+        .filter(({ news }) => !isTold(news))
+        .map(({ id, other, line, news, worth, told }) => ({ worth, told, see: () => sightOf({ id, other, did: "reached" }, jar), line: () => line, news: () => news })),
       ...plants.map(({ tiding, worth }) => ({
         worth,
+        told: undefined,
         see: () => sightOf(tiding, jar),
         line: () => sayTiding(tiding, state.items, now),
         news: () => newsOf(tiding, state.items.find(({ id }) => id === tiding.id)!.kind),
@@ -269,6 +290,7 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
         const at = sight.at();
         if (!at || !isNews(find, state.landscape) || isTold(findNewsOf(find))) return [];
         return {
+          told: undefined,
           worth: FIND_WORTH[find.what] + chance(find) - lessFor(state.age - find.born),
           see: () => sightOn(at.clone().setY(at.y + 0.08), 0.12, find.what === "bloom" ? [find.by] : [], jar),
           line: () => sayFind(find, state.items, state.age - find.born, now),
@@ -278,12 +300,12 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     ].sort((a, b) => b.worth - a.worth);
     // What is hidden behind something else is worth less, however good it is.
     let best: { worth: number; story: Story } | undefined;
-    for (const { worth, see, line, news } of told.slice(0, 8)) {
+    for (const { worth, see, line, news, told: heard } of told.slice(0, 8)) {
       const { sight, covered } = see();
       yield;
       if (covered > 0.9) continue;
       const seen = worth - covered * HIDDEN;
-      if (!best || seen > best.worth) best = { worth: seen, story: { line: line(), news: news(), sight } };
+      if (!best || seen > best.worth) best = { worth: seen, story: { line: line(), news: news(), sight, told: heard } };
     }
     return best?.story;
   }
