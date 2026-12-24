@@ -71,6 +71,7 @@ import { createLamps } from "./render/lamps";
 import { blow, loadModels, prepareModelsWith, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
+import { arrivalAge } from "./sim/arrival";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
 import { letAge } from "./sim/growth";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
@@ -190,6 +191,8 @@ const arrange = createArrangeTool({
   record,
   snap: precise.snap,
   plan: precise.plan,
+  arrives: tryouts.on("nursery") ? arrivalAge : undefined,
+  unfolds: () => !calm.matches,
   byHand: tryouts.on("hands"),
   pressedIn: (distance, { x, z }) => sounds.soil(distance, { tool: "spoon", on: groundAt(state, x, z) }),
   change() {
@@ -330,6 +333,8 @@ const seasons = tryouts.on("seasons") || films
 const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, itemsView, () => day?.hour()) : undefined;
 const fish = hasWater ? createFishInJar(state, itemsView, scene) : undefined;
 
+/** From 0 to 1, while a gift is being opened. */
+let warmth = 0;
 let comeBack: ReturnType<typeof createComeBack> | undefined;
 
 const look = createLook({
@@ -342,6 +347,7 @@ const look = createLook({
   sounds,
   bend: seasons?.bend,
   light: day?.light,
+  warmth: () => warmth,
   heard: placeSounds?.hear ?? ((look) => sounds.setPlace(look.sounds)),
   // A year in a few seconds would be a lot to hear.
   hushed: () => !!filming?.on,
@@ -700,6 +706,10 @@ const gift = arrival?.lay({
   orbit,
   vessel,
   calm: () => calm.matches,
+  warm(amount) {
+    warmth = amount;
+    look.showLight();
+  },
   accepted(kept) {
     jarMenu.saved(kept);
     if (kept) autosave.changed();

@@ -1,6 +1,7 @@
 import "../gift.css";
 import type { Scene } from "three";
 import type { OrbitCamera } from "../render/camera";
+import { climb } from "../sim/math";
 import type { Vessel } from "../sim/vessel";
 import type { Arrival } from "./arrival";
 import { NOW, RESTS, type Extra } from "./extras/extra";
@@ -11,6 +12,8 @@ export interface Table {
   vessel: Vessel;
   /** For whoever asked their computer for less movement. */
   calm(): boolean;
+  /** Lets some warm light fall on everything, from 0 to 1. */
+  warm(amount: number): void;
   /** The jar is unwrapped. It is saved from here on, if this browser keeps it. */
   accepted(kept: boolean): void;
 }
@@ -20,6 +23,11 @@ const FURTHER = 1.24;
 /** The words come when the cloth has fallen, in milliseconds. */
 const WORDS_MS = 2600;
 const BAR_MS = 5200;
+/** The light warms while the cloth falls, stays so for a while, and then becomes the jar's own again. In seconds. */
+const WARMS = { from: 0.4, over: 3, stays: 12, leaves: 14 } as const;
+/** The light is only shown again when it has changed by this much. */
+const LIGHT_STEP = 0.02;
+const QUICK_MS = 100;
 
 const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = "") => {
   const made = document.createElement(tag);
@@ -33,7 +41,7 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
  * one touch to open it. Nothing else is on the page until then. What the sender
  * wrote is only ever put there as text.
  */
-export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, accepted }: Table): Extra {
+export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, warm, accepted }: Table): Extra {
   const { gift } = arrival;
   const wrapping = arrival.createWrapping(vessel, gift.state.seed);
   scene.add(wrapping.group);
@@ -50,6 +58,8 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, accep
   touch.focus({ preventScroll: true });
 
   let wrapped = true;
+  let since = 0;
+  let shown = 0;
   const open = () => {
     if (!wrapped) return;
     wrapped = false;
@@ -70,7 +80,19 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, accep
   touch.addEventListener("click", open);
 
   return {
-    step: ({ seconds }) => (wrapping.step(seconds) ? NOW : RESTS),
+    step({ seconds }) {
+      const moved = wrapping.step(seconds);
+      if (wrapped || since > WARMS.from + WARMS.over + WARMS.stays + WARMS.leaves) return moved ? NOW : RESTS;
+      since += seconds;
+      const comes = climb((since - WARMS.from) / WARMS.over);
+      const goes = climb((since - WARMS.from - WARMS.over - WARMS.stays) / WARMS.leaves);
+      const next = Math.round((comes * (1 - goes)) / LIGHT_STEP) * LIGHT_STEP;
+      if (next === shown) return moved ? NOW : QUICK_MS;
+      shown = next;
+      // Too much of it turns water green.
+      warm(vessel.water === undefined ? next : next / 2);
+      return NOW;
+    },
     cover: {
       shows: true,
       get open() {
