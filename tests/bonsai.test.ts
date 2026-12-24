@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { addCut, newBonsai, readBonsai, takeBack, writeBonsai } from "../src/sim/bonsai/keep";
+import { askOf, firstBonsai } from "../src/sim/bonsai/first";
+import { addCut, hasOwn, newBonsai, readBonsai, takeBack, writeBonsai } from "../src/sim/bonsai/keep";
 import { bonsaiShape } from "../src/sim/bonsai/shape";
+import { dayOf, momentsOf } from "../src/sim/bonsai/story";
 import { bendTowards } from "../src/bonsai/bend";
+import { deedWords } from "../src/bonsai/words";
 import { beyond, growLimbs, LEAST_TRUNK, pointAt, radiusAt, STARTS_AT, STEP, WIRE_STAYS, type Deed, type Limb } from "../src/sim/bonsai/tree";
 import { DAY_MS } from "../src/sim/growth";
 
@@ -171,5 +174,68 @@ describe("a bonsai", () => {
     const deeds = [cut("0/1", 0.1, 1), cut("0/2", 0.1, 2), cut("0/3", 0.1, 2)];
     expect(takeBack(deeds)).toEqual({ left: deeds.slice(0, 1), taken: deeds.slice(1) });
     expect(takeBack([])).toEqual({ left: [], taken: [] });
+  });
+
+  it("comes first as a tree with three wishes, and what was done to it before stays", () => {
+    let bonsai = firstBonsai(5);
+    const given = bonsai.deeds.length;
+    expect(given).toBeGreaterThan(100);
+    expect(readBonsai(writeBonsai(bonsai))).toEqual(bonsai);
+    expect(hasOwn(bonsai)).toBe(false);
+    expect(takeBack(bonsai.deeds, bonsai.since).left).toHaveLength(given);
+    for (let i = 0; i < 3; i++) {
+      const limbs = growLimbs(bonsai.seed, bonsai.deeds, bonsai.age);
+      const ask = askOf(bonsai)!;
+      expect(ask.place).toBe(i);
+      const limb = limbs.findIndex(({ name }) => name === ask.limb);
+      // It is worth asking for: there is a good part of the crown on it.
+      expect(limbs[limb]!.length).toBeGreaterThan(ask.from + 0.15);
+      expect(beyond(limbs, limb, ask.from).size).toBeGreaterThan(8);
+      bonsai = { ...bonsai, age: bonsai.age + 1000, deeds: [...bonsai.deeds, cut(ask.limb, ask.from, bonsai.age)] };
+    }
+    expect(askOf(bonsai)).toBeUndefined();
+    expect(askOf(newBonsai(SEED, 5))).toBeUndefined();
+    expect(takeBack(bonsai.deeds, bonsai.since).taken).toHaveLength(1);
+  });
+
+  it("tells its story from how it came until now, with as many pictures as fit", () => {
+    const since = NOW;
+    const deeds = [cut("0/9", 0.1, since - DAY_MS), cut("0/1", 0.1, since), cut("0/2", 0.1, since + 5), cut("0/3", 0.1, since + 5)];
+    const age = since + 3 * DAY_MS;
+    expect(momentsOf({ deeds, since, age }, 12)).toEqual([{ age: since, deeds: 1 }, { age: since, deeds: 2 }, { age: since + 5, deeds: 4 }, { age, deeds: 4 }]);
+    // Nothing has changed yet since the last cut.
+    expect(momentsOf({ deeds, since, age: since + 9 }, 12)).toHaveLength(3);
+    const many = Array.from({ length: 90 }, (_, i) => cut("0/1", 0.1, since + (i * DAY_MS) / 3));
+    const told = momentsOf({ deeds: many, since, age: since + 60 * DAY_MS }, 12);
+    expect(told).toHaveLength(12);
+    expect(told[0]).toEqual({ age: since, deeds: 0 });
+    expect(told.at(-2)!.deeds).toBe(90);
+    expect(told.every((moment, i) => i === 0 || moment.age > told[i - 1]!.age || i === 1)).toBe(true);
+    expect(dayOf(age, since)).toBe(4);
+  });
+
+  it("says in a few words what was done last", () => {
+    const words = (limb: string) => deedWords([cut(limb, 0.1)]);
+    expect(["0", "0~1a"].map(words)).toEqual(["The top cut", "The top cut"]);
+    expect(["0/3", "0~1b", "0~1a/2", "0/r1", "0/3~1b"].map(words)).toEqual(Array(5).fill("A branch cut"));
+    expect(["0/3/1", "0/3+2", "0~1b/0"].map(words)).toEqual(Array(3).fill("A twig cut"));
+    expect(deedWords([cut("0/3/1", 0.1, 1), cut("0/3/2", 0.1, 2), cut("0/4/2", 0.1, 2)])).toBe("2 twigs clipped");
+    expect(deedWords([{ do: "wire", at: 1, limb: "0/3", turn: 0, rise: 1 }])).toBe("A branch bent");
+  });
+
+  it("has branches that flow out of the bark, without a gap or a tube inside", () => {
+    const { positions, owner, along, normals } = bonsaiShape(young, SEED, NOW);
+    expect(normals.every(Number.isFinite)).toBe(true);
+    const index = young.findIndex(({ name }) => name === branch.name);
+    const first = owner.indexOf(index);
+    // Its first ring lies on the trunk, as far from the middle as the bark is.
+    for (let v = first; v < first + 14; v++) {
+      expect(along[v]).toBe(0);
+      const at = positions.slice(v * 3, v * 3 + 3);
+      const near = Math.min(...young[0]!.path.map((p) => Math.hypot(p[0] - at[0]!, p[1] - at[1]!, p[2] - at[2]!)));
+      const trunk = radiusAt(young[0]!, branch.foot, NOW);
+      expect(near).toBeGreaterThan(trunk * 0.7);
+      expect(near).toBeLessThan(trunk * 1.6);
+    }
   });
 });

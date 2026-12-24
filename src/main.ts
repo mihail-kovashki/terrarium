@@ -24,6 +24,7 @@ import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
 import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
+import { onMac } from "./app/keyNames";
 import { createLately } from "./app/lately";
 import { createLook } from "./app/look";
 import { createHand } from "./app/hand";
@@ -66,7 +67,7 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
-import { blow, loadModels, setItemsWater, standIns, stirs } from "./render/shape";
+import { blow, loadModels, prepareModelsWith, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
@@ -526,6 +527,9 @@ for (const end of ["pointerup", "pointercancel"] as const) {
   });
 }
 
+// A Mac shows scrollbars only while they are used, and others all the time.
+if (!onMac()) document.documentElement.dataset.bars = "always";
+
 // Ctrl and a click would otherwise open the browser's menu on a Mac.
 canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
@@ -718,6 +722,16 @@ window.addEventListener("pointerdown", () => void delete document.body.dataset.t
 // What is still to be put in the jar comes along, because one shader takes longer than all the others.
 scene.add(standIns());
 renderer.compile(scene, orbit.camera);
+/** Stands for the reflection in water, because whatever is drawn into a picture needs shaders of its own. */
+const picture = new THREE.WebGLRenderTarget(1, 1);
+prepareModelsWith((thing) => {
+  const onScreen = renderer.compileAsync(thing, orbit.camera, scene);
+  const before = renderer.getRenderTarget();
+  renderer.setRenderTarget(picture);
+  const mirrored = renderer.compileAsync(thing, orbit.camera, scene);
+  renderer.setRenderTarget(before);
+  return Promise.all([onScreen, mirrored]);
+});
 
 let last = performance.now();
 /**

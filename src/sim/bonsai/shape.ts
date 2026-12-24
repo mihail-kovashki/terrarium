@@ -3,22 +3,24 @@ import { smooth } from "../math";
 import { createRandom } from "../random";
 import { add, along, clamp, cross, dot, ease, GOLDEN, lerp, scale, sideOf, subtract, unit } from "../shapes/kit";
 import { linear, mix, noise, type Shape, type Vec3 } from "../shapes/shape";
-import { rootFlare } from "../shapes/tree";
 import { forwardAt, passed, pointAt, radiusAt, STEP, type Limb } from "./tree";
 
 const [BARK, PALE] = [linear("#85756a"), linear("#a3958a")];
+const MOSSY = linear("#66733a");
 const TWIG = linear("#74643f");
 const [FRESH, HEALED] = [linear("#ecd3a0"), linear("#6d5d50")];
 const COPPER = linear("#b8683a");
 const [YOUNG, YOUNG_TIP] = [linear("#8fae3f"), linear("#c3d267")];
-const [DEEP, DEEP_TIP] = [linear("#45682f"), linear("#82a552")];
+const [DEEP, DEEP_TIP] = [linear("#3d602c"), linear("#82a552")];
 
 /** By order, the part of a limb that carries no leaves, and the corners around it. */
 const BARE = [0.86, 0.5, 0.12, 0] as const;
-const SIDES = [16, 9, 4, 3] as const;
+const SIDES = [24, 14, 4, 3] as const;
+/** A branch thinner than this is a shoot. */
+const SLIGHT = 0.017;
 /** The space between leaves, and how long one is. */
-const APART = 0.0088;
-const LEAF = 0.05;
+const APART = 0.0072;
+const LEAF = 0.042;
 /** Thick limbs carry leaves only while their wood is this young, in days. */
 const BARES = 14;
 
@@ -40,21 +42,33 @@ interface Crown {
   wide: number;
 }
 
+/** The room that the last whole tree needed, and a little more. The next one is mostly as large. */
+let roomy = 1 << 15;
+
 /** Collects the shape in one go. A tree is drawn anew many times a second while it bends or grows, so this makes no small lists. */
 class Sheet {
-  private room = 1 << 15;
-  positions = new Float32Array(this.room * 3);
-  normals = new Float32Array(this.room * 3);
-  colors = new Float32Array(this.room * 3);
-  grain = new Float32Array(this.room * 4);
-  owner = new Uint16Array(this.room);
-  along = new Float32Array(this.room);
-  indices = new Uint32Array(this.room * 3);
+  positions: Float32Array;
+  normals: Float32Array;
+  colors: Float32Array;
+  grain: Float32Array;
+  owner: Uint16Array;
+  along: Float32Array;
+  indices: Uint32Array;
   size = 0;
   corners = 0;
   /** What is added belongs here. */
   limb = 0;
   from = 0;
+
+  constructor(private room: number) {
+    this.positions = new Float32Array(room * 3);
+    this.normals = new Float32Array(room * 3);
+    this.colors = new Float32Array(room * 3);
+    this.grain = new Float32Array(room * 4);
+    this.owner = new Uint16Array(room);
+    this.along = new Float32Array(room);
+    this.indices = new Uint32Array(room * 3);
+  }
 
   vertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, r: number, g: number, b: number): number {
     if (this.size === this.room) this.grow();
@@ -75,6 +89,13 @@ class Sheet {
     return v;
   }
 
+  bark(v: number, x: number, y: number, z: number, amount: number): void {
+    this.grain[v * 4] = x;
+    this.grain[v * 4 + 1] = y;
+    this.grain[v * 4 + 2] = z;
+    this.grain[v * 4 + 3] = amount;
+  }
+
   put(at: Vec3, normal: Vec3, color: Vec3): number {
     return this.vertex(at[0], at[1], at[2], normal[0], normal[1], normal[2], color[0], color[1], color[2]);
   }
@@ -92,6 +113,30 @@ class Sheet {
       const beside = (k + 1) % ring.length;
       this.triangle(below[k]!, ring[k]!, below[beside]!);
       this.triangle(below[beside]!, ring[k]!, ring[beside]!);
+    }
+  }
+
+  /** Works out from its triangles how the light falls on what was added since. */
+  smooth(vertex: number, corner: number): void {
+    const { positions: p, normals, indices } = this;
+    normals.fill(0, vertex * 3, this.size * 3);
+    for (let i = corner; i < this.corners; i += 3) {
+      const [a, b, c] = [indices[i]! * 3, indices[i + 1]! * 3, indices[i + 2]! * 3];
+      const [ux, uy, uz] = [p[b]! - p[a]!, p[b + 1]! - p[a + 1]!, p[b + 2]! - p[a + 2]!];
+      const [vx, vy, vz] = [p[c]! - p[a]!, p[c + 1]! - p[a + 1]!, p[c + 2]! - p[a + 2]!];
+      const [x, y, z] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+      for (let k = 0; k < 3; k++) {
+        const at = indices[i + k]! * 3;
+        normals[at]! += x;
+        normals[at + 1]! += y;
+        normals[at + 2]! += z;
+      }
+    }
+    for (let at = vertex * 3; at < this.size * 3; at += 3) {
+      const long = Math.sqrt(normals[at]! ** 2 + normals[at + 1]! ** 2 + normals[at + 2]! ** 2) || 1;
+      normals[at]! /= long;
+      normals[at + 1]! /= long;
+      normals[at + 2]! /= long;
     }
   }
 
@@ -116,7 +161,7 @@ function longer<T extends Float32Array | Uint16Array | Uint32Array>(from: T, to:
  * the crown it was shaded by before.
  */
 export function bonsaiShape(limbs: readonly Limb[], seed: number, now: number, first = 0, crown: Crown = crownOf(limbs)): BonsaiShape {
-  const sheet = new Sheet();
+  const sheet = new Sheet(first > 0 ? 1 << 13 : roomy);
   const starts = new Uint32Array((limbs.length - first + 1) * 2);
   for (let i = first; i <= limbs.length; i++) {
     starts.set([sheet.size, sheet.corners], (i - first) * 2);
@@ -128,6 +173,7 @@ export function bonsaiShape(limbs: readonly Limb[], seed: number, now: number, f
     drawLeaves(sheet, limb, crown, now);
   }
   const { size, corners } = sheet;
+  if (first === 0) roomy = Math.ceil(size * 1.15);
   return {
     positions: sheet.positions.subarray(0, size * 3),
     normals: sheet.normals.subarray(0, size * 3),
@@ -153,66 +199,269 @@ function crownOf(limbs: readonly Limb[]): Crown {
   };
 }
 
-/** Where the rings of a limb are. The finest wood needs fewer of them than its path has points, and a thick foot more. */
-function ringsOf({ path, order, length }: Limb, sunk: number, foot: number): number[] {
-  if (order > 1) return order === 3 || path.length <= 2 ? [Math.min(STEP, length) / (path.length > 2 ? 1 : 2), length] : path.slice(1).map((_, i) => Math.min((i + 1) * STEP, length));
-  const rings = foot > 0 ? [0, sunk, sunk + foot * 0.35, sunk + foot * 0.8, sunk + foot * 1.5].filter((s) => s < length) : [];
-  const from = rings.at(-1) ?? -1;
-  for (let i = 0; i < path.length; i++) if (Math.min(i * STEP, length) > from + (i === path.length - 1 ? 0 : STEP * 0.4)) rings.push(Math.min(i * STEP, length));
-  return rings;
+/** Moss climbs a little way up the foot of an old trunk. */
+const mossAt = (s: number, [x, y, z]: Vec3, seed: number) => 0.8 * ease(0.62, 0.3, noise(seed + 9, x * 14, y * 9, z * 14) * 0.75 + s * 2.4);
+
+/** Below this height the trunk stands upright on its roots, whichever way it leans further up. */
+const STANDS = 0.16;
+/** The trunk with roots begins this far below the soil. */
+const BELOW = 0.07;
+
+/** Which way a limb goes, for the rings around it. */
+function wayAt(limb: Limb, s: number): Vec3 {
+  const forward = unit(subtract(pointAt(limb, Math.min(s + STEP, limb.length)), pointAt(limb, Math.max(s - STEP, 0))));
+  return isFirst(limb) && s < STANDS ? unit(mix([0, 1, 0], forward, ease(0, STANDS, s))) : forward;
+}
+const isFirst = ({ parent }: Limb): boolean => parent < 0;
+
+/** For each point of a path, the side that angles around it are counted from. It turns with the path and never twists. */
+const sides = new WeakMap<Vec3[], Vec3[]>();
+function sideAt(limb: Limb, s: number, forward: Vec3): Vec3 {
+  let all = sides.get(limb.path);
+  if (!all) {
+    let side: Vec3 | undefined;
+    all = limb.path.map((_, i) => {
+      const way = wayAt(limb, Math.min(i * STEP, limb.length));
+      return (side = side ? unit(along(side, way, -dot(side, way))) : sideOf(way));
+    });
+    sides.set(limb.path, all);
+  }
+  const side = all[Math.min(Math.round(s / STEP), all.length - 1)]!;
+  return unit(along(side, forward, -dot(side, forward)));
+}
+
+/** How far the bark of a limb is from its middle, at this angle. */
+function girthAt(limb: Limb, s: number, angle: number, now: number, seed: number): number {
+  const [c, n] = [Math.cos(angle), Math.sin(angle)];
+  if (limb.order > 1) return radiusAt(limb, s, now);
+  const uneven = lerp(0.88, 1.12, noise(limb.seed, c * 1.4 + 9, s * 9, n * 1.4 + 9));
+  return radiusAt(limb, s, now) * uneven * (isFirst(limb) ? 1 + 0.5 * Math.max(1 - s / 0.3, 0) ** 2 : 1) + (isFirst(limb) ? rootAt(limb, s, angle, now, seed) : 0);
+}
+
+interface Root {
+  at: number;
+  strong: number;
+  high: number;
+  narrow: number;
+}
+/** The roots of the last tree, because they are asked for at every point of its foot. */
+let roots: { seed: number; all: Root[] } | undefined;
+function rootsOf(seed: number): Root[] {
+  if (roots?.seed !== seed) {
+    const all = Array.from({ length: 7 }, (_, i) => {
+      const [turn, strong, high] = [noise(seed + i, 0.5, 1.5, 0.5), noise(seed + i, 3.5, 0.5, 0.5), noise(seed + i, 5.5, 0.5, 0.5)];
+      return { at: i * ((Math.PI * 2) / 7) + turn * 1.1, strong: 0.6 + 1.9 * strong, high: lerp(0.09, 0.17, high), narrow: lerp(16, 30, turn) };
+    });
+    roots = { seed, all };
+  }
+  return roots!.all;
+}
+
+/** How far roots reach out of the trunk here. Each goes its own way, and they grow as the trunk does. */
+function rootAt(limb: Limb, s: number, angle: number, now: number, seed: number): number {
+  if (s > 0.17) return 0;
+  let reach = 0;
+  for (const { at, strong, high, narrow } of rootsOf(seed)) {
+    if (s < high) reach = Math.max(reach, strong * (1 - s / high) ** 2.8 * Math.exp((Math.cos(angle - at) - 1) * narrow));
+  }
+  return reach * radiusAt(limb, 0, now);
+}
+
+/** What is known about a ring around a limb. */
+interface Around {
+  s: number;
+  middle: Vec3;
+  forward: Vec3;
+  side: Vec3;
+  up: Vec3;
+}
+function around(limb: Limb, s: number): Around {
+  const forward = wayAt(limb, s);
+  const side = sideAt(limb, s, forward);
+  return { s, middle: pointAt(limb, s), forward, side, up: cross(side, forward) };
+}
+const outAt = ({ side, up }: Around, angle: number): Vec3 => add(scale(side, Math.cos(angle)), scale(up, Math.sin(angle)));
+
+/** The bark of a limb where another one leaves it. */
+interface Bark {
+  at: Vec3;
+  out: Vec3;
+  grain: readonly [number, number, number];
+}
+/** The place on the bark that is `high` along the limb and `beside` around it, seen from where `out` leaves it at `s`. */
+function barkAt(limb: Limb, s: number, out: Vec3, high: number, beside: number, now: number, seed: number): Bark {
+  const place = around(limb, clamp(s + high, 0, limb.length));
+  const angle = Math.atan2(dot(out, place.up), dot(out, place.side)) + beside;
+  const way = outAt(place, angle);
+  const girth = girthAt(limb, place.s, angle, now, seed);
+  return { at: along(place.middle, way, girth), out: way, grain: [Math.cos(angle) * girth, Math.sin(angle) * girth, place.s] };
+}
+
+/** By how many times its own thickness a branch is wider where it leaves the trunk: up and down, and beside. */
+const COLLAR = { high: 1.75, wide: 1.45 };
+/** Rings between the bark of the trunk and the branch. */
+const FLOWS = 6;
+
+/** How much of the bark of old wood it has here, from 0 to 1. */
+const barkOf = (limb: Limb, s: number, now: number): number => clamp((now - passed(limb, s)) / (25 * DAY_MS)) * (limb.order > 1 ? 0.6 : 1);
+
+function woodColor(limb: Limb, at: Vec3, s: number, old: number, seed: number): Vec3 {
+  const { order } = limb;
+  // Broad and soft here, and the same for trunk and branches where they meet. The fine grain comes from the light on it, where it is drawn.
+  const patch = order > 1 ? 0.3 : noise(seed + 1, at[0] * 9 + 9, at[1] * 6, at[2] * 9 + 9);
+  const color = mix(TWIG, mix(BARK, PALE, patch), old);
+  return isFirst(limb) ? mix(color, MOSSY, mossAt(s, at, seed)) : color;
 }
 
 function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, now: number): void {
-  const { order, length, full, cutAt, finer } = limb;
-  const sides = SIDES[order]!;
-  const trunk = order === 0 && finer === 0;
-  // It starts in the middle of the limb it stands on, comes out here, and is thick there as old branches are.
-  const sunk = on && order === 1 ? radiusAt(on, Math.min(limb.foot, on.length), now) * 0.8 : 0;
-  const foot = order === 1 ? radiusAt(limb, 0, now) : 0;
-  let side: Vec3 | undefined;
+  const { order, length, cutAt } = limb;
+  // Around a thin shoot, nobody sees as many corners.
+  const count = isFirst(limb) ? 44 : order < 2 && radiusAt(limb, 0, now) < SLIGHT ? 7 : SIDES[order]!;
+  const [firstVertex, firstCorner] = [sheet.size, sheet.corners];
   let below: number[] = [];
-  let forward: Vec3 = [0, 1, 0];
-  for (const s of ringsOf(limb, sunk, foot)) {
-    const at = pointAt(limb, s);
-    const next = pointAt(limb, Math.min(s + STEP, length));
-    const last = pointAt(limb, Math.max(s - STEP, 0));
-    forward = unit(subtract(next, last));
-    const kept: Vec3 = side ? unit(along(side, forward, -dot(side, forward))) : sideOf(forward);
-    side = kept;
-    const up = cross(kept, forward);
-    const old = clamp((now - passed(limb, s)) / (25 * DAY_MS)) * (order > 1 ? 0.6 : 1);
-    const r = radiusAt(limb, s, now) * (foot > 0 ? 1 + 0.75 * Math.exp(-Math.max(s - sunk, 0) / (foot * 0.75)) : 1);
-    sheet.from = s;
+  const ringOf = (place: Around, girth: (angle: number) => number): void => {
+    const old = barkOf(limb, place.s, now);
+    sheet.from = place.s;
     const ring: number[] = [];
-    for (let k = 0; k < sides; k++) {
-      const angle = (k / sides) * Math.PI * 2;
+    const { middle, side, up } = place;
+    // Twigs are many and small, so all of a ring is the same there.
+    const twig = order > 1 ? { wide: girth(0), color: woodColor(limb, middle, place.s, old, seed) } : undefined;
+    for (let k = 0; k < count; k++) {
+      const angle = (k / count) * Math.PI * 2;
       const [c, n] = [Math.cos(angle), Math.sin(angle)];
-      const out: Vec3 = [kept[0] * c + up[0] * n, kept[1] * c + up[1] * n, kept[2] * c + up[2] * n];
-      const uneven = order > 1 ? 1 : lerp(0.9, 1.1, noise(limb.seed, c * 1.4 + 9, s * 9, n * 1.4 + 9));
-      const girth = r * (trunk ? uneven * rootFlare(s / full, angle, seed % 7, 0.85) : uneven);
-      // Broad and soft here. The fine grain comes from the light on it, where it is drawn.
-      const patch = order > 1 ? 0.3 : noise(limb.seed + 1, c * 1.1 + 9, s * 5, n * 1.1 + 9);
-      const v = sheet.put(along(at, out, girth), out, mix(TWIG, mix(BARK, PALE, patch), old));
-      sheet.grain.set([c * girth, n * girth, s, old], v * 4);
+      const wide = twig ? twig.wide : girth(angle);
+      const [ox, oy, oz] = [side[0] * c + up[0] * n, side[1] * c + up[1] * n, side[2] * c + up[2] * n];
+      const [x, y, z] = [middle[0] + ox * wide, middle[1] + oy * wide, middle[2] + oz * wide];
+      const color = twig ? twig.color : woodColor(limb, [x, y, z], place.s, old, seed);
+      const v = sheet.vertex(x, y, z, ox, oy, oz, color[0], color[1], color[2]);
+      sheet.bark(v, c * wide, n * wide, place.s, old);
       ring.push(v);
     }
     if (below.length > 0) sheet.join(below, ring);
     below = ring;
+  };
+
+  let begins = 0;
+  let seam: { ring: number[]; bark: Bark[] } | undefined;
+  /** A leader takes over the whole width of the trunk it grew from, once it is strong enough. */
+  let stump = 0;
+  if (order === 1 && on) {
+    // It comes out of the bark here.
+    const forward = forwardAt(limb, 0);
+    const root = around(on, Math.min(limb.foot, on.length));
+    const out = unit(along(forward, root.forward, -dot(forward, root.forward)));
+    const trunk = radiusAt(on, root.s, now);
+    const leaves = trunk / clamp(dot(forward, out), 0.45, 1);
+    if (length <= leaves) {
+      if (cutAt !== undefined) drawScar(sheet, limb, on, out, now, seed);
+      return;
+    }
+    const thick = radiusAt(limb, 0, now);
+    begins = Math.min(leaves + thick * 1.8, length);
+    const [exit, free] = [around(limb, leaves), around(limb, begins)];
+    const across = cross(root.forward, out);
+    const [high, wide] = [thick * COLLAR.high, Math.min((thick * COLLAR.wide) / trunk, 1.05)];
+    const angles = Array.from({ length: count }, (_, k) => (k / count) * Math.PI * 2);
+    const bark = angles.map((angle) => {
+      const way = outAt(free, angle);
+      const [a, b] = [dot(way, root.forward), dot(way, across)];
+      const long = Math.hypot(a, b) || 1;
+      return barkAt(on, root.s, out, (a / long) * high, -(b / long) * wide, now, seed);
+    });
+    const girths = angles.map((angle) => girthAt(limb, begins, angle, now, seed));
+    const bys = angles.map((angle) => along(exit.middle, outAt(exit, angle), girthAt(limb, leaves, angle, now, seed)));
+    const tos = angles.map((angle, k) => along(free.middle, outAt(free, angle), girths[k]!));
+    const last = barkOf(limb, begins, now);
+    for (let i = 0; i < FLOWS; i++) {
+      const t = i / FLOWS;
+      sheet.from = begins * t;
+      const color = barkOf(limb, begins * t, now);
+      const old = lerp(1, last, t);
+      const ring = angles.map((angle, k) => {
+        const [from, by, to, girth] = [bark[k]!.at, bys[k]!, tos[k]!, girths[k]!];
+        const [a, b, c] = [(1 - t) * (1 - t), 2 * t * (1 - t), t * t];
+        const point: Vec3 = [from[0] * a + by[0] * b + to[0] * c, from[1] * a + by[1] * b + to[1] * c, from[2] * a + by[2] * b + to[2] * c];
+        // The first ring lies just below the bark, so that nothing shows between them.
+        const v = sheet.put(i === 0 ? along(point, bark[k]!.out, -0.0015) : point, bark[k]!.out, woodColor(limb, point, begins * t, color, seed));
+        const [gx, gy, gz] = bark[k]!.grain;
+        sheet.bark(v, lerp(gx, Math.cos(angle) * girth, t), lerp(gy, Math.sin(angle) * girth, t), lerp(gz, begins, t), old);
+        return v;
+      });
+      if (i === 0) seam = { ring, bark };
+      else sheet.join(below, ring);
+      below = ring;
+    }
+  } else if (order === 0 && on) {
+    const trunk = radiusAt(on, Math.min(limb.foot, on.length), now);
+    stump = Math.max(trunk - radiusAt(limb, 0, now), 0) * ease(0.3, 0.6, radiusAt(limb, 0, now) / trunk);
   }
-  if (cutAt === undefined || order === 3 || !side) return;
+
+  const wide = radiusAt(limb, 0, now) + stump;
+  for (const s of ringsOf(limb, begins)) {
+    const more = stump > 0 ? stump * (1 - ease(0, wide * 3.5, s)) : 0;
+    const place = around(limb, s);
+    if (isFirst(limb) && s === 0) place.middle = along(place.middle, [0, 1, 0], -BELOW);
+    ringOf(place, (angle) => girthAt(limb, s, angle, now, seed) * (isFirst(limb) && s === 0 ? 1.3 : 1) + more);
+  }
+  if (order <= 1) sheet.smooth(firstVertex, firstCorner);
+  // Where it leaves the trunk, the light falls on it as on the trunk.
+  seam?.ring.forEach((v, k) => sheet.normals.set(seam!.bark[k]!.out, v * 3));
+
+  if (cutAt === undefined || order === 3) return;
   // The cut is pale at first, and slowly heals over.
   const color = mix(FRESH, HEALED, ease(1, 21, (now - cutAt) / DAY_MS));
-  const tip = pointAt(limb, length);
+  const end = around(limb, length);
   const r = radiusAt(limb, length, now);
-  const across = cross(side, forward);
   sheet.from = length;
-  const hub = sheet.put(along(tip, forward, r * 0.12), forward, color);
-  const rim = Array.from({ length: sides }, (_, k) => {
-    const angle = (k / sides) * Math.PI * 2;
-    const out = add(scale(side!, Math.cos(angle)), scale(across, Math.sin(angle)));
-    return sheet.put(along(tip, out, r * 0.93), forward, color);
+  const hub = sheet.put(along(end.middle, end.forward, r * 0.12), end.forward, color);
+  const rim = Array.from({ length: count }, (_, k) => {
+    const angle = (k / count) * Math.PI * 2;
+    return sheet.put(along(end.middle, outAt(end, angle), girthAt(limb, length, angle, now, seed) * 0.95), end.forward, color);
   });
-  rim.forEach((a, k) => sheet.triangle(hub, a, rim[(k + 1) % sides]!));
+  rim.forEach((a, k) => sheet.triangle(hub, a, rim[(k + 1) % count]!));
+}
+
+/** Where the rings of a limb are. The finest wood needs fewer of them than its path has points, and the roots more. */
+function ringsOf(limb: Limb, begins: number): number[] {
+  const { path, order, length } = limb;
+  if (order > 1) return order === 3 || path.length <= 2 ? [Math.min(STEP, length) / (path.length > 2 ? 1 : 2), length] : path.slice(1).map((_, i) => Math.min((i + 1) * STEP, length));
+  const rings = isFirst(limb) ? [0, 0.012, 0.024, 0.036, 0.05, 0.066, 0.085, 0.108, 0.135] : [begins];
+  const from = rings.at(-1)!;
+  for (let i = 0; i < path.length; i++) if (Math.min(i * STEP, length) > from + (i === path.length - 1 ? 1e-4 : STEP * 0.4)) rings.push(Math.min(i * STEP, length));
+  return rings;
+}
+
+/** Where a branch was taken off at the trunk: a low swelling of bark around the cut, which closes over it in some months. */
+function drawScar(sheet: Sheet, limb: Limb, on: Limb, out: Vec3, now: number, seed: number): void {
+  const s = Math.min(limb.foot, on.length);
+  const wide = radiusAt(limb, 0, now);
+  const deep = radiusAt(on, s, now);
+  const days = (now - (limb.cutAt ?? now)) / DAY_MS;
+  const color = mix(FRESH, HEALED, ease(1, 21, days));
+  const old = barkOf(on, s, now);
+  const open = lerp(0.72, 0.28, ease(10, 120, days));
+  const [vertex, corner] = [sheet.size, sheet.corners];
+  sheet.from = 0;
+  // It lies on the bark as a patch would: how wide it is, how high, and how much bark there is.
+  const rings = [[1.5, -0.03, 1], [1.25, 0.03, 1], [open + 0.25, 0.2, 1], [open + 0.06, 0.2, 1], [open, 0.15, 0], [0, 0.15, 0]] as const;
+  let below: number[] = [];
+  /** What keeps the light of the bark around it, or lies flat. */
+  const edge: (readonly [number, Vec3])[] = [];
+  for (const [size, high, bark] of rings) {
+    const ring = Array.from({ length: 16 }, (_, k) => {
+      const angle = (k / 16) * Math.PI * 2;
+      const place = barkAt(on, s, out, Math.cos(angle) * wide * size * 1.1, clamp((Math.sin(angle) * wide * size) / deep, -1.3, 1.3), now, seed);
+      const at = along(place.at, place.out, wide * high);
+      const v = sheet.put(at, place.out, bark ? woodColor(on, at, s, old, seed) : color);
+      sheet.bark(v, ...place.grain, bark);
+      if (below.length === 0 || !bark) edge.push([v, bark ? place.out : out]);
+      return v;
+    });
+    if (below.length > 0) sheet.join(ring, below);
+    below = ring;
+  }
+  sheet.smooth(vertex, corner);
+  for (const [v, way] of edge) sheet.normals.set(way, v * 3);
 }
 
 /** Copper wire, wound around the part of the limb that was bent. */
@@ -239,14 +488,16 @@ function drawWire(sheet: Sheet, limb: Limb, now: number): void {
 function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number): void {
   const { order, full, length, finer, thin } = limb;
   const random = createRandom(limb.seed);
-  // Where a tree is cut again and again, its leaves stay smaller.
-  const long = LEAF * lerp(1, 0.62, clamp(finer / 4));
+  // Where a tree is cut again and again, its leaves stay smaller and stand closer.
+  const fine = clamp(finer / 2);
+  const long = LEAF * lerp(1, 0.78, fine);
+  const apart = APART * lerp(1, 0.5, fine);
   const start = finer > 0 ? Math.min(BARE[order]!, 0.3) * full : BARE[order]! * full;
   // Once the wood here is old, all of it that comes before `start` has been bare for long.
   const bare = order <= 1 && (now - passed(limb, Math.min(start, length))) / DAY_MS > BARES + 1;
-  for (let s = (order <= 1 ? 0 : start) + APART / 2, i = 0; s <= length; s += APART, i++) {
-    const [tilt, wide, bright, late] = [random() * 0.7 - 0.35, 0.85 + random() * 0.3, 0.82 + random() * 0.3, random()];
-    const [ax, ay, az] = [random() * 0.36 - 0.18, random() * 0.36 - 0.18, random() * 0.36 - 0.18];
+  for (let s = (order <= 1 ? 0 : start) + apart / 2, i = 0; s <= length; s += apart, i++) {
+    const [fan, wide, bright, late] = [random(), 0.85 + random() * 0.3, 0.82 + random() * 0.3, random()];
+    const [aside, dip, drift] = [random() * 0.36 - 0.18, random() * 0.5 - 0.25, random()];
     if (bare && s < start) continue;
     // One after the other they grow small in the shade and go.
     const left = 1 - clamp((thin * 1.1 - ((late * 7.13) % 1)) / 0.1);
@@ -256,37 +507,41 @@ function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number): void {
     sheet.from = s;
     const [px, py, pz] = pointAt(limb, s);
     const forward = forwardAt(limb, s);
-    // On both sides of a branch, and all around a trunk.
+    // On both sides of a branch, some reaching far out and some forward, and all around a trunk.
     const angle = order === 0 ? i * GOLDEN : i % 2 === 0 ? 0 : Math.PI;
     const side = sideOf(forward);
     const over = cross(side, forward);
-    const [c, n] = [Math.cos(angle) * 0.8, Math.sin(angle) * 0.8];
-    let [wx, wy, wz] = [forward[0] * 0.6 + side[0] * c + over[0] * n, forward[1] * 0.6 + side[1] * c + over[1] * n + 0.1 + tilt, forward[2] * 0.6 + side[2] * c + over[2] * n];
-    let whole = 1 / (Math.sqrt(wx * wx + wy * wy + wz * wz) || 1);
-    [wx, wy, wz] = [wx * whole + ax, wy * whole + ay, wz * whole + az];
-    whole = 1 / (Math.sqrt(wx * wx + wy * wy + wz * wz) || 1);
+    const [ahead, out] = [lerp(0.25, 1.1, fan), order === 0 ? 0.8 : lerp(1, 0.5, fan)];
+    const [c, n] = [Math.cos(angle) * out, Math.sin(angle) * out];
+    let [wx, wy, wz] = [forward[0] * ahead + side[0] * c + over[0] * n + aside, 0, forward[2] * ahead + side[2] * c + over[2] * n - aside];
+    let whole = 1 / (Math.sqrt(wx * wx + wz * wz) || 1);
+    // Flat like a roof tile, with the tip a little lower than the foot or higher.
+    [wx, wy, wz] = [wx * whole, dip * 0.7 - 0.08 + (order === 0 ? 0.5 : 0), wz * whole];
+    whole = 1 / Math.sqrt(wx * wx + wy * wy + wz * wz);
     [wx, wy, wz] = [wx * whole, wy * whole, wz * whole];
-    // The way it faces: as far up as it can.
-    let [fx, fy, fz] = [-wy * wx, 1 - wy * wy, -wy * wz];
+    // The way it faces: as far up as it can, and a little to one side.
+    const roll = (drift - 0.5) * 0.7;
+    let [fx, fy, fz] = [-wy * wx - wz * roll, 1 - wy * wy, -wy * wz + wx * roll];
     whole = 1 / (Math.sqrt(fx * fx + fy * fy + fz * fz) || 1);
     [fx, fy, fz] = [fx * whole, fy * whole, fz * whole];
     // Out of the crown, which shades it as one soft body.
     const [cx, cy, cz] = [(px - crown.at[0]) / crown.wide, (py - crown.at[1]) / crown.high, (pz - crown.at[2]) / crown.wide];
     const inside = Math.sqrt(cx * cx + cy * cy + cz * cz);
     whole = 1 / (Math.sqrt(cx * cx + (cy + 0.25) ** 2 + cz * cz) || 1);
-    const [ox, oy, oz] = [cx * whole + fx * 0.55, (cy + 0.25) * whole + fy * 0.55 + 0.35, cz * whole + fz * 0.55];
-    const light = lerp(0.55, 1.08, clamp(inside * 0.75 + cy * 0.3)) * bright;
+    const [ox, oy, oz] = [cx * whole * 0.7 + fx * 0.7, (cy + 0.25) * whole * 0.7 + fy * 0.7 + 0.35, cz * whole * 0.7 + fz * 0.7];
+    const light = lerp(0.6, 1.08, clamp(inside * 0.75 + cy * 0.3)) * bright;
     const old = ease(2, 12, days);
     const size = long * smooth(clamp((days + 0.4) / 3.9)) * wide * left * (s < start ? 1 - ease(BARES - 5, BARES, days) : 1);
     const r = radiusAt(limb, s, now);
-    leaf(sheet, px + wx * r, py + wy * r, pz + wz * r, wx, wy, wz, fx, fy, fz, ox, oy, oz, size, old, light);
+    // Each at a height of its own, so that a pad has some depth.
+    leaf(sheet, px + wx * r, py + wy * r + (drift - 0.35) * long * 0.8, pz + wz * r, wx, wy, wz, fx, fy, fz, ox, oy, oz, size, old, light);
   }
 }
 
 /** A small leaf, folded along its middle: from its foot along `w`, facing `f`, and shaded by `o`. */
 function leaf(sheet: Sheet, x: number, y: number, z: number, wx: number, wy: number, wz: number, fx: number, fy: number, fz: number, ox: number, oy: number, oz: number, size: number, old: number, light: number): void {
   const [sx, sy, sz] = [fy * wz - fz * wy, fz * wx - fx * wz, fx * wy - fy * wx];
-  const [mid, far, wide, lift, drop] = [size * 0.42, size, size * 0.3, size * 0.105, size * -0.15];
+  const [mid, far, wide, lift, drop] = [size * 0.5, size, size * 0.4, size * 0.08, size * -0.1];
   const [tx, ty, tz] = [x + wx * far + fx * drop, y + wy * far + fy * drop, z + wz * far + fz * drop];
   const [r, g, b] = [lerp(YOUNG[0], DEEP[0], old) * light, lerp(YOUNG[1], DEEP[1], old) * light, lerp(YOUNG[2], DEEP[2], old) * light];
   const [tr, tg, tb] = [lerp(YOUNG_TIP[0], DEEP_TIP[0], old) * light, lerp(YOUNG_TIP[1], DEEP_TIP[1], old) * light, lerp(YOUNG_TIP[2], DEEP_TIP[2], old) * light];

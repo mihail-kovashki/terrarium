@@ -4,6 +4,7 @@ export default {
   label: "White atoll",
   group: "Coasts",
   feel: "Nobody has found you yet",
+  retired: true,
   vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.24 },
