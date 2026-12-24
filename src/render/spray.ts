@@ -49,7 +49,7 @@ export function createSpray() {
     /** Lets droplets fly from one place to another for this long. */
     puff(from: THREE.Vector3, to: THREE.Vector3, seconds: number) {
       due += seconds * 230;
-      const far = from.distanceTo(to);
+      const far = Math.min(from.distanceTo(to), 0.9);
       for (; due >= 1; due--) {
         const i = next++ % MOST;
         ages[i] = Math.random() * 0.1;

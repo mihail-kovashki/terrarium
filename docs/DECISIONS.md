@@ -337,6 +337,8 @@ A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was roc
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
 
+The glass of the jar was almost half of what was left, 386 of 842 KB. `scripts/pack-glass.mjs` packs it and the other vessels with meshopt, which Three.js can read: every triangle stays, and the jar takes 105 KB, plus 8 KB for the reader. Normals keep 14 bits, because 8 would show as bands in the reflections. In pictures of all six, fewer than 200 of 490,000 pixels differ by more than a hair, all of them along edges.
+
 ## Moss lies on slopes in whole cushions
 
 Moss followed every slope as a cloth would, so on a steep stone it was drawn out: long blades like grass, or bare green between short ones. Now each cushion is laid on the ground whole (`drapes` in `Shape`). It goes as far from the plant's foot as on level ground, but measured along the ground, stands out from the slope there, and follows what is under it. So moss reaches only a little way up or down a stone and has the same soft look everywhere. Moss in saved jars stays where it was and only looks different.
@@ -418,6 +420,8 @@ In winter still water has a skin of ice, drawn by the water's own material in `s
 
 A turn, a day and a year end where they began, but snow, leaves and wind do not. The last half second therefore melts into the half second before the beginning. While it is filmed, the jar is only drawn differently: `filming` in `main.ts` stands in for the hour and the season, a copy of the camera goes round, and nothing is saved.
 
+On a Mac in Chrome, with 30 grown items at 1080 × 1080, a turn of 12 seconds takes 16 seconds to make and is 13 MB, and a year of 16 seconds takes 23 seconds and is 18 MB. The longest pause was 0.22 seconds.
+
 ## A planted jar is the jar in the picture
 
 Each new jar used to shift its hills a little, and its stones leaned and turned in their own way. A landscape's things are arranged for one ground, so in some jars a cactus came to stand on top of the pinnacle it should stand beside. Now the ground of a new jar, its sand and everything that "start with a planted jar" puts in it come from the seed of the picture (`PICTURE_SEED` in `src/landscape.ts`). The jar keeps a seed of its own for its name, its visitors and what the player adds, so jars still grow apart. Jars from before keep their ground.
@@ -450,6 +454,10 @@ The redesigned interface (switch `bench`) has to live beside the old one until M
 
 The catalogue has so many groups that they fill three rows of words. On the bench they are gathered into a few families, and it opens with what suits the landscape.
 
+Several brushes do nearly the same, such as Pull and Raise or Dig and Spoon, so the bench shows six and keeps the others behind More. When a new jar is started, the pictures come first: the glasses fold into one button, half of the moods wait behind More, and changing the landscape of this jar is a choice in the same window.
+
+The picture of the jar in the corner is copied from what the game has just drawn. Drawing the jar once more, as the shelf does, would cost a visible pause.
+
 ## A place is mixed from shared layers
 
 With the switch `sounds` on, what a place sounds like is a mix of thirteen layers, all made in code, so there is nothing to download but a few kilobytes. `src/app/soundMix.ts` says how much there is of each. It works that out from what a landscape already says (its group, its named sounds, wind, rain, brook, snow and season) and from the hour, so a new landscape needs nothing extra. Only a cave or a room has to say so, with `indoors`. `src/app/soundscape.ts` plays the mix and glides from one to the next in a few seconds.
@@ -478,4 +486,26 @@ With the switch `return` the plants are drawn as they were when the jar was last
 
 After two weeks nothing in a jar changed any more. With `year` switched on, moss, ferns, vines, eight kinds of trees and three desert plants go on, far more slowly, until they are a year old. `stageAt` counts on from 1 to 2, and a plant gets the second part as `elder`. A fern stands on a short trunk with its first fronds dry around it, moss swells, turns golden and sends up stalks, a vine turns woody and runs on, a tree gets a stout trunk with moss at its foot, and a cactus grows tall and corky. Up to two weeks every plant is exactly what it was, and a plant that takes no `elder` stays as it is.
 
+At first the ageing was spread so evenly that a forest looked the same at two weeks and at two months. So the first months now show most of it: at two months a plant is a bit over a third of the way, at half a year most of it. Old moss also starts up to seven small cushions on the ground around it, one after the other from the third week on. They belong to the moss that started them and are worked out from its seed and age, so there is nothing to save.
+
+Six kinds of flowers seed themselves in the same way: up to two smaller ones come up beside a plant in its first months (`src/sim/shapes/seedlings.ts`). They are part of its shape, so they move, turn and go with it, and trimming or cutting it takes them away. How a plant leans on a slope is still measured on the plant alone (`own`), or it would tip over when the first one appears. Tulips do not: they come from bulbs, are often planted in rows, and a full bed of them would have had more than twice as much to draw.
+
 Old moss also creeps onto the stones and logs near it. That is worked out from where things lie and how old the moss is, for each point of a stone, so it is in no save and goes when the two are moved apart. Ornaments stay clean. Trimming makes a plant young again. Wood that turns silver was left out, because wood and stones have no age in a save.
+
+## Small things come by themselves
+
+With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence names the best of them, and leads to it.
+
+## A jar keeps a page of itself at certain ages
+
+After a day, a week, a month and every year, `grow` in `sim/growth.ts` puts the jar as it then is on a page (`sim/pages.ts`). That is the one place where time passes, so a jar left alone for a year has the same pages as one that was watched. The page holds the arrangement and never a picture, and is drawn when somebody looks at it, so later improvements to plants show on it too.
+
+In the save, a page says only how it differs from the one after it, and the last how it differs from the jar. Four pages of a jar where little was moved take less than a kilobyte. Pages that can't be read are left out, because a jar without its past is better than no jar.
+
+Older jars get their pages from the plants that are still there. They say "Drawn from what still stands here", because what was moved or taken out is not known. Missing pages and those still to come are not mentioned anywhere, so there is nothing to collect.
+
+## A jar from before an update is kept as it was
+
+Before the game first writes a jar in a newer format, its text is put aside untouched under `terrarium.older` (`src/app/olderCopies.ts`), and the Jar menu offers it: to open, or as a file that an earlier version can read. There is one copy for each jar, known by its seed. It is replaced only when it is a week old, because updates can follow each other quickly, and the last good copy should not be lost to the next one. All copies together take at most a million letters, about a fifth of what a browser allows. Whenever a jar itself finds no room, the oldest copy gives way.
+
+An earlier version of the game that meets a jar from a later one puts it aside under `terrarium.unreadable.` and starts afresh. Such a jar now comes back to the shelf by itself as soon as the game can read it.

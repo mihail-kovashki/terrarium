@@ -16,6 +16,7 @@ import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
 import { createHands } from "./app/extras/hands";
+import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
 import { createPlaceSounds } from "./app/extras/sounds";
 import { createVisitors } from "./app/extras/visitors";
@@ -34,6 +35,7 @@ import { createKeptViews } from "./app/keptViews";
 import { createPhotoMode } from "./app/photoMode";
 import { createPace } from "./app/pace";
 import { createPicker } from "./app/pointer";
+import { createPages } from "./app/pages";
 import { createShelf } from "./app/shelf";
 import { createLayerBar } from "./app/layerBar";
 import { createLayerTool } from "./app/layerTool";
@@ -272,7 +274,6 @@ const dew = tryouts.on("dew") && vessel.water === undefined
       canvas,
       camera: orbit.camera,
       scene,
-      glass,
       items: itemsView,
       state,
       pick,
@@ -426,6 +427,20 @@ document.querySelector("#see-shelf")!.addEventListener("click", () => {
   if (!shelf.see()) jarMenu.choose();
 });
 
+/** How this jar looked before, with a few words of the player's own. */
+const pages = tryouts.on("remember")
+  ? createPages({
+      renderer,
+      state,
+      opening() {
+        settle();
+        ground.shape(false);
+      },
+      closed: showLandscape,
+      changed: () => autosave.changed(),
+    })
+  : undefined;
+
 const gestures = createGestures({
   canvas,
   orbit,
@@ -503,7 +518,7 @@ createKeys({
   soilBar: groundBar,
   ground,
   mister,
-  above: [(event) => shelf.key(event), (event) => photoMode.key(event)],
+  above: [(event) => shelf.key(event), (event) => pages?.key(event) ?? false, (event) => photoMode.key(event)],
   viewKey: views.key,
   announce,
   undo: steps.by,
@@ -563,7 +578,7 @@ const watchLife = createWatchLife({
 if (tryouts.on("grow")) watchLife.show();
 if (tryouts.on("copies")) createCopyHint(state);
 if (benched) {
-  bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, raise: orbit.raise });
+  bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise: orbit.raise });
   refreshBar();
 }
 
@@ -572,12 +587,14 @@ const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.mat
 // None of them can swim.
 const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, scene, time.skipped) : undefined;
 
+const life = tryouts.on("life") ? createLife({ state, items: itemsView, scene, orbit, waits: () => comeBack?.on ?? false, changed: autosave.changed }) : undefined;
+
 /** Tools that can be seen at work. */
 const hands = tryouts.on("hands")
-  ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, look: () => look.now, calm: () => calm.matches })
+  ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, mister, look: () => look.now, calm: () => calm.matches })
   : undefined;
 
-const extras: readonly Extra[] = [seasons, visitors, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
+const extras: readonly Extra[] = [seasons, visitors, life, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
@@ -590,6 +607,10 @@ const SETTLE_MS = 6000;
 const FISH_FRAME_MS = 32;
 let touched = performance.now();
 let drawn = -Infinity;
+/** Whether the jar may look different from its picture in the corner of the bench. */
+let changedLook = true;
+/** The picture waits until the player has paused for this long. */
+const PORTRAIT_AFTER_MS = 1000;
 for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "keydown", "click", "resize", "focus"]) {
   window.addEventListener(type, () => void (touched = performance.now()), { capture: true, passive: true });
 }
@@ -609,7 +630,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  if (shelf.open) return;
+  if (shelf.open || pages?.open) return;
   if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
@@ -644,6 +665,11 @@ renderer.setAnimationLoop((now) => {
   exactPanel.refresh();
   precise.follow();
   renderer.render(scene, orbit.camera);
+  if (quiet <= PORTRAIT_AFTER_MS || frame.busy || turning) changedLook = true;
+  else if (bench && changedLook && !ground.inHand()) {
+    bench.portray(canvas, orbit.camera);
+    changedLook = false;
+  }
 });
 
 if (import.meta.env.DEV) {

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createGlassShape } from "../render/glass";
 import type { ItemsView } from "../render/items";
 import { createSpray } from "../render/spray";
 import type { Dew } from "../sim/dew";
@@ -10,7 +11,6 @@ interface Options {
   canvas: HTMLCanvasElement;
   camera: THREE.PerspectiveCamera;
   vessel: Vessel;
-  glass: THREE.Object3D;
   items: ItemsView;
   dew: Dew;
   pick: Picker;
@@ -25,19 +25,30 @@ const FINGER = 0.055;
 
 /**
  * Sprays the leaves where the pointer is on something that stands in the jar,
- * and the glass anywhere else. With Shift, a finger wipes the glass clear.
+ * and the glass anywhere else. With Wipe or Shift, a finger wipes the glass clear.
  */
-export function createMister({ canvas, camera, vessel, glass, items, dew, pick, wet, sprays }: Options) {
+export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sprays }: Options) {
   const button = document.querySelector<HTMLButtonElement>("#mist")!;
+  const sprayButton = document.querySelector<HTMLButtonElement>("#spray")!;
+  const wipeButton = document.querySelector<HTMLButtonElement>("#wipe")!;
   const spray = createSpray();
   const nozzle = new THREE.Vector3();
   let active = false;
+  let wiping = false;
+  /** Where a bottle that is seen lets it out. Without one it comes from beside the eye. */
+  let spout: THREE.Vector3 | undefined;
+  /** The pointer over the jar, pressed or not. */
+  let over: PointerEvent | undefined;
   let held: { pointer: number; event: PointerEvent; wipes: boolean; last?: { along: number; y: number } } | undefined;
 
+  const glass = createGlassShape(vessel);
+  let found: { event: PointerEvent; from: THREE.Matrix4; wall: THREE.Vector3 | undefined; item: THREE.Vector3 | undefined } | undefined;
+  /** What is under the pointer. Worked out again only once the pointer or the camera has moved. */
   const find = (event: PointerEvent) => {
+    if (found?.event === event && found.from.equals(camera.matrixWorld)) return found;
     const ray = pick(event);
-    const wall = ray.intersectObject(glass, true).find(({ point: { x, y, z } }) => isWall(vessel, x, y, z))?.point;
-    return { wall, item: items.pick(ray)?.point };
+    const wall = ray.intersectObject(glass).find(({ point: { x, y, z } }) => isWall(vessel, x, y, z))?.point;
+    return (found = { event, from: camera.matrixWorld.clone(), wall, item: items.pick(ray)?.point });
   };
 
   const wipe = (event: PointerEvent) => {
@@ -52,6 +63,15 @@ export function createMister({ canvas, camera, vessel, glass, items, dew, pick, 
     held.last = to;
   };
 
+  const setWiping = (next: boolean) => {
+    wiping = next;
+    held = undefined;
+    sprayButton.setAttribute("aria-pressed", String(!next));
+    wipeButton.setAttribute("aria-pressed", String(next));
+  };
+  sprayButton.addEventListener("click", () => setWiping(false));
+  wipeButton.addEventListener("click", () => setWiping(true));
+
   return {
     points: spray.points,
     get active() {
@@ -59,20 +79,35 @@ export function createMister({ canvas, camera, vessel, glass, items, dew, pick, 
     },
     set active(next: boolean) {
       active = next;
-      held = undefined;
+      // The mister comes to hand ready to spray.
+      setWiping(false);
+      held = over = undefined;
       button.setAttribute("aria-pressed", String(next));
       canvas.classList.toggle("misting", next);
+    },
+    set spout(from: THREE.Vector3) {
+      spout = from;
+    },
+    /** What the bottle is pointed at, or undefined while it is not over the jar or a finger is wiping. */
+    get aim(): { place: THREE.Vector3; wall: THREE.Vector3 | undefined; sprays: boolean } | undefined {
+      const event = held?.event ?? over;
+      if (!active || wiping || !event || event.shiftKey || held?.wipes) return undefined;
+      const { wall, item } = find(event);
+      const place = item ?? wall;
+      return place && { place, wall, sprays: held !== undefined };
     },
     /** Returns whether the press landed on the jar and is now ours. */
     press(event: PointerEvent): boolean {
       if (!active) return false;
       const { wall, item } = find(event);
       if (!wall && !item) return false;
-      held = { pointer: event.pointerId, event, wipes: event.shiftKey };
+      held = { pointer: event.pointerId, event, wipes: wiping || event.shiftKey };
       if (held.wipes) wipe(event);
       return true;
     },
     move(event: PointerEvent) {
+      // A finger points at nothing once it is lifted.
+      over = event.pointerType === "touch" || event.target !== canvas ? undefined : event;
       if (!held || event.pointerId !== held.pointer) return;
       if (event.buttons === 0) return void (held = undefined);
       held.event = event;
@@ -99,7 +134,7 @@ export function createMister({ canvas, camera, vessel, glass, items, dew, pick, 
           // From beside the eye of whoever holds it.
           nozzle.copy(camera.position).sub(place).setLength(0.75).add(place);
           nozzle.y += 0.12;
-          spray.puff(nozzle, place, seconds);
+          spray.puff(spout ?? nozzle, place, seconds);
           if (item) wet(item, seconds);
           else dew.spray(alongWall(vessel, place.x, place.z), place.y, seconds * 2.4);
         }

@@ -1,0 +1,202 @@
+/* What a jar remembers, behind its label. */
+.remembering > :not(#pages, script) {
+  display: none !important;
+}
+
+#pages {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(240px, 300px);
+  gap: 16px 40px;
+  box-sizing: border-box;
+  padding: 32px 72px 24px;
+  background: linear-gradient(var(--top), var(--bottom));
+  color: #4b4a3f;
+  font: 400 14px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+#pages[hidden],
+#pages-strip[hidden] {
+  display: none;
+}
+
+#pages-stage {
+  position: relative;
+}
+
+#pages-stage::before {
+  content: "";
+  position: absolute;
+  right: 20%;
+  bottom: 1%;
+  left: 20%;
+  height: 7%;
+  background: radial-gradient(closest-side, #2a22184d, #2a221800);
+}
+
+#pages-stage img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: bottom;
+  opacity: 0;
+  translate: -50% 0;
+  transition: opacity 700ms;
+}
+
+#pages-stage img.there.shown {
+  opacity: 1;
+}
+
+/* A sheet of the same paper as the label. */
+#pages-sheet {
+  align-self: center;
+  display: grid;
+  gap: 4px;
+  padding: 22px 22px 18px;
+  border-radius: 6px;
+  background: #fbfaf4;
+  box-shadow: 0 6px 24px #2a221833;
+}
+
+#pages-name,
+#pages-note {
+  margin: 0;
+  color: #6b695c;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+#pages-note {
+  min-height: 1.45em;
+}
+
+#pages-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+#pages-words {
+  height: 9em;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  /* Faint lines to write on. */
+  background: repeating-linear-gradient(#0000 0 calc(1.5em - 1px), #8b867440 calc(1.5em - 1px) 1.5em) local;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: none;
+}
+
+#pages-words::placeholder {
+  color: #77746a;
+  opacity: 1;
+}
+
+#pages :focus-visible {
+  outline: 2px solid #6c7f58;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+#pages-strip {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px;
+}
+
+#pages-strip::before,
+#pages-strip::after {
+  content: "";
+  margin: auto;
+}
+
+#pages-strip button {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 112px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: #fbfaf4a6;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#pages-strip button:hover {
+  background: #fbfaf4d9;
+}
+
+#pages-strip button[aria-current] {
+  background: #fbfaf4;
+  font-weight: 600;
+}
+
+#pages-strip img {
+  height: 72px;
+  max-width: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 500ms;
+}
+
+#pages-strip .there img {
+  opacity: 1;
+}
+
+#pages-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  padding: 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #f4f1e8e0;
+  color: inherit;
+  cursor: pointer;
+}
+
+#pages-close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+@media (max-width: 760px) {
+  #pages {
+    grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+    gap: 12px;
+    padding: 56px 16px 12px;
+  }
+
+  #pages-sheet {
+    padding: 12px 16px;
+  }
+
+  #pages-words {
+    height: 4.5em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pages img {
+    transition: none;
+  }
+}
