@@ -91,6 +91,8 @@ export function createKeys(options: Options): void {
       undo(event.shiftKey ? 1 : -1);
     } else if (event.key === "Escape") {
       close();
+      // Something half done with the spoon or the rake was not meant.
+      soil.dropInHand();
       ground.shape(false);
     } else if (soil.active && soilBar.key(event)) return;
     else if (viewKey(event)) return;

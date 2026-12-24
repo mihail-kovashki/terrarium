@@ -720,7 +720,8 @@
     bottom: 100px;
   }
 
-  #hint {
+  #hint,
+  #noticed {
     bottom: 106px;
   }
 
@@ -990,6 +991,24 @@ body:has(#catalogue:not([hidden])) #handles {
 #misting p {
   margin: 0;
   padding: 0 12px 0 6px;
+  color: #6b695c;
+  font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+/* Nothing comes after the brushes. */
+#ground.plain:not(:has(#water-label:not([hidden]))) #brush-row > .divider {
+  display: none;
+}
+
+/* On the bench the brushes are elsewhere, and so nothing at all is left. */
+.benched #ground.plain:not(:has(#water-label:not([hidden]))) {
+  display: none;
+}
+
+#ground.spooning #materials::before {
+  content: "A click adds";
+  align-self: center;
+  padding: 0 6px;
   color: #6b695c;
   font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
 }

@@ -1,4 +1,5 @@
 import { isPlant, type Item } from "./items";
+import { remember } from "./pages";
 import type { JarState } from "./state";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -24,12 +25,12 @@ export function letAge(on: boolean): void {
 
 /**
  * How far along a plant is: from 0 to 1 as it grows up, and on to 2 as it grows
- * old over the rest of its first year. After that it stays as it is.
+ * old over the rest of its first year, the first months showing most. After that it stays as it is.
  */
 export function stageAt(ageMs: number): number {
   if (!ageing || ageMs <= MATURE_MS) return growthAt(ageMs);
   const t = Math.min((ageMs - MATURE_MS) / (YEAR_MS - MATURE_MS), 1);
-  return 2 - (1 - t) ** 1.8;
+  return 2 - (1 - t) ** 3.4;
 }
 
 /** How old a mature plant has become, from 0 at two weeks to 1 after a year. */
@@ -71,8 +72,9 @@ export function trimPlant(item: Item, amount: number): void {
   item.trim = wanted >= growthAt(item.age) ? null : Math.round(ageAt(wanted));
 }
 
-/** Lets every plant grow, and the jar with them. Ages are all that changes. */
+/** Lets every plant grow, and the jar with them. Ages are all that changes, and what the jar remembers. */
 export function grow(state: JarState, ms: number): void {
+  remember(state, ms);
   state.age += ms;
   for (const item of state.items) if (isPlant(item.kind)) item.age += ms;
 }

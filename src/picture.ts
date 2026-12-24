@@ -67,7 +67,7 @@ if (day) stage.light(day);
 else stage.dress(landscape);
 setMoonlight(day && day.look !== landscape ? day.night : 0);
 const soil = createSoilView(state.soil);
-soil.lay(state.layers, state.lines);
+soil.lay(state.layers, state.lines, state.furrows);
 soil.dress(landscape);
 const air = createAir(state.soil);
 air.dress(day?.look ?? landscape);
