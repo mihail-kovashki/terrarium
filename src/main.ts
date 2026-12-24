@@ -4,6 +4,7 @@ import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
 import { createBench } from "./app/bench";
+import { createComeBack } from "./app/comeBack";
 import { createClipboard } from "./app/clipboard";
 import { createPrecise } from "./app/precise";
 import { createExactPanel } from "./app/exactPanel";
@@ -66,6 +67,7 @@ const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
 const jar = openJar(() => window.localStorage, Date.now(), newSeed());
 const { state } = jar;
+const away = Date.now() - state.lastSeen;
 const { vessel } = state.soil;
 const autosave = createAutosave(() => jarMenu.saved(jar.save(state)));
 const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
@@ -555,6 +557,8 @@ if (benched) {
   refreshBar();
 }
 
+const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.matches) : undefined;
+
 // None of them can swim.
 const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, scene, time.skipped) : undefined;
 
@@ -595,7 +599,8 @@ renderer.setAnimationLoop((now) => {
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
   const shaping = (layerTool?.step(seconds) ?? false) || soilTool.step(seconds);
-  const moving = itemsView.step(state.soil, seconds);
+  comeBack?.step(now);
+  const moving = itemsView.step(state.soil, seconds) || !!comeBack?.on;
   // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
   const quiet = now - touched;
   const awake = calm.matches ? 0 : Math.min(Math.max((LIVELY_MS - quiet) / SETTLE_MS, 0), 1);

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { growthAt, looksAge, MATURE_MS } from "../sim/growth";
+import { ageBetween, growthAt, looksAge, MATURE_MS } from "../sim/growth";
 import {
   findRoom,
   groundHeight,
@@ -121,6 +121,8 @@ export class ItemsView {
   private mosses: Thing[] = [];
   /** How high water stands, or undefined when there is none. Floating leaves rise and sink with it. */
   water: number | undefined;
+  /** While the player watches what grew while they were away: how each plant was when they left, and how far it is on its way from there, from 0 to 1. */
+  private back: { ages: ReadonlyMap<number, number>; part: number } | undefined;
   /** Where the next round of reshaping starts. */
   private turn = 0;
 
@@ -156,6 +158,16 @@ export class ItemsView {
     const meshes = [...this.nodes.values()].filter((n) => !n.leaving).map((n) => n.mesh);
     const hit = raycaster.intersectObjects(meshes, false)[0];
     return hit && { id: hit.object.userData.id as number, point: hit.point };
+  }
+
+  /**
+   * Shows how far the plants have come from how they were last seen to today,
+   * from 0 to 1. Without a part, they catch up by themselves as always.
+   */
+  comeBack(part?: number): void {
+    if (part === undefined) this.back = undefined;
+    else if (this.back) this.back.part = part;
+    else this.back = { part, ages: new Map([...this.nodes].flatMap(([id, { plant }]) => (plant ? [[id, plant.shownAge]] : []))) };
   }
 
   /** Lets something that was put down without being carried be heard as well. */
@@ -251,6 +263,11 @@ export class ItemsView {
     for (const { item, plant } of nodes) {
       if (!plant) continue;
       const age = looksAge(item);
+      const left = this.back?.ages.get(item.id);
+      if (left !== undefined && left < age) {
+        plant.shownAge = ageBetween(left, age, this.back!.part);
+        continue;
+      }
       const behind = age - plant.shownAge;
       // Ordinary growth is far slower than this, so it is simply followed.
       plant.shownAge =
