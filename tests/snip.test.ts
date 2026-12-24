@@ -120,6 +120,56 @@ it("leaves a plant standing as it stood, also on a slope", () => {
   expect(kept).toBeGreaterThan(1000);
 });
 
+/** For each leaf or stem that is still drawn, how far it is from the nearest other one, in parts of the plant. */
+function apart(shape: Shape, snips: readonly Snip[]): number[] {
+  const { part, parts, size } = hangingOf(shape);
+  const end = missing(shape, snips, 0);
+  const at = snipPlant(shape, snips, 0).positions.map((value) => value / size);
+  const isGone = (i: number) => !!end && end[i]! >= 0;
+  const cells = new Map<number, [number, number][]>();
+  const cellOf = (x: number, y: number, z: number) => (Math.floor(x / 0.05) + 50) * 10_000 + (Math.floor(y / 0.05) + 50) * 100 + Math.floor(z / 0.05) + 50;
+  const along = ([a, b]: readonly [number, number], t: number) => [0, 1, 2].map((axis) => at[a * 3 + axis]! * (1 - t) + at[b * 3 + axis]! * t) as [number, number, number];
+  for (let i = 0; i < shape.indices.length; i++) {
+    const edge: [number, number] = [shape.indices[i]!, shape.indices[i % 3 === 2 ? i - 2 : i + 1]!];
+    if (edge.every(isGone)) continue;
+    const names = new Set(Array.from({ length: 13 }, (_, k) => cellOf(...along(edge, k / 12))));
+    for (const name of names) cells.set(name, [...(cells.get(name) ?? []), edge]);
+  }
+  return parts.flatMap(({ points }) => {
+    const left = [...points].filter((i) => i < corners(shape) && !isGone(i));
+    if (left.length === 0) return [];
+    let least = 1;
+    for (const i of left) {
+      const [x, y, z] = along([i, i], 0);
+      for (const dx of [-0.05, 0, 0.05]) for (const dy of [-0.05, 0, 0.05]) for (const dz of [-0.05, 0, 0.05]) {
+        for (const edge of cells.get(cellOf(x + dx, y + dy, z + dz)) ?? []) {
+          if (part[edge[0]] === part[i]) continue;
+          for (let k = 0; k <= 8; k++) {
+            const [a, b, c] = along(edge, k / 8);
+            least = Math.min(least, Math.hypot(a - x, b - y, c - z));
+          }
+        }
+      }
+    }
+    return [least];
+  });
+}
+
+it.each(["maple", "apple", "mangrove", "cherry"])("leaves nothing of a %s in the air", (kind) => {
+  const tree = grown(kind);
+  const { points } = hangingOf(tree);
+  let snips: Snip[] = [];
+  // All over the crown, but the same each time.
+  for (let i = 0, corner = 0; i < 200 && snips.length < 24; i++) {
+    corner = (corner + 7919) % corners(tree);
+    const snip = points[corner * 3 + 1]! > 0.6 ? snipAt(tree, corner, 0) : undefined;
+    if (snip) snips = withSnip(snips, snip);
+  }
+  expect(snips).toHaveLength(24);
+  expect(gone(tree, snips)).toBeGreaterThan(corners(tree) * 0.1);
+  expect(apart(tree, snips).filter((far) => far > 0.03)).toEqual([]);
+}, 60_000);
+
 it("works out the same for a plant that only got larger", () => {
   const [young, old] = [grown("fern"), itemShape("fern", 5, MATURE_MS * 3)];
   const snip = snipAt(young, 900, 0)!;

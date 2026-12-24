@@ -1,4 +1,5 @@
 import { readBonsai, type Bonsai } from "./keep";
+import { onLimb } from "./tree";
 
 /**
  * The tree that everybody meets first. Somebody shaped it on six visits and then left it alone for three months, so
@@ -33,7 +34,7 @@ const ENOUGH = 3;
 export function askOf({ kind, seed, since, deeds }: Bonsai): (Ask & { place: number }) | undefined {
   const first = firstBonsai(0);
   if (kind !== first.kind || seed !== first.seed || since !== first.since) return undefined;
-  const own = deeds.filter(({ at }) => at >= since);
+  const own = deeds.filter(onLimb).filter(({ at }) => at >= since);
   if (new Set(own.map(({ at }) => at)).size >= ENOUGH) return undefined;
   const place = ASKS.findIndex(({ limb }) => !own.some((deed) => deed.limb === limb));
   return place < 0 ? undefined : { ...ASKS[place]!, place };

@@ -742,6 +742,8 @@ On a pine, which wood is dead is worked out from the cuts every time (`findDead`
 
 The flower buds of a cherry are worked out too (`budsOn` in `src/sim/bonsai/tree.ts`), from how old the wood is, how long the shoot is and in which season it was cut. So flowers need nothing in the save. They are part of the shape all year, and the shader closes them, opens them and lets them fall.
 
+A repotting is one of the deeds of a tree and not a field beside them, so undo, the story and an old picture of it all know the pot without more work. The roots it bares are drawn beside the tree and are no limbs, because nobody can cut them.
+
 A tree on the shelf is drawn by `src/bonsai/portrait.ts`, which shares `src/render/cutout.ts` with the jars and is only fetched when there is a tree. Two windows may tend different trees: each saves its own tree wherever it is kept (`saveTree` in `src/app/trees.ts`), never over the other one.
 
 ## All jars in one file
@@ -947,7 +949,7 @@ The old page sends every `terrarium.` key as it is, without reading it, so it wo
 
 Trim could only make a whole plant younger or keep it to one of five shapes. Real scissors cut one stem.
 
-- **What falls:** a plant is only triangles, and nothing in it says which leaf hangs on which stem. So the game works out the shortest way from every point to the ground, along the plant. Each leaf or stem hangs on another one in exactly one place. A cut holds back whatever could only be reached through it (`src/sim/shapes/snip.ts`). This needs nothing from the plants themselves, so a new kind can be cut without any work.
+- **What falls:** a plant is only triangles, and nothing in it says which leaf hangs on which stem. So the game works out the shortest way from every point to the ground, along the plant. Each leaf or stem hangs on another one in exactly one place. That is whatever it touches, and only without that the nearest thing. At first the shortest way decided, and then leaves that were counted to a neighbour stayed in the air when their own twig fell. A cut holds back whatever could only be reached through it (`src/sim/shapes/snip.ts`). This needs nothing from the plants themselves, so a new kind can be cut without any work.
 - **What is kept:** the place, how wide the blades were open, and how old the plant was. The place is measured in parts of the plant's size, so a cut stays where it was on a plant that still grows. That is save version 25, and packing `d` for links.
 - **Growing back** follows the same way outwards, a twentieth of the plant's size a day. A tip is soon there again, and what was cut near the ground takes longest.
 - **What it costs:** working out what hangs on what takes 40 to 100 ms, once for each plant that is cut or pointed at (measured in Node). It is taken over as the plant grows, until a new leaf comes. Pointing takes 1 to 3 ms after that.

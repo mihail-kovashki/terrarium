@@ -4,6 +4,7 @@ import { AWAY } from "../render/portrait";
 import { loadModels } from "../render/shape";
 import { keepShade } from "../render/shade";
 import type { Bonsai } from "../sim/bonsai/keep";
+import { potOf } from "../sim/bonsai/pots";
 import { TRAY } from "../sim/bonsai/tray";
 import { createTrayScene, STONE } from "./scene";
 import { yearOf } from "./season";
@@ -32,6 +33,7 @@ export async function createTreePortraits(renderer: THREE.WebGLRenderer) {
       const { scene, shade } = stage;
       const { azimuth } = TRAY.view;
       const year = yearOf(bonsai);
+      stage.stand(potOf(bonsai.deeds));
       const tree = createTreeView(bonsai, stage);
       const clear = () => {
         scene.remove(tree.group);
@@ -42,7 +44,7 @@ export async function createTreePortraits(renderer: THREE.WebGLRenderer) {
       scene.add(tree.group);
 
       // Its foot stays in the middle, as that is where it stands.
-      const { min, max } = new THREE.Box3().setFromObject(stage.pot);
+      const { min, max } = new THREE.Box3().setFromObject(stage.object);
       const [right, back] = [Math.cos(azimuth), Math.sin(azimuth)];
       let across = max.x * right + max.z * back;
       let top = max.y;

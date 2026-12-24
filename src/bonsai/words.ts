@@ -1,5 +1,6 @@
 import { HABITS, type TreeKind } from "../sim/bonsai/kinds";
 import { beyond, budsOn, collarOf, growLimbs, leavesFrom, passed, strippedAt, takesLast, toStrip, type Deed, type Limb } from "../sim/bonsai/tree";
+import { baredAt, MOST_BARED, potOf, type PotName } from "../sim/bonsai/pots";
 import { DAY_MS } from "../sim/growth";
 import type { SeasonName } from "../sim/season";
 import type { Bonsai } from "../sim/bonsai/keep";
@@ -51,11 +52,27 @@ export const BRANCH = /^0(?:~\d+a)*(?:\/r?\d+|~\d+[b-d]|!\d+)(?:~\d+[a-d])*$/;
 export function deedWords(deeds: readonly Deed[]): string {
   const last = deeds.findLast((deed) => deed.do !== "sprout");
   if (!last) return "";
+  if (last.do === "pot") return potOf(deeds.slice(0, deeds.lastIndexOf(last))) === last.pot ? "Fresh soil" : `Into ${POTS[last.pot].into}`;
   if (last.do === "strip") return TRUNK.test(last.limb) ? "The top stripped" : "Dead wood stripped";
   if (last.do === "wire") return BRANCH.test(last.limb) ? "A branch bent" : "A twig bent";
   const many = deeds.filter(({ at, do: what }) => at === last.at && what === "cut").length;
   if (many > 1) return `${many} twigs clipped`;
   return TRUNK.test(last.limb) ? "The top cut" : BRANCH.test(last.limb) ? "A branch cut" : "A twig cut";
+}
+
+/** The pots, and what growers often put into them. None of them is wrong for any tree. */
+export const POTS: Record<PotName, { label: string; more: string; into: string }> = {
+  blue: { label: "Blue glaze", more: "As every tree comes", into: "a blue pot" },
+  clay: { label: "Bare clay", more: "Often for pines", into: "a clay pot" },
+  oval: { label: "White oval", more: "Often for flowers", into: "a white oval" },
+  square: { label: "Deep green", more: "For a tall tree", into: "a deep pot" },
+  round: { label: "Dark round", more: "For a light, airy tree", into: "a round pot" },
+};
+/** What to say after a repotting. The pot is only for the eye, and the fresh soil is for the roots. */
+export function pottedWords(deeds: readonly Deed[]): string {
+  const [last, bared] = [deeds.at(-1), baredAt(deeds)];
+  if (last?.at === bared.at(-1)) return bared.length === 1 ? "Fresh soil. The first roots show at the foot of the trunk, and thicken in about five weeks" : "Fresh soil. More of the roots shows now, and they thicken in about five weeks";
+  return bared.length === MOST_BARED ? "Fresh soil. The roots already show as much as they can" : "A new home. The roots had fresh soil a short while ago, so they need nothing now";
 }
 
 /** What to expect from a cut on a tree that has seasons. */

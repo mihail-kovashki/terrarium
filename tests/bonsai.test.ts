@@ -3,6 +3,8 @@ import { askOf, firstBonsai } from "../src/sim/bonsai/first";
 import { addCut, hasOwn, newBonsai, readBonsai, takeBack, writeBonsai } from "../src/sim/bonsai/keep";
 import { bonsaiShape, carryAlong, putBack, stillOf, type BonsaiShape } from "../src/sim/bonsai/shape";
 import { dayOf, momentsOf } from "../src/sim/bonsai/story";
+import { baredAt, potOf, repotted, rootsShown } from "../src/sim/bonsai/pots";
+import { rootsShape } from "../src/sim/bonsai/roots";
 import { bendTowards } from "../src/bonsai/bend";
 import { fallen, hangs, isThere, petalsDown } from "../src/bonsai/year";
 import { deedWords, whatGoes } from "../src/bonsai/words";
@@ -543,6 +545,61 @@ describe("a cherry", () => {
     const shape = bonsaiShape(grown(deeds, at), SEED, at, 0, undefined, "cherry");
     expect(shape.grain.some((value, i) => i % 4 === 3 && value < -1)).toBe(true);
     expect(shape.indices.length / 3).toBeLessThan(115_000);
+  });
+});
+
+describe("a pot", () => {
+  const age = 100 * DAY_MS;
+  const after = (days: number) => age + days * DAY_MS;
+  const three = repotted(repotted(repotted([], "clay", age), "oval", after(40)), "oval", after(80));
+
+  it("is kept with the tree, and undo takes it back", () => {
+    const tree = { ...newBonsai(SEED, 5), age, since: age - 1, deeds: [cut("0/3", 0.1, age - 5), ...repotted([], "square", age), cut("0/2", 0.1, after(1))] };
+    expect(readBonsai(writeBonsai(tree))).toEqual(tree);
+    expect(readBonsai(writeBonsai(tree).replace('"square"', '"bucket"'))).toBeUndefined();
+    expect(potOf(tree.deeds)).toBe("square");
+    expect(potOf(tree.deeds, age - 1)).toBe("blue");
+    expect(potOf(takeBack(takeBack(tree.deeds, tree.since).left, tree.since).left)).toBe("blue");
+  });
+
+  it("can be tried and changed freely", () => {
+    const tried = repotted(repotted(repotted([], "clay", age), "round", age + 1000), "oval", age + 2000);
+    expect(tried).toEqual([{ do: "pot", at: age + 2000, pot: "oval" }]);
+    expect(deedWords(tried)).toBe("Into a white oval");
+    expect(deedWords(three)).toBe("Fresh soil");
+  });
+
+  it("changes no limb", () => {
+    for (const kind of TREE_KINDS) expect(growLimbs(SEED, three, after(90), undefined, kind)).toEqual(growLimbs(SEED, [], after(90), undefined, kind));
+  });
+
+  it("shows more of the roots with fresh soil, three times and not too often", () => {
+    const shown = [age - 1, age, after(35), after(40), after(75), after(80), after(120)].map((at) => rootsShown(three, at));
+    expect(shown[0]).toBe(0);
+    for (let i = 1; i < shown.length; i++) expect(shown[i]!).toBeGreaterThanOrEqual(shown[i - 1]!);
+    expect(shown.at(-1)).toBeCloseTo(1);
+    // Another one after a week does nothing for them, and neither does a fourth.
+    expect(baredAt(repotted(repotted([], "clay", age), "blue", after(7)))).toEqual([age]);
+    expect(baredAt(repotted(three, "blue", after(200)))).toHaveLength(3);
+    const news = newsBetween({ seed: SEED, kind: "elm", deeds: repotted([], "clay", age) }, growLimbs(SEED, [], after(36)), after(30), after(36));
+    expect(news!.words).toMatch(/roots have thickened/i);
+  });
+
+  it("holds the roots, which come to light where they run and never move", () => {
+    const [trunk] = growLimbs(SEED, [], after(90));
+    const rim = 0.3;
+    const inside = (x: number, z: number) => (Math.hypot(x, z) > rim ? undefined : 0);
+    const all = rootsShape(trunk!, SEED, after(90), 1, inside, "elm");
+    expect(all.positions).toEqual(rootsShape(trunk!, SEED, after(90), 1, inside, "elm").positions);
+    expect(all.indices.length / 3).toBeLessThan(6000);
+    for (let i = 0; i < all.positions.length; i += 3) expect(Math.hypot(all.positions[i]!, all.positions[i + 2]!)).toBeLessThan(rim + 0.07);
+    // Every place where a root showed early still has one close by.
+    const early = rootsShape(trunk!, SEED, after(90), 0.4, inside, "elm").positions;
+    for (let i = 0; i < early.length; i += 90) {
+      let nearest = Infinity;
+      for (let k = 0; k < all.positions.length; k += 3) nearest = Math.min(nearest, Math.hypot(early[i]! - all.positions[k]!, early[i + 2]! - all.positions[k + 2]!));
+      expect(nearest).toBeLessThan(0.03);
+    }
   });
 });
 
