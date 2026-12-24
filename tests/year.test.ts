@@ -8,7 +8,7 @@ import { SPECIES } from "../src/sim/species";
 import type { Item } from "../src/sim/items";
 
 const TREES = ["birch", "pine", "maple", "apple", "cherry", "willow", "olive", "acacia"];
-const SEEDING = ["cornflower", "crocus", "edelweiss", "meadow-daisy", "poppy", "thrift", "tulip"];
+const SEEDING = ["cornflower", "crocus", "edelweiss", "meadow-daisy", "poppy", "thrift"];
 const OLD = ["fern", "bronze-fern", "moss", "vine", "saguaro", "cactus", "succulent", ...SEEDING, ...TREES];
 
 afterEach(() => letAge(false));

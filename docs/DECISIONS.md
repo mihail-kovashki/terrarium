@@ -337,6 +337,8 @@ A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was roc
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
 
+The glass of the jar was almost half of what was left, 386 of 842 KB. `scripts/pack-glass.mjs` packs it and the other vessels with meshopt, which Three.js can read: every triangle stays, and the jar takes 105 KB, plus 8 KB for the reader. Normals keep 14 bits, because 8 would show as bands in the reflections. In pictures of all six, fewer than 200 of 490,000 pixels differ by more than a hair, all of them along edges.
+
 ## Moss lies on slopes in whole cushions
 
 Moss followed every slope as a cloth would, so on a steep stone it was drawn out: long blades like grass, or bare green between short ones. Now each cushion is laid on the ground whole (`drapes` in `Shape`). It goes as far from the plant's foot as on level ground, but measured along the ground, stands out from the slope there, and follows what is under it. So moss reaches only a little way up or down a stone and has the same soft look everywhere. Moss in saved jars stays where it was and only looks different.
@@ -478,7 +480,7 @@ After two weeks nothing in a jar changed any more. With `year` switched on, moss
 
 At first the ageing was spread so evenly that a forest looked the same at two weeks and at two months. So the first months now show most of it: at two months a plant is a bit over a third of the way, at half a year most of it. Old moss also starts up to seven small cushions on the ground around it, one after the other from the third week on. They belong to the moss that started them and are worked out from its seed and age, so there is nothing to save.
 
-Seven kinds of flowers seed themselves in the same way: up to two smaller ones come up beside a plant in its first months (`src/sim/shapes/seedlings.ts`). They are part of its shape, so they move, turn and go with it, and trimming or cutting it takes them away. How a plant leans on a slope is still measured on the plant alone (`own`), or it would tip over when the first one appears.
+Six kinds of flowers seed themselves in the same way: up to two smaller ones come up beside a plant in its first months (`src/sim/shapes/seedlings.ts`). They are part of its shape, so they move, turn and go with it, and trimming or cutting it takes them away. How a plant leans on a slope is still measured on the plant alone (`own`), or it would tip over when the first one appears. Tulips do not: they come from bulbs, are often planted in rows, and a full bed of them would have had more than twice as much to draw.
 
 Old moss also creeps onto the stones and logs near it. That is worked out from where things lie and how old the moss is, for each point of a stone, so it is in no save and goes when the two are moved apart. Ornaments stay clean. Trimming makes a plant young again. Wood that turns silver was left out, because wood and stones have no age in a save.
 
