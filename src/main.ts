@@ -38,6 +38,7 @@ import { createCovers } from "./app/covers";
 import { createCopyHint } from "./app/copyHint";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed, startsPlanted } from "./app/jarMenu";
+import { keptPerJar } from "./app/kept";
 import { createNearer } from "./app/nearer";
 import { createNotice } from "./app/notice";
 import { offerNamed, offers } from "./app/offers";
@@ -645,8 +646,14 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
+const broughtTo = keptPerJar("terrarium.nearer");
 /** Brings the view closer to a jar that was begun empty, for as long as there is little in it. */
-const nearer = tryouts.on("nursery") ? createNearer({ orbit, vessel, things: () => state.items.length }) : undefined;
+const nearer = tryouts.on("nursery") ? createNearer({
+      orbit,
+      vessel,
+      things: () => state.items.length,
+      remembered: { read: () => broughtTo.read(state.seed), keep: (distance) => broughtTo.keep(state.seed, distance) },
+    }) : undefined;
 orbit.controls.addEventListener("start", () => nearer?.leave());
 
 const time = createTimeControl(

@@ -4,12 +4,13 @@ import type { View } from "../src/sim/state";
 import { JAR } from "../src/sim/jar";
 
 /** An orbit that arrives in one go. */
-const jarWith = (things: number, view: View = JAR.view, closest = 0.5) => {
-  const jar = { things, view, trips: 0 };
+const jarWith = (things: number, view: View = JAR.view, closest = 0.5, brought?: number) => {
+  const jar = { things, view, trips: 0, brought };
   const nearer = createNearer({
     orbit: { view: () => jar.view, stay: () => {}, closest: () => closest, travel: (to) => void ((jar.view = { ...jar.view, ...to }), jar.trips++) },
     vessel: JAR,
     things: () => jar.things,
+    remembered: { read: () => jar.brought, keep: (distance) => void (jar.brought = distance) },
   });
   const wait = (free = true) => {
     for (let i = 0; i < 20; i++) nearer.step(0.5, free);
@@ -78,8 +79,17 @@ describe("the view of a jar that was begun empty", () => {
     expect(jar.view.distance).toBeCloseTo(JAR.view.distance * 0.95);
   });
 
+  it("never takes a view that the player zoomed to for its own", () => {
+    for (const brought of [undefined, JAR.view.distance * 0.82]) {
+      const { jar, wait } = jarWith(3, { ...JAR.view, distance: JAR.view.distance * 0.9 }, 0.5, brought);
+      jar.things = 4;
+      wait();
+      expect(jar.trips).toBe(0);
+    }
+  });
+
   it("goes on in a jar that it had come closer to on an earlier visit", () => {
-    const { jar, wait } = jarWith(4, placeFor(JAR, 4));
+    const { jar, wait } = jarWith(4, placeFor(JAR, 4), 0.5, placeFor(JAR, 4).distance);
     wait();
     expect(jar.trips).toBe(0);
     jar.things = 14;

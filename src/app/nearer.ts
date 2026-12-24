@@ -27,6 +27,8 @@ interface Options {
   vessel: Pick<Vessel, "view">;
   /** How many things are in the jar. */
   things(): number;
+  /** The distance that this browser remembers bringing the jar's view to, so that one the player chose is never taken for it. */
+  remembered: { read(): unknown; keep(distance: number): void };
 }
 
 /**
@@ -34,12 +36,13 @@ interface Options {
  * things in it don't look lost, and draws back as it fills. As soon as the
  * player looks from anywhere else, the view is theirs and this never moves it again.
  */
-export function createNearer({ orbit, vessel, things }: Options) {
+export function createNearer({ orbit, vessel, things, remembered }: Options) {
   const now = orbit.view();
   let count = things();
   const { view: usual } = vessel;
+  const brought = remembered.read();
   // A jar that was opened with things in it is only followed when this had brought the view there.
-  const ours = same(now, { ...usual, distance: now.distance }) && (count === 0 ? same(now, usual) : count < MANY && now.distance < usual.distance * 0.99 && now.distance > usual.distance * (NEAR - 0.01));
+  const ours = same(now, { ...usual, distance: now.distance }) && (count === 0 ? same(now, usual) : typeof brought === "number" && Math.abs(now.distance - brought) < 1e-3);
   /** Where it was last left. Undefined once the player has chosen a place of their own. */
   let left: View | undefined = ours ? now : undefined;
   let goal = now;
@@ -58,12 +61,15 @@ export function createNearer({ orbit, vessel, things }: Options) {
         orbit.stay();
         going = 0;
         left = orbit.view();
+        remembered.keep(left.distance);
         return;
       }
       if (going > 0) {
         going = Math.max(going - seconds, 0);
         // The way may end a frame later than it is counted here.
-        if (going === 0) left = goal;
+        if (going > 0) return;
+        left = goal;
+        remembered.keep(goal.distance);
         return;
       }
       // Bars that come and go below change how close it could be. Only the jar itself moves it.

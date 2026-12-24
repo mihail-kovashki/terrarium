@@ -171,7 +171,8 @@ export function createOrbitCamera(
     fit,
     closest() {
       const { distance, polar, at } = vessel.view;
-      const sides = (2 * vessel.half.x + 0.3) / (tall * Math.max(camera.aspect, narrowest));
+      const wide = 2 * vessel.half.x;
+      const sides = ((wide + 0.3) / (wide + 0.5)) * (narrowest / Math.max(camera.aspect, narrowest));
       // The far side of the rim is what reaches furthest up in the picture.
       const back = vessel.inner.at(-1)![0];
       const across = Math.sin(polar) * (vessel.rim - at.y) + Math.cos(polar) * back;
