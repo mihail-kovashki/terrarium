@@ -3,12 +3,15 @@ import type { Landscape } from "../landscape";
 import type { JarState } from "../sim/state";
 
 type Place = readonly [x: number, y: number, z: number];
-/** Something that shines: a flame, or a square or round window that looks towards `turn`. */
+/** Something that shines: a flame, a paper lantern, or a square or round window that looks towards `turn`. */
 interface Shine {
-  shape: "flame" | "square" | "round";
+  shape: "flame" | "paper" | "square" | "round";
   at: Place;
+  /** For a paper lantern, half of its width and height. */
   size?: readonly [wide: number, high: number];
   turn?: number;
+  /** The colour of its paper. */
+  paper?: string;
 }
 /** A tongue of fire, as it is painted on the model: where it stands, how high and wide it is, and how far and which way it curls. */
 type Tongue = readonly [x: number, z: number, high: number, wide: number, curl: number, heading: number];
@@ -24,6 +27,11 @@ const FIRES: ReadonlyMap<string, readonly Tongue[]> = new Map([
     [[0.002, 0, 0.108, 0.036, 0.013, 30], [-0.042, 0.01, 0.088, 0.026, 0.012, 190], [0.04, 0.016, 0.08, 0.025, 0.011, -20], [0.006, -0.04, 0.076, 0.024, 0.01, 90], [0.002, 0.042, 0.058, 0.021, 0.008, 240]],
   ],
 ]);
+
+/** A paper lantern on a string, a little larger than it is modelled so that its glow lies around it. */
+const paper = (x: number, y: number, wide: number, high: number, colour: string): Shine => ({ shape: "paper", at: [x, y, 0], size: [wide + 0.002, high + 0.002], paper: colour });
+/** A candle small enough for an acorn cup. */
+const candle = (x: number, y: number, z = 0): Shine => ({ shape: "flame", at: [x, y, z], size: [0.32, 0.5] });
 
 /** What shines in each model that has a light, and from where it lights up its surroundings. All from the foot of the model. */
 const LIT: ReadonlyMap<string, { shines: readonly Shine[]; from: Place; strength: number }> = new Map([
@@ -62,6 +70,35 @@ const LIT: ReadonlyMap<string, { shines: readonly Shine[]; from: Place; strength
     { shines: [{ shape: "square", at: [0, 0.215, 0.1135], size: [0.036, 0.04] }], from: [0.03, 0.2, 0.25], strength: 0.32 },
   ],
   ["ornament-door-round", { shines: [{ shape: "round", at: [0.102, 0.142, 0.12], size: [0.049, 0.049] }], from: [0.13, 0.13, 0.24], strength: 0.32 }],
+  [
+    "ornament-lights-posts",
+    {
+      shines: [
+        paper(-0.268, 0.389, 0.031, 0.025, "#ffb84d"),
+        paper(-0.163, 0.372, 0.037, 0.031, "#ffe2a6"),
+        paper(-0.052, 0.372, 0.03, 0.025, "#ff9f86"),
+        paper(0.051, 0.367, 0.036, 0.029, "#cfe08a"),
+        paper(0.158, 0.375, 0.032, 0.027, "#ffe2a6"),
+        paper(0.264, 0.384, 0.036, 0.029, "#ff9f86"),
+      ],
+      from: [0, 0.33, 0.06],
+      strength: 0.75,
+    },
+  ],
+  [
+    "ornament-lights-jars",
+    {
+      shines: [
+        paper(-0.073, 0.352, 0.028, 0.02, "#ffd48a"),
+        paper(0.061, 0.384, 0.025, 0.017, "#ffd48a"),
+        paper(0.179, 0.285, 0.026, 0.019, "#ffd48a"),
+        candle(-0.003, 0.369, -0.001),
+        candle(0.127, 0.422, 0.003),
+      ],
+      from: [0.06, 0.3, 0.1],
+      strength: 0.6,
+    },
+  ],
   ["ornament-campfire-burning", { shines: [], from: [0, 0.24, 0.02], strength: 0.8 }],
   ["ornament-campfire-kettle", { shines: [], from: [0.03, 0.13, 0.1], strength: 0.7 }],
 ]);
@@ -128,12 +165,21 @@ export function createLamps(): Lamps {
   const across = new THREE.Vector3();
   const shapes = {
     flame: new THREE.SphereGeometry(0.026, 12, 8).scale(1, 1.25, 1),
+    paper: new THREE.SphereGeometry(1, 20, 12),
     square: new THREE.PlaneGeometry(),
     round: new THREE.CircleGeometry(0.5, 20),
   };
   const material = new THREE.MeshBasicMaterial({ color: FLAME, toneMapped: false });
   const burning = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true });
   const fires = new Map<string, THREE.BufferGeometry>();
+  const papers = new Map<string, THREE.MeshBasicMaterial>();
+  /** Lit paper lets its folds show through. */
+  const lantern = (colour: string) => {
+    const known = papers.get(colour) ?? new THREE.MeshBasicMaterial({ color: colour, toneMapped: false, transparent: true });
+    known.opacity = 0.72 * dark;
+    papers.set(colour, known);
+    return known;
+  };
   let dark = 0;
 
   return {
@@ -142,6 +188,7 @@ export function createLamps(): Lamps {
       dark = 1 - THREE.MathUtils.smoothstep(fill, 0.25, 0.6);
       material.color.copy(FLAME).multiplyScalar(0.35 + 0.65 * dark);
       burning.opacity = dark;
+      for (const colour of papers.keys()) lantern(colour);
     },
     follow(items, state) {
       const lit = new Map<number, string>();
@@ -151,16 +198,16 @@ export function createLamps(): Lamps {
       for (const mesh of lit.size > 0 ? items.children : []) {
         const lamp = LIT.get(lit.get(mesh.userData.id as number) ?? "");
         if (!lamp) continue;
-        for (const { shape, at, size = [1, 1], turn = 0 } of lamp.shines) {
+        for (const { shape, at, size = [1, 1], turn = 0, paper: colour } of lamp.shines) {
           const shine = (shines[shining++] ??= new THREE.Mesh(shapes[shape], material));
           group.add(shine);
           shine.geometry = shapes[shape];
-          shine.material = material;
+          shine.material = colour ? lantern(colour) : material;
           // By day a window is only glass.
           shine.visible = shape === "flame" || dark > 0;
           shine.position.set(...at).applyMatrix4(mesh.matrixWorld);
           shine.quaternion.copy(mesh.quaternion).multiply(sideways.setFromAxisAngle(UP, turn));
-          shine.scale.copy(mesh.scale).multiply(across.set(size[0], size[1], 1));
+          shine.scale.copy(mesh.scale).multiply(across.set(size[0], size[1], shape === "square" || shape === "round" ? 1 : size[0]));
         }
         const model = lit.get(mesh.userData.id as number)!;
         const tongues = FIRES.get(model);
