@@ -1,4 +1,10 @@
 import { defineConfig } from "vite";
 import { packModels } from "./scripts/pack-models.mjs";
+import { version } from "./scripts/version.mjs";
 
-export default defineConfig({ plugins: [packModels()] });
+export default defineConfig({
+  // The built game finds its files from wherever it is put.
+  base: "./",
+  define: { "import.meta.env.VITE_VERSION": JSON.stringify(version()) },
+  plugins: [packModels()],
+});

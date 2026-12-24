@@ -57,7 +57,11 @@ await page.addInitScript(() => {
 /** Models that are still on their way when the page is left would be reported as broken by some browsers. */
 const arrived = () => page.waitForLoadState("networkidle").then(() => page.waitForTimeout(500));
 
-const open = async (search = "") => {
+/** The game with its experiments off, whatever the plain address opens. */
+const BEFORE = "?game=before";
+/** What the friends get. */
+const WHOLE = "?game=whole";
+const open = async (search = BEFORE) => {
   await arrived();
   await page.goto(address + search);
   await page.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
@@ -127,9 +131,12 @@ async function mouse() {
 
   // Nothing may happen to a jar behind something that covers it.
   const saved = async () => {
-    await page.evaluate(() => window.frames(3));
-    await page.waitForTimeout(900);
-    return page.evaluate(() => JSON.parse(localStorage.getItem("terrarium.save")));
+    // A page that is left saves at once, however busy this machine is.
+    return page.evaluate(() => {
+      window.frames(3);
+      window.dispatchEvent(new Event("pagehide"));
+      return JSON.parse(localStorage.getItem("terrarium.save"));
+    });
   };
   await page.keyboard.press("l");
   await page.keyboard.press("Control+a");
@@ -177,8 +184,9 @@ async function mouse() {
       break;
     }
   }
+  check("a group can be dragged by one of its things", spots(dragged) !== spots(together));
   await page.keyboard.press("Control+z");
-  check("a group can be dragged by one of its things, and that can be undone", spots(dragged) !== spots(together) && spots(await saved()) === spots(together));
+  check("and that can be undone", spots(await saved()) === spots(together));
 
   // A jar has to survive leaving the browser, with its name.
   await page.evaluate(() => localStorage.setItem("terrarium.names", JSON.stringify({ [JSON.parse(localStorage.getItem("terrarium.save")).seed]: "Traveller" })));
@@ -187,7 +195,7 @@ async function mouse() {
   const elsewhere = await browser.newContext();
   const there = await elsewhere.newPage();
   there.on("pageerror", (error) => problems.push(String(error)));
-  await there.goto(address);
+  await there.goto(address + BEFORE);
   await there.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
   await there.setInputFiles("#copy-file", await copy.path());
   const arrivedThere = await there
@@ -203,8 +211,26 @@ async function mouse() {
   check("a copy of the jar opens in another browser, with its name", arrivedThere);
   await elsewhere.close();
 
+  // The whole game and the one with its experiments off share their jars, so that a jar can go from either to the other.
+  const standing = ({ seed, landscape, soil, items }) => JSON.stringify([seed, landscape, soil, items.map(({ id, model, seed, x, z, turn, lift, tilt, scale }) => [id, model, seed, x, z, turn, lift, tilt, scale])]);
+  const left = standing(await saved());
+  await open(WHOLE);
+  check("a jar stands in the whole game as it was left", standing(await saved()) === left);
+  const words = await page.evaluate(() => {
+    document.querySelector(".time").open = true;
+    document.querySelector("#view-help").click();
+    const text = document.body.innerText;
+    document.querySelector("#help").close();
+    document.querySelector(".time").open = false;
+    return { trying: text.match(/[^\n]*(being tried|experiment|before it is final|as it is$)[^\n]*/i)?.[0], version: /Version \S+/.test(text) };
+  });
+  check(`the whole game says nothing about trying${words.trying ? `, but "${words.trying}"` : ""}`, !words.trying);
+  check("the version is under Settings", words.version);
+  await open();
+  check("and it goes back as well", standing(await saved()) === left);
+
   // The bench gathers the controls of the page, so a change to them can break it. All other experiments are on as well.
-  await open("?try=together");
+  await open(WHOLE);
   for (const drawer of ["Ground", "Time", "Ground", "Plant", "Water", "Plant"]) {
     await page.locator(".drawer", { hasText: drawer }).click({ timeout: 5_000 });
     const opened = await page.evaluate(() => {

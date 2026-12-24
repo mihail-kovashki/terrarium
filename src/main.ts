@@ -40,6 +40,7 @@ import { createPicker } from "./app/pointer";
 import { createShelf } from "./app/shelf";
 import { createLayerBar } from "./app/layerBar";
 import { createLayerTool } from "./app/layerTool";
+import { VERSION } from "./app/release";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { PICTURED, pictured, plantAsPictured, YOUNG } from "./app/planting";
@@ -223,7 +224,7 @@ const makeRoom = (pixels: number) => void (benched || orbit.raise(pixels));
 const groundBar = createGroundBar(soilTool, (pixels) => makeRoom(pixels > 0 ? pixels + KINDS_HIGH : pixels));
 const layerTool = tryouts.on("layers") ? createLayerTool(onGround) : undefined;
 
-const help = createHelp();
+const help = createHelp(!tryouts.on("together"));
 /** An aquarium is nothing without water, so there the level can always be set. */
 const hasWater = tryouts.on("water") || vessel.water !== undefined;
 
@@ -577,6 +578,7 @@ const time = createTimeControl(
   () => bench?.refresh(),
 );
 
+document.querySelector("#version")!.textContent = `Version ${VERSION}`;
 showTryouts(tryouts, () => {
   // The address would otherwise win over the switch.
   window.history.replaceState(null, "", window.location.pathname);

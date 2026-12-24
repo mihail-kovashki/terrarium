@@ -14,6 +14,7 @@
     "types": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json",
     "pictures": "node scripts/pictures.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "freeze": "node scripts/freeze.mjs",
     "play:random": "node scripts/play-random.mjs",
     "check": "npm run types && npm test && npm run build"
   },
