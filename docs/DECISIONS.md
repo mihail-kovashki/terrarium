@@ -337,7 +337,7 @@ A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was roc
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
 
-The glass of the jar was almost half of what was left, 386 of 842 KB. `scripts/pack-glass.mjs` packs it and the other vessels with meshopt, which Three.js can read: every triangle stays, and the jar takes 105 KB, plus 8 KB for the reader. Normals keep 14 bits, because 8 would show as bands in the reflections. In pictures of all six, fewer than 200 of 490,000 pixels differ by more than a hair, all of them along edges.
+The glass of the jar was then almost half of what was left. So `npm run build` packs the shape of every model with meshopt (`scripts/pack-models.mjs`), which Three.js can read. The files in `public/models` stay as Blender wrote them, and the dev server uses those. Every triangle stays. The jar goes from 386 to about 105 KB and a planted jar loads a quarter to a third less. What is left of a model is mostly its two pictures, 31 of 39 MB, which are untouched. Places keep 16 bits, because things rest on these triangles, and normals 12, because 8 would show as bands in the reflections of glass. Pictures before and after differ in fewer than 200 pixels, all along edges. Reading the packed shapes of a dozen models takes at most 20 ms longer with the processor slowed to a quarter.
 
 ## Moss lies on slopes in whole cushions
 

@@ -1,0 +1,60 @@
+/**
+ * Packs the shape of a model to less than half its size, with meshopt, which
+ * Three.js can read. `npm run build` does it to every model in dist, so the
+ * files in public/models stay as Blender wrote them and nobody has to think
+ * of it.
+ *
+ * Every triangle stays, and names and pictures are left as they are. Places
+ * keep 16 bits, because things in a jar rest on these triangles. Normals keep
+ * more than the usual 8, which would show as bands in the reflections of glass.
+ */
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { Logger, NodeIO } from "@gltf-transform/core";
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from "@gltf-transform/extensions";
+import { quantize, reorder } from "@gltf-transform/functions";
+import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
+
+/** @param {Uint8Array} file a GLB */
+export async function pack(file) {
+  await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
+  const io = new NodeIO()
+    .setLogger(new Logger(Logger.Verbosity.WARN))
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ "meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder });
+  const model = await io.readBinary(file);
+  model.setLogger(new Logger(Logger.Verbosity.WARN));
+  await model.transform(
+    reorder({ encoder: MeshoptEncoder, target: "size" }),
+    quantize({ quantizePosition: 16, quantizeNormal: 12, quantizeTexcoord: 14 }),
+  );
+  model
+    .createExtension(EXTMeshoptCompression)
+    .setRequired(true)
+    .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+  return io.writeBinary(model);
+}
+
+/** For Vite: packs the models of a finished build. */
+export function packModels() {
+  let folder = "";
+  return {
+    name: "pack-models",
+    apply: "build",
+    configResolved({ root, build }) {
+      folder = join(root, build.outDir, "models");
+    },
+    async closeBundle() {
+      let [before, after] = [0, 0];
+      for (const name of await readdir(folder)) {
+        if (!name.endsWith(".glb")) continue;
+        const file = await readFile(join(folder, name));
+        const packed = await pack(file);
+        await writeFile(join(folder, name), packed);
+        before += file.length;
+        after += packed.length;
+      }
+      console.log(`packed the models from ${Math.round(before / 1e6)} to ${Math.round(after / 1e6)} MB`);
+    },
+  };
+}
