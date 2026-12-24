@@ -996,3 +996,7 @@ The other two are small pictures on white paper, laid down beside the jar on a r
 They come when nothing else speaks and the hand is still, only to a jar with six things in it, and go after half a minute. While the first day is drawn, the jar stands still for a moment, because both share their light. All of it is behind the switch `doors`.
 
 Films, the spoon, the path and precise tools are left to be found. The surprises of a landscape are never hinted at.
+
+## The hollow for a plant is only drawn
+
+With `hands` on, a plant opens a small hollow when it touches down, and the earth closes around the stem when the tweezers let go (`src/render/dug.ts`). The ground itself is never dug: its height decides where everything stands, and a hollow that stayed would move what a player placed near it. So the loose earth lies on top of the ground, with a dark place where the hollow would be, and a few seconds later it is level again. Sand comes out finer and in more grains than earth. Under water there is none, because it came through the surface of shallow ponds.

@@ -2,12 +2,17 @@ import * as THREE from "three";
 import type { Landscape } from "../../landscape";
 import { materialOf } from "../../materials";
 import { createGrains, createMisterView, createRakeView, createSpoonView, createTweezers } from "../../render/handTools";
+import { blend } from "../../render/colors";
 import { createCrumbs } from "../../render/crumbs";
+import { createDug } from "../../render/dug";
+import { earthOf } from "../../render/groundShader";
 import type { ItemsView } from "../../render/items";
-import { isPlant, type Item } from "../../sim/items";
+import { isPlant, reachOf, type Item } from "../../sim/items";
 import { groundAt, OWN_GROUND } from "../../sim/layers";
 import { soilHeight } from "../../sim/soil";
+import { SPECIES } from "../../sim/species";
 import type { JarState } from "../../sim/state";
+import { isMoss } from "../../sim/surface";
 import type { ArrangeTool } from "../arrangeTool";
 import type { Mister } from "../mister";
 import type { SoilTool } from "../soilTool";
@@ -20,6 +25,8 @@ const LETS_GO = 0.16;
 const LEAVES = 0.45;
 /** A stone that is pressed in pushes some crumbs aside each time it has gone this much deeper. */
 const CRUMBS_EVERY = 0.008;
+/** How wide the hollow for a plant is, by how far the plant reaches. */
+const HOLLOW = { least: 0.055, part: 0.26, most: 0.16 } as const;
 /** Half of how wide the foot of a stone is, measured in how wide the whole stone is. */
 const FOOT = 0.36;
 /** How high the spoon is held over the ground. */
@@ -33,7 +40,7 @@ const MIST = { before: 0.06, right: 0.1, down: -0.012, size: 0.085 } as const;
 export interface Hands extends Extra {
   /** Puts the tools away at once, before a picture is taken. */
   hide(): void;
-  /** Something with a weight has come down. */
+  /** Something has come down. `heft` is 0 for a plant and for what weighs nothing. */
   landed(item: Item, heft: number): void;
 }
 
@@ -58,8 +65,9 @@ export function createHands({ scene, camera, items, state, arrange, soil, mister
   const rake = createRakeView(vessel);
   const grains = createGrains();
   const crumbs = createCrumbs();
+  const dug = createDug();
   const bottle = createMisterView();
-  scene.add(tweezers.group, spoon.group, rake.group, grains.points, crumbs.mesh, bottle.group);
+  scene.add(tweezers.group, spoon.group, rake.group, grains.points, crumbs.mesh, dug.group, bottle.group);
 
   const grip = new THREE.Vector3();
   /** Seconds since the tweezers let go, once they have. */
@@ -82,7 +90,7 @@ export function createHands({ scene, camera, items, state, arrange, soil, mister
     return true;
   };
 
-  /** Where crumbs can come from: not from under water. */
+  /** Where crumbs and loose earth can come from: not from under water. */
   const dry = (x: number, z: number) => {
     const height = soilHeight(state.soil, x, z);
     return height < (items.water ?? -Infinity) ? undefined : height;
@@ -97,6 +105,21 @@ export function createHands({ scene, camera, items, state, arrange, soil, mister
     const { dark, light } = materialOf(name);
     const colors = name === OWN_GROUND ? ([own.color, own.crumbs ?? own.color] as const) : ([dark, light] as const);
     crumbs.push({ x: item.x, z: item.z, wide: extent.x * FOOT, deep: extent.z * FOOT, count: Math.round(count), strong, colors }, dry);
+  };
+
+  /** A plant goes into a small hollow in the earth. Moss is only laid down, some plants float, and under water nothing is dug. */
+  const dig = (item: Item) => {
+    const ground = dry(item.x, item.z);
+    if (calm() || ground === undefined || isMoss(item) || SPECIES.get(item.kind)?.floats !== undefined || Math.abs(items.footOf(item) - item.lift - ground) > 0.02) return;
+    const name = groundAt(state, item.x, item.z);
+    const { dark, light, edge = 1 } = materialOf(name);
+    const own = look().ground;
+    const isOwn = name === OWN_GROUND;
+    // Only sand has ripples of its own, or a crisp edge.
+    const fine = isOwn ? own.ripples !== undefined : edge < 0.2;
+    // Earth from below is damp, and darker than what lies on top. Sand is not.
+    const colors = isOwn ? ([blend(earthOf(own), "#000000", fine ? 0.08 : 0.35), earthOf(own)] as const) : ([dark, light] as const);
+    dug.open(item, Math.min(HOLLOW.least + reachOf(item) * HOLLOW.part, HOLLOW.most), colors, fine);
   };
 
   /** How deep what is being pressed in has gone since the last crumbs. */
@@ -188,7 +211,7 @@ export function createHands({ scene, camera, items, state, arrange, soil, mister
     return aim.sprays || squeezed > 0.01 || spout.distanceTo(wanted) > 1e-3;
   };
 
-  const tools = [tweezers.group, spoon.group, rake.group, grains.points, crumbs.mesh, ...(mister ? [bottle.group] : [])];
+  const tools = [tweezers.group, spoon.group, rake.group, grains.points, crumbs.mesh, dug.group, ...(mister ? [bottle.group] : [])];
   const show = (visible: boolean, scale: number) => {
     for (const tool of tools) {
       tool.visible = visible;
@@ -202,7 +225,10 @@ export function createHands({ scene, camera, items, state, arrange, soil, mister
     hide() {
       for (const tool of tools) tool.visible = false;
     },
-    landed: (item, heft) => crumble(item, 8 + 34 * heft, 0.35 + 0.65 * heft),
+    landed(item, heft) {
+      if (heft > 0) crumble(item, 8 + 34 * heft, 0.35 + 0.65 * heft);
+      else if (isPlant(item.kind)) dig(item);
+    },
     step({ seconds }) {
       stepPressing();
       if (prepared === "not yet") {
@@ -214,7 +240,7 @@ export function createHands({ scene, camera, items, state, arrange, soil, mister
         prepared = "done";
         show(false, 1);
       }
-      const moves = [stepTweezers(seconds), stepSpoon(seconds), stepRake(seconds), stepBottle(seconds), grains.step(seconds), crumbs.step(seconds, dry)];
+      const moves = [stepTweezers(seconds), stepSpoon(seconds), stepRake(seconds), stepBottle(seconds), grains.step(seconds), crumbs.step(seconds, dry), dug.step(seconds, arrange.handled?.planting ?? false, (x, z) => soilHeight(state.soil, x, z))];
       return moves.includes(true) ? NOW : RESTS;
     },
   };
