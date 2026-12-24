@@ -979,3 +979,36 @@ body:has(#hint:not([hidden])) #views {
     transition: none;
   }
 }
+
+/* When there is no jar to show, only the reason for it is there. */
+.troubled > :not(#trouble, script) {
+  display: none !important;
+}
+
+#trouble:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  color: #4b4a3f;
+  font: 400 16px/1.5 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  text-align: center;
+}
+
+#trouble p {
+  max-width: 46ch;
+  margin: 0;
+}
+
+#trouble button {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #fbfaf4;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

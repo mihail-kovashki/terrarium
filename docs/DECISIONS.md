@@ -423,3 +423,11 @@ Climbing plants follow a filled-in slope at the side of everything tall, because
 After a night of experiments, `main.ts` held a part of each: a variable, a rule for when to draw, a few lines in the loop. Each is now an `Extra` in `src/app/extras/`. It moves on in `step` and returns after how many milliseconds it needs a new picture, and the loop draws when the most impatient of them is due. An experiment can so be added or taken out without reading the others. The tools behind Ground, the keys and the way a landscape shows moved to files of their own.
 
 Things that had been written twice, such as noise, easing and what the browser remembers, are kept once. `CLAUDE.md` lists them.
+
+## A slow computer draws less sharply
+
+Computers used to be left alone, because something else may keep one busy for a moment. But an ordinary laptop's graphics chip can be ten or twenty times slower than the Mac this is made on, and there the jar would never turn smoothly. Now a computer gets there after three slow seconds in a row, step by step down to 0.8 pixels for each on the page. If the last step is no quicker than the first, the drawing was not to blame, as on a laptop that saves its battery with 30 pictures a second, and it is sharp again for the rest of the visit. After about 40 good seconds it tries one step sharper, once.
+
+Only frames that follow each other at once are counted. Snow, fish and wind are drawn more slowly on purpose, and used to make a quick phone look slow.
+
+Without graphics, or when the game's files don't arrive, the page says so (`src/app/trouble.ts`). It used to show buttons that did nothing.

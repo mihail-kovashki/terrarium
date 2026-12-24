@@ -11,6 +11,10 @@
   <body>
     <canvas id="scene" tabindex="0" role="application" aria-label="Your jar. N goes from thing to thing, the arrow keys turn the jar or move what is chosen, and question mark lists all keys."></canvas>
     <p id="spoken" role="status"></p>
+    <div id="trouble" role="alert" hidden>
+      <p id="trouble-text"></p>
+      <button id="trouble-again" type="button">Load again</button>
+    </div>
     <div id="hint" hidden>
       <span>Drag something in,</span>
       <button id="plant-pictured" type="button" title="Put in what stands in this landscape's picture. Undo takes it out again.">start with a planted jar</button>

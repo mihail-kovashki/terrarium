@@ -92,4 +92,4 @@ They are off until someone chooses "Precise tools" under Jar or presses `E`, and
 - **Two fingers** turn and zoom, and take back what the first one had just begun
 - **A long press** adds a thing to what is chosen, as Shift does. On the number of a kept view it forgets the view
 - **Keyboard:** `N` and Shift with `N` go from thing to thing, and the arrows then move it. With nothing chosen they turn the jar, and `-` and `=` zoom. Among the brushes, the arrows move the brush and Space works with it. What was done or chosen is said to a screen reader
-- A phone or tablet that can't keep up draws less sharply after about a second. A computer never does
+- Where drawing can't keep up, it becomes a little less sharp: after about a second on a phone or tablet, and after three on a computer

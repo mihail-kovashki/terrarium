@@ -3,18 +3,26 @@
  * the bar shows, a thing can be put down, and it is still there after a reload.
  *
  *   npm run build && npm run smoke
+ *   npm run smoke -- webkit      in Safari's engine, or firefox in Firefox's
  *
  * It needs Playwright, installed for the project or globally, and uses its
- * Chromium or else the computer's own Chrome.
+ * browsers, or else the computer's own Chrome.
  */
 import { preview } from "vite";
 import { findPlaywright } from "./playwright.mjs";
 
 const server = await preview({ preview: { port: 0, open: false }, logLevel: "error" });
 const address = server.resolvedUrls.local[0];
-const { chromium } = findPlaywright();
+const { chromium, firefox, webkit } = findPlaywright();
 const args = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
-const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, channel: "chrome" }));
+const launch = {
+  chromium: () => chromium.launch({ args }).catch(() => chromium.launch({ args, channel: "chrome" })),
+  // Without a graphics card, Firefox has to be told that slow drawing will do.
+  firefox: () => firefox.launch({ firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disable-fail-if-major-performance-caveat": true } }),
+  webkit: () => webkit.launch(),
+};
+const engine = process.argv[2] ?? "chromium";
+const browser = await launch[engine]();
 const page = await browser.newPage({ viewport: { width: 900, height: 675 } });
 
 /** What a new player downloads before the jar shows, in kilobytes. Raise it only for something that is worth the wait. */

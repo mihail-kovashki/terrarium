@@ -83,6 +83,8 @@ const sounds = createSounds(() => window.localStorage);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
+// When the graphics were taken away and come back, what was drawn once is gone, such as the light of the room.
+canvas.addEventListener("webglcontextrestored", () => window.location.reload());
 
 const stage = createStage(renderer, vessel);
 const { scene } = stage;
@@ -557,6 +559,8 @@ window.addEventListener("keydown", ({ key }) => void (key === "Tab" && (document
 window.addEventListener("pointerdown", () => void delete document.body.dataset.tabbing, { capture: true });
 
 let last = performance.now();
+/** Whether the last frame was wanted at once. Only between two of those does the time say how quick the drawing is. */
+let flowing = false;
 renderer.setAnimationLoop((now) => {
   // After a long pause, such as a hidden tab, carry on as if no time had passed.
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
@@ -588,7 +592,9 @@ renderer.setAnimationLoop((now) => {
   for (const extra of extras) extra.draw?.(frame, (now - drawn) / 1000);
   // The shade under things only changes when one of them does.
   if (moving || (!turning && quiet <= AFTER_INPUT_MS)) shade.update();
-  if (now - drawn < 200) pace.frame(now - drawn);
+  const flows = wanted.includes(NOW);
+  if (flows && flowing) pace.frame(now - drawn);
+  flowing = flows;
   drawn = now;
   handles.follow();
   exactPanel.refresh();
