@@ -82,7 +82,7 @@ it("keeps walkers on the ground, inside the glass and slow", () => {
   const found = new Set<string>();
   for (let day = 0; day < 12; day++) {
     for (const visitor of visitorsOf(state, day, 0)) {
-      if ("rests" in visitor) continue;
+      if (!("walk" in visitor)) continue;
       found.add(visitor.kind);
       const way = lay(surface, detour(JAR, visitor.walk.loop, feetOf(state.items)));
       expect(way).toHaveLength(visitor.walk.loop.length);
@@ -118,7 +118,7 @@ it("keeps walkers out of the water, and lets a damselfly sit on a floating leaf"
   let walkers = 0;
   for (let day = 0; day < 10; day++) {
     for (const visitor of visitorsOf(state, day, 0, false, water)) {
-      if ("rests" in visitor) continue;
+      if (!("walk" in visitor)) continue;
       walkers++;
       const way = lay(surface, detour(JAR, visitor.walk.loop, feetOf(state.items)));
       expect(Math.min(...way.map(([, y]) => y))).toBeGreaterThan(water);
@@ -172,3 +172,44 @@ it("gives a moth a leaf inside the jar, on plants that are there", () => {
     }
   }
 });
+
+const MISTED = { misted: true };
+const DRY = { misted: false };
+/** Who comes to a jar with these in it, over so many days. */
+function guestsOf(kinds: readonly string[], lately = DRY, water?: number, days = 20): Visitor[][] {
+  const state = newJar("forest", 5, 0);
+  kinds.forEach((kind, i) => placeItem(state, nextItem(state, kind, { x: Math.cos(i * 1.7) * 0.55, z: Math.sin(i * 1.7) * 0.55 })));
+  grow(state, MATURE_MS);
+  return Array.from({ length: days }, (_, day) => visitorsOf(state, day, 0, false, water, lately));
+}
+const share = (days: Visitor[][], kind: Visitor["kind"]) => days.filter((day) => day.some((one) => one.kind === kind)).length / days.length;
+
+it("lets open flowers bring a butterfly, which goes to them", () => {
+  const days = guestsOf(["poppy", "fern", "meadow-daisy"]);
+  expect(share(days, "butterfly")).toBeGreaterThan(0.7);
+  for (const guest of days.flat()) if (guest.kind === "butterfly" && "rests" in guest) expect(guest.rests.on).not.toContain(2);
+  expect(share(guestsOf(["fern", "fern", "grass"]), "butterfly")).toBe(0);
+}, 30_000);
+
+it("lets water bring a damselfly, and mist a snail", () => {
+  expect(share(guestsOf(["reed", "fern"], DRY, 0.62), "damselfly")).toBeGreaterThan(0.7);
+  expect(share(guestsOf(["reed", "fern"]), "damselfly")).toBe(0);
+  const green = ["moss", "fern", "fern", "moss"];
+  expect(share(guestsOf(green, MISTED), "snail")).toBeGreaterThan(0.9);
+  expect(share(guestsOf(green), "snail")).toBeLessThan(0.5);
+}, 30_000);
+
+it("lets old wood bring a beetle, and shaded moss glow-worms", () => {
+  expect(share(guestsOf(["wood", "fern", "fern", "fern"]), "beetle") + share(guestsOf(["wood", "fern", "fern", "fern"]), "ladybird")).toBeGreaterThan(0.6);
+  const state = planted(5);
+  const worms = visitorsOf(state, 3, 0, false, undefined, DRY).filter(({ kind }) => kind === "glow-worm");
+  expect(worms.length).toBeGreaterThan(0);
+  expect(worms.length).toBeLessThanOrEqual(3);
+  expect(share(guestsOf(["fern", "fern", "fern"]), "glow-worm")).toBe(0);
+  expect(visitorsOf(state, 3, 0, true, undefined, MISTED).map(({ kind }) => kind)).not.toContain("glow-worm");
+}, 30_000);
+
+it("never has more than three on the move", () => {
+  const kinds = ["wood", "moss", "poppy", "reed", "fern", "birch"];
+  for (const day of guestsOf(kinds, MISTED, 0.62)) expect(day.filter(({ kind }) => kind !== "glow-worm").length).toBeLessThanOrEqual(3);
+}, 30_000);

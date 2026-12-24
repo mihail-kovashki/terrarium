@@ -1,3 +1,4 @@
+import { ABOVE_WATER, darkMoss, openFlowers, shoreOf, type Lately } from "./draws";
 import { groundHeight, type Ground, type Layout } from "./ground";
 import { growthAt, looksAge } from "./growth";
 import { isPlant, type Item } from "./items";
@@ -9,7 +10,7 @@ import type { Vec3 } from "./shapes/shape";
 import { SPECIES } from "./species";
 import { fromCore } from "./vessel";
 import type { JarState } from "./state";
-import { findingOpenness, finish, groundOf, isCover, layingSurface, layOutItems, onWater, type Surface } from "./surface";
+import { findingOpenness, finish, groundOf, isCover, isMoss, layingSurface, layOutItems, onWater, type Openness, type Surface } from "./surface";
 import { detour, evenly, insideAt, lay, onCushion, timeWalk, type Foot, type Pace, type Spot, type Walk } from "./walk";
 
 export type WalkerKind = "snail" | "beetle" | "ladybird";
@@ -22,7 +23,9 @@ export type FlierKind = "moth" | "butterfly" | "damselfly";
  */
 export type Visitor =
   | { kind: WalkerKind; seed: number; walk: Walk }
-  | { kind: FlierKind; seed: number; rests: Rests };
+  | { kind: FlierKind; seed: number; rests: Rests }
+  /** It stays in its corner, and shines when it is dark. */
+  | { kind: "glow-worm"; seed: number; spot: Spot };
 
 /** The plants something with wings goes to, one after the other. */
 export interface Rests {
@@ -31,13 +34,17 @@ export interface Rests {
   /** When it leaves each, in seconds from the start of the round. */
   leaves: readonly number[];
   start: number;
+  /** It sits on the flowers at the top, and not on a leaf. */
+  drinks?: true;
 }
 
 /** True to scale: one unit is ten centimetres. */
 export const LENGTH: Record<WalkerKind, number> = { snail: 0.12, beetle: 0.08, ladybird: 0.055 };
 
-/** Water plants that stand or float where a damselfly can sit on them. */
-const ABOVE_WATER = ["reed", "lotus", "water-lily"];
+/** Without `Lately`, a damselfly comes only to these. */
+const WATER_PLANTS = ABOVE_WATER.filter((kind) => kind !== "papyrus");
+/** Never more than this many at once. Glow-worms are as still as the moss and do not count. */
+const MOST = 3;
 
 const PACE: Record<WalkerKind, Pace> = {
   // Three minutes to cross a cushion of moss.
@@ -59,10 +66,15 @@ function atDawn({ items }: JarState, sinceDawn: number): Item[] {
  * milliseconds of it have passed. In `winter` only the moth is about. Nobody walks
  * where `water` stands.
  */
-export const visitorsOf = (state: JarState, day: number, sinceDawn: number, winter = false, water?: number): Visitor[] =>
-  finish(invitingVisitors(state, day, sinceDawn, winter, layOutItems(state.soil, state.items, water), water));
+export const visitorsOf = (state: JarState, day: number, sinceDawn: number, winter = false, water?: number, lately?: Lately): Visitor[] =>
+  finish(invitingVisitors(state, day, sinceDawn, winter, layOutItems(state.soil, state.items, water), water, lately));
 
-/** The same, stopping often so that it can be spread over several frames. `layout` is how the stiff things in the jar lie. */
+/**
+ * The same, stopping often so that it can be spread over several frames.
+ * `layout` is how the stiff things in the jar lie. With `lately`, what the
+ * player has built decides who comes, and chance only leaves a quiet day now
+ * and then. Without it, chance decides more.
+ */
 export function* invitingVisitors(
   state: JarState,
   day: number,
@@ -70,6 +82,7 @@ export function* invitingVisitors(
   winter: boolean,
   layout: Layout,
   water?: number,
+  lately?: Lately,
 ): Generator<void, Visitor[]> {
   const items = atDawn(state, sinceDawn);
   const plants = items.filter(({ kind }) => isPlant(kind));
@@ -83,16 +96,34 @@ export function* invitingVisitors(
 
   const today = deriveSeed(state.seed, day);
   const comes = (visitor: number, chance: number) => createRandom(deriveSeed(today, visitor))() < chance;
-  const snail = !winter && comes(1, 0.62 * ease(0, 3, damp));
-  const beetle = !winter && homes.length > 0 && comes(2, (wood.length ? 0.55 : 0.35) * ease(0, 3, grown(plants)));
-  const shore = plants.filter(({ kind }) => ABOVE_WATER.includes(kind));
-  const flier = comes(3, 0.55 * ease(0, 3, grown(tall) + grown(shore) + grown(inGroup("flowers"))));
-  if (!snail && !beetle && !flier) return [];
+  // Fresh mist brings the snail out wherever there is something green.
+  const snail = !winter && (lately ? comes(1, lately.misted ? ease(0, 1, grown(plants)) : 0.25 * ease(0, 3, damp)) : comes(1, 0.62 * ease(0, 3, damp)));
+  const homely = lately ? [0.85, 0.2] : [0.55, 0.35];
+  const beetle = !winter && homes.length > 0 && comes(2, homely[wood.length ? 0 : 1]! * ease(0, 3, grown(plants)));
+  const shore = lately ? shoreOf(state.soil, items, water) : plants.filter(({ kind }) => WATER_PLANTS.includes(kind));
+  const flowers = lately ? openFlowers(items) : [];
+  const fliers: { kind: FlierKind; to: readonly Item[] }[] = [];
+  if (lately) {
+    if (!winter && shore.length > 0 && comes(5, 0.9)) fliers.push({ kind: "damselfly", to: shore });
+    if (!winter && flowers.length > 0 && comes(6, 0.9)) fliers.push({ kind: "butterfly", to: flowers });
+    if (fliers.length === 0 && tall.length > 0 && comes(3, 0.3 * ease(0, 3, grown(tall)))) fliers.push({ kind: "moth", to: tall });
+  } else if (comes(3, 0.55 * ease(0, 3, grown(tall) + grown(shore) + grown(inGroup("flowers"))))) {
+    const kind =
+      !winter && shore.length > 0 && comes(5, tall.length > 0 ? 0.6 : 1)
+        ? "damselfly"
+        : !winter && comes(6, 0.6 * ease(0, 2, grown(inGroup("grasses", "flowers", "trees", "dry"))))
+          ? "butterfly"
+          : "moth";
+    fliers.push({ kind, to: kind === "damselfly" ? shore : tall });
+  }
+  const glows = lately !== undefined && !winter && plants.some(isMoss);
+  if (!snail && !beetle && !glows && fliers.length === 0) return [];
 
   const visitors: Visitor[] = [];
   // The same snail comes back, so its looks do not depend on the day.
   const own = (visitor: number) => ({ seed: deriveSeed(state.seed, 7000 + visitor), random: createRandom(deriveSeed(today, visitor + 10)) });
-  if (snail || beetle) {
+  const corners: Visitor[] = [];
+  if (snail || beetle || glows) {
     const surface = yield* layingSurface(layout, items);
     const open = yield* findingOpenness(layout, surface, items);
     const feet = feetOf(items);
@@ -101,7 +132,12 @@ export function* invitingVisitors(
       const walk = yield* snailWalk(surface, feet, open, water, random);
       if (walk) visitors.push({ kind: "snail", seed, walk });
     }
-    if (beetle) {
+    if (glows) {
+      const { seed } = own(7);
+      const spots = yield* darkMoss(surface, open, water, feet);
+      spots.forEach((spot, i) => corners.push({ kind: "glow-worm", seed: deriveSeed(seed, i), spot }));
+    }
+    if (beetle && visitors.length + fliers.length < MOST) {
       // Ladybirds like it green and airy, and beetles do not mind.
       const kind = comes(4, 0.6 * ease(0, 2, grown(inGroup("grasses", "flowers", "trees")))) ? "ladybird" : "beetle";
       const { seed, random } = own(kind === "ladybird" ? 4 : 2);
@@ -109,17 +145,11 @@ export function* invitingVisitors(
       if (walk) visitors.push({ kind, seed, walk });
     }
   }
-  if (flier) {
-    const kind =
-      !winter && shore.length > 0 && comes(5, tall.length > 0 ? 0.6 : 1)
-        ? "damselfly"
-        : !winter && comes(6, 0.6 * ease(0, 2, grown(inGroup("grasses", "flowers", "trees", "dry"))))
-          ? "butterfly"
-          : "moth";
+  for (const { kind, to } of fliers) {
     const { seed, random } = own({ moth: 3, damselfly: 5, butterfly: 6 }[kind]);
-    visitors.push({ kind, seed, rests: restsOn(kind === "damselfly" ? shore : tall, random) });
+    visitors.push({ kind, seed, rests: { ...restsOn(to, random), ...(kind === "butterfly" && lately && { drinks: true as const }) } });
   }
-  return visitors;
+  return [...visitors, ...corners];
 }
 
 /** The feet of plants that stand up, which walkers go around. */
@@ -130,13 +160,11 @@ export const feetOf = (items: readonly Item[]): Foot[] =>
 
 const isDry = (way: readonly Vec3[], water = -Infinity) => way.every(([, y]) => y > water + 0.012);
 
-type Open = (x: number, z: number) => number;
-
 /** Of many ways around the jar, the one with the most moss and the fewest leaves overhead. */
 function* snailWalk(
   surface: Surface,
   feet: readonly Foot[],
-  open: Open,
+  open: Openness,
   water: number | undefined,
   random: Random,
 ): Generator<void, Walk | undefined> {
@@ -176,7 +204,7 @@ function* beetleWalk(
   surface: Surface,
   feet: readonly Foot[],
   homes: readonly Item[],
-  open: Open,
+  open: Openness,
   water: number | undefined,
   pace: Pace,
   random: Random,
@@ -255,8 +283,8 @@ export interface Perch {
   outward: number;
 }
 
-/** A leaf near the top of a plant for something to sit on, the same one for the same seed however the plant grows. */
-export function perchOn(item: Item, around: Ground, seed: number, water?: number): Perch | undefined {
+/** A leaf near the top of a plant for something to sit on, the same one for the same seed however the plant grows. One who `drinks` sits on a flower at the very top. */
+export function perchOn(item: Item, around: Ground, seed: number, water?: number, drinks = false): Perch | undefined {
   const ground = groundOf(item, around);
   const { vessel } = ground.soil;
   const shape = onWater(itemShape(item.kind, item.seed, looksAge(item)), item, ground, water);
@@ -268,14 +296,16 @@ export function perchOn(item: Item, around: Ground, seed: number, water?: number
   const lowest = water === undefined ? 0.05 : Math.max(0.05, water - foot - 0.002);
   let height = 0.05;
   for (let i = 1; i < positions.length; i += 3) height = Math.max(height, positions[i]!);
+  // Flowers stand out of a low, open bowl, and whoever drinks goes to them there.
+  const highest = drinks && !vessel.closed ? Infinity : vessel.rim - 0.15;
   const found: { score: number; i: number }[] = [];
   for (let i = 0; i < positions.length; i += 3) {
     const [px, py, pz] = [positions[i]!, positions[i + 1]!, positions[i + 2]!];
     const level = Math.abs(normals[i + 1]!) / (Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!) || 1);
-    if (level < 0.35 || py < lowest || foot + py > vessel.rim - 0.15) continue;
+    if (level < (drinks ? 0.05 : 0.35) || py < lowest || foot + py > highest) continue;
     if (fromCore(vessel, item.x + px, item.z + pz) > insideAt(vessel, foot + py) - 0.1) continue;
     const out = Math.hypot(px, pz) || 1;
-    const score = level * 0.5 - Math.abs(py / height - 0.9) * 1.5 + ((px * dx + pz * dz) / out) * 0.35;
+    const score = level * 0.5 - Math.abs(py / height - (drinks ? 1 : 0.9)) * (drinks ? 5 : 1.5) + ((px * dx + pz * dz) / out) * 0.35;
     found.push({ score, i });
   }
   if (found.length === 0) return undefined;
@@ -290,7 +320,7 @@ export function perchOn(item: Item, around: Ground, seed: number, water?: number
     return near;
   };
   let best = found[0]!;
-  let least = Infinity;
+  let least = drinks ? 0 : Infinity;
   for (let n = 0; n < found.length && n < 600 && least > 0; n += 12) {
     const near = crowded(found[n]!);
     if (near < least) [best, least] = [found[n]!, near];
