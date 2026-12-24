@@ -956,6 +956,7 @@ A filter over a photograph of the jar looks like one: it treats a leaf and a sha
 
 - **Lines** come from the shapes themselves. `render/measure.ts` renders which leaf, thing and depth each point belongs to, `trace.ts` follows the borders between them, and leaves out what stands too close to a line that is there already. Nobody draws every leaflet. The pencil then strays, presses unevenly, lifts at the ends and draws long outlines twice.
 - **The wash** is the picture of the jar turned into thickness of paint, run together into a few tones, moved a little off the lines and left out where it is light.
+- **Water** that covers the ground is left out of that picture, because its even light looked printed. It is one graded wash, with the line of its surface and a few ripples in pencil. Ponds stay in the picture.
 - **The glass** is never in the picture. Its outline, rim and highlights are drawn from the vessel's silhouette.
 - **Writing** is an alphabet of single strokes in `lettering.ts`, drawn with the same pencil, for Latin and Cyrillic. Other alphabets get a font.
 
@@ -982,3 +983,16 @@ Pictures show the jar by itself: the photo mode, the little picture in the label
 Looking through the landscapes and the catalogue asked for well over a hundred small files. `npm run build` now puts those that show side by side one behind the other into one file (`scripts/join-pictures.mjs`), and the game takes them apart again (`src/app/smallPictures.ts`). A real sheet would have to be packed as a picture once more, which loses quality and needs another package. This way every byte stays, and in `public` each picture is still a file that can be redrawn alone.
 
 Which go together follows from the moods, groups and offers (`src/app/sheets.ts`), so a new landscape or plant finds its place by itself. Parts of the chooser with many landscapes have a file for every twelve, and some landscapes are in several: that costs room on the host, and saves friends from loading what they never look at. The dev server, and a game whose joined file doesn't come, use the single pictures.
+## A stone has a weight, but only for the eye
+
+With `hands` on, stones and wood lag behind the pointer, fall and settle by their size (`src/render/heft.ts`). Before, a boulder glided down on the same soft spring as a fern, and bounced. The state knows nothing of it: a thing is where it was put from the first moment, so saves and undo are as before, and the last of the movement always ends exactly there. A stone never pushes a plant aside for good, because nothing a player placed is ever moved. Without movement, for who asked for that, it only falls.
+The first is the shelf. When a second jar is begun, the first stands there and the new one is set down beside it, for four and a half seconds. Then the shelf goes into the jar's label, where it is found again. With less movement, it closes at once.
+
+The other two are small pictures on white paper, laid down beside the jar on a return (`src/app/prints.ts`):
+
+- **Take a picture**, from the first day on: the jar as it stands, in the last light of the day whatever hour it is. It leads to the camera, which opens in that light.
+- **Its first day**, once a week has passed. It leads to that page of what the jar remembers.
+
+They come when nothing else speaks and the hand is still, only to a jar with six things in it, and go after half a minute. While the first day is drawn, the jar stands still for a moment, because both share their light. All of it is behind the switch `doors`.
+
+Films, the spoon, the path and precise tools are left to be found. The surprises of a landscape are never hinted at.

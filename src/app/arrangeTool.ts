@@ -453,6 +453,10 @@ export function createArrangeTool(options: Options) {
       return drag?.moving ?? false;
     },
     refresh: show,
+    /** What is in hand and not yet in the jar. */
+    get inHand(): Readonly<Item> | undefined {
+      return carried?.item;
+    },
     /** The one thing that is in hand, new or picked up again, and whether it is being planted. */
     get handled(): { id: number; kind: string; planting: boolean } | undefined {
       if (carried?.over) return { id: carried.item.id, kind: carried.item.kind, planting: planting !== undefined };

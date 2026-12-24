@@ -3,6 +3,7 @@ import type { OrbitCamera } from "../render/camera";
 import { createPhoto } from "../render/photo";
 import type { JarState } from "../sim/state";
 import { ageOf } from "./age";
+import { foundDoor } from "./doors";
 import { download, share, sharesPictures } from "./download";
 import type { FilmBar, Filmed } from "./filmBar";
 import { keep, readKept } from "./kept";
@@ -212,7 +213,8 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     dragTurns(true);
     showRest(false);
     canvas.style.cursor = "";
-    if (!open) {
+    if (open) foundDoor("picture");
+    else {
       photo?.rest();
       ready = undefined;
       light?.pose(undefined);
@@ -490,6 +492,14 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
       return open;
     },
     toggle: () => show(!open),
+    /** Opens it in the light of another hour, which can be changed there like any other. */
+    openAt(at: number) {
+      show(true);
+      if (!light?.changes()) return;
+      hour.value = String(at);
+      light.pose(at);
+      restart();
+    },
     /** Draws the picture while it is open. The jar itself stands still. */
     step(moved: boolean) {
       if (!photo || film?.busy) return;
