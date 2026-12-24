@@ -59,6 +59,17 @@
   pointer-events: none;
 }
 
+#unsaved {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 48px));
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
 /* The ways out of here and to the other trees look like the buttons in the corners of a jar. */
 .corner-button {
   display: grid;
@@ -239,6 +250,11 @@ body:has(.pictures:not([hidden])) :is(.bar, #words, #ways, #season) {
 }
 
 @media (max-width: 760px) {
+  /* Below the buttons, where there is no room between them. */
+  #unsaved {
+    top: 72px;
+  }
+
   #back,
   #ways {
     top: 10px;

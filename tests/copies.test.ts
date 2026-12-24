@@ -226,6 +226,23 @@ describe("a jar nothing was done to", () => {
 });
 
 describe("the shelf of earlier jars", () => {
+  it("gives the jar that was picked, also when another window has changed the shelf since", () => {
+    const { items, visit } = memoryStore();
+    for (const seed of [5, 6, 7]) visit().open(serialize(jarWithFern(seed)), visit().state, 0);
+    const pick = (jar: ReturnType<typeof visit>, seed: number) => jar.shelf(0).find(({ state }) => state.seed === seed)!;
+    const here = visit();
+    const [picked, taken] = [pick(here, 6), pick(here, 5)];
+    const other = visit();
+    other.takeFromShelf(pick(other, 5), other.state, 0);
+
+    const before = new Map(items);
+    expect(here.takeFromShelf(taken, here.state, 0)).toBe("gone");
+    expect(items).toEqual(before);
+    expect(here.takeFromShelf(picked, here.state, 0)).toBe("opened");
+    expect(visit().state.seed).toBe(6);
+    expect(seedsBefore(items).sort()).toEqual([1, 5, 7]);
+  });
+
   it("lists them latest first, and leaves out what cannot be read", () => {
     const { items, visit } = memoryStore();
     for (const seed of [5, 6, 7]) visit().open(serialize(jarWithFern(seed)), visit().state, 0);
@@ -240,8 +257,8 @@ describe("the shelf of earlier jars", () => {
       jar.open(serialize(jarWithFern(seed)), jar.state, 0);
     }
     const jar = visit();
-    const { at } = jar.shelf(0).find(({ state }) => state.seed === 5)!;
-    expect(jar.takeFromShelf(at, jar.state, 0)).toBe("opened");
+    const wanted = jar.shelf(0).find(({ state }) => state.seed === 5)!;
+    expect(jar.takeFromShelf(wanted, jar.state, 0)).toBe("opened");
     expect(visit().state.seed).toBe(5);
     expect(seedsBefore(items).sort()).toEqual([1, 6, 7]);
     const next = visit();

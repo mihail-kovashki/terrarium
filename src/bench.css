@@ -1017,3 +1017,8 @@
 .benched #bench :is(.thing, #items .item):focus-visible {
   outline-offset: -2px;
 }
+
+/* The × never stands on a line of its own. */
+.benched #noticed {
+  text-wrap: balance;
+}
