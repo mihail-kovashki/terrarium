@@ -3,6 +3,7 @@ import { TANK } from "../sim/tank";
 import type { JarState } from "../sim/state";
 import type { Vessel } from "../sim/vessel";
 import { VESSELS } from "../sim/vessels";
+import { keep, readKept } from "./kept";
 import { inMood, MOODS, START_HERE, surprise } from "./moods";
 import type { Shelved } from "./storage";
 
@@ -10,8 +11,8 @@ interface Options {
   shelf(): Shelved[];
   /** Shows all jars on the shelf. False means that it could not be shown. */
   seeShelf(): boolean;
-  /** Starts a new jar in this landscape. */
-  start(name: string, vessel: Vessel): void;
+  /** Starts a new jar in this landscape, with or without what stands in its picture. */
+  start(name: string, vessel: Vessel, planted: boolean): void;
   /** Opens a jar from the shelf. */
   take(at: number): void;
   /** Gives the present jar this landscape. */
@@ -21,6 +22,8 @@ interface Options {
   /** Whether an aquarium can be chosen too. */
   offersTank(): boolean;
 }
+
+const BEGIN = "terrarium.begin";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -53,6 +56,22 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
     for (const { one, button } of buttons) button.setAttribute("aria-pressed", String(one === vessel));
   }
 
+  const begin = document.querySelector<HTMLElement>("#chooser-begin")!;
+  const beginnings = [...begin.querySelectorAll<HTMLButtonElement>("button")];
+  /** Planted, as the pictures promise, until the player chooses otherwise. */
+  let planted = readKept(BEGIN) !== "empty";
+  const showBegin = () => {
+    for (const button of beginnings) button.setAttribute("aria-pressed", String((button.dataset.begin === "planted") === planted));
+  };
+  for (const button of beginnings) {
+    button.addEventListener("click", () => {
+      planted = button.dataset.begin === "planted";
+      keep(BEGIN, button.dataset.begin!);
+      showBegin();
+    });
+  }
+  showBegin();
+
   document.querySelector("#chooser-close")!.addEventListener("click", () => dialog.close());
   // A click beside it lands on the dialog itself.
   dialog.addEventListener("click", ({ target }) => {
@@ -75,7 +94,7 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
 
   const choose = (mode: "new" | "change", name: string) => {
     dialog.close();
-    if (mode === "new") start(name, vessel ?? vesselOf(name));
+    if (mode === "new") start(name, vessel ?? vesselOf(name), planted);
     else change(name);
   };
 
@@ -83,7 +102,7 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
     open(mode: "new" | "change") {
       title.textContent = TEXT[mode].title;
       note.textContent = TEXT[mode].note;
-      vessels.hidden = mode !== "new";
+      vessels.hidden = begin.hidden = mode !== "new";
       for (const { one, button } of buttons) button.hidden = one === TANK && !offersTank();
       pickVessel(undefined);
       const card = (name: string): HTMLElement => {

@@ -1,6 +1,7 @@
 import { newJar } from "../landscape";
 import { serialize } from "../sim/save";
 import { createChooser } from "./chooser";
+import { keep, readKept } from "./kept";
 import { askToKeep, askToKeepQuietly } from "./keepStorage";
 import type { OpenedJar, Swap } from "./storage";
 import { download } from "./download";
@@ -14,6 +15,18 @@ const REFUSALS: Record<Exclude<Swap, "opened">, string> = {
   newer: "That jar comes from a newer version of the game, so nothing was changed.",
   "not kept": "This browser couldn't keep the jar you have now, so nothing was changed.",
 };
+
+/** The seed of a jar that is still to be planted as in its picture, once the page has opened it. */
+const TO_PLANT = "terrarium.toPlant";
+/** What is remembered only until this page is closed. */
+const visit = () => window.sessionStorage;
+
+/** Whether this jar was chosen to start planted. It says so once. */
+export function startsPlanted(seed: number): boolean {
+  const wanted = readKept(TO_PLANT, visit) === String(seed);
+  if (wanted) keep(TO_PLANT, "", visit);
+  return wanted;
+}
 
 /** Saving the jar to a file, opening one, and going back to the jar before. */
 export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLandscape: (name: string) => void, offersTank: () => boolean, seeShelf: () => boolean, withArt: () => boolean) {
@@ -71,7 +84,12 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
   const chooser = createChooser({
     shelf: () => jar.shelf(Date.now()),
     seeShelf,
-    start: (name, vessel) => finish(jar.open(serialize(newJar(name, newSeed(), Date.now(), vessel, withArt())), jar.state, Date.now())),
+    start(name, vessel, planted) {
+      const seed = newSeed();
+      const swap = jar.open(serialize(newJar(name, seed, Date.now(), vessel, withArt())), jar.state, Date.now());
+      if (swap === "opened" && planted) keep(TO_PLANT, String(seed), visit);
+      finish(swap);
+    },
     take: (at) => finish(jar.takeFromShelf(at, jar.state, Date.now())),
     change: changeLandscape,
     current: () => jar.state.landscape,
