@@ -69,6 +69,8 @@ export function createKeys(options: Options): void {
       return true;
     }
     if (arrange.chosen.length > 0) return false;
+    // With something in hand, these change its size.
+    if (arrange.carrying && !arrow) return false;
     if (arrow) orbit.nudge(arrow[0] * 0.12, arrow[1] * 0.08, 1);
     else if (event.key === "-" || event.key === "=" || event.key === "+") orbit.nudge(0, 0, event.key === "-" ? 1.1 : 1 / 1.1);
     else return false;

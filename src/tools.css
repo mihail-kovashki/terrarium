@@ -780,9 +780,18 @@
 /* What a lamp throws on the wall behind the jar. */
 .shelved .pool {
   z-index: -1;
-  width: 420px;
-  height: 340px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 46%, #0000), color-mix(in srgb, var(--glow) 17%, #0000) 45%, #0000);
+  width: 300px;
+  height: 250px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 50%, #0000), color-mix(in srgb, var(--glow) 18%, #0000) 45%, #0000);
+  opacity: calc(var(--dark) * var(--strength));
+}
+
+/* What of it lies on the board. */
+.shelved .cast {
+  z-index: -1;
+  width: 250px;
+  height: 44px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 60%, #0000), color-mix(in srgb, var(--glow) 22%, #0000) 50%, #0000);
   opacity: calc(var(--dark) * var(--strength));
 }
 
@@ -823,6 +832,34 @@
   }
 }
 
+#shelf-save {
+  position: fixed;
+  z-index: 2;
+  top: 20px;
+  right: 72px;
+  display: grid;
+  padding: 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #f4f1e8e0;
+  color: #4b4a3f;
+  cursor: pointer;
+}
+
+#shelf-save svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#shelf-save[hidden] {
+  display: none;
+}
+
 /* Paper in a dim room, still light enough for dark ink. */
 .late .tag {
   background: #c3bba9;
@@ -835,6 +872,25 @@
 
 .falling .tag {
   transition: background 1.6s;
+}
+
+/* A frame would be the only thing at night that is not in the room. So whatever is chosen is lit up a little, with its name. */
+.late .shelved:not(.empty) > button:focus-visible {
+  outline: none;
+}
+
+.late .shelved > button:focus-visible .front,
+.late .shelved > button[aria-current] .front {
+  filter: brightness(1.18);
+}
+
+.late .shelved > button:focus-visible + .tag,
+.late .shelved > button[aria-current] + .tag {
+  background: #efe5cb;
+}
+
+.late .shelved:not(.empty) > button:not([aria-current]):focus-visible .front {
+  transform: translateY(-6px);
 }
 
 .late .shelved.empty > button,
@@ -851,7 +907,8 @@
   z-index: 2;
 }
 
-.late #shelf-close {
+.late #shelf-close,
+.late #shelf-save {
   background: #c3bba9;
 }
 

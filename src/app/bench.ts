@@ -21,6 +21,8 @@ interface Options {
   waits(): boolean;
   /** Moves the jar up by some pixels. */
   raise(pixels: number): void;
+  /** Whether plants are on their way into the jar. */
+  planting(): boolean;
 }
 
 const DRAWERS = {
@@ -60,7 +62,7 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, id = "", label = ""
  * makes no controls of its own: it gathers those of the page, which go on
  * working as they did, so that both ways of showing them can live side by side.
  */
-export function createBench({ state, ground, hasWater, away, waits, raise }: Options) {
+export function createBench({ state, ground, hasWater, away, waits, raise, planting }: Options) {
   document.body.classList.add("benched");
   const bench = make("div", "bench", "Tools");
   // "all" shows the brushes that wait behind three dots in the bar.
@@ -262,7 +264,7 @@ export function createBench({ state, ground, hasWater, away, waits, raise }: Opt
     const shown = `landscapes/${landscape}.webp`;
     if (picture.getAttribute("src") !== shown) picture.src = shown;
     show(name, nameOfJar(state.seed) || landscapeOf(state.landscape).label);
-    show(age, ageOf(state));
+    show(age, ageOf(state, planting()));
   }
   refresh();
 
@@ -286,7 +288,7 @@ export function createBench({ state, ground, hasWater, away, waits, raise }: Opt
       portrait.hidden = false;
       picture.hidden = true;
       // The first words were written before the jar had caught up with the time away.
-      show(age, ageOf(state));
+      show(age, ageOf(state, planting()));
     },
   };
 }

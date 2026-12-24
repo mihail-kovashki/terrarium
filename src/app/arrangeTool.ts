@@ -10,6 +10,7 @@ import {
   placementOf,
   reachOf,
   restingHeight,
+  SCALE,
   turnTowards,
   type Item,
   type Placement,
@@ -82,7 +83,7 @@ interface Drag {
   copied: Change | undefined;
 }
 
-/** A press that sets down what is in hand, and turns it or presses it in until it lets go. */
+/** A press that sets down what is in hand, and turns it, presses it in or draws it larger until it lets go. */
 interface Planting {
   pointer: number;
   startX: number;
@@ -92,15 +93,18 @@ interface Planting {
   deepest: number;
 }
 
-/** Dragging this far, in pixels, begins to turn what is being planted, or to press it in. The hand is never quite still. */
+/** Dragging this far, in pixels, begins to turn what is being planted, or to press it in or draw it up. The hand is never quite still. */
 const TURNS_AFTER = 7;
 const SINKS_AFTER = 14;
 /** How far it turns and sinks for each pixel. */
 const TURN_PER_PIXEL = 0.014;
 const SINK_PER_PIXEL = 0.0022;
+/** Up draws it larger, to about one and a half times within the length of a hand. */
+const GROW_PER_PIXEL = 0.0035;
 /** At most this much of a thing is pressed into the ground, and never more than that. */
 const SINKS = { part: 0.3, most: 0.2 } as const;
 
+const sizeOf = (scale: number) => Math.min(Math.max(scale, SCALE.smallest), SCALE.largest);
 const past = (distance: number, slack: number) => Math.sign(distance) * Math.max(Math.abs(distance) - slack, 0);
 
 /** What to call some things in the list of steps. */
@@ -134,7 +138,7 @@ export function createArrangeTool(options: Options) {
   let frame: { pointer: number; x: number; y: number; before: ReadonlySet<number> } | undefined;
   const frameBox = document.querySelector<HTMLElement>("#frame")!;
   /** A new item on its way into the jar, and whether it is over a place it can go. */
-  let carried: { offer: Offer; item: Item; over: boolean; /** The shape somebody asked for, instead of any. */ model?: string | undefined } | undefined;
+  let carried: { offer: Offer; item: Item; over: boolean; /** The shape somebody asked for, instead of any. */ model?: string | undefined; /** How much larger than it came the player made it. */ sized: number } | undefined;
   /** Something new, for the hand or straight for the jar. */
   const fresh = (offer: Offer, wanted: Partial<Placement> = {}, model?: string): Item => {
     const item = nextItem(state, offer.kind, wanted, model ? [model] : offer.models);
@@ -143,7 +147,11 @@ export function createArrangeTool(options: Options) {
     if (options.unfolds?.()) view.arrive(item);
     return item;
   };
-  const takeUp = (offer: Offer, model?: string) => void (carried = { offer, item: fresh(offer, {}, model), over: false, model });
+  const takeUp = (offer: Offer, model?: string, sized = 1) => {
+    const item = fresh(offer, {}, model);
+    item.scale = sizeOf(item.scale * sized);
+    carried = { offer, item, over: false, model, sized };
+  };
   let press: { x: number; y: number; at: number } | undefined;
   let planting: Planting | undefined;
   /** The finger that is looking for a place with what is in hand. It has no way to hover, so lifting it plants. */
@@ -296,10 +304,10 @@ export function createArrangeTool(options: Options) {
   /** Puts down what is in hand, and takes another like it if asked to. */
   const putDown = (again = false) => {
     if (!carried) return;
-    const { item, offer, model } = carried;
+    const { item, offer, model, sized } = carried;
     if (options.plan(offer, item, model)) {
       // A plan is made in a row, so the next one is in hand at once.
-      takeUp(offer, model);
+      takeUp(offer, model, sized);
       return show();
     }
     carried = undefined;
@@ -307,7 +315,7 @@ export function createArrangeTool(options: Options) {
     options.record(placedChange(item.id), `Placed ${nameOf([item])}`);
     chosen = new Set(again ? [] : [item.id]);
     quiet = true;
-    if (again) takeUp(offer, model);
+    if (again) takeUp(offer, model, sized);
     show();
   };
 
@@ -326,23 +334,29 @@ export function createArrangeTool(options: Options) {
     show();
     return true;
   };
-  /** Sideways turns it, and down presses it in. */
+  /** Sideways turns it, down presses it in, and up draws it larger. */
   const goOnPlanting = (event: PointerEvent) => {
     if (!planting || !carried || event.pointerId !== planting.pointer) return;
     const { place, startX, startY, deepest } = planting;
     const { item } = carried;
     const turn = place.turn + past(event.clientX - startX, TURNS_AFTER) * TURN_PER_PIXEL;
-    const sunk = Math.min(Math.max(past(event.clientY - startY, SINKS_AFTER), 0) * SINK_PER_PIXEL, deepest);
+    const down = past(event.clientY - startY, SINKS_AFTER);
+    const sunk = Math.min(Math.max(down, 0) * SINK_PER_PIXEL, deepest);
+    const scale = sizeOf(place.scale * Math.exp(Math.max(-down, 0) * GROW_PER_PIXEL));
     // Always from where it was set down, so that turning back brings it back.
-    const next = view.placeInHand(item, { ...place, turn, lift: place.lift - sunk });
+    const next = view.placeInHand(item, { ...place, turn, scale, lift: place.lift - sunk });
     if (!next) return;
     options.pressedIn(Math.abs(next.lift - item.lift), next);
+    carried.sized *= next.scale / item.scale;
     Object.assign(item, next);
     show();
   };
   /** Takes it back in hand, as if the press had not been. */
   const stopPlanting = () => {
-    if (planting && carried) Object.assign(carried.item, planting.place);
+    if (planting && carried) {
+      carried.sized *= planting.place.scale / carried.item.scale;
+      Object.assign(carried.item, planting.place);
+    }
     planting = undefined;
   };
 
@@ -390,6 +404,24 @@ export function createArrangeTool(options: Options) {
     },
     get carrying() {
       return carried?.offer;
+    },
+    /** The one chosen thing whose size is being changed. */
+    get resizing(): number | undefined {
+      return edit.doing === "Resized" ? only()?.id : undefined;
+    },
+    /** Turns what is in hand and makes it larger or smaller, before it is put down. Returns whether something is in hand. */
+    adjust(angle: number, factor: number): boolean {
+      if (!carried) return false;
+      // While it is being planted, the pointer does this.
+      if (planting) return true;
+      const { item } = carried;
+      const next = { ...placementOf(item), turn: item.turn + angle, scale: sizeOf(item.scale * factor) };
+      const place = carried.over ? view.placeInHand(item, next) : next;
+      if (!place) return true;
+      carried.sized *= place.scale / item.scale;
+      Object.assign(item, place);
+      show();
+      return true;
     },
     /** The shape that was asked for of what is in hand. Nothing means any of them, as it does for everything new. */
     get shapeInHand() {
@@ -460,7 +492,7 @@ export function createArrangeTool(options: Options) {
       const item = fresh(offer);
       Object.assign(item, view.placeAnywhere(item));
       item.turn = turnTowards(item, sideSeen()) ?? item.turn;
-      carried = { offer, item, over: true };
+      carried = { offer, item, over: true, sized: 1 };
       putDown();
       view.expectLanding(item.id);
       // There is no pointer that could rest on it.

@@ -219,6 +219,12 @@ textarea {
   flex-wrap: wrap;
   justify-content: center;
   border-radius: 21px;
+  transition: opacity 0.25s;
+}
+
+/* What it covers is just what one looks at. */
+#handles.faint {
+  opacity: 0.22;
 }
 
 #amounts {
@@ -1212,6 +1218,35 @@ body:not(.benched) :is(#chooser-glass, #chooser-what, #more-moods) {
   stroke-linejoin: round;
 }
 
+/* A picture of the jar, exactly where the real one will be. */
+#coming.pictured {
+  inset: 0;
+  overflow: hidden;
+  opacity: 1 !important;
+  animation: none;
+}
+#coming.pictured svg {
+  display: none;
+}
+#coming img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  animation: arrive 0.35s ease-out backwards;
+  translate: -50% calc(-50% + var(--lifted, 0px));
+  transition: translate 0.4s ease-out;
+}
+#coming.melting {
+  opacity: 0 !important;
+  transition: opacity var(--melts, 0.7s) ease-in-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes coming {
   to {
     opacity: 0.6;
@@ -1350,9 +1385,11 @@ body:not(.benched) :is(#chooser-glass, #chooser-what, #more-moods) {
   outline: 0;
 }
 
-/* Behind the question there is only the jar. */
+/* Behind the question there is only the jar, and before the jar is there it has no tools. */
+body:has(#coming:not(.melting)) :is(.bar, .corner, .time, #views, #hint, #bench, #bench-tray),
 body:has(#welcome) :is(.bar, .corner, .time, #views, #hint) {
   opacity: 0;
+  pointer-events: none;
 }
 
 #hint .to {
