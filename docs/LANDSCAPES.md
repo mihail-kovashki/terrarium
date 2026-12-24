@@ -156,7 +156,7 @@ The same jar at another hour. Needs the day and night experiment, then particles
 |---|---|---|---|
 | 63 | [Firefly glade](#63-firefly-glade) | `firefly-glade` | Built |
 | 64 | [Rain on the glass](#64-rain-on-the-glass) | `rainy-window` | Built |
-| 65 | [Northern lights](#65-northern-lights) | `aurora-snow` | Built |
+| 65 | [Northern lights](#65-northern-lights) | `aurora-camp` | Built |
 | 66 | [Fog forest](#66-fog-forest) | `fog-forest` | Built |
 | 67 | [Glow cave](#67-glow-cave) | `glow-cave` | Built |
 | 68 | [Coming storm](#68-coming-storm) | `storm-coast` | Built |
@@ -997,6 +997,8 @@ Little scenes with someone just out of sight. Each has one warm light, one small
 - **Reuses:** Wet shine, puddles from still water.
 
 ### 65. Northern lights
+
+Built anew on 2026-12-24 as `aurora-camp`: a still lake, snow that takes on the green of the sky, and one small fire by a tent against all that cold. The first one keeps its name `aurora-snow` and is retired, so jars that have it look as before.
 
 *Wonder in the cold.* Known by green light moving across snow.
 
