@@ -49,6 +49,10 @@ interface Options {
   plan(offer: Offer, item: Item, model?: string): boolean;
   /** Fetches models that may not be here yet. */
   fetch(models: readonly string[]): Promise<void>;
+  /** Whether a press plants what is in hand and goes on holding it, instead of a click. */
+  byHand: boolean;
+  /** Called with how far something is pressed into the ground. */
+  pressedIn(distance: number): void;
   /** What was copied, which outlives this jar. */
   clipboard: Clipboard;
 }
@@ -71,6 +75,27 @@ interface Drag {
   /** Copies that were made to be dragged away. */
   copied: Change | undefined;
 }
+
+/** A press that sets down what is in hand, and turns it or presses it in until it lets go. */
+interface Planting {
+  pointer: number;
+  startX: number;
+  startY: number;
+  /** Where the thing was set down. */
+  place: Placement;
+  deepest: number;
+}
+
+/** Dragging this far, in pixels, begins to turn what is being planted, or to press it in. The hand is never quite still. */
+const TURNS_AFTER = 7;
+const SINKS_AFTER = 14;
+/** How far it turns and sinks for each pixel. */
+const TURN_PER_PIXEL = 0.014;
+const SINK_PER_PIXEL = 0.0022;
+/** At most this much of a thing is pressed into the ground, and never more than that. */
+const SINKS = { part: 0.3, most: 0.2 } as const;
+
+const past = (distance: number, slack: number) => Math.sign(distance) * Math.max(Math.abs(distance) - slack, 0);
 
 /** What to call some things in the list of steps. */
 function nameOf(items: readonly Item[]): string {
@@ -107,6 +132,7 @@ export function createArrangeTool(options: Options) {
   const takeUp = (offer: Offer, model?: string) =>
     void (carried = { offer, item: nextItem(state, offer.kind, {}, model ? [model] : offer.models), over: false, model });
   let press: { x: number; y: number } | undefined;
+  let planting: Planting | undefined;
 
   const find = (event: PointerEvent) => {
     for (const offset of NEARBY) {
@@ -124,7 +150,7 @@ export function createArrangeTool(options: Options) {
     const attention: Attention = {
       hovered,
       selected: chosen,
-      held: carried?.over ? carried.item.id : drag?.moving && chosen.size < 2 ? drag.id : undefined,
+      held: planting ? undefined : carried?.over ? carried.item.id : drag?.moving && chosen.size < 2 ? drag.id : undefined,
       carried: drag?.moving && chosen.size > 1 ? chosen : undefined,
     };
     view.attention = attention;
@@ -265,6 +291,41 @@ export function createArrangeTool(options: Options) {
     show();
   };
 
+  /** Sets down what is in hand where it hovers, and goes on holding it. */
+  const beginPlanting = (event: PointerEvent): boolean => {
+    if (!options.byHand || !carried?.over) return false;
+    const { item } = carried;
+    const high = view.extentOf(item.id)?.y ?? 0;
+    planting = {
+      pointer: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      place: placementOf(item),
+      deepest: Math.min(high * SINKS.part, SINKS.most),
+    };
+    show();
+    return true;
+  };
+  /** Sideways turns it, and down presses it in. */
+  const goOnPlanting = (event: PointerEvent) => {
+    if (!planting || !carried || event.pointerId !== planting.pointer) return;
+    const { place, startX, startY, deepest } = planting;
+    const { item } = carried;
+    const turn = place.turn + past(event.clientX - startX, TURNS_AFTER) * TURN_PER_PIXEL;
+    const sunk = Math.min(Math.max(past(event.clientY - startY, SINKS_AFTER), 0) * SINK_PER_PIXEL, deepest);
+    // Always from where it was set down, so that turning back brings it back.
+    const next = view.placeInHand(item, { ...place, turn, lift: place.lift - sunk });
+    if (!next) return;
+    options.pressedIn(Math.abs(next.lift - item.lift));
+    Object.assign(item, next);
+    show();
+  };
+  /** Takes it back in hand, as if the press had not been. */
+  const stopPlanting = () => {
+    if (planting && carried) Object.assign(carried.item, planting.place);
+    planting = undefined;
+  };
+
   /** Ends a drag where it is and records it. */
   const settle = () => {
     if (frame) {
@@ -272,6 +333,7 @@ export function createArrangeTool(options: Options) {
       frameBox.hidden = true;
     }
     edit.finish();
+    stopPlanting();
     if (!drag) return;
     if (drag.moving) quiet = true;
     const { id, before, moving, copied, at } = drag;
@@ -322,6 +384,12 @@ export function createArrangeTool(options: Options) {
       return drag?.moving ?? false;
     },
     refresh: show,
+    /** The one thing that is in hand, new or picked up again, and whether it is being planted. */
+    get handled(): { id: number; kind: string; planting: boolean } | undefined {
+      if (carried?.over) return { id: carried.item.id, kind: carried.item.kind, planting: planting !== undefined };
+      const item = drag?.moving && chosen.size < 2 ? findItem(state, drag.id) : undefined;
+      return item && { id: item.id, kind: item.kind, planting: false };
+    },
 
     /** Takes a new item in hand, ready to be put down in the jar. */
     take(offer: Offer) {
@@ -370,8 +438,8 @@ export function createArrangeTool(options: Options) {
       press = { x: event.clientX, y: event.clientY };
       if (carried) {
         // A finger has not moved over the jar before it lands there.
-        carry(event);
-        return false;
+        if (!planting) carry(event);
+        return planting ? false : beginPlanting(event);
       }
       if (drag || frame) return false;
       const hit = find(event);
@@ -413,6 +481,14 @@ export function createArrangeTool(options: Options) {
     },
 
     move(event: PointerEvent) {
+      if (planting) {
+        // The release happened somewhere we could not see it.
+        if (event.pointerId === planting.pointer && event.buttons === 0) {
+          planting = undefined;
+          return putDown(event.shiftKey);
+        }
+        return goOnPlanting(event);
+      }
       if (carried) return carry(event);
       if (frame) {
         if (event.pointerId !== frame.pointer) return;
@@ -477,7 +553,16 @@ export function createArrangeTool(options: Options) {
       if (event.button !== 0 && !cancelled) return;
       const still =
         press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < CLICK_SLOP;
-      if (carried && cancelled) {
+      if (planting) {
+        if (event.pointerId !== planting.pointer) return;
+        if (cancelled) {
+          stopPlanting();
+          show();
+        } else {
+          planting = undefined;
+          putDown(event.shiftKey);
+        }
+      } else if (carried && cancelled) {
         // The finger was swiping along the bar, and not taking anything out of it.
         carried = undefined;
         show();
@@ -500,6 +585,10 @@ export function createArrangeTool(options: Options) {
     cancel() {
       window.clearTimeout(resting);
       press = undefined;
+      if (planting) {
+        stopPlanting();
+        show();
+      }
       if (!drag) return;
       const { id, before, moving, at } = drag;
       drag = undefined;

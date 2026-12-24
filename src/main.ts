@@ -3,6 +3,7 @@ import type { Bed } from "./sim/layers";
 import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
+import { createComeBack } from "./app/comeBack";
 import { createClipboard } from "./app/clipboard";
 import { createPrecise } from "./app/precise";
 import { createExactPanel } from "./app/exactPanel";
@@ -13,7 +14,9 @@ import { createDewAndMist } from "./app/extras/dew";
 import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
+import { createHands } from "./app/extras/hands";
 import { createSeasons } from "./app/extras/seasons";
+import { createPlaceSounds } from "./app/extras/sounds";
 import { createVisitors } from "./app/extras/visitors";
 import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
@@ -65,6 +68,7 @@ const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
 const jar = openJar(() => window.localStorage, Date.now(), newSeed());
 const { state } = jar;
+const away = Date.now() - state.lastSeen;
 const { vessel } = state.soil;
 const autosave = createAutosave(() => jarMenu.saved(jar.save(state)));
 const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
@@ -158,6 +162,8 @@ const arrange = createArrangeTool({
   record,
   snap: precise.snap,
   plan: precise.plan,
+  byHand: tryouts.on("hands"),
+  pressedIn: sounds.soil,
   change() {
     const chosen = findItem(state, arrange.selected ?? -1);
     rake();
@@ -177,6 +183,7 @@ const onGround = {
   view: soilView,
   pick,
   bed: bedNow,
+  spoon: tryouts.on("hands"),
   allows: (soil: Bed["soil"]) => itemsView.allows(soil),
   change({ soil, layers, scatter, lines }: Bed) {
     if (soil !== state.soil) {
@@ -269,6 +276,7 @@ const day = tryouts.on("day") || films ? createDay(state, itemsView, scene, tryo
 const seasons = tryouts.on("seasons") || films
   ? createSeasons(state, itemsView, scene, tryouts.on("seasons"), () => calm.matches, () => look.show())
   : undefined;
+const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, itemsView, () => day?.hour()) : undefined;
 const fish = hasWater ? createFishInJar(state, itemsView, scene) : undefined;
 
 const look = createLook({
@@ -281,6 +289,7 @@ const look = createLook({
   sounds,
   bend: seasons?.bend,
   light: day?.light,
+  heard: placeSounds?.hear ?? ((look) => sounds.setPlace(look.sounds)),
   // A year in a few seconds would be a lot to hear.
   hushed: () => !!filming?.on,
   lit() {
@@ -316,7 +325,10 @@ const photoMode = createPhotoMode({
   orbit,
   state,
   under,
-  opening: () => ground.shape(false),
+  opening() {
+    ground.shape(false);
+    hands?.hide();
+  },
   filmed: filming,
 });
 
@@ -534,10 +546,17 @@ const watchLife = createWatchLife({
 });
 if (tryouts.on("grow")) watchLife.show();
 
+const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.matches) : undefined;
+
 // None of them can swim.
 const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, scene, time.skipped) : undefined;
 
-const extras: readonly Extra[] = [seasons, visitors, dew, day, fish].filter((extra) => extra !== undefined);
+/** Tools that can be seen at work. */
+const hands = tryouts.on("hands")
+  ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, look: () => look.now, calm: () => calm.matches })
+  : undefined;
+
+const extras: readonly Extra[] = [seasons, visitors, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
@@ -569,7 +588,8 @@ renderer.setAnimationLoop((now) => {
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
   const shaping = (layerTool?.step(seconds) ?? false) || soilTool.step(seconds);
-  const moving = itemsView.step(state.soil, seconds);
+  comeBack?.step(now);
+  const moving = itemsView.step(state.soil, seconds) || !!comeBack?.on;
   // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
   const quiet = now - touched;
   const awake = calm.matches ? 0 : Math.min(Math.max((LIVELY_MS - quiet) / SETTLE_MS, 0), 1);

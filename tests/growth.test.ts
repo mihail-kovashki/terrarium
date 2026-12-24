@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catchUp, DAY_MS, grow, growthAt, MATURE_MS } from "../src/sim/growth";
+import { ageBetween, catchUp, DAY_MS, grow, growthAt, MATURE_MS } from "../src/sim/growth";
 import { History, placedChange, removeItem } from "../src/sim/history";
 import { SPECIES } from "../src/sim/species";
 import { isPlant, nextItem, placeItem, type ItemKind } from "../src/sim/items";
@@ -81,4 +81,18 @@ it("keeps growth when an earlier step is undone", () => {
   expect(state.items).toHaveLength(30);
   expect(state.items[0]!.age).toBe(3 * DAY_MS);
   expect(state.items[2]!.age).toBe(3 * DAY_MS);
+});
+
+it("shows growth evenly on the way back, however long it was", () => {
+  for (const away of [DAY_MS / 12, 2 * DAY_MS, 60 * DAY_MS]) {
+    for (const left of [0, 3 * DAY_MS, 13 * DAY_MS]) {
+      const today = left + away;
+      const steps = Array.from({ length: 11 }, (_, i) => ageBetween(left, today, i / 10));
+      expect([steps[0], steps[10]]).toEqual([left, today]);
+      const whole = growthAt(today) - growthAt(left);
+      steps.forEach((age, i) => expect((growthAt(age) - growthAt(left)) / whole).toBeCloseTo(i / 10, 3));
+    }
+  }
+  // Grown plants have nothing to show.
+  expect(ageBetween(MATURE_MS, 2 * MATURE_MS, 0.5)).toBeGreaterThanOrEqual(MATURE_MS);
 });

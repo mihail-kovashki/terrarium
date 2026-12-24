@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { looksAge, MATURE_MS, stageAt } from "../sim/growth";
+import { ageBetween, looksAge, MATURE_MS, stageAt } from "../sim/growth";
 import {
   findRoom,
   groundHeight,
@@ -128,6 +128,8 @@ export class ItemsView {
   private creptFor: { layout?: Layout; creepers: string } = { creepers: "" };
   /** How high water stands, or undefined when there is none. Floating leaves rise and sink with it. */
   water: number | undefined;
+  /** While the player watches what grew while they were away: how each plant was when they left, and how far it is on its way from there, from 0 to 1. */
+  private back: { ages: ReadonlyMap<number, number>; part: number } | undefined;
   /** Where the next round of reshaping starts. */
   private turn = 0;
 
@@ -165,6 +167,16 @@ export class ItemsView {
     return hit && { id: hit.object.userData.id as number, point: hit.point };
   }
 
+  /**
+   * Shows how far the plants have come from how they were last seen to today,
+   * from 0 to 1. Without a part, they catch up by themselves as always.
+   */
+  comeBack(part?: number): void {
+    if (part === undefined) this.back = undefined;
+    else if (this.back) this.back.part = part;
+    else this.back = { part, ages: new Map([...this.nodes].flatMap(([id, { plant }]) => (plant ? [[id, plant.shownAge]] : []))) };
+  }
+
   /** Lets something that was put down without being carried be heard as well. */
   expectLanding(id: number): void {
     const node = this.nodes.get(id);
@@ -178,6 +190,14 @@ export class ItemsView {
     // Tipped over, its top is another part of it.
     mesh.updateMatrix();
     return target.copy(mesh.position).setY(this.box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrix).max.y);
+  }
+
+  /** Where tweezers take hold of something: a little way up from its foot. */
+  gripOf(id: number, target: THREE.Vector3): THREE.Vector3 | undefined {
+    const top = this.topOf(id, target)?.y;
+    if (top === undefined) return undefined;
+    const foot = this.nodes.get(id)!.mesh.position.y;
+    return target.setY(foot + Math.min((top - foot) * 0.45, 0.3));
   }
 
   /** How wide, high and deep something is as it stands. */
@@ -252,6 +272,11 @@ export class ItemsView {
     for (const { item, plant } of nodes) {
       if (!plant) continue;
       const age = looksAge(item);
+      const left = this.back?.ages.get(item.id);
+      if (left !== undefined && left < age) {
+        plant.shownAge = ageBetween(left, age, this.back!.part);
+        continue;
+      }
       const behind = age - plant.shownAge;
       // Ordinary growth is far slower than this, so it is simply followed.
       plant.shownAge =

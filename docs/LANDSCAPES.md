@@ -221,8 +221,8 @@ Little scenes with someone just out of sight. Each has one warm light, one small
 | 102 | Cottage in the clouds | `cloud-cottage` | Built |
 | 103 | Toadstool lane | `toadstool-lane` | Built |
 | 104 | Frog harbour | `frog-harbour` | Built |
-| 105 | Campfire clearing | `campfire` | Waits for the campfire |
-| 106 | Tea under the cherry | `tea-party` | Waits for the tea things |
+| 105 | Campfire clearing | `campfire` | Built |
+| 106 | Tea under the cherry | `tea-party` | Built |
 | 107 | Miller's hill | `millers-hill` | Built |
 
 ## The landscapes
