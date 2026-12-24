@@ -43,8 +43,8 @@ export function sizeOf(width: number, height: number): { width: number; height: 
 /** Has a picture fetched before it is wanted. */
 export const fetchPicture = (what: Pictured): void => void (new Image().src = fileOf(what));
 
-/** How large a picture is shown in a window, and how far the jar in it was moved up. */
-type Frame = (width: number, height: number) => { width: number; height: number; lifted: number };
+/** How large a picture is shown in a window, how far the jar in it was moved up, and how far the game is likely to move it now if that is something else. */
+type Frame = (width: number, height: number) => { width: number; height: number; lifted: number; likely?: number };
 /** What is shown, or is about to be. */
 let shown: string | undefined;
 let frame: Frame = sizeOf;
@@ -52,8 +52,8 @@ let frame: Frame = sizeOf;
 let raised: number | undefined;
 /** What is left of that beside the usual room goes for the whole picture. It is only a few points. */
 const settle = () => {
-  const { lifted } = frame(window.innerWidth, window.innerHeight);
-  place()?.style.setProperty("--lifted", `${lifted - (raised ?? lifted)}px`);
+  const { lifted, likely = lifted } = frame(window.innerWidth, window.innerHeight);
+  place()?.style.setProperty("--lifted", `${lifted - (raised ?? likely)}px`);
 };
 
 /** Puts a picture where the jar will be. Once the jar can be seen, it does nothing. */
@@ -112,14 +112,21 @@ export const frameOf =
   ({ narrowest, ...then }: Pick<LastLook, "width" | "height" | "narrowest" | "lifted">): Frame =>
   (width, height) => {
     const larger = scaleOf(width, height, narrowest) / scaleOf(then.width, then.height, narrowest);
-    return { width: then.width * larger, height: then.height * larger, lifted: then.lifted * larger };
+    // The tools are as large in any window, and so is the room for them.
+    return { width: then.width * larger, height: then.height * larger, lifted: then.lifted * larger, likely: then.lifted };
   };
+
+/** The tools take up another height in windows on the other side of these, as `bench.css` has it, and the jar then stands elsewhere. */
+const OTHER_TOOLS = { widths: [600, 760], heights: [480] } as const;
+const hasSameTools = (one: { width: number; height: number }, other: { width: number; height: number }) =>
+  OTHER_TOOLS.widths.every((edge) => one.width > edge === other.width > edge) && OTHER_TOOLS.heights.every((edge) => one.height > edge === other.height > edge);
 
 /** The last look at the jar that is about to be opened, if there is one that still fits it. */
 export function lastLookAt(look: Partial<LastLook> | undefined, jar: { seed?: unknown; view?: unknown } | undefined, width: number, height: number): LastLook | undefined {
   if (!look || !jar || typeof look.picture !== "string" || !look.picture.startsWith("data:image/")) return undefined;
   if (look.seed !== jar.seed || JSON.stringify(look.view) !== JSON.stringify(jar.view)) return undefined;
   if (![look.width, look.height, look.narrowest].every((one) => typeof one === "number" && one > 0) || typeof look.lifted !== "number") return undefined;
+  if (!hasSameTools(look as LastLook, { width, height })) return undefined;
   // In a window of another shape there would be nothing beside it.
   const now = frameOf(look as LastLook)(width, height);
   return now.width >= width - 1 && now.height >= height - 1 ? (look as LastLook) : undefined;

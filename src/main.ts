@@ -27,7 +27,7 @@ import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
 import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
-import { keepLook } from "./app/lastLook";
+import { forgetLook, keepLook } from "./app/lastLook";
 import { createLately } from "./app/lately";
 import { createLook } from "./app/look";
 import { createHand } from "./app/hand";
@@ -897,8 +897,11 @@ renderer.setAnimationLoop((now) => {
 
 /** Keeps how the jar looks as it is left, to show it the next time until the jar itself can be drawn. */
 function keepLastLook() {
+  // As long as the last picture stands in front of the jar, it is still right.
+  if (document.visibilityState !== "hidden" || !tryouts.on("welcome") || isCovered()) return;
+  forgetLook();
   // Only the jar itself as the player left it, and nothing of one that is still wrapped.
-  if (document.visibilityState !== "hidden" || !tryouts.on("welcome") || !prepared || isCovered() || covers.top || planting || arrival || comeBack?.on || filming?.on || arrange.carrying) return;
+  if (!prepared || covers.top || planting || arrival || comeBack?.on || filming?.on || arrange.carrying) return;
   // While it visits something, the camera is not where the jar will be seen from the next time.
   const [seen, home] = [orbit.view(), state.view];
   if (Math.abs(seen.distance - home.distance) + Math.abs(seen.azimuth - home.azimuth) + Math.abs(seen.polar - home.polar) > 0.01) return;

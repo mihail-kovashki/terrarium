@@ -4,6 +4,9 @@ import { LAST_LOOK, type LastLook } from "./waiting";
 /** Points of the picture from top to bottom. It stands there for less than a second, and melts into the real jar. */
 const HIGH = 560;
 
+/** For when the jar may have changed and there is no new picture of it. No picture is better than an old one. */
+export const forgetLook = (): void => keep(LAST_LOOK, "");
+
 /** Keeps how the jar looks, for the moment before it can be drawn the next time. `canvas` must have been drawn just now. */
 export function keepLook(canvas: HTMLCanvasElement, look: Omit<LastLook, "picture" | "width" | "height">): void {
   const { clientWidth: width, clientHeight: height } = canvas;

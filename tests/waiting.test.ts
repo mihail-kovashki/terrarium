@@ -31,8 +31,8 @@ describe("the last look at a player's own jar", () => {
   const look = { seed: 7, view, width: 1500, height: 1000, narrowest: 0.64, lifted: 20, picture: "data:image/webp;base64,AAAA" };
 
   it("is shown as large as the jar will be", () => {
-    expect(frameOf(look)(1500, 1000)).toEqual({ width: 1500, height: 1000, lifted: 20 });
-    expect(frameOf(look)(1200, 800)).toEqual({ width: 1200, height: 800, lifted: 16 });
+    expect(frameOf(look)(1500, 1000)).toEqual({ width: 1500, height: 1000, lifted: 20, likely: 20 });
+    expect(frameOf(look)(1200, 800)).toEqual({ width: 1200, height: 800, lifted: 16, likely: 20 });
     // Where the window is narrower than the jar, its size goes by the width.
     expect(frameOf({ ...look, width: 400, height: 800 })(300, 600).width).toBeCloseTo(300, 6);
   });
@@ -42,6 +42,10 @@ describe("the last look at a player's own jar", () => {
     expect(lastLookAt(look, { ...jar, seed: 8 }, 1500, 1000)).toBeUndefined();
     expect(lastLookAt(look, { ...jar, view: { ...view, azimuth: 0.5 } }, 1500, 1000)).toBeUndefined();
     expect(lastLookAt(look, jar, 1900, 1000)).toBeUndefined();
+    // Here the tools are lower, so the jar stands lower too.
+    expect(lastLookAt(look, jar, 750, 500)).toBeUndefined();
+    expect(lastLookAt(look, jar, 900, 600)).toBe(look);
+    expect(lastLookAt(look, jar, 720, 480)).toBeUndefined();
     expect(lastLookAt(look, undefined, 1500, 1000)).toBeUndefined();
     expect(lastLookAt(undefined, jar, 1500, 1000)).toBeUndefined();
     expect(lastLookAt({ ...look, picture: "https://example.com/a.png" }, jar, 1500, 1000)).toBeUndefined();
