@@ -1,0 +1,45 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Campfire clearing",
+  group: "Storybook",
+  feel: "One more story, then bed",
+  vessel: "bowl",
+  terrain: [
+    { kind: "level", height: 0 },
+    { kind: "bowl", height: 0.2, width: 0.45 },
+    { kind: "rough", height: 0.02, size: 0.4 },
+  ],
+  backdrop: { top: "#0b1230", bottom: "#3d3a5e" },
+  sky: { stars: 0.9, horizon: { shape: "trees", color: "#161d3c", height: 0.17, shows: 0.8, from: 0.34 } },
+  light: { color: "#8c9bdc", strength: 1.2, from: [-2.4, 5, 1.8] },
+  fill: 0.15,
+  tint: { sky: "#5260a4", ground: "#4a3a3a", strength: 0.6 },
+  wind: { strength: 0.2 },
+  ground: {
+    color: "#4b3a2c",
+    crumbs: "#7a614a",
+    crumbsShow: 0.4,
+    patches: [{ color: "#48602c", amount: 0.72, size: 0.42, fuzzy: true }],
+    litter: { colors: ["#7a5a38", "#8c7443", "#5c4630"], amount: 0.12, size: 0.05, narrow: 0.4 },
+    layers: [
+      { to: 0.18, color: "#3a312a", stones: { size: 0.08, dark: "#494640", light: "#857e72" } },
+      { to: 0.6, color: "#463526", streaks: "#65503b", wavy: 0.03 },
+    ],
+  },
+  specks: { color: "#ffb45e", count: 14, size: 0.014, from: 0.5, to: 1.7, glow: 1, moves: 0.12, sways: 0.05 },
+  sounds: ["crickets"],
+  first: ["ornament-campfire", "wood-birch", "pine", "ornament-lantern", "fern", "toadstool"],
+  sample: [
+    ["ornament-campfire-kettle", 0, 0.06, 1.75, 0.3],
+    ["wood-birch-long", -0.56, 0.24, 0.62, 1.15],
+    ["wood-birch-long", 0.56, 0.22, 0.62, -1.15],
+    ["wood-stump-wide", 0.12, 0.66, 0.62],
+    ["pine", -0.62, -0.5, 1.3],
+    ["pine", 0.02, -0.8, 1.45],
+    ["pine", 0.68, -0.48, 1.2],
+    ["fern", -0.86, -0.06, 0.7],
+    ["fern", 0.86, -0.04, 0.65],
+    ["toadstool", -0.3, 0.7, 0.5],
+  ],
+} satisfies Landscape;
