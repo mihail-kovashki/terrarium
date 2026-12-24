@@ -972,3 +972,6 @@ After dark a jar is lovely to look at and hard to work in, and most people come 
 It is not one more light, because three.js would work that out for every point of the jar, also while it is off. The one light that throws shadows goes out as the moon, moves while there is none, and comes on again as the lamp. The sky, the stars and the window in the glass stay as they are, so it is still night, and glowing plants and seas go on glowing. By the sea the lamp has less than half its strength, because warm light takes the blue out of the water.
 
 Pictures show the jar by itself: the photo mode, the little picture in the label and the one for coming back never have the lamp in them. Places that are dark at any hour have no lamp, because they were made to look right as they are.
+## A stone has a weight, but only for the eye
+
+With `hands` on, stones and wood lag behind the pointer, fall and settle by their size (`src/render/heft.ts`). Before, a boulder glided down on the same soft spring as a fern, and bounced. The state knows nothing of it: a thing is where it was put from the first moment, so saves and undo are as before, and the last of the movement always ends exactly there. A stone never pushes a plant aside for good, because nothing a player placed is ever moved. Without movement, for who asked for that, it only falls.

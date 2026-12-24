@@ -27,6 +27,7 @@ import type { Vessel } from "../sim/vessel";
 import { SPECIES } from "../sim/species";
 import type { Spot } from "../sim/whereabouts";
 import type { JarState } from "../sim/state";
+import { fallOn, heftOf, shakesFor, Trail, Tremble } from "./heft";
 import { castShade } from "./shade";
 import { groundOf, isMoss, onWater, withMoss } from "../sim/surface";
 import { withFreshLeaves } from "./freshLeaves";
@@ -100,6 +101,10 @@ interface Node {
   leaving: boolean;
   /** Has been in hand, and has not touched down since. */
   aloft: boolean;
+  /** How it stays behind the hand, if it is something heavy. */
+  trail: Trail;
+  /** For a plant beside which something heavy has just landed. */
+  trembles?: Tremble | undefined;
   shape: Shape;
   /** How mossy it is drawn. */
   moss: number;
@@ -158,8 +163,10 @@ export interface Attention {
 export class ItemsView {
   readonly group = new THREE.Group();
   attention: Attention = {};
-  /** Called at the moment something that was put down touches what is below it. */
-  onLand: (item: Item) => void = () => {};
+  /** Called at the moment something that was put down touches what is below it. `heft` is from 0 to 1, for what has any. */
+  onLand: (item: Item, heft: number) => void = () => {};
+  /** Whether stones and wood move as if they had a weight, and whether what stands beside them feels it. */
+  weighs: { falls: boolean; shakes: boolean } = { falls: false, shakes: false };
   private readonly nodes = new Map<number, Node>();
   private readonly lean = new THREE.Quaternion();
   private readonly box = new THREE.Box3();
@@ -366,8 +373,17 @@ export class ItemsView {
     for (const [id, node] of this.nodes) {
       const { mesh, item, lift, size } = node;
       const up = id === held || carried?.has(id) ? HELD_LIFT : 0;
+      const heft = this.weighs.falls && !node.plant ? heftOf(mesh.geometry.boundingBox!, item.scale) : 0;
+      const falls = heft > 0 && !up && lift.value > 0;
       for (let i = 0; i < steps; i++) {
-        lift.step(up, seconds / steps);
+        if (falls) {
+          if (fallOn(lift, heft, seconds / steps) && node.aloft && !node.leaving) {
+            node.aloft = false;
+            this.onLand(item, heft);
+            this.shake(node, heft);
+          }
+          // Something heavy is not lifted in a blink either.
+        } else lift.step(up, (seconds / steps) * (1 - 0.4 * heft));
         size.step(node.leaving ? 0 : 1, seconds / steps);
       }
       const raised = lift.busy(up);
@@ -375,17 +391,26 @@ export class ItemsView {
       if (up) node.aloft = true;
       else if (node.aloft && !node.leaving && lift.value <= 0) {
         node.aloft = false;
-        this.onLand(item);
+        this.onLand(item, heft);
       }
       if (node.leaving && size.value < 0.05) {
         this.drop(id, node);
         continue;
       }
       const height = node.plant ? groundHeight(groundOf(item, this.shown), item.x, item.z) + item.lift : this.rest(node, seconds);
-      if (!mesh.position.equals(this.last.set(item.x, height + lift.value, item.z))) busy = true;
-      mesh.position.set(item.x, height + lift.value, item.z);
+      if (heft > 0 && this.weighs.shakes && node.trail.follow(item, heft, id === held, seconds)) {
+        mesh.quaternion.premultiply(node.trail.lean(this.lean));
+        busy = true;
+      }
+      if (node.trembles) {
+        if (!node.trembles.step(mesh.quaternion, seconds)) node.trembles = undefined;
+        busy = true;
+      }
+      const { x: behindX, z: behindZ } = node.trail.behind;
+      if (!mesh.position.equals(this.last.set(item.x + behindX, height + lift.value, item.z + behindZ))) busy = true;
+      mesh.position.copy(this.last);
       // Falling stretches it a little and landing squashes it, about its base.
-      const stretch = THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
+      const stretch = heft > 0 ? 0 : THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
       const scale = (node.plant ? 1 : item.scale) * Math.max(size.value, 0.001);
       if (node.swell) {
         node.swell = swellOn(node.swell, seconds);
@@ -712,6 +737,20 @@ export class ItemsView {
     return pose ? tiltOf([pose.up[0], pose.up[1], pose.up[2]]) : [0, 0];
   }
 
+  /** Lets the plants around something heavy that has just landed tremble, the nearer the more. */
+  private shake({ item, mesh }: Node, heft: number): void {
+    if (!this.weighs.shakes) return;
+    const { min, max } = mesh.geometry.boundingBox!;
+    const edge = ((max.x - min.x + max.z - min.z) / 4) * item.scale;
+    for (const node of this.nodes.values()) {
+      // Moss lies flat, and has nothing that could sway.
+      if (!node.plant || node.leaving || isMoss(node.item)) continue;
+      const [x, z] = [node.item.x - item.x, node.item.z - item.z];
+      const near = 1 - Math.max(Math.hypot(x, z) - edge, 0) / shakesFor(heft);
+      if (near > 0) node.trembles = new Tremble(x || 1, z, near * heft, node.mesh.geometry.boundingBox?.max.y ?? 0);
+    }
+  }
+
   /** Tips something stiff towards how it comes to rest, and returns its height. */
   private rest(node: Node, seconds: number): number {
     const { item, mesh, shape } = node;
@@ -751,6 +790,7 @@ export class ItemsView {
       size: new Spring(0.55, 260, 26),
       leaving: false,
       aloft: false,
+      trail: new Trail(),
       shape,
       moss: 0,
       ...(grown && { plant: { ...grown, geometry, shownAge: age, waited: 0 } }),
