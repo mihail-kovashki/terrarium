@@ -1,4 +1,4 @@
-import { aroundWall, onWall } from "./dew";
+import { aroundWall, onWall } from "./wall";
 import { LINE_STEP, withPoint, type Line } from "./lines";
 import { soilHeight, type Soil } from "./soil";
 

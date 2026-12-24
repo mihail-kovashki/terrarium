@@ -42,3 +42,23 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 - With the switch off, the game looks and behaves exactly as before.
 - Whatever an experiment adds to the save has to open with the switch off, and in both directions nothing may move or be lost.
 - Particles and movement keep the jar from resting. Draw them at a low rate, and stop when the page is hidden or the player prefers reduced motion.
+- What lives in the jar beside the plants is an `Extra`: one file in `src/app/extras/`, which moves on in `step` and says how soon it needs a new picture. `main.ts` makes it when its switch is on and puts it on the list `extras`.
+
+### Taking one out
+
+This was tried on 2026-12-24 by deleting each experiment's own files and looking at what no longer built. For all of them, take the line out of `src/app/tryouts.ts`, and what `main.ts` makes when the switch is on. `src/picture.ts` can show most of them, so its lines go too. Saves stay as they are: what an experiment saved is kept and not used, exactly as with its switch off.
+
+| Switch | Its own files | What else to touch |
+|---|---|---|
+| `grow` | `app/watchLife.ts`, `sim/life.ts` | The button `#watch`, `.watching` in `style.css`, and `watching` in `Frame` |
+| `visitors` | `app/extras/visitors.ts`, `render/visitors.ts`, `sim/shapes/creatures.ts`, `sim/visitors.ts`, `sim/walk.ts` | Nothing |
+| `day` | `app/extras/day.ts`, `app/hourControl.ts`, `render/daylight.ts`, `render/fireflies.ts`, `render/moonlight.ts` | `light` in `app/look.ts`, `light` in `render/stage.ts`, the moonlight in the ground, tufts and portraits, and `#hour`. Dew asks what time it is, and needs `hourOf` from `hourControl.ts` |
+| `seasons` | `app/extras/seasons.ts`, `app/seasonControl.ts`, `render/seasonal.ts`, `render/seasons.ts` | `bend` in `app/look.ts`, `seasons: true` in ten landscapes, `turns` in the plants and `render/shape.ts`, `ice` in `render/air.ts`, and `#season` |
+| `dew` | `app/extras/dew.ts`, `app/mister.ts`, `render/spray.ts`, `render/dew.ts`, `sim/dew.ts` | `mister` in `app/groundTools.ts` and `app/keys.ts`, the drops in `render/glass.ts`, the wet leaves in `render/shape.ts`, and `#mist` and `#misting` |
+| `layers` | `app/layerTool.ts`, `app/layerBar.ts`, `sim/patterns.ts`, `sim/sandArt.ts` | `layers` in `app/groundTools.ts`, `art` in `landscape.ts` and in the landscapes that have it, and `#layers` and `#pour-layers`. Layers and lines that are in a save go on being drawn, so `sim/lines.ts` stays |
+| `tank` | `sim/tank.ts` | Only the choice in `app/chooser.ts`. Keep the file and its line in `sim/vessels.ts`, or saved aquariums no longer open |
+| `water` | `app/waterControl.ts` | `hasWater` in `main.ts` and `#water-label`. The water itself stays, because landscapes with a pond and the aquarium use it. The aquarium has no level to set without this control |
+| `film` | `app/extras/film.ts`, `app/film.ts`, `app/filmBar.ts`, `app/mp4.ts` | `filmed` in `app/photoMode.ts`, `hold` in the day and the seasons, `hushed` in `app/look.ts`, and `#photo-film` with its bar. A film needs the files of `day` and `seasons` |
+| Fish, with `water` or `tank` | `app/extras/fish.ts`, `render/fish.ts`, `sim/shoal.ts` | `fish` in `landscape.ts` and in the landscapes that have it |
+
+To keep one for good, take only its line out of `tryouts.ts` and the question in `main.ts`.

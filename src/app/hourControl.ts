@@ -4,7 +4,7 @@ export interface HourControl {
 }
 
 /** The hour on the player's own clock, from 0 up to 24. */
-const hourOf = (date: Date): number =>
+export const hourOf = (date: Date): number =>
   date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600;
 
 /** A slider to look at any hour of the day. It is not saved, and leaves the jar's own time alone. */

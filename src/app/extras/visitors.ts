@@ -1,11 +1,13 @@
-import { isWinter, landscapeOf } from "../landscape";
-import type { ItemsView } from "../render/items";
-import { VisitorsView } from "../render/visitors";
-import { DAY_MS } from "../sim/growth";
-import type { JarState } from "../sim/state";
-import { finish } from "../sim/surface";
-import { invitingVisitors } from "../sim/visitors";
-import { askCalm } from "../render/calm";
+import type * as THREE from "three";
+import { isWinter, landscapeOf } from "../../landscape";
+import type { ItemsView } from "../../render/items";
+import { VisitorsView } from "../../render/visitors";
+import { DAY_MS } from "../../sim/growth";
+import type { JarState } from "../../sim/state";
+import { finish } from "../../sim/surface";
+import { invitingVisitors } from "../../sim/visitors";
+import { askCalm } from "../../render/calm";
+import { NOW, RESTS, type Extra } from "./extra";
 
 /** Time each frame for working out who comes, in milliseconds. */
 const FRAME_BUDGET = 4;
@@ -21,8 +23,9 @@ function dawnOf(now: number): number {
  * is opened, or looked at again on another day, and never while the player is
  * watching. `skipped` is how many days a tester has jumped ahead.
  */
-export function createVisitors(state: JarState, items: ItemsView, skipped: () => number) {
+export function createVisitors(state: JarState, items: ItemsView, scene: THREE.Scene, skipped: () => number): Extra {
   const view = new VisitorsView();
+  scene.add(view.group);
   const calm = askCalm();
   let shown: { dawn: number; skipped: number; opened: number } | undefined;
   let opened = false;
@@ -44,9 +47,11 @@ export function createVisitors(state: JarState, items: ItemsView, skipped: () =>
   });
 
   return {
-    group: view.group,
-    /** Returns whether the picture has to be drawn for them. */
-    step(now: number, stirred: boolean): boolean {
+    step({ busy, watching }) {
+      // The jar of long ago had none of today's visitors.
+      view.group.visible = !watching;
+      if (watching) return RESTS;
+      const now = Date.now();
       let fresh = false;
       if (!shown || shown.skipped !== skipped()) {
         // They are there from the first picture. Later they may take a few frames.
@@ -67,7 +72,7 @@ export function createVisitors(state: JarState, items: ItemsView, skipped: () =>
       }
       // Without motion they stay where they were when the jar was opened.
       const time = ((calm.matches ? shown!.opened : now) - shown!.dawn) / 1000;
-      return view.step(state, items.lying, items.inHand, time, stirred || fresh, items.water) || fresh;
+      return view.step(state, items.lying, items.inHand, time, busy || fresh, items.water) || fresh ? NOW : RESTS;
     },
   };
 }

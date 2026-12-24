@@ -27,7 +27,6 @@ const KEY = "terrarium.try";
 /** Set while the page loads again after a switch, so that the panel can open where it was. */
 const SWITCHED = "terrarium.switched";
 
-
 export interface Tryouts {
   on(name: string): boolean;
   /** Takes effect when the page is loaded again. */
