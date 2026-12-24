@@ -3,6 +3,7 @@ import type { Hand } from "../sim/hands";
 import { pack, unpack, type Gift } from "../sim/parcel";
 import { serialize } from "../sim/save";
 import type { JarState } from "../sim/state";
+import { whatChanged } from "../sim/whatChanged";
 import { GIFT, type Accepted, type Arrival } from "./arrival";
 import { carryOver, howItComes, isAsSent, letIn, sentHere } from "./comingBack";
 import { nameOfJar, renameJar } from "./names";
@@ -20,6 +21,8 @@ export function openGift(letters: string, { kept }: { kept(): void }, getStore: 
   // A gift is opened as it was wrapped. One that comes back went on growing meanwhile, like everything here.
   if (coming.how === "takes" || coming.how === "beside") gift.state.lastSeen = gift.sent;
   if (coming.how === "takes") carryOver(coming.mine, gift.state);
+  // When both were changed, nobody knows any more which of them did what.
+  const changes = coming.how === "takes" ? whatChanged(coming.mine, gift.state) : undefined;
 
   let text = serialize(gift.state);
   let accepted = false;
@@ -33,6 +36,8 @@ export function openGift(letters: string, { kept }: { kept(): void }, getStore: 
   const arrival: Arrival = {
     gift,
     how: coming.how,
+    by: coming.how === "takes" ? whoSince(coming.mine.hands, gift.state.hands) : "",
+    ...(changes && { changes }),
     store,
     createWrapping,
     lay: (table) => layOnTable(arrival, table),
@@ -57,6 +62,12 @@ export function openGift(letters: string, { kept }: { kept(): void }, getStore: 
     },
   };
   return arrival;
+}
+
+/** The name of the one person who had a jar since, nothing for one without a name, and "They" for several. */
+function whoSince(before: readonly Hand[], after: readonly Hand[]): string {
+  const since = after.slice(after.findIndex(({ mark }) => mark === before.at(-1)?.mark) + 1).map(({ name }) => name);
+  return new Set(since).size === 1 ? since[0]! : "They";
 }
 
 function comingTo(getStore: () => Store, state: JarState, now: number): ReturnType<typeof howItComes> {

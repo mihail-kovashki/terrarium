@@ -1,6 +1,7 @@
 import type { Wrapping } from "../render/wrapping";
 import type { Vessel } from "../sim/vessel";
 import type { Gift } from "../sim/parcel";
+import type { Changes } from "../sim/whatChanged";
 import { keep, readKeptJson } from "./kept";
 import type { Coming } from "./comingBack";
 import type { Extra } from "./extras/extra";
@@ -19,6 +20,10 @@ export type Accepted = "new" | "new, with others" | "takes" | "beside" | "own" |
 /** A jar that came with the link and is still wrapped. */
 export interface Arrival {
   gift: Gift;
+  /** What was done to it since it was here, when that can be told. */
+  changes?: Changes;
+  /** Who did that: the one who had it in between, or "They" when there were more. */
+  by: string;
   /** What it will do here when it is opened. */
   how: Coming["how"];
   /** Stands in for the browser's storage, so that nothing is kept or replaced while the jar is wrapped. */

@@ -5,6 +5,7 @@ import { climb } from "../sim/math";
 import type { Vessel } from "../sim/vessel";
 import { senderOf } from "../sim/parcel";
 import type { Accepted, Arrival } from "./arrival";
+import { sayChanges } from "./changeWords";
 import { keepMineToo } from "./comingBack";
 import { browserStore } from "./kept";
 import { NOW, RESTS, type Extra } from "./extras/extra";
@@ -17,6 +18,8 @@ export interface Table {
   calm(): boolean;
   /** Lets some warm light fall on everything, from 0 to 1. */
   warm(amount: number): void;
+  /** Says something about some of the things in the jar, and leads to the first of them. */
+  show(line: string, ids: readonly number[]): void;
   /** The jar is unwrapped. It is saved from here on, if this browser keeps it. */
   accepted(kept: boolean): void;
 }
@@ -44,7 +47,7 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
  * one touch to open it. Nothing else is on the page until then. What the sender
  * wrote is only ever put there as text.
  */
-export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, warm, accepted }: Table): Extra {
+export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, warm, show, accepted }: Table): Extra {
   const { gift } = arrival;
   const wrapping = arrival.createWrapping(vessel, gift.state.seed);
   scene.add(wrapping.group);
@@ -86,7 +89,7 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, warm,
     window.setTimeout(() => {
       orbit.travel(near);
       touch.remove();
-      document.body.append(noteOf(gift, kept));
+      document.body.append(noteOf(arrival, kept, show));
     }, calm() ? 0 : WORDS_MS);
     if (looked) return;
     window.setTimeout(() => {
@@ -123,7 +126,7 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, warm,
   };
 }
 
-function noteOf(gift: Arrival["gift"], kept: Accepted): HTMLElement {
+function noteOf({ gift, changes, by }: Arrival, kept: Accepted, show: Table["show"]): HTMLElement {
   const { name, words } = senderOf(gift);
   const note = element("div", "gift-note");
   note.setAttribute("role", "status");
@@ -147,7 +150,19 @@ function noteOf(gift: Arrival["gift"], kept: Accepted): HTMLElement {
     button.addEventListener("click", does);
     return button;
   };
-  note.append(says);
+  if (kept === "takes" && changes) {
+    const line = sayChanges(changes, by);
+    note.append(element("p", "gift-changes", line));
+    // What is new comes first, and then what stands somewhere else.
+    const ids = [...changes.added, ...changes.moved].map(({ id }) => id);
+    if (ids.length > 0) {
+      const lead = press("Show me", () => {
+        note.remove();
+        show(line, ids);
+      });
+      note.append(says, lead, " ");
+    } else note.append(says);
+  } else note.append(says);
   if (kept === "takes") {
     const both = press("Keep mine as well", () => {
       const done = keepMineToo(browserStore(), Date.now());

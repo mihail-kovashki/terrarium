@@ -11,12 +11,13 @@ const CALLED: Partial<Record<ItemKind, string>> = { cherry: "cherry tree", grass
 const UNCOUNTED: ReadonlySet<ItemKind> = new Set([
   "bamboo", "clover", "coral", "brain-coral", "dry-grass", "edelweiss", "feather-grass", "grass", "heather", "kelp", "lavender", "lichen", "moss", "papyrus", "rice", "thrift", "water-grass", "wheat",
 ]);
+export const isUncounted = (kind: ItemKind): boolean => UNCOUNTED.has(kind);
 /** What lies among these lies in them. */
 const LOW: ReadonlySet<ItemKind> = new Set(["baby-tears", "clover", "dry-grass", "feather-grass", "grass", "heather", "lichen", "moss"]);
 
-const labelOf = (kind: ItemKind): string => CALLED[kind] ?? (SPECIES.get(kind)?.label ?? "plant").toLowerCase();
+export const labelOf = (kind: ItemKind): string => CALLED[kind] ?? (SPECIES.get(kind)?.label ?? "plant").toLowerCase();
 /** A label such as "Daisies" already speaks of several. */
-const isPlural = (kind: ItemKind): boolean => !UNCOUNTED.has(kind) && /[^su]s$/.test(labelOf(kind)) && kind !== "cypress";
+export const isPlural = (kind: ItemKind): boolean => !UNCOUNTED.has(kind) && /[^su]s$/.test(labelOf(kind)) && kind !== "cypress";
 
 export const didOf = (kind: ItemKind): string => (isPlural(kind) ? "themselves" : "itself");
 

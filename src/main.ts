@@ -16,6 +16,7 @@ import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
 import { createGiving } from "./app/giving";
+import { sightOf } from "./app/sights";
 import { createFullSize } from "./app/extras/fullSize";
 import { createHands } from "./app/extras/hands";
 import { createLife } from "./app/extras/life";
@@ -710,6 +711,14 @@ const gift = arrival?.lay({
   orbit,
   vessel,
   calm: () => calm.matches,
+  show(line, ids) {
+    const mark = (id: number) => (on: boolean) => {
+      const item = findItem(state, id);
+      soilView.ring(on && item ? { x: item.x, z: item.z, radius: reachOf(item) + 0.05 } : null);
+    };
+    notice.say(line, ids.map((id) => ({ ...sightOf(itemsView, id), mark: mark(id) })));
+    notice.lead();
+  },
   warm(amount) {
     warmth = amount;
     look.showLight();
