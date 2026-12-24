@@ -1,0 +1,47 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Toadstool lane",
+  group: "Storybook",
+  feel: "Knock before you enter",
+  vessel: "bowl",
+  terrain: [
+    { kind: "level", height: 0.04 },
+    { kind: "bowl", height: 0.16, width: 0.5 },
+    { kind: "rough", height: 0.025, size: 0.4 },
+  ],
+  backdrop: { top: "#4d5a45", bottom: "#e7b56a" },
+  sky: { horizon: { shape: "trees", color: "#6b6a46", height: 0.16, shows: 0.6, from: 0.36 } },
+  light: { color: "#ffcf86", strength: 3, from: [3.6, 3.2, 1.6] },
+  fill: 0.38,
+  tint: { sky: "#b9b27c", ground: "#7c6a3a", strength: 0.5 },
+  mist: { color: "#ffdf9f", amount: 0.14, from: 0.4, to: 0.9 },
+  wind: { strength: 0.2 },
+  ground: {
+    sound: "leaves",
+    color: "#5b4330",
+    crumbs: "#8a6a49",
+    crumbsShow: 0.4,
+    patches: [{ color: "#5f7a34", amount: 0.7, size: 0.4, fuzzy: true }],
+    litter: { colors: ["#b5562a", "#d09a3e", "#8a3f22"], amount: 0.14, size: 0.055, narrow: 0.6 },
+    layers: [
+      { to: 0.18, color: "#43372c", stones: { size: 0.08, dark: "#55514a", light: "#978f80" } },
+      { to: 0.55, color: "#523b29", streaks: "#745640", wavy: 0.03 },
+    ],
+  },
+  sounds: ["birds"],
+  first: ["toadstool", "ornament-cottage", "ornament-step", "wood-fence", "fern", "ornament-lantern"],
+  sample: [
+    ["ornament-cottage-stump", -0.3, -0.3, 1.7, 0.3],
+    ["toadstool", 0.42, -0.42, 2.1],
+    ["toadstool", 0.8, 0.02, 1.3],
+    ["toadstool", -0.82, 0.08, 1.1],
+    ["ornament-step-a", -0.12, 0.16, 0.9],
+    ["ornament-step-b", 0.06, 0.4, 0.9],
+    ["ornament-step-c", 0.16, 0.66, 0.9],
+    ["wood-fence-pickets", -0.52, 0.42, 0.6, 0.45],
+    ["ornament-lantern-snow", 0.52, 0.42, 0.75],
+    ["fern", -0.72, -0.56, 0.95],
+    ["fern", 0.12, -0.8, 0.9],
+  ],
+} satisfies Landscape;
