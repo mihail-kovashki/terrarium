@@ -790,3 +790,7 @@ An empty jar has only wind and leaves. The first plant is answered by a bird, an
 Mist was always drawn in 15 sheets over the same part of the screen, however thin it was. A sheet shows as a faint line where it meets a stem or the ground, the more so the denser it is. So faint mist now takes only as many sheets as keep each of them below 7 % (`sheetsFor` in `src/render/air.ts`): 10 for the mossy forest and the stone circle, 13 for the greenhouse, and still all 15 from an amount of 0.2 on. With 10 % one line could be seen on the ground of the greenhouse.
 
 In five landscapes at most 2.3 % of the points differ by more than 3 of 255, and none by more than 13. Very close up, the mossy forest and the stone circle are drawn 4 to 10 % quicker on the owner's Mac.
+
+## A press just beside the ground belongs to the tool
+
+With a brush, the spoon or the rake in hand, a press that misses the ground by up to 24 pixels begins at the nearest ground (`findNear` in `src/app/soilTool.ts`). Lines in the sand look best when they run in from the edge, and a stroke begun there used to turn the jar, which loses both the stroke and the view. Further out a drag still turns the jar.
