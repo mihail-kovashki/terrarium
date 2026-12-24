@@ -97,8 +97,11 @@ function wordsOf({ id, did, many = 1 }: Change, items: readonly Item[]): Words {
   }
 }
 
-/** Petals are dry in winter, so nobody would see that a flower opened. */
-export const fitsSeason = ({ did }: Change, season: SeasonName): boolean => did !== "flowered" || season !== "winter";
+/** Petals are dry in winter, so nobody would see that a flower opened, and nothing sprouts in the snow. */
+export const fitsSeason = ({ did }: Change, season: SeasonName): boolean => (did !== "flowered" && did !== "seeded") || season !== "winter";
+
+/** Mushrooms belong to a fairy ring, so that one more is no news there. */
+export const isNews = ({ what }: Find, landscape: string): boolean => what !== "mushrooms" || landscape !== "fairy-ring";
 
 /** What the last line spoke of, for each jar. */
 export const said = keptPerJar("terrarium.said");

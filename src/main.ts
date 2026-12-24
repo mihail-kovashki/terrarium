@@ -16,6 +16,7 @@ import { createDay } from "./app/extras/day";
 import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
+import { createFullSize } from "./app/extras/fullSize";
 import { createHands } from "./app/extras/hands";
 import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
@@ -72,6 +73,7 @@ import { caughtUp, drawOnce, prepare, seenIn } from "./render/prepare";
 import { blow, loadModels, prepareModelsWith, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
+import { arrivalAge } from "./sim/arrival";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
 import { letAge } from "./sim/growth";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
@@ -79,6 +81,8 @@ import { standingWater } from "./sim/water";
 import { askCalm } from "./render/calm";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
+/** Figures strike a pose, and everything else has a shape. */
+const POSES = /^ornament-(frog|hedgehog|mouse|tortoise)-/;
 
 /** A jar that somebody sent, still wrapped. */
 const arrival = arrived();
@@ -189,6 +193,8 @@ const arrange = createArrangeTool({
   record,
   snap: precise.snap,
   plan: precise.plan,
+  arrives: tryouts.on("nursery") ? arrivalAge : undefined,
+  unfolds: () => !calm.matches,
   byHand: tryouts.on("hands"),
   pressedIn: (distance, { x, z }) => sounds.soil(distance, { tool: "spoon", on: groundAt(state, x, z) }),
   change() {
@@ -329,6 +335,8 @@ const seasons = tryouts.on("seasons") || films
 const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, itemsView, () => day?.hour()) : undefined;
 const fish = hasWater ? createFishInJar(state, itemsView, scene) : undefined;
 
+/** From 0 to 1, while a gift is being opened. */
+let warmth = 0;
 let comeBack: ReturnType<typeof createComeBack> | undefined;
 
 const look = createLook({
@@ -341,6 +349,7 @@ const look = createLook({
   sounds,
   bend: seasons?.bend,
   light: day?.light,
+  warmth: () => warmth,
   heard: placeSounds?.hear ?? ((look) => sounds.setPlace(look.sounds)),
   // A year in a few seconds would be a lot to hear.
   hushed: () => !!filming?.on,
@@ -416,6 +425,10 @@ const ground = createGroundTools({
   changed: refreshBar,
 });
 
+/** Changes what is in hand, for whoever has no keys. */
+const otherShape = document.querySelector<HTMLButtonElement>("#other-shape")!;
+otherShape.addEventListener("click", () => void arrange.nextInHand());
+
 function refreshBar() {
   ground.refresh();
   waterControl?.refresh();
@@ -423,6 +436,8 @@ function refreshBar() {
   steps.refresh();
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
   hint.hidden = planting || begun();
+  otherShape.hidden = !arrange.hasOthers;
+  otherShape.textContent = POSES.test(arrange.carrying?.models[0] ?? "") ? "Another pose" : "Another shape";
   bench?.refresh();
   welcome?.refresh();
 }
@@ -640,6 +655,13 @@ comeBack = tryouts.on("return")
             look.showLight();
           }
         : undefined,
+      picture() {
+        renderer.render(scene, orbit.camera);
+        const copy = document.createElement("canvas");
+        [copy.width, copy.height] = [canvas.width, canvas.height];
+        copy.getContext("2d")!.drawImage(canvas, 0, 0);
+        return copy;
+      },
     })
   : undefined;
 
@@ -685,6 +707,10 @@ const gift = arrival?.lay({
   orbit,
   vessel,
   calm: () => calm.matches,
+  warm(amount) {
+    warmth = amount;
+    look.showLight();
+  },
   accepted(kept) {
     jarMenu.saved(kept);
     if (kept) autosave.changed();
@@ -692,7 +718,9 @@ const gift = arrival?.lay({
 });
 if (gift?.cover) covers.add(gift.cover);
 
-const extras: readonly Extra[] = [gift, seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
+const fullSize = tryouts.on("fullsize") ? createFullSize({ scene, items: itemsView, arrange }) : undefined;
+
+const extras: readonly Extra[] = [gift, fullSize, seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;

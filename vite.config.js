@@ -16,4 +16,6 @@ export default defineConfig({
       output: { manualChunks: (id) => (isEarly(id) ? "early" : undefined) },
     },
   },
+  // Growing plants takes a while on the small machines that check pull requests. This only ends what hangs.
+  test: { testTimeout: 20_000 },
 });

@@ -4,6 +4,7 @@ export default {
   label: "Village at dusk",
   group: "Storybook",
   feel: "Coming home",
+  retired: true,
   vessel: "globe",
   terrain: [
     { kind: "level", height: 0.02 },
