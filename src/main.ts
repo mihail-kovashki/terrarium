@@ -38,7 +38,7 @@ import { createLayerBar } from "./app/layerBar";
 import { createLayerTool } from "./app/layerTool";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
-import { pictured, plantAsPictured } from "./app/planting";
+import { PICTURED, pictured, plantAsPictured, YOUNG } from "./app/planting";
 import { openJar } from "./app/storage";
 import { createSteps } from "./app/steps";
 import { createTimeControl } from "./app/timeControl";
@@ -77,7 +77,7 @@ const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   if (name === state.landscape) return;
   record(setLandscape(state, name), "Changed the landscape");
   showLandscape();
-}, () => tryouts.on("tank"), () => shelf.see(), () => tryouts.on("layers"));
+}, () => tryouts.on("tank"), () => shelf.see(), () => tryouts.on("layers"), () => tryouts.on("young"));
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const tryouts = readTryouts(() => window.localStorage, window.location.search);
@@ -447,7 +447,7 @@ async function startPlanted() {
   }
   // Meanwhile the player may have begun, or gone somewhere else.
   if (begun() || state.landscape !== landscape) return;
-  const ids = plantAsPictured(state, itemsView, picture);
+  const ids = plantAsPictured(state, itemsView, picture, tryouts.on("young") ? YOUNG : PICTURED);
   record(together(ids.map(placedChange)), "Planted as in the picture");
   arrange.refresh();
 }
