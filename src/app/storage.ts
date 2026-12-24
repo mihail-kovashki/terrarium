@@ -1,6 +1,7 @@
 import { deserialize, SAVE_VERSION, serialize } from "../sim/save";
 import { FIRST_LANDSCAPE, newJar, PICTURE_SEED } from "../landscape";
 import type { JarState } from "../sim/state";
+import { giveUpOldest, keepOlder, olderCopies, type OlderCopy } from "./olderCopies";
 
 export const SAVE_KEY = "terrarium.save";
 export const ASIDE_PREFIX = "terrarium.unreadable.";
@@ -8,7 +9,7 @@ export const ASIDE_PREFIX = "terrarium.unreadable.";
 export const BEFORE_KEY = "terrarium.before";
 
 /** The part of localStorage we use, so tests can pass a stand-in. */
-export type Store = Pick<Storage, "getItem" | "setItem">;
+export type Store = Pick<Storage, "getItem" | "setItem"> & Partial<Pick<Storage, "key" | "length" | "removeItem">>;
 
 /** What came of putting another jar in place of this one. Only "opened" changes anything. */
 export type Swap = "opened" | "not a jar" | "newer" | "not kept";
@@ -30,6 +31,8 @@ export interface OpenedJar {
   /** Puts the jar from a file in place of this one, which is kept. Reload afterwards. */
   open(text: string, current: JarState, now: number): Swap;
   hasBefore(): boolean;
+  /** This jar as it was before the game first wrote it in a newer format, if there is such a copy. */
+  older(): OlderCopy | undefined;
   /** The jars that were replaced and are kept, latest first. One that cannot be read is left out. */
   shelf(now: number): Shelved[];
   /** Swaps this jar with one from the shelf. Reload afterwards. */
@@ -65,6 +68,17 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
   /** What this tab last read or wrote. Anything else in its place came from another tab. */
   let known: string | null = null;
 
+  /** Writes a jar. When there is no room, copies from before an update give way first. */
+  const write = (key: string, value: string): void => {
+    for (;;) {
+      try {
+        return store!.setItem(key, value);
+      } catch (error) {
+        if (!giveUpOldest(store!)) throw error;
+      }
+    }
+  };
+
   try {
     // Even asking for the storage throws when the browser blocks it.
     store = getStore();
@@ -74,10 +88,11 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
       const result = deserialize(text, now);
       if (result.ok) {
         state = result.state;
+        keepOlder(store, text, now);
       } else {
         console.warn(`Could not read the saved jar: ${result.reason}`);
         writable = false;
-        store.setItem(ASIDE_PREFIX + now, text);
+        write(ASIDE_PREFIX + now, text);
         writable = true;
       }
     }
@@ -85,6 +100,8 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
     writable = false;
     console.warn("This visit will not be saved.", error);
   }
+
+  if (store && writable) bringBack(store, now);
 
   /**
    * Keeps the present jar, then puts another in its place: the one given, or the
@@ -100,19 +117,22 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
       const next = deserialize(text, now);
       if (!next.ok) return isNewer(text) ? "newer" : "not a jar";
 
+      // A file is a copy already. One from the shelf is about to be written anew.
+      if (given === undefined) keepOlder(store, text, now);
+
       const saved = store.getItem(SAVE_KEY);
       const fromAnotherTab = saved !== null && saved !== known;
       // An unreadable save that could not be copied earlier gets another try.
-      if (!writable && saved !== null && !fromAnotherTab) store.setItem(ASIDE_PREFIX + now, saved);
+      if (!writable && saved !== null && !fromAnotherTab) write(ASIDE_PREFIX + now, saved);
 
       const present = fromAnotherTab ? saved : serialize(current);
       // Looking through the landscapes would otherwise fill the shelf with bare jars.
       const kept = !fromAnotherTab && isUntouched(current) ? [] : [present];
-      store.setItem(BEFORE_KEY, JSON.stringify([...before, ...kept]));
+      write(BEFORE_KEY, JSON.stringify([...before, ...kept]));
       try {
-        store.setItem(SAVE_KEY, serialize(next.state));
+        write(SAVE_KEY, serialize(next.state));
       } catch (error) {
-        store.setItem(BEFORE_KEY, JSON.stringify(before));
+        write(BEFORE_KEY, JSON.stringify(before));
         throw error;
       }
       // This tab still holds the old jar, and must not write it over the new one.
@@ -121,7 +141,7 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
         try {
           // Going back goes round the whole list. Taking one from the shelf puts this one in reach of going back.
           const rest = at === undefined ? [...kept, ...before.slice(0, -1)] : [...before.filter((_, i) => i !== at), ...kept];
-          store.setItem(BEFORE_KEY, JSON.stringify(rest));
+          write(BEFORE_KEY, JSON.stringify(rest));
         } catch {
           // The jar just opened stays in the list too, which loses nothing.
         }
@@ -142,7 +162,7 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
         // Something newer is there, and this tab is about to open it.
         if (saved !== null && saved !== known) return true;
         const text = serialize(next);
-        store.setItem(SAVE_KEY, text);
+        write(SAVE_KEY, text);
         known = text;
         return true;
       } catch (error) {
@@ -166,6 +186,10 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
         return [];
       }
     },
+    older() {
+      const seed = state?.seed;
+      return store && seed !== undefined ? olderCopies(store).find((copy) => copy.seed === seed) : undefined;
+    },
     hasBefore() {
       try {
         return store !== undefined && readBefore(store).length > 0;
@@ -174,6 +198,27 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
       }
     },
   };
+}
+
+/**
+ * Puts jars that could not be read once on the shelf, now that they can be. It
+ * happens when an earlier version of the game met a jar from a later one.
+ */
+function bringBack(store: Store, now: number): void {
+  try {
+    if (!store.key || !store.removeItem) return;
+    const names = Array.from({ length: store.length ?? 0 }, (_, i) => store.key!(i) ?? "").filter((name) => name.startsWith(ASIDE_PREFIX));
+    for (const name of names) {
+      const text = store.getItem(name);
+      if (text === null || !deserialize(text, now).ok) continue;
+      const before = readBefore(store);
+      if (!before.includes(text)) store.setItem(BEFORE_KEY, JSON.stringify([...before, text]));
+      // Only once it is on the shelf.
+      store.removeItem(name);
+    }
+  } catch (error) {
+    console.warn("A jar that was put aside stays where it is.", error);
+  }
 }
 
 /** Whether a jar is still exactly as it started, apart from its age and where it is looked at from. */
