@@ -21,6 +21,7 @@ export const TRYOUTS: readonly Tryout[] = [
   { name: "layers", label: "Layers of sand", where: "Pour them with Layers, behind Ground" },
   { name: "dew", label: "Dew and mist", where: "In the morning, or with Mist, behind Ground" },
   { name: "sounds", label: "Sounds of the place", where: "Birds by day, crickets by night. M turns all sound off" },
+  { name: "remember", label: "What it remembers", where: "In the Jar menu: the jar on its first day, after a week, a month and a year" },
   { name: "film", label: "Film", where: "Beside Save when you take a picture (P)" },
 ];
 

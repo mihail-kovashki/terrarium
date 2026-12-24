@@ -431,3 +431,11 @@ With the switch `sounds` on, what a place sounds like is a mix of fourteen layer
 Birds are busiest at dawn, bees come at noon, crickets, frogs and an owl after sunset. Snow silences everything that lives, and on the moon there is nothing to hear. Without `day`, it is mid-morning, or night where a landscape is dark by itself.
 
 A mix rests and stops as the older sounds do: two minutes after the last touch, when the page is hidden, and with the mute button. Measured in offline renders, the steady layers are no louder than the wind and the leaves were before. All of it was made by looking at pictures of the sound, and nobody had listened to it when it was merged.
+
+## A jar keeps a page of itself at certain ages
+
+After a day, a week, a month and every year, `grow` in `sim/growth.ts` puts the jar as it then is on a page (`sim/pages.ts`). That is the one place where time passes, so a jar left alone for a year has the same pages as one that was watched. The page holds the arrangement and never a picture, and is drawn when somebody looks at it, so later improvements to plants show on it too.
+
+In the save, a page says only how it differs from the one after it, and the last how it differs from the jar. Four pages of a jar where little was moved take less than a kilobyte. Pages that can't be read are left out, because a jar without its past is better than no jar.
+
+Older jars get their pages from the plants that are still there. They say "Drawn from what still stands here", because what was moved or taken out is not known. Missing pages and those still to come are not mentioned anywhere, so there is nothing to collect.

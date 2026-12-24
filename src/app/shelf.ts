@@ -251,7 +251,7 @@ export function createShelf(options: Options) {
 
 /** Changes whenever the jar would look different, and once a day because it grows. */
 function keyOf(state: JarState): string {
-  const still = { ...state, age: 0, lastSeen: 0, nextId: 0, view: state.soil.vessel.view, items: state.items.map((item) => ({ ...item, age: 0 })) };
+  const still = { ...state, age: 0, pages: [], words: "", lastSeen: 0, nextId: 0, view: state.soil.vessel.view, items: state.items.map((item) => ({ ...item, age: 0 })) };
   const text = serialize(still);
   let hash = 5381;
   for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;

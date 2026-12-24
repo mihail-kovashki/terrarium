@@ -59,6 +59,7 @@ This was tried on 2026-12-24 by deleting each experiment's own files and looking
 | `tank` | `sim/tank.ts` | Only the choice in `app/chooser.ts`. Keep the file and its line in `sim/vessels.ts`, or saved aquariums no longer open |
 | `water` | `app/waterControl.ts` | `hasWater` in `main.ts` and `#water-label`. The water itself stays, because landscapes with a pond and the aquarium use it. The aquarium has no level to set without this control |
 | `sounds` | `app/extras/sounds.ts`, `app/soundMix.ts`, `app/soundscape.ts` | `setMix` in `app/sound.ts`, `heard` in `app/look.ts`, and `indoors` in `landscape.ts` and in seven landscapes. The sounds that landscapes name stay, in `app/ambience.ts` |
+| `remember` | `app/pages.ts`, `pages.css` | `#remember` and `#pages` in `index.html`, and four places in `main.ts`. The record in `sim/pages.ts` and `sim/savePages.ts` is kept with the switch off too, so that nothing is missing once it is on. Saves have it from version 19, so taking it out needs a migration |
 | `film` | `app/extras/film.ts`, `app/film.ts`, `app/filmBar.ts`, `app/mp4.ts` | `filmed` in `app/photoMode.ts`, `hold` in the day and the seasons, `hushed` in `app/look.ts`, and `#photo-film` with its bar. A film needs the files of `day` and `seasons` |
 | Fish, with `water` or `tank` | `app/extras/fish.ts`, `render/fish.ts`, `sim/shoal.ts` | `fish` in `landscape.ts` and in the landscapes that have it |
 

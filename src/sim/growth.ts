@@ -1,4 +1,5 @@
 import { isPlant, type Item } from "./items";
+import { remember } from "./pages";
 import type { JarState } from "./state";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -31,8 +32,9 @@ export function trimPlant(item: Item, amount: number): void {
   item.trim = wanted >= growthAt(item.age) ? null : Math.round(ageAt(wanted));
 }
 
-/** Lets every plant grow, and the jar with them. Ages are all that changes. */
+/** Lets every plant grow, and the jar with them. Ages are all that changes, and what the jar remembers. */
 export function grow(state: JarState, ms: number): void {
+  remember(state, ms);
   state.age += ms;
   for (const item of state.items) if (isPlant(item.kind)) item.age += ms;
 }

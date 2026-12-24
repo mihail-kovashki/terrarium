@@ -53,7 +53,7 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
 
   return {
     /** Every model in the jar has to be loaded before, and its glass. */
-    draw(state: JarState): HTMLCanvasElement {
+    draw(state: JarState, scale = SCALE): HTMLCanvasElement {
       stage ??= createStage(renderer);
       const { scene } = stage;
       const { vessel } = state.soil;
@@ -96,7 +96,7 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       const { min, max } = new THREE.Box3().setFromObject(glass);
       if (state.items.length > 0) max.y = Math.max(max.y, new THREE.Box3().setFromObject(items.group).max.y);
       const [across, tall] = [2 * (Math.max(max.x, -min.x) + SIDE), max.y - min.y + ABOVE + BELOW];
-      const [width, height] = [Math.round(across * SCALE), Math.round(tall * SCALE)];
+      const [width, height] = [Math.round(across * scale), Math.round(tall * scale)];
       const middle = (max.y + ABOVE + min.y - BELOW) / 2;
       const camera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(2 * Math.atan(tall / 2 / AWAY)), width / height, 2, 40);
       const target3 = new THREE.Vector3(0, middle, 0);
