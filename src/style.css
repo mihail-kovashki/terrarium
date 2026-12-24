@@ -976,6 +976,11 @@ body:has(#hint:not([hidden])) #views {
   outline-offset: 2px;
 }
 
+/* These are only for the bench, whose styles show them. */
+body:not(.benched) :is(#chooser-glass, #chooser-what, #more-moods) {
+  display: none;
+}
+
 /* On a phone, glasses and moods are one row each to swipe along, so that landscapes are in sight at once. */
 @media (max-width: 600px) {
   #chooser header {

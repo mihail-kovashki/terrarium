@@ -190,7 +190,7 @@ This is the experiment `seasons`. `atSeason` in `src/render/seasons.ts` takes a 
 
 Leaves turn in the shader. Each plant carries one number for what it turns to (`turns` on a species, or what its group usually does), and only green is changed, so bark, petals and shapes stay. Fallen leaves, spring flowers and small mushrooms are drawn apart from the jar's own things, in a place that follows from the jar's seed. They can't be picked up, are in nobody's way and are never saved. The chosen season is kept in the browser and not in the jar, for each jar by its seed. It used to hold for all of them, and then a jar nobody had touched was found under snow.
 
-Since 2026-12-24 there are seven kinds of year in `src/render/years.ts`, and 80 landscapes name one: woodland, meadow, heights, mild (olives and lavender), desert, tropics and coast. Only the first three have snow. A desert blooms after rain, the tropics have a great rain and dry months, and the sea has storms and a low white winter light. A small line under the buttons says what the chosen season brings. Places made dim keep their dusk: what a season mixes in is darkened to their own brightness.
+Since 2026-12-24 there are seven kinds of year in `src/render/years.ts`, and 80 landscapes name one: woodland, meadow, heights, mild (olives and lavender), desert, tropics and coast. Only the first three have snow. A desert blooms after rain, the tropics have a great rain and dry months, and the sea has storms and a low white winter light. A small line under the buttons says what the chosen season brings. Places made dim keep their dusk: what a season mixes in is darkened to their own brightness. On the owner's Mac this costs 0.3 to 1 ms more than before; the heaviest view, the hot spring in winter close up, takes 11.2 ms.
 
 Planted flowers dry in winter: their petals fade to straw in the shader (`withers`), and a cherry turns red as a whole (`blossoms`). Nothing is removed.
 
@@ -452,6 +452,10 @@ The redesigned interface (switch `bench`) has to live beside the old one until M
 
 The catalogue has so many groups that they fill three rows of words. On the bench they are gathered into a few families, and it opens with what suits the landscape.
 
+Several brushes do nearly the same, such as Pull and Raise or Dig and Spoon, so the bench shows six and keeps the others behind More. When a new jar is started, the pictures come first: the glasses fold into one button, half of the moods wait behind More, and changing the landscape of this jar is a choice in the same window.
+
+The picture of the jar in the corner is copied from what the game has just drawn. Drawing the jar once more, as the shelf does, would cost a visible pause.
+
 ## A place is mixed from shared layers
 
 With the switch `sounds` on, what a place sounds like is a mix of thirteen layers, all made in code, so there is nothing to download but a few kilobytes. `src/app/soundMix.ts` says how much there is of each. It works that out from what a landscape already says (its group, its named sounds, wind, rain, brook, snow and season) and from the hour, so a new landscape needs nothing extra. Only a cave or a room has to say so, with `indoors`. `src/app/soundscape.ts` plays the mix and glides from one to the next in a few seconds.
@@ -481,6 +485,8 @@ With the switch `return` the plants are drawn as they were when the jar was last
 After two weeks nothing in a jar changed any more. With `year` switched on, moss, ferns, vines, eight kinds of trees and three desert plants go on, far more slowly, until they are a year old. `stageAt` counts on from 1 to 2, and a plant gets the second part as `elder`. A fern stands on a short trunk with its first fronds dry around it, moss swells, turns golden and sends up stalks, a vine turns woody and runs on, a tree gets a stout trunk with moss at its foot, and a cactus grows tall and corky. Up to two weeks every plant is exactly what it was, and a plant that takes no `elder` stays as it is.
 
 At first the ageing was spread so evenly that a forest looked the same at two weeks and at two months. So the first months now show most of it: at two months a plant is a bit over a third of the way, at half a year most of it. Old moss also starts up to seven small cushions on the ground around it, one after the other from the third week on. They belong to the moss that started them and are worked out from its seed and age, so there is nothing to save.
+
+Six kinds of flowers seed themselves in the same way: up to two smaller ones come up beside a plant in its first months (`src/sim/shapes/seedlings.ts`). They are part of its shape, so they move, turn and go with it, and trimming or cutting it takes them away. How a plant leans on a slope is still measured on the plant alone (`own`), or it would tip over when the first one appears. Tulips do not: they come from bulbs, are often planted in rows, and a full bed of them would have had more than twice as much to draw.
 
 Old moss also creeps onto the stones and logs near it. That is worked out from where things lie and how old the moss is, for each point of a stone, so it is in no save and goes when the two are moved apart. Ornaments stay clean. Trimming makes a plant young again. Wood that turns silver was left out, because wood and stones have no age in a save.
 

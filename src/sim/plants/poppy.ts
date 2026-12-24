@@ -2,6 +2,7 @@ import { createRandom, deriveSeed } from "../random";
 import { flake, swell } from "../shapes/flower";
 import { add, along, bend, between, blade, clamp, cross, ease, GOLDEN, lathe, lerp, scale, sideOf, subtract, tube, unit } from "../shapes/kit";
 import { linear, mix, noise, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
+import { seeding } from "../shapes/seedlings";
 import type { Species } from "../species";
 
 export default {
@@ -9,7 +10,7 @@ export default {
   group: "flowers",
   foot: 0.09,
   rustle: { brushes: 5, spread: 0.24, frequency: 2900, fade: 0.036, level: 0.09 },
-  grow: poppy,
+  grow: seeding(poppy, 0.09),
 } satisfies Species;
 
 const DEEP = linear("#4d6040");
