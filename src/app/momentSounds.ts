@@ -3,7 +3,7 @@ import type { createSounds } from "./sound";
 /** How it comes and goes, in seconds, and how loud it gets. */
 const NIGHTS = { rise: 1.6, fall: 1.6, level: 0.14 };
 /** The recording is cut to the slide of the cloth, so it needs no help to come and go. */
-const CLOTH = { seconds: 3.4, rise: 0.05, fall: 0.8, level: 0.28 };
+const CLOTH = { seconds: 3.4, rise: 0.05, fall: 0.8, level: 0.2 };
 /** A moment that was interrupted is over this quickly, in seconds. */
 const CUT_OFF = 0.4;
 
