@@ -1,4 +1,5 @@
 import type { Find, FindName } from "../sim/finds";
+import type { Change } from "../sim/grown";
 import type { Item } from "../sim/items";
 import { SPECIES } from "../sim/species";
 
@@ -10,10 +11,11 @@ function nameOf(item: Item | undefined): string | undefined {
   return label && `the ${label.toLowerCase()}`;
 }
 
-function wordsFor({ what, by, plant }: Find, items: readonly Item[]): string {
+/** `named` is the item that the sentence has just spoken of. */
+function wordsFor({ what, by, plant }: Find, items: readonly Item[], named?: number): string {
   const item = items.find(({ id }) => id === by);
   const name = nameOf(item);
-  const beside = name ? ` beside ${name}` : "";
+  const beside = name ? ` beside ${by === named ? "it" : name}` : "";
   switch (what) {
     case "mushrooms":
       return `mushrooms came up${beside}`;
@@ -37,10 +39,29 @@ const TOLD: readonly FindName[] = ["bloom", "mushrooms", "flower", "shoot", "sna
 /** In the order in which they are told and shown. */
 export const asTold = (finds: readonly Find[]): Find[] => [...finds].sort((a, b) => TOLD.indexOf(a.what) - TOLD.indexOf(b.what));
 
-/** A quiet word about what came. Of many, it names one and leaves the rest to be found. */
-export function sayFinds(finds: readonly Find[], items: readonly Item[], away: boolean): string {
-  const [first, second] = finds.map((find) => wordsFor(find, items));
+const COUNT = ["", "a new frond", "two new fronds", "three new fronds", "four new fronds"];
+
+function wordsOf({ id, did, fronds = 0 }: Change, items: readonly Item[]): string {
+  const name = nameOf(items.find((item) => item.id === id));
+  switch (did) {
+    case "flowered":
+      return `${name} came into flower`;
+    case "unrolled":
+      return `${name} unrolled ${COUNT[fronds] ?? "many new fronds"}`;
+    case "taller":
+      return `${name} grew taller`;
+    case "fuller":
+      return `${name} filled out`;
+  }
+}
+
+/**
+ * A quiet word about what happened. The player's own plants come first. Of
+ * several things that came by themselves it names one, and leaves the rest to be found.
+ */
+export function sayNews(change: Change | undefined, finds: readonly Find[], items: readonly Item[], away: boolean): string {
+  const told = [...(change ? [wordsOf(change, items)] : []), ...finds.map((find) => wordsFor(find, items, change?.id))];
   const start = away ? "While you were away," : "Meanwhile,";
-  if (!second) return `${start} ${first}.`;
-  return finds.length === 2 ? `${start} ${first} and ${second}.` : `${start} ${first}. There is more to find.`;
+  if (told.length === 2) return `${start} ${told[0]} and ${told[1]}.`;
+  return `${start} ${told[0]}.${told.length > 2 ? " There is more to find." : ""}`;
 }
