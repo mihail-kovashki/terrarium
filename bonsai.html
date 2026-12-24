@@ -6,23 +6,33 @@
     <title>A bonsai</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/bench.css" />
     <link rel="stylesheet" href="/src/bonsai/bonsai.css" />
   </head>
   <body>
     <canvas id="scene" aria-label="A small tree in an open tray"></canvas>
     <p id="words" role="status"></p>
-    <a id="back" href="./">Back to the jars</a>
-    <div class="bar" role="toolbar" aria-label="Tools">
-      <button id="cut" type="button" title="Click a branch to cut it there (C)">Cut</button>
-      <button id="clip" type="button" title="Stroke over the leaves to shorten the twigs under the pointer (V)">Clip</button>
-      <button id="wire" type="button" title="Take hold of a branch and bend it (B)">Wire</button>
-      <span class="divider"></span>
-      <button id="undo" type="button" title="Undo (⌘Z)">Undo</button>
-      <button id="redo" type="button" title="Redo (⇧⌘Z)">Redo</button>
-      <span class="divider row"></span>
-      <button id="day" type="button" title="For trying it out: let a day pass">+ 1 day</button>
-      <button id="week" type="button" title="For trying it out: let a week pass">+ 1 week</button>
-      <button id="tell" type="button" title="The tree as it was at each of your cuts">Its story</button>
+    <a id="back" class="corner-button" href="./">Back to the jars</a>
+    <div id="bench" class="bar" role="toolbar" aria-label="Tools">
+      <div id="bench-tray">
+        <div class="pane">
+          <button id="cut" class="thing" type="button" title="Click a branch to cut it there (C)">Cut</button>
+          <button id="clip" class="thing" type="button" title="Stroke over the leaves to shorten the twigs under the pointer (V)">Clip</button>
+          <button id="wire" class="thing" type="button" title="Take hold of a branch and bend it (B)">Wire</button>
+        </div>
+      </div>
+      <div id="bench-ends" role="group" aria-label="Steps">
+        <button id="undo" class="icon" type="button" aria-label="Undo" title="Undo (⌘Z)">
+          <svg viewBox="0 0 20 20"><path d="M7 4L3.500 7.500L7 11M4 7.500h7.500a4.500 4.500 0 0 1 0 9H8" /></svg>
+        </button>
+        <button id="redo" class="icon" type="button" aria-label="Redo" title="Redo (⇧⌘Z)">
+          <svg viewBox="0 0 20 20"><path d="M13 4l3.500 3.500L13 11M16 7.500H8.500a4.500 4.500 0 0 0 0 9H12" /></svg>
+        </button>
+      </div>
+      <div id="hurry" role="group" aria-label="Let time pass" hidden>
+        <button id="day" type="button" title="For trying it out: let a day pass">+ 1 day</button>
+        <button id="week" type="button" title="For trying it out: let a week pass">+ 1 week</button>
+      </div>
     </div>
     <div id="season" role="group" aria-label="Season" hidden></div>
     <section id="story" class="pictures" aria-label="Its story" hidden>
@@ -30,18 +40,23 @@
       <div class="does">
         <button id="life" type="button" title="From its first shoot to today, with everything that was done to it">Watch it grow</button>
         <button id="keep" type="button" title="All of these side by side, in one picture">Save as a picture</button>
-        <button id="done" type="button" title="Back to the tree (Esc)">Back to the tree</button>
+        <button id="done" type="button" title="Back to the tree (Esc)">Done</button>
       </div>
     </section>
     <section id="shelf" class="pictures" aria-label="Your trees" hidden>
+      <button id="stay" type="button" aria-label="Close" title="Back to the tree (Esc)">
+        <svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" /></svg>
+      </button>
       <div id="trees" class="row"></div>
       <div class="does">
         <button id="new-elm" type="button" title="Green all year. The one in the tray goes to the shelf and grows on there">A new elm</button>
         <button id="new-maple" type="button" title="It turns red and sheds its leaves with the seasons. The one in the tray goes to the shelf and grows on there">A new maple</button>
-        <button id="stay" type="button" title="Back to the tree (Esc)">Back to the tree</button>
       </div>
     </section>
-    <button id="again" type="button" title="All of your trees, and a new one">Your trees</button>
+    <div id="ways">
+      <button id="tell" class="corner-button" type="button" title="The tree as it was at each of your cuts">Its story</button>
+      <button id="again" class="corner-button" type="button" title="All of your trees, and a new one">Your trees</button>
+    </div>
     <script type="module" src="/src/bonsai/start.ts"></script>
   </body>
 </html>

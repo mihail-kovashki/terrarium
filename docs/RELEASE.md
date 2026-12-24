@@ -18,6 +18,8 @@ npm run freeze -- friends-1
 
 It installs exactly the listed packages, runs all checks and the smoke test, builds the game into `frozen/friends-1`, and marks the commit with a tag of that name. If something fails, there is no tag and no folder. Nothing leaves the computer: pushing the tag (`git push origin friends-1`) and putting the folder online are steps of their own, and the owner decides about them.
 
+A link in a chat shows the name, one sentence and a picture (`public/link.jpg`). Chats fetch a picture only from a full address, so the address has to be known when the version is made: `npm run freeze -- friends-1 https://where-it-will.be/`. It is only written into the page. Without it everything works, and links show the sentence alone.
+
 The folder is the whole game. It needs no server of its own, only a place for files, and works at any address, also below another page. Opening `index.html` from the disk does not work, because browsers load no modules from there. To look at it: `npx vite preview --outDir frozen/friends-1`.
 
 ## Mending one

@@ -12,6 +12,8 @@ const DARK_LEAF = "#5c7440";
 const STONE = "#a9a598";
 const SAND = "#dcc498";
 const WATER = "#8fb9c4";
+const GRIP = "#b9654a";
+const COPPER = "#d98a52";
 
 /** A mound of soil along the bottom, for the tools that change its shape. */
 const mound = (path: string): string => `<path d="${path}" fill="${SOIL}"/>`;
@@ -57,6 +59,17 @@ const DRAWINGS: Readonly<Record<string, string>> = {
   spoon: line("M41 7L25 23", METAL, 4) + `<ellipse cx="17" cy="31" rx="7" ry="11" transform="rotate(45 17 31)" fill="${METAL}"/><ellipse cx="17" cy="30.500" rx="4.500" ry="8" transform="rotate(45 17 30.500)" fill="${SOIL}"/>`,
   stick: line("M40 7L15 34", WOOD, 4) + line("M15 34l-3 3.500", DARK_WOOD, 3) + line("M5 42c5-5 8 3 13-1s8 3 13 0 7 2 12 0", "#c9a467", 2.5),
   rake: line("M40 6L20 26", WOOD, 4) + line("M12 20l15 15", DARK_WOOD, 5) + line("M12 21l-5 5M17 26l-5 5M22 31l-5 5M27 36l-5 5", DARK_WOOD, 2.5),
+
+  // For a bonsai: shears with wide loops, long thin ones for twigs, and copper wire around a branch
+  cut:
+    `<path d="M22 27L31 5l4 3-8 21z" fill="${METAL}"/><path d="M26 27L17 5l-4 3 8 21z" fill="${DARK_METAL}"/>` +
+    line("M22.500 27c-3 3-11 2-12 9 0 7 9 7 11-1l3-8", GRIP, 3) + line("M25.500 27c3 3 11 2 12 9 0 7-9 7-11-1l-3-8", GRIP, 3) + dots(GRIP, [24, 27, 2.4]),
+  clip:
+    `<path d="M13 15c-4-5-2-9 1-11 4 3 4 7-1 11z" fill="${LEAF}"/><path d="M35 15c-1-6 2-9 6-9 1 5-1 8-6 9z" fill="${DARK_LEAF}"/>` + line("M13 14l3 7M35 14l-3 7", DARK_WOOD, 2) +
+    `<path d="M22.500 30L26 7l2 1-2 22z" fill="${METAL}"/><path d="M25.500 30L22 7l-2 1 2 22z" fill="${DARK_METAL}"/>` + line("M23 30c-6 1-7 12-2 13 4 0 3-8 3-13M25 30c6 1 7 12 2 13-4 0-3-8-3-13", GRIP, 2.6),
+  wire:
+    `<path d="M39 13c-1-6 2-9 6-9 1 5-1 9-6 9z" fill="${LEAF}"/><path d="M35 13c-5 0-8-3-8-7 5-1 8 2 8 7z" fill="${DARK_LEAF}"/>` +
+    line("M5 41c11 0 13-6 18-14s9-12 15-15", DARK_WOOD, 6.5) + line("M7 44l3.500-7M14 42.500l0-8M20 36.500l-3-6.500M24 31l-4.500-5M29 25l-5-5M34 19.500l-5-5", COPPER, 2.4),
 };
 
 const SAME: Readonly<Record<string, string>> = { mister: "water", level: "flatten", strew: "scatter" };

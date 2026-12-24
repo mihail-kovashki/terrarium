@@ -5,7 +5,7 @@ import { ease } from "../sim/math";
 
 /** Everything a place can sound like. Each is made once, and a landscape is a mix of a few. */
 export const LAYERS = [
-  "wind", "leaves", "waves", "stream", "rain", "underwater", "drips",
+  "wind", "leaves", "waves", "stream", "waterfall", "rain", "underwater", "drips",
   "birds", "bees", "grasshoppers", "crickets", "frogs", "owl",
 ] as const;
 export type Layer = (typeof LAYERS)[number];
@@ -67,7 +67,8 @@ export function mixOf(look: Landscape, { hour, water, grown = true }: { hour?: n
   for (const layer of named) layers[layer] = 1;
   // Crickets that a landscape names are the evening's. By day, others sing there.
   if (named.has("crickets")) layers.grasshoppers = Math.max(layers.grasshoppers, 0.8);
-  if (look.brook) layers.stream = Math.max(layers.stream, 0.8);
+  // Beside a waterfall, nobody hears the brook that feeds it.
+  if (look.brook && !named.has("waterfall")) layers.stream = Math.max(layers.stream, 0.8);
   layers.rain = Math.max(layers.rain, look.rain ?? 0);
   if (indoors === "cave") layers.drips = 1;
   if (!water || look.group === "Coasts") layers.frogs = 0;
@@ -94,7 +95,7 @@ export function mixOf(look: Landscape, { hour, water, grown = true }: { hour?: n
   if (indoors === "room") layers.wind *= 0.4;
   // Snow swallows sound, and ice covers the water.
   if (frozen) layers.leaves = 0;
-  layers.stream *= 1 - 0.5 * (look.ice ?? 0);
+  for (const layer of ["stream", "waterfall"] as const) layers[layer] *= 1 - 0.5 * (look.ice ?? 0);
 
   for (const layer of LAYERS) layers[layer] = Math.min(Math.max(layers[layer], 0), 1);
   return { layers, echo: indoors === "cave" ? 1 : frozen ? 0.1 : look.group === "Woods" || look.group === "Mountains and moors" ? 0.45 : 0.25 };
