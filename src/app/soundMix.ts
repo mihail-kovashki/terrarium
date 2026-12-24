@@ -80,8 +80,9 @@ export function mixOf(look: Landscape, { hour, water }: { hour?: number | undefi
   // On the moon there is no air to hear anything through.
   if (strength === 0) layers.wind = layers.leaves = layers.night = 0;
 
-  // It is always night where a landscape is dark by itself, except in the shade of a wood.
-  const now = isDark(look) && look.group !== "Woods" ? BY_NIGHT : (hour ?? BY_DAY);
+  // It is always night where a landscape is dark by itself, unless it is only shady, as a wood is.
+  const shady = look.group === "Woods" || named.has("birds");
+  const now = isDark(look) && !shady ? BY_NIGHT : (hour ?? BY_DAY);
   for (const layer of LAYERS) layers[layer] *= HOURS[layer]?.(now) ?? 1;
 
   const season = "leaves" in look ? (look as InSeason).leaves : undefined;
