@@ -8,8 +8,9 @@ import type { Lately } from "../../sim/draws";
 import { whatGrew, type Change, type Grown } from "../../sim/grown";
 import { DAY_MS } from "../../sim/growth";
 import { createRandom, deriveSeed } from "../../sim/random";
+import type { SeasonName } from "../../sim/season";
 import type { JarState } from "../../sim/state";
-import { asTold, findNewsOf, newsOf, sayNews } from "../findWords";
+import { asTold, findNewsOf, fitsSeason, newsOf, sayNews } from "../findWords";
 import { keptPerJar } from "../kept";
 import type { Notice, Sight } from "../notice";
 import { NOW, RESTS, type Extra } from "./extra";
@@ -22,7 +23,7 @@ const CLIMATES: Record<string, Climate> = {
   "Mountains and moors": { flower: 2, shoot: 3, leaves: 1, mushrooms: 1, snail: 1 },
   Coasts: { shoot: 3, snail: 2, flower: 1 },
   Water: { shoot: 3, snail: 2, leaves: 1 },
-  Winter: { shoot: 3, acorn: 1, leaves: 1 },
+  Winter: { shoot: 3, acorn: 1 },
   Night: { mushrooms: 3, shoot: 3, snail: 1 },
   Storybook: { mushrooms: 4, snail: 3, flower: 2, shoot: 2 },
   Imagined: { shoot: 3, mushrooms: 2, snail: 2, flower: 1 },
@@ -47,6 +48,7 @@ interface Options {
   notice: Notice;
   /** Whether the plants are still growing to today. What came by itself waits for them. */
   waits(): boolean;
+  season(): SeasonName;
   /** What the player did of late, when that and what they built decide what comes. */
   lately?: (() => Lately) | undefined;
   /** Called when something came, so that it is saved. */
@@ -57,7 +59,7 @@ interface Options {
  * The experiment "life": while nobody looks, small things come by themselves.
  * They come up as the jar is opened, and one sentence says what the player's own plants did, or now and then what to look for.
  */
-export function createLife({ state, items, scene, notice, waits, lately, changed }: Options): Extra {
+export function createLife({ state, items, scene, notice, waits, season, lately, changed }: Options): Extra {
   const view = createFindsView(state, items);
   scene.add(view.group);
   const calm = askCalm();
@@ -89,7 +91,7 @@ export function createLife({ state, items, scene, notice, waits, lately, changed
     const before = said.read(state.seed);
     const last: readonly unknown[] = Array.isArray(before) ? before : [];
     const turn = Math.floor(state.age / A_WHILE);
-    const grown: Grown = passed < A_WHILE ? { everything: false } : yield* whatGrew(state.items, passed, turn, (change, kind) => last.includes(newsOf(kind, change)));
+    const grown: Grown = passed < A_WHILE ? { everything: false } : yield* whatGrew(state.items, passed, turn, (change, kind) => last.includes(newsOf(kind, change)) || !fitsSeason(change, season()));
     const { change } = grown;
     const named = createRandom(deriveSeed(state.seed, turn))() < (change || grown.everything ? WITH_PLANT : ALONE);
     const find = named ? fresh.find((one) => !last.includes(findNewsOf(one))) : undefined;
@@ -108,7 +110,7 @@ export function createLife({ state, items, scene, notice, waits, lately, changed
       view.group.visible = !watching;
       if (watching) return RESTS;
       const climate = state.soil.vessel.water === undefined ? CLIMATES[landscapeOf(state.landscape).group] ?? ELSEWHERE : UNDER_WATER;
-      const came = live(state, climate, items.water, lately?.(), begins);
+      const came = live(state, climate, items.water, lately?.(), begins, season());
       begins = false;
       view.show();
       if (came.length > 0) coming.push(...came);

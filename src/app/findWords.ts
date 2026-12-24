@@ -1,6 +1,7 @@
 import type { Find, FindName } from "../sim/finds";
 import type { Change, Grown } from "../sim/grown";
 import type { Item, ItemKind } from "../sim/items";
+import type { SeasonName } from "../sim/season";
 import { SPECIES } from "../sim/species";
 
 /** Names that read oddly in the middle of a sentence. */
@@ -92,6 +93,9 @@ function wordsOf({ id, did, many = 1 }: Change, items: readonly Item[]): Words {
       return [who, "filled out"];
   }
 }
+
+/** Petals are dry in winter, so nobody would see that a flower opened. */
+export const fitsSeason = ({ did }: Change, season: SeasonName): boolean => did !== "flowered" || season !== "winter";
 
 /** Knows a piece of news again, so that the same is not told twice running. */
 export const newsOf = (kind: ItemKind, { did }: Change): string => `${kind} ${did}`;
