@@ -119,6 +119,8 @@ export interface Landscape {
 
 /** What a place has only after dark, so that its night is more than a darker day. One of these is enough. */
 export interface Night {
+  /** Small lights that belong there, from `render/nightGlow.ts`. */
+  glow?: NightGlowKind;
   /** Northern lights, which also colour what lies under them. */
   lights?: { low: string; high: string; strength: number };
   /** Its mist sinks, and the moon shines on it. */
@@ -130,6 +132,9 @@ export interface Night {
   /** Who else is heard there after dark, when neither its group nor its water says so. */
   calls?: readonly ("crickets" | "frogs")[];
 }
+
+/** Moons in every pool, stars on still water, marsh lights, glow-worms, glowing wood, somebody's eyes, or fireflies that flash as one. */
+export type NightGlowKind = "moons" | "stars" | "wisps" | "worms" | "foxfire" | "eyes" | "chorus";
 
 /** What can be heard in a place, very quietly. */
 export type PlaceSound = "wind" | "waves" | "stream" | "waterfall" | "rain" | "crickets" | "birds" | "drips" | "underwater" | "leaves";

@@ -18,6 +18,7 @@ export default {
   tint: { sky: "#b8cf98", ground: "#5e4429", strength: 0.5 },
   mist: { color: "#f3e6b8", amount: 0.12, from: 0.36, to: 0.9 },
   specks: { color: "#fff0bf", count: 20, size: 0.011, from: 0.5, to: 1.7 },
+  night: { glow: "eyes" },
   ground: {
     color: "#3a2a1f",
     crumbs: "#7c5f44",

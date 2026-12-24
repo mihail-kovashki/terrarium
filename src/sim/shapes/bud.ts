@@ -4,6 +4,7 @@ import { createRandom } from "../random";
 import { SPECIES } from "../species";
 import { youngCaps } from "./caps";
 import { chrysalis } from "./chrysalis";
+import { knobOf, seedlingOf } from "./firstSigns";
 import { FLOWER_BUDS } from "./flowerBuds";
 import { bend, between, blade, ease, GOLDEN, lathe, lerp, tube } from "./kit";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "./shape";
@@ -40,8 +41,8 @@ export function budShape({ what, plant, seed }: Find, part: number): Shape {
     else bud(shape, random, petals, part);
   }
   else if (form === "rolled") rolled(shape, random, part);
-  else if (form === "knob") knob(shape, random, part);
-  else folded(shape, random, part);
+  else if (form === "knob") knobOf(plant)(shape, random, part);
+  else seedlingOf(plant, plant === null ? undefined : SPECIES.get(plant)?.group)(shape, random, part);
   return shape.build();
 }
 
@@ -114,40 +115,6 @@ function rolled(shape: ShapeBuilder, random: () => number, part: number): void {
       sides: 7,
       radius: (t) => size * lerp(0.0095, 0.0068, t),
       color: (t, k) => mix(mix(linear("#6f5a36"), STALK, ease(0, 0.35, t)), YOUNG, ease(0.3, 0.8, t) * (0.7 + 0.3 * Math.sin(k * 1.9))),
-    });
-  }
-}
-
-/** A round, soft knob, drawn in at the top like a purse, with the tips of its arms just showing. */
-function knob(shape: ShapeBuilder, random: () => number, part: number): void {
-  const [low, high] = ([["#a8604f", "#eeb9a4"], ["#8c5a6b", "#e6b6cd"], ["#a37a55", "#f0d6ac"]] as const)[Math.floor(random() * 3)]!.map(linear) as [Vec3, Vec3];
-  const size = lerp(0.032, 0.044, part);
-  const mouth = lerp(0.16, 0.34, part);
-  lathe(shape, [0, -0.004, 0], [[size * 1.12, 0], [size, size * 0.22], [size * 1.04, size * 0.65], [size * 0.9, size * 1.1], [size * 0.62, size * 1.34], [size * mouth, size * 1.38], [size * mouth * 0.8, size * 1.24], [0, size * 1.15]], {
-    sides: 32,
-    shape: (angle, t) => 1 + 0.045 * Math.cos(angle * 8) * Math.min(t * 3, 1),
-    color: (t, angle) => mix(mix(low, high, ease(0, 0.75, t) * (0.72 + 0.28 * Math.cos(angle * 8))), low, ease(0.84, 1, t)),
-  });
-  const arms = 11;
-  for (let i = 0; i < arms; i++) {
-    const heading = (i / arms) * Math.PI * 2;
-    const at: Vec3 = [Math.cos(heading) * size * mouth * 0.75, size * 1.22, Math.sin(heading) * size * mouth * 0.75];
-    tube(shape, bend(at, 4, size * lerp(0.16, 0.5, part), () => heading, (t) => 1.5 - 0.7 * t * part), { sides: 6, radius: (t) => size * lerp(0.075, 0.045, t), color: (t) => mix(high, linear("#fff3e2"), t) });
-  }
-}
-
-/** A pair of leaves that still hold each other. */
-function folded(shape: ShapeBuilder, random: () => number, part: number): void {
-  const turn = random() * Math.PI * 2;
-  const tall = lerp(0.03, 0.05, part);
-  tube(shape, bend([0, -0.01, 0], 5, tall, () => turn, () => 1.5), { sides: 6, radius: () => 0.005, color: (t) => mix(linear("#c9cf9c"), STALK, t) });
-  for (const side of [0, Math.PI]) {
-    const long = lerp(0.045, 0.06, part);
-    const at: Vec3 = [Math.cos(turn + side) * 0.002, tall - 0.013, Math.sin(turn + side) * 0.002];
-    blade(shape, bend(at, 8, long, () => turn + side, (t) => lerp(1.2, 1, part) + 0.75 * t), {
-      width: (t) => 0.017 * Math.sin(Math.PI * Math.min(t * 0.86 + 0.12, 1)) ** 0.8,
-      fold: 0.7,
-      color: (t) => mix(LEAF, FRESH, 0.3 + 0.7 * t),
     });
   }
 }

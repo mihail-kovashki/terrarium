@@ -16,6 +16,7 @@ export default {
   light: { color: "#fbf6cd", strength: 2.2, from: [2.4, 5.4, 2.4] },
   fill: 0.72,
   tint: { sky: "#d3dcb8", ground: "#6d5a34", strength: 0.4 },
+  night: { glow: "wisps" },
   ground: {
     color: "#3b2a1f",
     crumbs: "#5e4632",

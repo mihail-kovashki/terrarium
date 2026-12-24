@@ -4,9 +4,9 @@ import { addCut, hasOwn, newBonsai, readBonsai, takeBack, writeBonsai } from "..
 import { bonsaiShape, carryAlong, putBack, stillOf, type BonsaiShape } from "../src/sim/bonsai/shape";
 import { dayOf, momentsOf } from "../src/sim/bonsai/story";
 import { bendTowards } from "../src/bonsai/bend";
-import { fallen, hangs } from "../src/bonsai/year";
+import { fallen, hangs, isThere, petalsDown } from "../src/bonsai/year";
 import { deedWords, whatGoes } from "../src/bonsai/words";
-import { beyond, growLimbs, LEAST_TRUNK, pointAt, radiusAt, STARTS_AT, STEP, strippedAt, takesLast, toStrip, WIRE_STAYS, wholeUpTo, type Deed, type Limb } from "../src/sim/bonsai/tree";
+import { beyond, budsOn, growLimbs, LEAST_TRUNK, pointAt, radiusAt, STARTS_AT, STEP, strippedAt, takesLast, toStrip, WIRE_STAYS, wholeUpTo, type Deed, type Limb } from "../src/sim/bonsai/tree";
 import { newsBetween } from "../src/bonsai/news";
 import { sproutsAfter } from "../src/sim/bonsai/sprout";
 import { HABITS, TREE_KINDS, type TreeKind } from "../src/sim/bonsai/kinds";
@@ -499,6 +499,50 @@ describe("a pine", () => {
     const limbs = after(deeds, 180);
     expect(limbs.length).toBeGreaterThan(young.length * 2);
     expect(bonsaiShape(limbs, SEED, age + 180 * DAY_MS, 0, undefined, "pine").indices.length / 3).toBeLessThan(80_000);
+  });
+});
+
+describe("a cherry", () => {
+  const { age } = newBonsai(SEED, 0, "cherry");
+  const grown = (deeds: readonly Deed[], at: number) => growLimbs(SEED, deeds, at, undefined, "cherry");
+  const buds = (deeds: readonly Deed[], at: number) => grown(deeds, at).reduce((sum, limb) => sum + budsOn(limb, at).length, 0);
+  const clip = (deeds: readonly Deed[], at: number, season: SeasonName): Deed[] =>
+    grown(deeds, at).filter(({ order, length }) => order >= 2 && length > 0.03).reduce<Deed[]>((all, { name, length, regrows }) => addCut(all, { do: "cut", at, limb: name, from: length * 0.5, in: season }, regrows), [...deeds]);
+  const later = age + 55 * DAY_MS;
+
+  it("is full of flowers weeks after a clipping in summer, and not after one in winter or none", () => {
+    const summer = clip([], age, "summer");
+    expect(buds(summer, later)).toBeGreaterThan(buds([], later) * 3);
+    expect(buds(summer, later)).toBeGreaterThan(buds(clip([], age, "winter"), later) * 3);
+    // It takes some patience.
+    expect(buds(summer, age + 10 * DAY_MS)).toBeLessThan(buds(summer, later) / 4);
+  });
+
+  it("loses the buds that are cut off, and never any other", () => {
+    const summer = clip([], age, "summer");
+    expect(buds(clip(summer, later, "winter"), later + 1)).toBeLessThan(buds(summer, later) / 2);
+    const twig = grown(summer, later).find((limb) => limb.order >= 2 && limb.thin === 0 && budsOn(limb, later).length > 1)!;
+    const same = grown(summer, later + 9 * DAY_MS).find(({ name }) => name === twig.name)!;
+    expect(budsOn(same, later + 9 * DAY_MS)).toEqual(expect.arrayContaining(budsOn(twig, later)));
+  });
+
+  it("says when they have set, opens them in spring and lets the petals fall by summer", () => {
+    const deeds = clip([], age, "summer");
+    const tree = { seed: SEED, kind: "cherry" as const, deeds };
+    expect(newsBetween(tree, grown(deeds, later), age + 20 * DAY_MS, later)!.words).toMatch(/flower buds have set/i);
+    const flower = [1.01, 1.5, 2];
+    expect(flower.every((late) => isThere(late, 0, "flowers"))).toBe(true);
+    expect(flower.some((late) => isThere(late, 1, "flowers"))).toBe(false);
+    expect(petalsDown(0.6)).toBeGreaterThan(petalsDown(0));
+    expect([1, 2, 3].map(petalsDown)).toEqual([0, 0, 0]);
+  });
+
+  it("stays within its budget in full flower", () => {
+    const deeds = clip(clip([], age, "winter"), age + 30 * DAY_MS, "summer");
+    const at = age + 85 * DAY_MS;
+    const shape = bonsaiShape(grown(deeds, at), SEED, at, 0, undefined, "cherry");
+    expect(shape.grain.some((value, i) => i % 4 === 3 && value < -1)).toBe(true);
+    expect(shape.indices.length / 3).toBeLessThan(115_000);
   });
 });
 

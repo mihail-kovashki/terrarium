@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { clamp } from "../sim/math";
+import { clamp, lerp } from "../sim/math";
 
 /**
  * What the year does to the leaves of a tree that sheds them. The year runs from 0 for spring to 4, as in
@@ -46,6 +46,37 @@ const YEAR = /* glsl */ `
   }
 `;
 
+/**
+ * A tree that flowers does so in spring, before its leaves have grown. From autumn on its buds can be seen, and while
+ * spring turns to summer the petals come down one after the other.
+ */
+const PETALS_FALL = { first: 0.12, over: 0.5, takes: 0.22 } as const;
+/** Whether there is anything of a flower, which has its turn from 1 to 2. */
+const flowers = (late: number, year: number): boolean => year > 2.2 || year < PETALS_FALL.first + (late - 1) * PETALS_FALL.over;
+/** Whether what comes and goes with the year is there. `late` is when its turn comes. */
+export const isThere = (late: number, year: number, changes: Changes): boolean => (changes === "candles" ? candlesStand(year) : late > 1 ? flowers(late, year) : hangs(late, year));
+/** The part of all petals that lies on the ground, from 0 to 1. A few have come down already in spring itself. */
+export const petalsDown = (year: number): number => (year > 1 ? clamp((year - 3.7) / 0.3) * 0.4 : lerp(0.4, 1, clamp((year - PETALS_FALL.first) / PETALS_FALL.over)) * (1 - clamp((year - 0.75) / 0.25)));
+
+const FLOWERS = /* glsl */ `
+  vec3 flowerInYear(vec3 at) {
+    float late = -grain.w - 1.0;
+    float falls = year < 1.5 ? clamp((year - ${PETALS_FALL.first.toFixed(2)} - late * ${PETALS_FALL.over.toFixed(2)}) / ${PETALS_FALL.takes.toFixed(2)}, 0.0, 1.0) : 0.0;
+    float size = year < 1.5 ? 1.0 - step(1.0, falls) : 0.26 * smoothstep(1.9, 2.6, year) + 0.74 * smoothstep(3.45 + late * 0.3, 3.7 + late * 0.3, year);
+    vec3 own = (at - grain.xyz) * size;
+    if (falls > 0.0 && falls < 1.0) {
+      float t = falls * (4.0 + late * 5.0);
+      own.y += own.x * sin(t) * 0.8;
+      own += vec3(sin(t + late * 6.0) * 0.12, -max(grain.y - 0.02, 0.0) * falls * falls, cos(t * 0.8 + late * 9.0) * 0.1) * vec3(falls, 1.0, falls);
+    }
+    return grain.xyz + own;
+  }
+  /** Closed it is darker than open. */
+  vec3 petalInYear(vec3 open) {
+    return mix(open, vec3(0.34, 0.055, 0.1), year < 1.5 ? 0.0 : 1.0 - smoothstep(3.5, 3.9, year));
+  }
+`;
+
 /** Where a point of a candle is. They rise in spring, and by summer they have opened into the needles around them. */
 const CANDLES = /* glsl */ `
   attribute vec4 grain;
@@ -57,7 +88,7 @@ const CANDLES = /* glsl */ `
   }
 `;
 /** Whether they stand. */
-export const candlesStand = (year: number): boolean => year > 3.6 || year < 0.6;
+const candlesStand = (year: number): boolean => year > 3.6 || year < 0.6;
 
 const COLOURS = /* glsl */ `
   /** Its colour at this time of the year, as light or dark as it is in summer. */
@@ -79,8 +110,8 @@ const COLOURS = /* glsl */ `
   }
 `;
 
-/** What of a tree changes with the year: all its leaves, or its candles while the needles stay. */
-export type Changes = "leaves" | "candles";
+/** What of a tree changes with the year: all its leaves, or its candles while the needles stay, or flowers before the leaves. */
+export type Changes = "leaves" | "candles" | "flowers";
 
 /** Lets the leaves on a material follow the year. `colours` is false for one that only casts a shadow. */
 export function followYear(material: THREE.Material, year: { value: number }, changes: Changes, colours = true): void {
@@ -92,11 +123,11 @@ export function followYear(material: THREE.Material, year: { value: number }, ch
     // The bark brings the same attribute.
     shader.vertexShader = shader.vertexShader
       .replace("attribute vec4 grain;\n", "")
-      .replace("void main() {", `${changes === "leaves" ? YEAR + (colours ? COLOURS : "") : CANDLES}void main() {`)
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nif (grain.w < 0.0) transformed = leafInYear(transformed);");
+      .replace("void main() {", `${changes === "candles" ? CANDLES : (changes === "flowers" ? YEAR.replaceAll("0.74", "0.34") + FLOWERS : YEAR) + (colours ? COLOURS : "")}void main() {`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\nif (grain.w < 0.0) transformed = ${changes === "flowers" ? "grain.w < -1.0 ? flowerInYear(transformed) : " : ""}leafInYear(transformed);`);
     // Needles are duller and darker in the cold.
     if (colours && changes === "candles") shader.vertexShader = shader.vertexShader.replace("#include <color_vertex>", "#include <color_vertex>\nif (grain.w == 0.0 && grain.y == 1.0) vColor.rgb *= mix(vec3(1.0), vec3(0.8, 0.84, 0.82), smoothstep(2.0, 3.0, year) * (1.0 - smoothstep(3.2, 3.9, year)));");
-    else if (colours) shader.vertexShader = shader.vertexShader.replace("#include <color_vertex>", "#include <color_vertex>\nif (grain.w < 0.0) vColor.rgb = colourInYear(vColor.rgb);");
+    else if (colours) shader.vertexShader = shader.vertexShader.replace("#include <color_vertex>", `#include <color_vertex>\nif (grain.w < 0.0) vColor.rgb = ${changes === "flowers" ? "grain.w < -1.0 ? petalInYear(vColor.rgb) : " : ""}colourInYear(vColor.rgb);`);
   };
 }
 

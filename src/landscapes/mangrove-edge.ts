@@ -18,7 +18,7 @@ export default {
   fill: 0.6,
   tint: { sky: "#cfdcb8", ground: "#8c7f52", strength: 0.5 },
   seasons: "tropics",
-  night: { calls: ["crickets"] },
+  night: { glow: "chorus", noFireflies: true, calls: ["crickets"] },
   ground: {
     color: "#5a4f3f",
     crumbs: "#887a62",

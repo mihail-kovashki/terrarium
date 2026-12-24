@@ -22,7 +22,13 @@ const OF_PINE: Record<SeasonName, string> = {
   autumn: "The tree gets sleepy, and takes ten days to answer",
   winter: "It keeps its needles, and the snow lies on them. A good time to look at its branches",
 };
-export const saysOf = (kind: TreeKind): Record<SeasonName, string> => (HABITS[kind].wakens ? SAYS : OF_PINE);
+const OF_CHERRY: Record<SeasonName, string> = {
+  spring: "It flowers before its leaves have grown. Short twigs carry the most",
+  summer: "The time for clipping: short shoots set flower buds, in about five weeks",
+  autumn: "Leaves turn and fall. The buds for spring are on the twigs, and go with every cut",
+  winter: "Red buds wait on the bare twigs. A big cut now brings strong shoots with hardly a flower",
+};
+export const saysOf = (kind: TreeKind): Record<SeasonName, string> => (HABITS[kind].flowers ? OF_CHERRY : HABITS[kind].wakens ? SAYS : OF_PINE);
 
 const getStore = () => window.localStorage;
 type Which = Pick<Bonsai, "kind" | "id">;
