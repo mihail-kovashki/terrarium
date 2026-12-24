@@ -190,6 +190,50 @@ export function bonsaiShape(limbs: readonly Limb[], seed: number, now: number, f
   };
 }
 
+/** The whole tree with only the limbs from `first` on drawn anew, however large they have become. All else stays as it is, and so do the lists themselves when nothing has another size. */
+export function putBack(whole: BonsaiShape, part: BonsaiShape, first: number): BonsaiShape {
+  const count = part.starts.length / 2 - 1;
+  const [vertex, corner] = [whole.starts[first * 2]!, whole.starts[first * 2 + 1]!];
+  const [lastVertex, lastCorner] = [whole.starts[(first + count) * 2]!, whole.starts[(first + count) * 2 + 1]!];
+  const [more, further] = [vertex + part.owner.length - lastVertex, corner + part.indices.length - lastCorner];
+  if (more === 0 && further === 0) {
+    for (const [name, size] of [["positions", 3], ["normals", 3], ["colors", 3], ["grain", 4], ["along", 1]] as const) whole[name].set(part[name], vertex * size);
+    for (let i = 0; i < part.indices.length; i++) whole.indices[corner + i] = part.indices[i]! + vertex;
+    return whole;
+  }
+  const sew = <T extends Float32Array | Uint16Array | Uint32Array>(to: T, from: T, middle: T, size: number, [start, end]: readonly [number, number]): T => {
+    to.set(from.subarray(0, start * size));
+    to.set(middle, start * size);
+    to.set(from.subarray(end * size), start * size + middle.length);
+    return to;
+  };
+  const here = [vertex, lastVertex] as const;
+  const numbers = (name: "positions" | "normals" | "colors" | "grain" | "along", size: number) =>
+    sew(new Float32Array(whole[name].length + more * size), whole[name], part[name], size, here);
+  const indices = sew(new Uint32Array(whole.indices.length + further), whole.indices, part.indices, 1, [corner, lastCorner]);
+  for (let i = corner; i < corner + part.indices.length; i++) indices[i]! += vertex;
+  for (let i = corner + part.indices.length; i < indices.length; i++) indices[i]! += more;
+  const owner = sew(new Uint16Array(whole.owner.length + more), whole.owner, part.owner, 1, here);
+  for (let i = vertex; i < vertex + part.owner.length; i++) owner[i]! += first;
+  const starts = whole.starts.map((start, i) => {
+    const limb = i >> 1;
+    if (limb < first) return start;
+    if (limb < first + count) return part.starts[i - first * 2]! + (i % 2 ? corner : vertex);
+    return start + (i % 2 ? further : more);
+  });
+  return {
+    positions: numbers("positions", 3),
+    normals: numbers("normals", 3),
+    colors: numbers("colors", 3),
+    grain: numbers("grain", 4),
+    along: numbers("along", 1),
+    owner,
+    indices,
+    starts,
+    crown: whole.crown,
+  };
+}
+
 function crownOf(limbs: readonly Limb[]): Crown {
   const tips = limbs.filter(({ order }) => order > 0).map(({ path }) => path.at(-1)!);
   if (tips.length === 0) return { at: limbs[0]!.path.at(-1)!, high: 0.1, wide: 0.1 };
