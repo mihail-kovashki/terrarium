@@ -194,6 +194,7 @@ async function gifts() {
   });
   // Both pages would draw at the same time, and without a graphics card one of them then waits for half a minute or longer.
   await table.close();
+  await arrived();
   await page.goto("about:blank");
   await page.goto(back);
   await page.waitForFunction(() => document.querySelector(".gift-tag"), undefined, { polling: 100, timeout: 60_000 });
@@ -237,6 +238,7 @@ async function updates() {
   await old.waitForTimeout(500);
   await old.route(/\/assets\//, (route) => route.fulfill({ status: 404 }));
   // The other page would go on drawing beside this one.
+  await arrived();
   await page.goto("about:blank");
   const link = await old.evaluate(async () => {
     const copied = new Promise((done) => {

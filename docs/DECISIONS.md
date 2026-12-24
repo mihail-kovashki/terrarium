@@ -573,7 +573,7 @@ Since a friend's two weeks were played through on 2026-12-24 and "mushrooms came
 
 ## What is on its way is settled when it is first seen
 
-With the switch `soon`, one thing in the jar is always about to happen, where there is something that can: a few mushrooms lift the moss, a bud stands beside the stone, a frond is still rolled up, a cactus has a closed flower. Nothing points at it and nothing says when. The same friend said of their two weeks: "All of it was surprise; no visit showed me that something was about to happen."
+With the switch `soon`, one thing in the jar is always about to happen, where there is something that can: a few mushrooms lift the moss, a bud stands beside the stone, a frond is still rolled up, a cactus has a closed flower. Nothing says so, and nothing says when. The same friend said of their two weeks: "All of it was surprise; no visit showed me that something was about to happen."
 
 - **The promise.** What is shown when somebody leaves has opened when they come back, after four hours as after a year. `promise` in `src/sim/finds.ts` settles everything about it at once, down to the shape, and saves it as a find that is `born` a few hours from now. Nothing is worked out again later, so another season, other plants or another view can't change it. That needs no new save format, and with the switch off the same find shows as what would have come out of it.
 - **After a long time** it would have come and gone. `openBuds` then lets it open later, so that half of its days are still ahead.
@@ -585,7 +585,13 @@ With the switch `soon`, one thing in the jar is always about to happen, where th
 - **Under water** it is a shell with only a chink open: beside corals a small giant clam, which then shows its blue lips, and elsewhere a mussel, as rivers and cold seas have them (`src/sim/shapes/clam.ts`). A young coral or anemone is a round knob at first, because that is how they settle. Clams only come announced, so with the switch off there are none.
 - **In the snow** it is the tip of a crocus, also in a winter that the player chose, where that brings snow (`aheadIn`). Tracks that lead somewhere were left out: whoever follows them would look for what isn't there.
 
-The buds have shapes of their own (`src/sim/shapes/bud.ts`), because young mushrooms and crocuses look much like grown ones.
+- **A chrysalis** hangs from a twig that stands in the ground, in woods, meadows, mountains and storybook places, in spring and summer. It darkens until the wings show through. By the next visit it hangs empty and split, and its butterfly sits on the same twig and dries its wings. However long somebody was away, it opened only just before they came, so that they always meet the butterfly. It stays for six hours, and leaves only while nobody looks. The empty case hangs there for five days (`src/sim/shapes/chrysalis.ts`). It only comes announced.
+
+The second two weeks of the same friend went well, but they only found the buds afterwards, by enlarging their pictures. So of ten possible places the bud now takes the one where it is noticed most easily (`inView`): in front, near what was planted last, and not behind something. It is a little larger, and when the player stops for seven seconds or reaches for the edge of the page, a soft light rests on it for five (`src/render/glint.ts`). There is still no word about it.
+
+A reef that is visited every day had fallen silent after the third, because every clam counted as the same news. Under water the same thing beside something else is news again (`findNewsOf`).
+
+The buds have shapes of their own (`src/sim/shapes/bud.ts`), because young mushrooms and crocuses look much like grown ones. Each flower that can come has a bud like its real one (`flowerBuds.ts`), and young mushrooms tear the ground open (`caps.ts`). They stay in code and are not modelled in Blender, because each has to open bit by bit and look different in every jar.
 
 ## Small flowers spread once the plants are grown
 
@@ -929,3 +935,12 @@ With a brush, the spoon or the rake in hand, a press that misses the ground by u
 A browser keeps things for one address, and only a page at that address can read them. So the page at the old one opens the new one and hands everything over with `postMessage`. A frame inside the page would be simpler, but browsers give a frame from elsewhere a storage of its own. A link would have to carry millions of letters. A server or an account would do it too, but the game has neither.
 
 The old page sends every `terrarium.` key as it is, without reading it, so it works for whatever version a friend played last. All the judgement is at the new address (`src/moving/moveIn.ts`), which takes jars only from the addresses in `MOVED_FROM`, writes everything or nothing, and answers once it has read it back. Whatever the game keeps in the browser must therefore stay in `localStorage` under a name that begins with `terrarium.`, and a test looks for anything else.
+## Some parts of the game show themselves once
+
+Three visits played with nothing but what the screen shows never led to the shelf. A second jar opened, and nothing said where the first had gone. So a part that waits behind a menu may show itself once, when it fits (`src/app/doors.ts`):
+
+- It is the thing itself. No tour, no box and no arrow.
+- At most one on a visit, and never one that the player has already found. Whoever ignores it is not asked again. The offer of a name counts as one of them.
+- It ends by itself, and whatever the player does ends it sooner or lets them stay.
+
+The first is the shelf. When a second jar is begun, the first stands there and the new one is set down beside it, for four and a half seconds. Then the shelf goes into the jar's label, where it is found again. With less movement, it closes at once. Behind the switch `doors`.

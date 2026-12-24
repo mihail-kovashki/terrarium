@@ -2,8 +2,9 @@ import type { Scene } from "three";
 import { landscapeOf, type Landscape } from "../../landscape";
 import { askCalm } from "../../render/calm";
 import { createFindsView } from "../../render/finds";
+import { createGlint } from "../../render/glint";
 import type { ItemsView } from "../../render/items";
-import { live, MOST_UNANNOUNCED, openBuds, promise, type Climate, type Find } from "../../sim/finds";
+import { isAhead, live, MOST_UNANNOUNCED, openBuds, promise, type Climate, type Find } from "../../sim/finds";
 import type { Lately } from "../../sim/draws";
 import { whatGrew, type Grown } from "../../sim/grown";
 import { DAY_MS } from "../../sim/growth";
@@ -27,15 +28,15 @@ export interface Came {
 
 /** What may happen in each group of landscapes. */
 const CLIMATES: Record<string, Climate> = {
-  Woods: { mushrooms: 4, shoot: 3, leaves: 3, acorn: 1, snail: 1, ahead: { flower: 3 } },
-  "Meadows and gardens": { flower: 4, shoot: 3, leaves: 2, mushrooms: 1, snail: 2 },
+  Woods: { mushrooms: 4, shoot: 3, leaves: 3, acorn: 1, snail: 1, ahead: { flower: 3, chrysalis: 1.5 } },
+  "Meadows and gardens": { flower: 4, shoot: 3, leaves: 2, mushrooms: 1, snail: 2, ahead: { chrysalis: 2 } },
   "Dry places": { bloom: 5, shoot: 3, ahead: { flower: 2 }, flowers: ["poppy"] },
-  "Mountains and moors": { flower: 2, shoot: 3, leaves: 1, mushrooms: 1, snail: 1 },
+  "Mountains and moors": { flower: 2, shoot: 3, leaves: 1, mushrooms: 1, snail: 1, ahead: { chrysalis: 1 } },
   Coasts: { shell: 4, shoot: 3, flower: 1, feather: 1, flowers: ["thrift"] },
   Water: { shoot: 3, shell: 3, snail: 1, leaves: 1, ahead: { flower: 3, clam: 2 } },
   Winter: { shoot: 3, cone: 2, feather: 1, ahead: { flower: 3 }, flowers: ["crocus"], inSnow: true },
   Night: { mushrooms: 3, shoot: 3, snail: 1, ahead: { flower: 1 } },
-  Storybook: { mushrooms: 4, snail: 3, flower: 2, shoot: 2 },
+  Storybook: { mushrooms: 4, snail: 3, flower: 2, shoot: 2, ahead: { chrysalis: 2 } },
   Imagined: { shoot: 3, mushrooms: 2, snail: 2, flower: 1 },
 };
 const ELSEWHERE: Climate = { shoot: 1 };
@@ -91,6 +92,8 @@ interface Options {
 export function createLife({ state, items, scene, notice, waits, hand, season, lately, soon, changed }: Options): Extra {
   const view = createFindsView(state, items, soon);
   scene.add(view.group);
+  const glint = soon ? createGlint() : undefined;
+  if (glint) scene.add(glint.points);
   const calm = askCalm();
   /** Whether the time away is over. */
   let arrived = false;
@@ -114,18 +117,18 @@ export function createLife({ state, items, scene, notice, waits, hand, season, l
     const grown: Grown = passed < A_WHILE ? { everything: false } : yield* whatGrew(state.items, passed, turn, (change, kind) => last.includes(newsOf(kind, change)) || !fitsSeason(change, season()));
     const { change } = grown;
     const named = createRandom(deriveSeed(state.seed, turn))() < (change || grown.everything ? WITH_PLANT : ALONE);
-    const find = named ? fresh.find((one) => isNews(one, state.landscape) && !last.includes(findNewsOf(one))) : undefined;
+    const find = named ? fresh.find((one) => isNews(one, state.landscape) && !last.includes(findNewsOf(one, state.items))) : undefined;
     const line = sayNews(grown, find, state.items, away);
     if (line === undefined) return;
     const kind = state.items.find(({ id }) => id === change?.id)?.kind;
-    said.keep(state.seed, [...(change && kind ? [newsOf(kind, change)] : []), ...(find ? [findNewsOf(find)] : []), ...last].slice(0, REMEMBERS));
+    said.keep(state.seed, [...(change && kind ? [newsOf(kind, change)] : []), ...(find ? [findNewsOf(find, state.items)] : []), ...last].slice(0, REMEMBERS));
     const sights: Sight[] = change ? [sightOf(items, change.id)] : [];
     if (find) sights.push({ at: () => view.placeOf(find), from: () => ({ azimuth: view.sideOf(find) }) });
     notice.say(line, sights);
   }
 
   return {
-    step({ seconds, watching }) {
+    step({ now, seconds, watching, quiet, awake, busy }) {
       // The jar of long ago had none of this yet.
       view.group.visible = !watching;
       if (watching) return RESTS;
@@ -182,7 +185,10 @@ export function createLife({ state, items, scene, notice, waits, hand, season, l
       }
       arrived = true;
       if (telling?.next().done) telling = undefined;
-      return view.step(seconds) || telling || news.length > 0 ? NOW : RESTS;
+      const moves = view.step(seconds) || telling || news.length > 0;
+      const waiting = moves || busy ? undefined : state.finds.find((find) => isAhead(find, state.age) && !view.covered(find));
+      const shines = glint?.step(now, seconds, quiet, awake, waiting && view.placeOf(waiting));
+      return moves ? NOW : shines ?? RESTS;
     },
   };
 }

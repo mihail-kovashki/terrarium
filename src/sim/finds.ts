@@ -9,7 +9,7 @@ import type { JarState } from "./state";
 import { fromCore } from "./vessel";
 
 /** What can happen in a jar by itself. */
-export const FINDS = ["mushrooms", "shoot", "flower", "bloom", "leaves", "acorn", "snail", "shell", "cone", "feather", "clam"] as const;
+export const FINDS = ["mushrooms", "shoot", "flower", "bloom", "leaves", "acorn", "snail", "shell", "cone", "feather", "clam", "chrysalis"] as const;
 /** What somebody small left there, one for each step of a story. See `craft.ts`. They never come by chance. */
 export const TRACES = ["boat"] as const;
 export type FindName = (typeof FINDS)[number] | (typeof TRACES)[number];
@@ -56,6 +56,7 @@ const STAYS: Record<FindName, number> = {
   cone: 9 * DAY_MS,
   feather: 5 * DAY_MS,
   clam: 7 * DAY_MS,
+  chrysalis: 5 * DAY_MS,
   boat: Infinity,
 };
 /** A jar stays the player's own work, so there are never more than a few. */
@@ -63,7 +64,7 @@ const MOST = 6;
 /** While some of them show beforehand, fewer come unannounced, or a jar that is visited every day would fill up. */
 export const MOST_UNANNOUNCED = 3;
 /** Of these there are never more than so many, or a small place would fill with them. */
-const MOST_ALIKE: Partial<Record<FindName, number>> = { shoot: 3, flower: 3, shell: 3, cone: 3, feather: 1, clam: 3 };
+const MOST_ALIKE: Partial<Record<FindName, number>> = { shoot: 3, flower: 3, shell: 3, cone: 3, feather: 1, clam: 3, chrysalis: 1 };
 /** All that comes up under water, or lies there. Anything else needs dry ground. */
 const UNDER_WATER: ReadonlySet<FindName> = new Set(["shoot", "snail", "shell", "clam"]);
 /** These live there, and nowhere else. */
@@ -80,8 +81,8 @@ const STEEPEST = 0.5;
 const NOT_IN: Record<SeasonName, readonly FindName[]> = {
   spring: ["acorn"],
   summer: [],
-  autumn: ["flower", "bloom"],
-  winter: ["mushrooms", "flower", "bloom", "leaves", "snail"],
+  autumn: ["flower", "bloom", "chrysalis"],
+  winter: ["mushrooms", "flower", "bloom", "leaves", "snail", "chrysalis"],
 };
 
 /** The same for what shows beforehand, which is every day in a jar that is visited every day. */
@@ -90,8 +91,8 @@ const MOST_ALIKE_AHEAD: Partial<Record<FindName, number>> = { ...MOST_ALIKE, mus
 const MAKES_WAY = 3.2 * DAY_MS;
 /** Whether it goes again. Young plants stay. */
 const passes = ({ what }: Find): boolean => STAYS[what] < Infinity;
-/** These show beforehand: caps under the moss, a bud, a frond still rolled up, a shell with only a chink open. */
-const SHOWS_AHEAD: ReadonlySet<FindName> = new Set(["mushrooms", "shoot", "flower", "bloom", "clam"]);
+/** These show beforehand: caps under the moss, a bud, a frond still rolled up, a shell with only a chink open, a chrysalis on its twig. */
+const SHOWS_AHEAD: ReadonlySet<FindName> = new Set(["mushrooms", "shoot", "flower", "bloom", "clam", "chrysalis"]);
 /** A flower that hardly shows among its leaves makes no bud to look for. */
 const NO_BUD: ReadonlySet<ItemKind> = new Set(["clover"]);
 /** Left alone for this long, what was about to happen has happened. */
@@ -100,9 +101,16 @@ export const OPENS_AFTER = DAY_MS / 6;
 const OPENS_BY_ITSELF = DAY_MS / 3;
 /** It opened at this part of the time away, but never so long ago that more than half of its days are over. */
 const OPENED_AT = 0.6;
+/** A chrysalis opened only so long before somebody came back, however long they were away, so that they meet its butterfly. */
+const JUST_NOW = DAY_MS / 72;
+/** For so long the butterfly stays on the twig. Then only the empty case is left. */
+const DRIES = DAY_MS / 4;
 
 /** Whether it is still about to come, and only its bud is there. */
 export const isAhead = ({ what, born }: Find, age: number): boolean => born > age && SHOWS_AHEAD.has(what);
+
+/** Whether its butterfly has flown. Never say so while somebody looks on. */
+export const hasFlown = ({ born }: Find, age: number): boolean => age - born > DRIES;
 
 /** Whether it is still there. */
 export const stays = ({ what, born }: Find, age: number): boolean => age - born < STAYS[what];
@@ -134,6 +142,7 @@ const BESIDE: Record<FindName, (item: Item) => boolean> = {
   cone: (item) => CONES.has(item.kind) && grown(item),
   feather: () => true,
   clam: () => true,
+  chrysalis: () => true,
   boat: () => false,
 };
 
@@ -179,7 +188,7 @@ export function openBuds(state: JarState): Find[] {
   if (passed <= 0 || !state.finds.some((find) => isAhead(find, from))) return opened;
   const finds = state.finds.map((find) => {
     if (!isAhead(find, from) || (isAhead(find, age) && passed < OPENS_AFTER)) return find;
-    const born = passed < OPENS_AFTER ? find.born : Math.max(Math.min(find.born, from + passed * OPENED_AT), age - STAYS[find.what] / 2);
+    const born = find.what === "chrysalis" ? Math.max(age - Math.min(JUST_NOW, passed / 2), Math.min(find.born, from + 1)) : passed < OPENS_AFTER ? find.born : Math.max(Math.min(find.born, from + passed * OPENED_AT), age - STAYS[find.what] / 2);
     const open = { ...find, born: Math.round(born) };
     opened.push(open);
     return open;
@@ -203,11 +212,11 @@ export function promise(state: JarState, climate: Climate, water: number | undef
   for (;;) {
     const here = kept.filter((find) => belongs(find, state));
     let best: { find: Find; near: number } | undefined;
-    // Of a few, the one nearest to where the player looks from is the easiest to come upon. In a full jar it takes many to find room for one.
-    for (let i = 0; i < 40 && !(best && i >= 3) && here.filter(passes).length < MOST; i++) {
+    // Of many places for the same thing, it takes the one where somebody is most likely to see it. In a full jar it takes as many to find room for one.
+    for (let i = 0; i < 40 && !(best && i >= TRIES) && here.filter(passes).length < MOST; i++) {
       const find = happen(state, climate, water, here, random, Math.round(age + OPENS_BY_ITSELF), season, lately, i < 6 ? "ahead" : "anywhere");
-      if (!find) continue;
-      const near = find.x * Math.sin(view.azimuth) + find.z * Math.cos(view.azimuth);
+      if (!find || (best && find.what !== best.find.what)) continue;
+      const near = inView(state, find, view.azimuth);
       if (!best || near > best.near) best = { find, near };
     }
     if (best) {
@@ -219,6 +228,29 @@ export function promise(state: JarState, climate: Climate, water: number | undef
     if (!oldest) return undefined;
     kept = kept.filter((find) => find !== oldest);
   }
+}
+
+const TRIES = 10;
+/** What stands before something hides it as far as this many times its own reach, because the player looks down on it. */
+const HIDES = 2.4;
+
+/**
+ * How likely somebody is to notice what stands there, who looks from this side:
+ * far in front, near what they planted last, and with nothing before it.
+ */
+export function inView({ items, soil }: JarState, { x, z }: Find, azimuth: number): number {
+  const [towardsX, towardsZ] = [Math.sin(azimuth), Math.cos(azimuth)];
+  const last = items.reduce<Item | undefined>((latest, item) => (latest && latest.id > item.id ? latest : item), undefined);
+  let worth = (x * towardsX + z * towardsZ) / soil.vessel.innerRadius;
+  if (last) worth -= Math.min(Math.hypot(last.x - x, last.z - z), 1) * 0.5;
+  for (const item of items) {
+    const [dx, dz] = [item.x - x, item.z - z];
+    const before = dx * towardsX + dz * towardsZ;
+    const reach = reachOf(item);
+    if (speciesOf(item)?.group === "ground cover" || before <= 0 || before > reach * HIDES + 0.1) continue;
+    worth -= Math.max(1 - Math.abs(dx * towardsZ - dz * towardsX) / (reach + 0.04), 0) * 1.5;
+  }
+  return worth;
 }
 
 function happen(state: JarState, climate: Climate, water: number | undefined, there: readonly Find[], random: Random, born: number, season: SeasonName, lately?: Lately, buds?: "ahead" | "anywhere"): Find | undefined {

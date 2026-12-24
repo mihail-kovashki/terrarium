@@ -1,6 +1,6 @@
 import type { ItemKind } from "../items";
 import type { Random } from "../random";
-import { along, bend, between, blade, cross, ease, GOLDEN, lathe, lerp, scale, sideOf, subtract, tube, unit } from "./kit";
+import { along, bend, between, blade, cross, ease, GOLDEN, join, lathe, lerp, scale, sideOf, subtract, tube, unit } from "./kit";
 import { linear, mix, noise, type Shape, type ShapeBuilder, type Vec3 } from "./shape";
 
 /**
@@ -35,19 +35,6 @@ function seatOf(path: readonly Vec3[]): Seat {
 /** A place around a bud, so far out and so high. */
 const around = ({ at, up, side, front }: Seat, angle: number, out: number, high: number): Vec3 =>
   along(along(along(at, side, Math.cos(angle) * out), front, Math.sin(angle) * out), up, high);
-
-/** Adds a shape that is made already, smaller, with its leaves still attached where they were. */
-function join(shape: ShapeBuilder, { positions, normals, colors, indices, anchors }: Shape, size: number): void {
-  const three = (from: ArrayLike<number>, i: number): Vec3 => [from[i * 3]!, from[i * 3 + 1]!, from[i * 3 + 2]!];
-  const vertices = Array.from({ length: positions.length / 3 }, (_, i) => {
-    let made = 0;
-    const add = () => void (made = shape.vertex(scale(three(positions, i), size), three(normals, i), three(colors, i)));
-    if (anchors && !Number.isNaN(anchors[i * 3]!)) shape.leaf(scale(three(anchors, i), size), add);
-    else add();
-    return made;
-  });
-  for (let i = 0; i < indices.length; i += 3) shape.triangle(vertices[indices[i]!]!, vertices[indices[i + 1]!]!, vertices[indices[i + 2]!]!);
-}
 
 /** Petals that lie over a bud from its rim, each a little bowl. `lean` says how far each point of them is out, and how high. */
 function wrap(shape: ShapeBuilder, seat: Seat, count: number, turn: number, wide: number, lean: (t: number, i: number) => readonly [out: number, high: number], color: (t: number, edge: number, i: number) => Vec3, taper = (t: number) => Math.sin(Math.PI * Math.min(0.2 + t * 0.78, 1)) ** 0.6): void {
@@ -143,7 +130,7 @@ function crocus(shape: ShapeBuilder, { random, petals, part }: Coming): void {
 
 function poppy(shape: ShapeBuilder, { random, petals, part, young }: Coming): void {
   const [stalk, deep, pale, hair] = ["#8a9a68", "#4d6040", "#a9b684", "#e3e2c0"].map(linear) as [Vec3, Vec3, Vec3, Vec3];
-  join(shape, young(0.05), 0.5);
+  join(shape, young(0.05), (at) => scale(at, 0.5));
   const turn = random() * 7;
   for (const [i, size] of [1, 0.66].entries()) {
     const heading = turn + i * 2.5;
@@ -205,7 +192,7 @@ const bristle = (shape: ShapeBuilder, from: Vec3, way: Vec3, long: number, color
 
 function thrift(shape: ShapeBuilder, { random, petals, part, young }: Coming): void {
   const [stalk, blush, paper, brown] = ["#8f9166", "#9a7462", "#cdb594", "#8c6244"].map(linear) as [Vec3, Vec3, Vec3, Vec3];
-  join(shape, young(0.05), 0.55);
+  join(shape, young(0.05), (at) => scale(at, 0.55));
   const turn = random() * 7;
   for (const [i, size] of [1, 0.8, 0.62].entries()) {
     const heading = turn + i * 2.2;

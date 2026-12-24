@@ -43,7 +43,7 @@ const LONGEST_S = 0.5;
 const FRAME_BUDGET = 6;
 
 /** How much it is worth telling what came by itself, beside what `tidings` says of plants. */
-const FIND_WORTH: Record<FindName, number> = { bloom: 6, mushrooms: 3.4, flower: 4, shoot: 4, snail: 3.6, shell: 3.6, cone: 3.6, feather: 3.6, acorn: 3.6, leaves: 2, clam: 4, boat: 0 };
+const FIND_WORTH: Record<FindName, number> = { bloom: 6, mushrooms: 3.4, flower: 4, shoot: 4, snail: 3.6, shell: 3.6, cone: 3.6, feather: 3.6, acorn: 3.6, leaves: 2, clam: 4, chrysalis: 4, boat: 0 };
 /** Whoever saw the bud wants to know. Only what the player's own plants did with each other can be better news. */
 const OPENED_WORTH = 5.4;
 
@@ -333,13 +333,13 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
       })),
       ...(one.came ?? []).flatMap(({ find, opened, sight }) => {
         const at = sight.at();
-        if (!at || !isNews(find, state.landscape) || isTold(findNewsOf(find))) return [];
+        if (!at || !isNews(find, state.landscape) || isTold(findNewsOf(find, state.items))) return [];
         return {
           told: undefined,
           worth: (opened ? OPENED_WORTH : FIND_WORTH[find.what]) + chance(find) - lessFor(state.age - find.born),
           see: () => sightOn(at.clone().setY(at.y + 0.08), 0.12, find.what === "bloom" ? [find.by] : [], jar),
           line: () => (opened ? sentence(openedWords(find, state.items)) : sayFind(find, state.items, state.age - find.born, now)),
-          news: () => findNewsOf(find),
+          news: () => findNewsOf(find, state.items),
         };
       }),
     ].sort((a, b) => b.worth - a.worth);

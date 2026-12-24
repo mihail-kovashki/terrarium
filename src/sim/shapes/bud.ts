@@ -3,6 +3,7 @@ import type { ItemKind } from "../items";
 import { createRandom } from "../random";
 import { SPECIES } from "../species";
 import { youngCaps } from "./caps";
+import { chrysalis } from "./chrysalis";
 import { FLOWER_BUDS } from "./flowerBuds";
 import { bend, between, blade, ease, GOLDEN, lathe, lerp, tube } from "./kit";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "./shape";
@@ -27,6 +28,7 @@ export const formOf = (kind: ItemKind | null): Form =>
  * to 1, just before it opens. A cactus flower has its own bud, in `found.ts`.
  */
 export function budShape({ what, plant, seed }: Find, part: number): Shape {
+  if (what === "chrysalis") return chrysalis(seed, part);
   const shape = new ShapeBuilder();
   const random = createRandom(seed);
   const form = formOf(plant);

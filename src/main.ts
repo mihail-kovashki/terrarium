@@ -39,7 +39,7 @@ import { createHelp } from "./app/help";
 import { createCovers } from "./app/covers";
 import { createCopyHint } from "./app/copyHint";
 import { createItemBar } from "./app/itemBar";
-import { copyName, createJarMenu, newSeed, startsPlanted } from "./app/jarMenu";
+import { copyName, createJarMenu, justBegun, newSeed, startsPlanted } from "./app/jarMenu";
 import { keptPerJar } from "./app/kept";
 import { createNearer } from "./app/nearer";
 import { createNotice } from "./app/notice";
@@ -49,6 +49,7 @@ import { createKeptViews } from "./app/keptViews";
 import { createPhotoMode } from "./app/photoMode";
 import { createPace } from "./app/pace";
 import { createPicker } from "./app/pointer";
+import { showFirstShelf } from "./app/firstShelf";
 import { createShelf } from "./app/shelf";
 import { createLayerBar } from "./app/layerBar";
 import { createLayerTool } from "./app/layerTool";
@@ -521,6 +522,7 @@ const SAVED_UNREAD = "Saved, exactly as it is. Send the file to whoever you have
 const shelf = createShelf({
   renderer,
   current: state,
+  planting: () => planting,
   shelf: () => jar.shelf(Date.now()),
   missing: () => missingOnShelf(() => window.localStorage, Date.now()),
   saveMissing(one) {
@@ -824,6 +826,8 @@ const fullSize = tryouts.on("fullsize") ? createFullSize({ scene, items: itemsVi
 const extras: readonly Extra[] = [gift, fullSize, seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 if (fromTree) shelf.see(treeInTray()?.id);
+// With one jar alone, there is nothing to show yet.
+if (justBegun(state.seed) && tryouts.on("doors") && jar.shelf(Date.now()).length > 0) showFirstShelf({ shelf, calm: () => calm.matches });
 
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
@@ -961,7 +965,7 @@ renderer.setAnimationLoop((now) => {
   if (isComplete()) complete ??= now;
   if (!behind || (complete !== undefined && ((!turning && !settling) || now - complete > SETTLES_MS))) show();
   if (acting || frame.busy || turning) changedLook = true;
-  else if (bench && changedLook && quiet > PORTRAIT_AFTER_MS && !ground.inHand()) {
+  else if (bench && changedLook && quiet > PORTRAIT_AFTER_MS && !ground.inHand() && !extras.some((extra) => extra.passing?.())) {
     bench.portray(canvas, orbit.camera);
     changedLook = false;
   }

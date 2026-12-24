@@ -2,6 +2,7 @@ import type { Find, FindName } from "../sim/finds";
 import type { Change, Grown } from "../sim/grown";
 import type { Item, ItemKind } from "../sim/items";
 import type { SeasonName } from "../sim/season";
+import { inReef } from "../sim/shapes/clam";
 import { formOf } from "../sim/shapes/bud";
 import { SPECIES } from "../sim/species";
 import { keptPerJar } from "./kept";
@@ -83,6 +84,8 @@ export function wordsFor({ what, by, plant }: Find, items: readonly Item[], name
       return ["a pine cone", `fell${beside}`];
     case "feather":
       return ["a bird", `left a feather${beside}`];
+    case "chrysalis":
+      return ["a butterfly", `came out of its chrysalis${beside}`];
     case "clam":
       return ["a shell", `opened${beside}`];
     // Nobody speaks of it. It is there to be come upon.
@@ -100,13 +103,14 @@ function whereOf(item: Item | undefined): string {
 }
 
 /** What became of something that was about to happen when the player left. */
-export function openedWords({ what, by, plant }: Find, items: readonly Item[]): string {
+export function openedWords({ what, by, plant, seed }: Find, items: readonly Item[]): string {
   const item = items.find(({ id }) => id === by);
   const where = whereOf(item);
   if (what === "mushrooms") return `the ${plant ? pluralOf(plant) : what}${where} have come right up`;
   if (what === "bloom") return `the bud on the ${labelOf(item?.kind ?? "cactus")} has opened`;
   if (what === "flower") return `the bud${where} has opened into ${plant ? pluralOf(plant) : "flowers"}`;
-  if (what === "clam") return `the shell${where} has opened wide`;
+  if (what === "clam") return inReef(item?.kind) ? (seed % 2 ? `the clam${where} has opened its bright lips` : `the clam${where} has opened wide`) : `the mussel${where} has opened`;
+  if (what === "chrysalis") return `the chrysalis${where} has opened, and a butterfly is drying its wings`;
   switch (formOf(plant)) {
     case "rolled":
       return `the rolled-up frond${where} has opened`;
@@ -120,7 +124,7 @@ export function openedWords({ what, by, plant }: Find, items: readonly Item[]): 
 }
 
 /** What is worth telling first. */
-const TOLD: readonly FindName[] = ["bloom", "clam", "mushrooms", "flower", "shoot", "feather", "shell", "snail", "cone", "leaves", "acorn"];
+const TOLD: readonly FindName[] = ["chrysalis", "bloom", "clam", "mushrooms", "flower", "shoot", "feather", "shell", "snail", "cone", "leaves", "acorn"];
 /** In the order in which they are told and shown. */
 export const asTold = (finds: readonly Find[]): Find[] => [...finds].sort((a, b) => TOLD.indexOf(a.what) - TOLD.indexOf(b.what));
 
@@ -160,7 +164,12 @@ export const said = keptPerJar("terrarium.said");
 
 /** Knows a piece of news again, so that the same is not told again soon. */
 export const newsOf = (kind: ItemKind, { did }: Change): string => `${kind} ${did}`;
-export const findNewsOf = ({ what, plant }: Find): string => ((what === "flower" || what === "shoot") && plant ? `${what} ${plant}` : what);
+export function findNewsOf({ what, plant, by }: Find, items: readonly Item[]): string {
+  if ((what === "flower" || what === "shoot") && plant) return `${what} ${plant}`;
+  // Under water there is little else, so the same thing beside something else is news as well.
+  if (what === "clam" || what === "shell") return `${what} ${items.find(({ id }) => id === by)?.kind ?? ""}`;
+  return what;
+}
 
 /**
  * A quiet word about what happened, or nothing. The player's own plants come
