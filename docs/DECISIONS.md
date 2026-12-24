@@ -432,6 +432,14 @@ After a night of experiments, `main.ts` held a part of each: a variable, a rule 
 
 Things that had been written twice, such as noise, easing and what the browser remembers, are kept once. `CLAUDE.md` lists them.
 
+## A slow computer draws less sharply
+
+Computers used to be left alone, because something else may keep one busy for a moment. But an ordinary laptop's graphics chip can be ten or twenty times slower than the Mac this is made on, and there the jar would never turn smoothly. Now a computer gets there after three slow seconds in a row, step by step down to 0.8 pixels for each on the page. If the last step is no quicker than the first, the drawing was not to blame, as on a laptop that saves its battery with 30 pictures a second, and it is sharp again for the rest of the visit. After about 40 good seconds it tries one step sharper, once.
+
+Only frames that follow each other at once are counted. Snow, fish and wind are drawn more slowly on purpose, and used to make a quick phone look slow.
+
+Without graphics, or when the game's files don't arrive, the page says so (`src/app/trouble.ts`). It used to show buttons that did nothing.
+
 ## The bench moves the controls and makes none
 
 The redesigned interface (switch `bench`) has to live beside the old one until MiKo has chosen. A second set of buttons would have to be kept in step with the first, so `src/app/bench.ts` moves the buttons and sliders of the page into its drawers, where they go on working. What is in hand is still decided by `groundTools.ts` and `arrangeTool.ts`, and the drawers only follow. The bench measures how high it is and moves the jar up to match, so the bars' own numbers for that count only without it.
