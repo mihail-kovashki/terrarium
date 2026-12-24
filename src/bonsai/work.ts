@@ -4,14 +4,15 @@ import { heldAbove } from "../app/pointer";
 import type { OrbitCamera } from "../render/camera";
 import { addCut, rounded, type Bonsai } from "../sim/bonsai/keep";
 import { sproutsAfter } from "../sim/bonsai/sprout";
-import { forwardAt, pointAt, radiusAt, type Cut, type Deed, type Limb, type Wire } from "../sim/bonsai/tree";
+import { forwardAt, pointAt, radiusAt, takesLast, toStrip, type Cut, type Deed, type Limb, type Wire } from "../sim/bonsai/tree";
+import { HABITS } from "../sim/bonsai/kinds";
 import type { SeasonName } from "../sim/season";
 import { climb, ease, lerp } from "../sim/math";
 import { bendTowards, heldAt, onScreen, type Bent } from "./bend";
 import { createBuds, wakesAt } from "./buds";
 import { createShears, type Bite } from "./shears";
 import type { Spot, TreeView } from "./treeView";
-import { whatGoes } from "./words";
+import { LAST, whatGoes } from "./words";
 
 export type Tool = "cut" | "clip" | "wire";
 
@@ -29,6 +30,8 @@ const SEEN = 0.5;
 const SAME_PX = 40;
 /** How long the shears take to go through the thinnest and the thickest wood, in seconds. */
 const THROUGH = [0.09, 0.42] as const;
+/** How far below dead wood one may point and still mean it. */
+const NEAR_DEAD = 0.07;
 /** Bending less than this is none. */
 const LEAST_BENT = 0.02;
 
@@ -37,6 +40,8 @@ const YOURS = "This branch will bend. Move slowly, or lift to leave it";
 const WAITS = "Hold here to bend the lit branch, or tap another one";
 
 const isTwig = ({ order, length }: Limb) => order >= 2 && length > 0.03;
+/** Where bare wood never wakes, what was shortened once is left, and only what grew from there is clipped. */
+const isTip = (limb: Limb) => isTwig(limb) && limb.cutAt === undefined;
 /** The finest twigs are for clipping. A click on their leaves means the branch that they stand on. */
 const canCut = ({ order }: Limb) => order <= 2;
 const canBend = ({ order, length }: Limb) => order <= 2 && length > 0.08;
@@ -101,8 +106,13 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
   let moved = true;
 
   const pick = (x: number, y: number, finger = false) => {
-    const spot = tree().pick(x, y, camera, window.innerWidth, window.innerHeight, tool === "cut" ? canCut : tool === "clip" ? isTwig : canBend, tool === "clip" ? undefined : marked?.limb, finger && tool !== "clip");
-    return spot && tool === "cut" ? means(spot) : spot;
+    const spot = tree().pick(x, y, camera, window.innerWidth, window.innerHeight, tool === "cut" ? canCut : tool === "clip" ? (HABITS[bonsai().kind].wakens ? isTwig : isTip) : canBend, tool === "clip" ? undefined : marked?.limb, finger && tool !== "clip");
+    if (!spot || tool !== "cut") return spot;
+    const meant = means(spot);
+    // Dead wood in its bark is stripped as a whole. Its end may be short, so pointing right below it is enough, or anywhere on a trunk that can't be cut further down.
+    const { dead } = tree().limbs[meant.limb]!;
+    const from = dead && (meant.from > dead.from - NEAR_DEAD || takesLast(tree().limbs, meant.limb, meant.from, bonsai().kind)) ? Math.max(meant.from, dead.from) : meant.from;
+    return toStrip(tree().limbs, meant.limb, from) ?? meant;
   };
   const placeOf = ({ limb, from }: Spot): Place => ({ name: tree().limbs[limb]!.name, from });
   const spotOf = ({ name, from }: Place): Spot | undefined => {
@@ -119,7 +129,7 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
     marked = goes;
     tree().mark(goes);
     moved = true;
-    if (tool === "cut") say(goes && whatGoes(tree().limbs, goes, tree().age));
+    if (tool === "cut") say(goes && whatGoes(tree().limbs, goes, tree().age, bonsai().kind));
   };
 
   /** Everything goes back to how it was before this touch. */
@@ -147,8 +157,14 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
   // Cutting
 
   const cut = (spot: Spot, at: number) => {
-    const limb = tree().limbs[spot.limb]!;
+    const { limbs } = tree();
+    const limb = limbs[spot.limb]!;
     waits = undefined;
+    if (toStrip(limbs, spot.limb, spot.from)) {
+      marked = undefined;
+      return done([...deeds(), { do: "strip", at, limb: limb.name, from: rounded(spot.from) }], "cut");
+    }
+    if (takesLast(limbs, spot.limb, spot.from, bonsai().kind)) return say(LAST);
     const thick = radiusAt(limb, spot.from, at);
     closing = { ...placeOf(spot), at, seconds: 0, lasts: calm() ? 0 : lerp(...THROUGH, ease(0.004, 0.07, thick)) };
     moved = true;
@@ -299,7 +315,10 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
       const seen = (event.timeStamp - was.since) / 1000 > SEEN;
       if (!was.touch || seen || was.again) return cut(was.spot, was.at);
       waits = { ...placeOf(was.spot), x: was.x, y: was.y };
-      say(`${whatGoes(tree().limbs, was.spot, was.at)}. Tap again to cut it here`);
+      const { limbs } = tree();
+      const { limb, from } = was.spot;
+      const what = whatGoes(limbs, was.spot, was.at, bonsai().kind);
+      say(what === LAST ? what : `${what}. Tap again to ${toStrip(limbs, limb, from) ? "strip it" : "cut it here"}`);
       return;
     }
     if (was.how === "wire" && was.touch && !was.works) {
@@ -394,7 +413,7 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
       const cuts = tool === "cut" && !closing && marked ? tree().limbs[marked.limb] : undefined;
       const wakes = buds.step(
         seconds,
-        cuts && `${cuts.name} ${marked!.from}`,
+        cuts && !cuts.dead ? `${cuts.name} ${marked!.from}` : undefined,
         () => wakesAt(bonsai(), cutOf(cuts!.name, marked!.from, tree().age), cuts!.regrows),
         tree().group.position,
         camera,

@@ -46,6 +46,19 @@ const YEAR = /* glsl */ `
   }
 `;
 
+/** Where a point of a candle is. They rise in spring, and by summer they have opened into the needles around them. */
+const CANDLES = /* glsl */ `
+  attribute vec4 grain;
+  uniform float year;
+  vec3 leafInYear(vec3 at) {
+    float late = -grain.w;
+    float size = year > 3.0 ? smoothstep(3.45 + late * 0.2, 3.8 + late * 0.2, year) : 1.0 - smoothstep(0.35 + late * 0.25, 0.7 + late * 0.25, year);
+    return grain.xyz + (at - grain.xyz) * size;
+  }
+`;
+/** Whether they stand. */
+export const candlesStand = (year: number): boolean => year > 3.6 || year < 0.6;
+
 const COLOURS = /* glsl */ `
   /** Its colour at this time of the year, as light or dark as it is in summer. */
   vec3 colourInYear(vec3 summer) {
@@ -66,25 +79,30 @@ const COLOURS = /* glsl */ `
   }
 `;
 
+/** What of a tree changes with the year: all its leaves, or its candles while the needles stay. */
+export type Changes = "leaves" | "candles";
+
 /** Lets the leaves on a material follow the year. `colours` is false for one that only casts a shadow. */
-export function followYear(material: THREE.Material, year: { value: number }, colours = true): void {
+export function followYear(material: THREE.Material, year: { value: number }, changes: Changes, colours = true): void {
   const { onBeforeCompile: before, customProgramCacheKey: key } = material;
-  material.customProgramCacheKey = () => `year ${key.call(material)}`;
+  material.customProgramCacheKey = () => `${changes} ${key.call(material)}`;
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
     shader.uniforms.year = year;
     // The bark brings the same attribute.
     shader.vertexShader = shader.vertexShader
       .replace("attribute vec4 grain;\n", "")
-      .replace("void main() {", `${YEAR}${colours ? COLOURS : ""}void main() {`)
+      .replace("void main() {", `${changes === "leaves" ? YEAR + (colours ? COLOURS : "") : CANDLES}void main() {`)
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nif (grain.w < 0.0) transformed = leafInYear(transformed);");
-    if (colours) shader.vertexShader = shader.vertexShader.replace("#include <color_vertex>", "#include <color_vertex>\nif (grain.w < 0.0) vColor.rgb = colourInYear(vColor.rgb);");
+    // Needles are duller and darker in the cold.
+    if (colours && changes === "candles") shader.vertexShader = shader.vertexShader.replace("#include <color_vertex>", "#include <color_vertex>\nif (grain.w == 0.0 && grain.y == 1.0) vColor.rgb *= mix(vec3(1.0), vec3(0.8, 0.84, 0.82), smoothstep(2.0, 3.0, year) * (1.0 - smoothstep(3.2, 3.9, year)));");
+    else if (colours) shader.vertexShader = shader.vertexShader.replace("#include <color_vertex>", "#include <color_vertex>\nif (grain.w < 0.0) vColor.rgb = colourInYear(vColor.rgb);");
   };
 }
 
 /** For the shadow of the tree. */
-export function yearShadow(year: { value: number }): THREE.Material {
+export function yearShadow(year: { value: number }, changes: Changes): THREE.Material {
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  followYear(depth, year, false);
+  followYear(depth, year, changes, false);
   return depth;
 }
