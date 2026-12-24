@@ -35,7 +35,8 @@ export function followOtherTabs(stopSaving: () => void, keepAside: (since: numbe
   });
   document.addEventListener("visibilitychange", reload);
   window.addEventListener("pagehide", () => {
-    if (stale !== undefined) keepAside(stale);
+    // Another tab may have saved a moment ago, and this one leaves before it hears of that.
+    keepAside(stale ?? Date.now());
   });
   // A page brought back by the Back button has not heard about saves in between.
   window.addEventListener("pageshow", (event) => {

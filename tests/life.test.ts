@@ -8,7 +8,7 @@ const item = (id: number, kind: string, age: number): Item => ({
   kind,
   seed: id,
   age,
-  trim: null,
+  trim: null, put: null,
   cut: null,
   moss: 0,
   model: null,

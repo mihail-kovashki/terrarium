@@ -11,6 +11,8 @@ const TRAVEL = 0.9;
 const MARGIN = 0.1;
 const LOWEST = 0.3;
 const BELOW_RIM = 0.4;
+/** So many pixels stay free above the rim when the camera comes as close as it may on its own. */
+const RIM_ROOM = 10;
 /** For a picture, it may go this far outside the glass, below the ground and above the rim, and the camera this many times further away. */
 const LOOSE = { out: 1.2, below: -0.6, above: 2.5, distance: 3 };
 
@@ -30,6 +32,8 @@ export interface OrbitCamera {
   nudge(azimuth: number, polar: number, zoom: number): void;
   /** Takes the shape of the window. In one that is narrower than the vessel, it sees more from top to bottom instead. */
   fit(aspect: number): void;
+  /** The part of the usual distance at which the vessel still just shows from side to side and up to its rim. */
+  closest(): number;
   /** Moves the picture up by some pixels, to make room for a bar below. */
   raise(pixels: number): void;
   /** Looks through a very long lens from far away, so that nothing gets smaller with distance and drawings can be measured. */
@@ -165,6 +169,18 @@ export function createOrbitCamera(
     },
     stay: () => void (trip = home = undefined),
     fit,
+    closest() {
+      const { distance, polar, at } = vessel.view;
+      const wide = 2 * vessel.half.x;
+      const sides = ((wide + 0.3) / (wide + 0.5)) * (narrowest / Math.max(camera.aspect, narrowest));
+      // The far side of the rim is what reaches furthest up in the picture.
+      const back = vessel.inner.at(-1)![0];
+      const across = Math.sin(polar) * (vessel.rim - at.y) + Math.cos(polar) * back;
+      const beyond = Math.sin(polar) * back - Math.cos(polar) * (vessel.rim - at.y);
+      const above = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (1 - (2 * (room.wanted + RIM_ROOM)) / canvas.clientHeight);
+      const rim = (across / above - beyond) / distance;
+      return Math.max(sides, rim);
+    },
     nudge(azimuth, polar, zoom) {
       trip = home = undefined;
       const now = current();
