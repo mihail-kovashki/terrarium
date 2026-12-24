@@ -337,6 +337,8 @@ A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was roc
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
 
+The glass of the jar was almost half of what was left, 386 of 842 KB. `scripts/pack-glass.mjs` packs it and the other vessels with meshopt, which Three.js can read: every triangle stays, and the jar takes 105 KB, plus 8 KB for the reader. Normals keep 14 bits, because 8 would show as bands in the reflections. In pictures of all six, fewer than 200 of 490,000 pixels differ by more than a hair, all of them along edges.
+
 ## Moss lies on slopes in whole cushions
 
 Moss followed every slope as a cloth would, so on a steep stone it was drawn out: long blades like grass, or bare green between short ones. Now each cushion is laid on the ground whole (`drapes` in `Shape`). It goes as far from the plant's foot as on level ground, but measured along the ground, stands out from the slope there, and follows what is under it. So moss reaches only a little way up or down a stone and has the same soft look everywhere. Moss in saved jars stays where it was and only looks different.
