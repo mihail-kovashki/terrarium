@@ -94,6 +94,10 @@ export function createEdit({ state, view, chosen, record, changed, fetch }: Opti
     get busy() {
       return before !== undefined;
     },
+    /** What is being done to the chosen things, once it has begun. */
+    get doing() {
+      return before && what;
+    },
     /** What is done after this is called by its name in the list of steps, unless one is given. */
     begin(name = "") {
       finish();

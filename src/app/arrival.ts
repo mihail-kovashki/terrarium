@@ -1,7 +1,10 @@
 import type { Wrapping } from "../render/wrapping";
 import type { Vessel } from "../sim/vessel";
 import type { Gift } from "../sim/parcel";
+import type { JarState } from "../sim/state";
+import type { Changes } from "../sim/whatChanged";
 import { keep, readKeptJson } from "./kept";
+import type { Coming } from "./comingBack";
 import type { Extra } from "./extras/extra";
 import type { Store } from "./storage";
 import type { Table } from "./unwrapping";
@@ -12,16 +15,27 @@ export const GIFT = "#jar=";
 const OPENED = "terrarium.opened";
 const MOST_OPENED = 200;
 
+/** What became of a jar that was unwrapped. The first two are a gift, and `own`, `again` and `older` were only looked at. */
+export type Accepted = "new" | "new, with others" | "takes" | "beside" | "own" | "again" | "older" | "not kept";
+
 /** A jar that came with the link and is still wrapped. */
 export interface Arrival {
   gift: Gift;
+  /** What was done to it since it was here, when that can be told. */
+  changes?: Changes;
+  /** Who did that: the one who had it in between, or "They" when there were more. */
+  by: string;
+  /** What it will do here when it is opened. */
+  how: Coming["how"];
   /** Stands in for the browser's storage, so that nothing is kept or replaced while the jar is wrapped. */
   store: Store;
   createWrapping(vessel: Vessel, seed: number): Wrapping;
   /** Lays it on the table, wrapped. */
   lay(table: Table): Extra;
-  /** Puts the jar in this browser and the one that was there on the shelf. Returns whether it is kept. */
-  accept(): "kept" | "kept beside others" | "not kept";
+  /** Puts the jar in this browser, without giving up any that is there. */
+  accept(): Accepted;
+  /** The jar as it is kept, once it was accepted. The page has it from before, without what was written in another window since. */
+  readonly kept: JarState | undefined;
 }
 
 let arrival: Arrival | undefined;
@@ -39,6 +53,7 @@ export function arrivalTrouble(): string | undefined {
 
 const TROUBLES = {
   cut: "Somebody sent you a jar, but the link was cut off on its way. Ask them for the jar as a file.",
+  older: "You have had this one before. The jar has gone on since, and it is still here.",
   newer: "Somebody sent you a jar from a newer version of the game. Load the page again, and it may open.",
 } as const;
 
@@ -67,7 +82,7 @@ export async function receive(): Promise<Arrival | undefined> {
   if (typeof result === "string") {
     trouble = TROUBLES[result];
     // One from a newer version stays in the address, and may open once the page has been loaded anew.
-    if (result === "cut") forgetAddress();
+    if (result !== "newer") forgetAddress();
   } else arrival = result;
   return arrival;
 }

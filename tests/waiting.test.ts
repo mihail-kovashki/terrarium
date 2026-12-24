@@ -1,3 +1,5 @@
+import { nextItem, placeItem } from "../src/sim/items";
+import { serialize } from "../src/sim/save";
 import { describe, expect, it } from "vitest";
 import { frameOf, LAST_LOOK, lastLookAt, NARROWEST, SHAPES, sizeOf } from "../src/app/waiting";
 import { openJar, SAVE_KEY, type Store } from "../src/app/storage";
@@ -52,19 +54,26 @@ describe("the last look at a player's own jar", () => {
     expect(lastLookAt({ ...look, narrowest: 0 }, jar, 1500, 1000)).toBeUndefined();
   });
 
-  it("makes room for a jar", () => {
-    const all = new Map<string, string>([[LAST_LOOK, "x".repeat(50_000)]]);
+  it("gives way when the browser is full and the jar has changed", () => {
+    const all = new Map<string, string>();
+    let room = Infinity;
     const store: Store = {
       getItem: (key) => all.get(key) ?? null,
       setItem(key, value) {
         const others = [...all].reduce((sum, [name, text]) => sum + (name === key ? 0 : text.length), 0);
-        if (others + value.length > 52_000) throw new Error("full");
+        if (others + value.length > room) throw new Error("full");
         all.set(key, value);
       },
     };
-    const opened = openJar(() => store, 0, 7);
-    expect(opened.save(opened.state)).toBe(true);
-    expect(all.get(SAVE_KEY)?.length).toBeGreaterThan(2_000);
+    const { state, save } = openJar(() => store, 0, 7);
+    expect(save(state)).toBe(true);
+    all.set(LAST_LOOK, "x".repeat(20_000));
+    // Not a letter more.
+    room = [...all.values()].join("").length;
+    placeItem(state, nextItem(state, "fern", { x: 0.2, z: 0.1, scale: 1 }));
+    expect(save(state)).toBe(true);
+    expect(all.get(SAVE_KEY)).toBe(serialize(state));
     expect(all.get(LAST_LOOK)).toBe("");
   });
+
 });

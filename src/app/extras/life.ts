@@ -1,17 +1,18 @@
-import { Vector3, type Scene } from "three";
+import type { Scene } from "three";
 import { landscapeOf, type Landscape } from "../../landscape";
 import { askCalm } from "../../render/calm";
 import { createFindsView } from "../../render/finds";
 import type { ItemsView } from "../../render/items";
 import { live, type Climate, type Find } from "../../sim/finds";
 import type { Lately } from "../../sim/draws";
-import { whatGrew, type Change, type Grown } from "../../sim/grown";
+import { whatGrew, type Grown } from "../../sim/grown";
 import { DAY_MS } from "../../sim/growth";
 import { createRandom, deriveSeed } from "../../sim/random";
 import type { SeasonName } from "../../sim/season";
 import type { JarState } from "../../sim/state";
 import { asTold, findNewsOf, fitsSeason, isNews, newsOf, said, sayNews } from "../findWords";
 import type { Notice, Sight } from "../notice";
+import { sightOf } from "../sights";
 import { NOW, RESTS, type Extra } from "./extra";
 
 /** Something that came by itself while the player was away. */
@@ -28,20 +29,23 @@ const CLIMATES: Record<string, Climate> = {
   "Meadows and gardens": { flower: 4, shoot: 3, leaves: 2, mushrooms: 1, snail: 2 },
   "Dry places": { bloom: 5, shoot: 3 },
   "Mountains and moors": { flower: 2, shoot: 3, leaves: 1, mushrooms: 1, snail: 1 },
-  Coasts: { shoot: 3, snail: 2, flower: 1 },
-  Water: { shoot: 3, snail: 2, leaves: 1 },
-  Winter: { shoot: 3, acorn: 1 },
+  Coasts: { shell: 4, shoot: 3, flower: 1, feather: 1, flowers: ["thrift"] },
+  Water: { shoot: 3, shell: 3, snail: 1, leaves: 1 },
+  Winter: { shoot: 3, cone: 2, feather: 1 },
   Night: { mushrooms: 3, shoot: 3, snail: 1 },
   Storybook: { mushrooms: 4, snail: 3, flower: 2, shoot: 2 },
   Imagined: { shoot: 3, mushrooms: 2, snail: 2, flower: 1 },
 };
 const ELSEWHERE: Climate = { shoot: 1 };
-/** Where snow always lies, nothing sprouts. */
-const ALWAYS_SNOW: Climate = { acorn: 1 };
+/** Where snow always lies, only crocuses come through it. */
+const ALWAYS_SNOW: Climate = { flower: 3, cone: 2, feather: 1, flowers: ["crocus"], inSnow: true };
+/** On sand far from any sea it is as in the dry places, whatever else a landscape is about. */
+const DESERT = "Dry places";
 /** Nothing of the land comes up in an aquarium. */
-const UNDER_WATER: Climate = { shoot: 3, snail: 1 };
+const UNDER_WATER: Climate = { shoot: 3, shell: 2, snail: 1 };
 
-export const climateOf = ({ group, seasons, ground }: Landscape): Climate => (!seasons && ground.sound === "snow" ? ALWAYS_SNOW : CLIMATES[group] ?? ELSEWHERE);
+export const climateOf = ({ group, seasons, ground, comes }: Landscape): Climate =>
+  comes ?? (!seasons && ground.sound === "snow" ? ALWAYS_SNOW : CLIMATES[seasons === "desert" ? DESERT : group] ?? ELSEWHERE);
 
 /** After less than this nobody looks for a difference. */
 const A_WHILE = DAY_MS / 6;
@@ -83,19 +87,6 @@ export function createLife({ state, items, scene, notice, waits, hand, season, l
   /** Looks for something to say, a little every frame. */
   let telling: Generator<void, void> | undefined;
 
-  const sightOf = ({ id }: Change): Sight => {
-    const size = items.extentOf(id);
-    return {
-      // Its middle, and from far enough away to see all of it.
-      at: () => {
-        const top = items.topOf(id, new Vector3());
-        return top?.setY(top.y - items.extentOf(id)!.y / 2);
-      },
-      from: (at) => ({ azimuth: Math.atan2(at.x, at.z) }),
-      distance: 1.2 + 1.7 * Math.max(size?.x ?? 0, size?.y ?? 0, size?.z ?? 0),
-    };
-  };
-
   /** Says what is new, if anything is worth a word that was not just said. */
   function* tell(fresh: readonly Find[], passed: number, away: boolean): Generator<void, void> {
     const before = said.read(state.seed);
@@ -109,7 +100,7 @@ export function createLife({ state, items, scene, notice, waits, hand, season, l
     if (line === undefined) return;
     const kind = state.items.find(({ id }) => id === change?.id)?.kind;
     said.keep(state.seed, [...(change && kind ? [newsOf(kind, change)] : []), ...(find ? [findNewsOf(find)] : [])]);
-    const sights: Sight[] = change ? [sightOf(change)] : [];
+    const sights: Sight[] = change ? [sightOf(items, change.id)] : [];
     if (find) sights.push({ at: () => view.placeOf(find), from: () => ({ azimuth: view.sideOf(find) }) });
     notice.say(line, sights);
   }

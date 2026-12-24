@@ -16,6 +16,8 @@ import { createDay } from "./app/extras/day";
 import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
+import { createGiving } from "./app/giving";
+import { sightOf } from "./app/sights";
 import { createFullSize } from "./app/extras/fullSize";
 import { createHands } from "./app/extras/hands";
 import { createLife } from "./app/extras/life";
@@ -316,6 +318,9 @@ const lately = createLately(state.seed);
 /** Whatever lies over the jar. Each is added below, once all of them are there. */
 const covers = createCovers();
 
+/** Whether this is the whole game, or the one with its experiments off. */
+const whole = tryouts.whole || tryouts.on("together");
+
 /** Experiments that need no line of their own here. */
 const found = makeExtras(tryouts, {
   canvas,
@@ -325,7 +330,7 @@ const found = makeExtras(tryouts, {
   state,
   items: itemsView,
   sounds,
-  whole: tryouts.whole || tryouts.on("together"),
+  whole,
   lately,
   pick,
   look: () => look.now,
@@ -333,10 +338,7 @@ const found = makeExtras(tryouts, {
   covers,
   dragging: () => arrange.dragging || ground.dragging,
   atDusk: () => residents?.atDusk() ?? state,
-  putDown() {
-    settle();
-    ground.shape(false);
-  },
+  putDown,
   dress: showLandscape,
   changed: () => autosave.changed(),
 });
@@ -463,6 +465,12 @@ function refreshBar() {
   otherShape.textContent = POSES.test(arrange.carrying?.models[0] ?? "") ? "Another pose" : "Another shape";
   bench?.refresh();
   welcome?.refresh();
+}
+
+/** Puts down every tool and whatever is being dragged. */
+function putDown() {
+  settle();
+  ground.shape(false);
 }
 
 /** Whether there is something in the jar, or on its way there. */
@@ -744,17 +752,29 @@ const gift = arrival?.lay({
   orbit,
   vessel,
   calm: () => calm.matches,
+  show(line, ids) {
+    const mark = (id: number) => (on: boolean) => {
+      const item = findItem(state, id);
+      soilView.ring(on && item ? { x: item.x, z: item.z, radius: reachOf(item) + 0.05 } : null);
+    };
+    notice.say(line, ids.map((id) => ({ ...sightOf(itemsView, id), mark: mark(id) })));
+    notice.lead();
+  },
   heard: moments,
   warm(amount) {
     warmth = amount;
     look.showLight();
   },
-  accepted(kept) {
+  accepted(kept, as) {
+    // What was written in another window while this one was still wrapped.
+    if (as) Object.assign(state, { pages: as.pages, words: as.words, hands: as.hands, finds: as.finds, livedTo: as.livedTo });
     jarMenu.saved(kept);
     if (kept) autosave.changed();
   },
 });
 if (gift?.cover) covers.add(gift.cover);
+// Whoever was given a jar can send it back, also without the switch.
+if (tryouts.on("gift") || state.hands.length > 0) createGiving({ state, putDown, changed: autosave.changed, whole });
 
 const fullSize = tryouts.on("fullsize") ? createFullSize({ scene, items: itemsView, arrange }) : undefined;
 

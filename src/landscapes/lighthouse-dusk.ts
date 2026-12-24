@@ -35,6 +35,8 @@ export default {
   water: { level: 0.42, shallow: "#4f6f9c", deep: "#142a62", clear: 0.2, mirror: 0.62 },
   sounds: ["waves"],
   seasons: "coast",
+  // The sea is too dark to see a shell on its floor.
+  comes: { flower: 3, shoot: 3, feather: 2, flowers: ["thrift"], steepest: 1.3 },
   first: ["ornament-lighthouse", "thrift", "cushion", "dry-grass", "rock-basalt", "ornament-boat"],
   sample: [
     ["ornament-lighthouse-standing", 0.3, -0.34, 1.7, 0.2],
