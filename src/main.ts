@@ -636,7 +636,7 @@ const hands = tryouts.on("hands")
 
 const extras: readonly Extra[] = [seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
-/** Anything the player does may change the picture, so it is drawn for this long afterwards. */
+/** Anything the player does may change the picture, so it is drawn at every moment for this long afterwards. */
 const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
@@ -646,13 +646,20 @@ const SETTLE_MS = 6000;
 /** Fish beat their tails, and sails turn, too quickly for fewer than 30 pictures a second. */
 const QUICK_FRAME_MS = 32;
 let touched = performance.now();
+/** When the player last did something that may change the picture. A hand that only passes over the jar changes nothing. */
+let acted = touched;
+/** What was lit up in the last picture. */
+let attention = itemsView.attention;
 let drawn = -Infinity;
 /** Whether the jar may look different from its picture in the corner of the bench. */
 let changedLook = true;
 /** The picture waits until the player has paused for this long. */
 const PORTRAIT_AFTER_MS = 1000;
 for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "keydown", "click", "resize", "focus"]) {
-  window.addEventListener(type, () => void (touched = performance.now()), { capture: true, passive: true });
+  window.addEventListener(type, (event) => {
+    touched = performance.now();
+    if (type !== "pointermove" || (event as PointerEvent).buttons > 0 || ground.inHand() || arrange.carrying) acted = touched;
+  }, { capture: true, passive: true });
 }
 
 // The frame around the jar is for who goes from place to place with Tab, and not for a key pressed after a click.
@@ -682,6 +689,10 @@ renderer.setAnimationLoop((now) => {
   const moving = itemsView.step(state.soil, seconds) || !!comeBack?.on;
   // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
   const quiet = now - touched;
+  // Pointing at something lights it up, and that takes one picture.
+  const noticed = itemsView.attention !== attention;
+  attention = itemsView.attention;
+  const acting = now - acted <= AFTER_INPUT_MS;
   const awake = calm.matches ? 0 : Math.min(Math.max((LIVELY_MS - quiet) / SETTLE_MS, 0), 1);
   drift += seconds * awake;
   const frame: Frame = { now, seconds, drift, awake, quiet, busy: shaping || moving, watching };
@@ -695,12 +706,12 @@ renderer.setAnimationLoop((now) => {
   const stirred = look.blows && state.items.some(({ model }) => stirs(model));
   const lively = air.lively || seasons?.lively || look.rains || fish?.out || stirred || (look.blows && plantsIn(state).length > 0);
   if (lively && awake > 0) wanted.push(fish?.out || stirred ? QUICK_FRAME_MS : look.every);
-  if (turning || falling || frame.busy || spreading || quiet <= AFTER_INPUT_MS) wanted.push(NOW);
+  if (turning || falling || frame.busy || spreading || acting || noticed) wanted.push(NOW);
   if (now - drawn < Math.min(STILL_MS, ...wanted)) return;
 
   for (const extra of extras) extra.draw?.(frame, (now - drawn) / 1000);
   // The shade under things only changes when one of them does.
-  if (moving || (!turning && quiet <= AFTER_INPUT_MS)) shade.update();
+  if (moving || (!turning && acting)) shade.update();
   const flows = wanted.includes(NOW) && !frame.busy;
   if (flows && flowing) pace.frame(now - drawn);
   flowing = flows;
@@ -709,8 +720,8 @@ renderer.setAnimationLoop((now) => {
   exactPanel.refresh();
   precise.follow();
   renderer.render(scene, orbit.camera);
-  if (quiet <= PORTRAIT_AFTER_MS || frame.busy || turning) changedLook = true;
-  else if (bench && changedLook && !ground.inHand()) {
+  if (acting || frame.busy || turning) changedLook = true;
+  else if (bench && changedLook && quiet > PORTRAIT_AFTER_MS && !ground.inHand()) {
     bench.portray(canvas, orbit.camera);
     changedLook = false;
   }
