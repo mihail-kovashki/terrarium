@@ -45,6 +45,8 @@ const MOST = 6;
 const MOST_SHOOTS = 3;
 /** Only a plant that is grown this far flowers, sheds leaves or has young ones. */
 const GROWN = 0.4;
+/** How seldom a cactus flowers when it could. Then it is something special. */
+const RARELY = 0.3;
 /** Room around each, to the glass and to everything else. */
 const ROOM = 0.06;
 const STEEPEST = 0.5;
@@ -116,6 +118,7 @@ function happen(state: JarState, climate: Climate, water: number | undefined, th
     let left = random() * choices.reduce((sum, { weight }) => sum + weight, 0);
     const at = Math.max(choices.findIndex(({ weight }) => (left -= weight) < 0), 0);
     const { what, beside } = choices.splice(at, 1)[0]!;
+    if (what === "bloom" && random() >= RARELY) continue;
     const item = beside[Math.floor(random() * beside.length)]!;
     const seed = Math.floor(random() * 2 ** 32);
     const place = what === "bloom" ? item : what === "leaves" ? spot(state, item, water, there, random, 0.02) : spot(state, item, water, there, random, 0.05);

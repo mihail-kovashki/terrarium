@@ -18,6 +18,10 @@ export interface OrbitCamera {
   view(): View;
   /** Travels to another view. What is left out stays as it is. */
   travel(to: Partial<View>): void;
+  /** Goes to have a look at something. Until the player takes over, that is not where they want to stand. */
+  visit(to: Partial<View>): void;
+  /** Where the jar should be seen from the next time: as now, or as before a visit. */
+  home(): View;
   /** Turns and tilts by these angles, and zooms by a factor. */
   nudge(azimuth: number, polar: number, zoom: number): void;
   /** Takes the shape of the window. In one that is narrower than the vessel, it sees more from top to bottom instead. */
@@ -81,7 +85,9 @@ export function createOrbitCamera(
   let trip: { from: View; to: View; part: number } | undefined;
   const calm = askCalm();
   // The player's own hand always comes first.
-  controls.addEventListener("start", () => void (trip = undefined));
+  controls.addEventListener("start", () => void (trip = home = undefined));
+  /** The view that a visit set out from. */
+  let home: View | undefined;
 
   /** Moves what the camera circles back into the jar, and the camera with it. */
   const shift = new THREE.Vector3();
@@ -118,7 +124,14 @@ export function createOrbitCamera(
     camera,
     controls,
     view: current,
+    home: () => home ?? current(),
+    visit(to) {
+      const from = home ?? trip?.to ?? current();
+      this.travel(to);
+      home = from;
+    },
     travel(to) {
+      home = undefined;
       const from = current();
       highest = Math.max(usual, to.at?.y ?? usual);
       // The short way round.
@@ -128,7 +141,7 @@ export function createOrbitCamera(
     },
     fit,
     nudge(azimuth, polar, zoom) {
-      trip = undefined;
+      trip = home = undefined;
       const now = current();
       show({
         at: now.at,

@@ -502,7 +502,11 @@ While the ground is shaped, every plant near the brush is fitted to it again, po
 
 With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence says what is new, and leads to it.
 
-That sentence speaks of the player's own plants first: a fern unrolled two new fronds, the poppy came into flower, the birch grew taller, the moss filled out. `src/sim/grown.ts` grows up to four plants as they were and as they are now and compares the two, so it only says what can be seen. A flower that opened comes first, and otherwise the plants take turns. A find is named beside a plant about three times in ten, and in half of the visits when no plant has changed. The others are left to be discovered.
+That sentence speaks of the player's own plants first: a fern unrolled two new fronds, the poppy came into flower, the birch grew taller, the moss filled out. `src/sim/grown.ts` grows up to four plants as they were and as they are now and compares the two, so it only says what can be seen. A flower that opened comes first, and otherwise the plants take turns. A find is named beside a plant about three times in ten, and in half of the visits when no plant has changed. The others are left to be discovered, and the line never says how many there are.
+
+What a line spoke of is kept in the browser for each jar, and the next line speaks of something else or stays away. After five days or more in which nearly every plant grew a good deal, it begins with "Everything grew while you were away". With `year` it names what only an old plant does: a poppy that seeded itself, moss that started a new cushion. A cactus flowers in three of ten cases in which it could, or every line in the desert would speak of it.
+
+"Show me" is a visit. Until the player takes hold of the camera, the jar keeps the view from before (`home` in `src/render/camera.ts`), for the next time and for its picture, and the last press leads back there.
 
 ## A jar keeps a page of itself at certain ages
 

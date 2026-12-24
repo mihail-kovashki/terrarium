@@ -1,36 +1,68 @@
 import type { Find, FindName } from "../sim/finds";
-import type { Change } from "../sim/grown";
-import type { Item } from "../sim/items";
+import type { Change, Grown } from "../sim/grown";
+import type { Item, ItemKind } from "../sim/items";
 import { SPECIES } from "../sim/species";
 
+/** Names that read oddly in the middle of a sentence. */
+const CALLED: Partial<Record<ItemKind, string>> = { cherry: "cherry tree", grass: "grass", flytrap: "Venus flytrap", maple: "Japanese maple" };
+/** Of these there is more or less, and never one or two. */
+const UNCOUNTED: ReadonlySet<ItemKind> = new Set([
+  "bamboo", "clover", "coral", "brain-coral", "dry-grass", "edelweiss", "feather-grass", "grass", "heather", "kelp", "lavender", "lichen", "moss", "papyrus", "rice", "thrift", "water-grass", "wheat",
+]);
+/** What lies among these lies in them. */
+const LOW: ReadonlySet<ItemKind> = new Set(["baby-tears", "clover", "dry-grass", "feather-grass", "grass", "heather", "lichen", "moss"]);
+
+const labelOf = (kind: ItemKind): string => CALLED[kind] ?? (SPECIES.get(kind)?.label ?? "plant").toLowerCase();
+/** A label such as "Daisies" already speaks of several. */
+const isPlural = (kind: ItemKind): boolean => !UNCOUNTED.has(kind) && /[^su]s$/.test(labelOf(kind)) && kind !== "cypress";
+
+/** Several of a kind that has a name for one. */
+export function pluralOf(kind: ItemKind): string {
+  const label = labelOf(kind);
+  if (UNCOUNTED.has(kind) || isPlural(kind)) return label;
+  if (label.endsWith("cactus")) return label.replace(/us$/, "i");
+  if (/[^aeiou]y$/.test(label)) return label.replace(/y$/, "ies");
+  return label + (/(s|sh|ch|x)$/.test(label) ? "es" : "s");
+}
+
 /** Says what something is called in the middle of a sentence. */
-function nameOf(item: Item | undefined): string | undefined {
-  if (item?.kind === "rock") return "a stone";
-  if (item?.kind === "wood") return "the wood";
-  const label = item && SPECIES.get(item.kind)?.label;
-  return label && `the ${label.toLowerCase()}`;
+export function nameOf(item: Item, items: readonly Item[]): string {
+  const { kind } = item;
+  if (kind === "rock") return "a stone";
+  if (kind === "wood") return "the wood";
+  if (!SPECIES.has(kind)) return "it";
+  if (items.filter((other) => other.kind === kind).length < 2) return `the ${labelOf(kind)}`;
+  return `${UNCOUNTED.has(kind) || isPlural(kind) ? "some" : "one"} of the ${pluralOf(kind)}`;
+}
+
+/** A part of a sentence: who, and what they did. */
+type Words = [who: string, did: string];
+
+function besideOf(item: Item | undefined, items: readonly Item[]): string {
+  if (!item) return "";
+  if (LOW.has(item.kind)) return ` in the ${labelOf(item.kind)}`;
+  return SPECIES.has(item.kind) || item.kind === "rock" || item.kind === "wood" ? ` beside ${nameOf(item, items)}` : "";
 }
 
 /** `named` is the item that the sentence has just spoken of. */
-function wordsFor({ what, by, plant }: Find, items: readonly Item[], named?: number): string {
+function wordsFor({ what, by, plant }: Find, items: readonly Item[], named?: number): Words {
   const item = items.find(({ id }) => id === by);
-  const name = nameOf(item);
-  const beside = name ? ` beside ${by === named ? "it" : name}` : "";
+  const beside = item && by === named ? " beside it" : besideOf(item, items);
   switch (what) {
     case "mushrooms":
-      return `mushrooms came up${beside}`;
+      return ["mushrooms", `came up${beside}`];
     case "shoot":
-      return `a new shoot came up${beside}`;
+      return ["a new shoot", `came up${beside}`];
     case "flower":
-      return `${(SPECIES.get(plant!)?.label ?? "flowers").toLowerCase()} came up${beside}`;
+      return [plant ? pluralOf(plant) : "flowers", `came up${beside}`];
     case "bloom":
-      return `${name ?? "a cactus"} came into flower`;
+      return [item ? nameOf(item, items) : "a cactus", "came into flower"];
     case "leaves":
-      return `${name ?? "a tree"} dropped a few ${item?.kind === "cherry" || item?.kind === "apple" ? "petals" : "leaves"}`;
+      return [item ? nameOf(item, items) : "a tree", `dropped a few ${item?.kind === "cherry" || item?.kind === "apple" ? "petals" : "leaves"}`];
     case "acorn":
-      return `an acorn turned up${beside}`;
+      return ["an acorn", `turned up${beside}`];
     case "snail":
-      return `a snail left its shell${beside}`;
+      return ["a snail", `left its shell${beside}`];
   }
 }
 
@@ -39,29 +71,42 @@ const TOLD: readonly FindName[] = ["bloom", "mushrooms", "flower", "shoot", "sna
 /** In the order in which they are told and shown. */
 export const asTold = (finds: readonly Find[]): Find[] => [...finds].sort((a, b) => TOLD.indexOf(a.what) - TOLD.indexOf(b.what));
 
-const COUNT = ["", "a new frond", "two new fronds", "three new fronds", "four new fronds"];
+const COUNT = ["", "", "two ", "three ", "four "];
+const some = (many: number, what: string): string => (many === 1 ? `a new ${what}` : `${COUNT[many] ?? "many "}new ${what}s`);
 
-function wordsOf({ id, did, fronds = 0 }: Change, items: readonly Item[]): string {
-  const name = nameOf(items.find((item) => item.id === id));
+function wordsOf({ id, did, many = 1 }: Change, items: readonly Item[]): Words {
+  const item = items.find((one) => one.id === id)!;
+  const who = nameOf(item, items);
   switch (did) {
     case "flowered":
-      return `${name} came into flower`;
+      return [who, "came into flower"];
     case "unrolled":
-      return `${name} unrolled ${COUNT[fronds] ?? "many new fronds"}`;
+      return [who, `unrolled ${some(many, "frond")}`];
+    case "seeded":
+      return [who, `seeded ${isPlural(item.kind) ? "themselves" : "itself"}`];
+    case "cushioned":
+      return [who, `started ${some(many, "cushion")}`];
     case "taller":
-      return `${name} grew taller`;
+      return [who, "grew taller"];
     case "fuller":
-      return `${name} filled out`;
+      return [who, "filled out"];
   }
 }
 
+/** Knows a piece of news again, so that the same is not told twice running. */
+export const newsOf = (kind: ItemKind, { did }: Change): string => `${kind} ${did}`;
+export const findNewsOf = ({ what }: Find): string => what;
+
 /**
- * A quiet word about what happened. The player's own plants come first. Of
- * several things that came by themselves it names one, and leaves the rest to be found.
+ * A quiet word about what happened, or nothing. The player's own plants come
+ * first. Of what came by itself it names one thing at most, and leaves the rest
+ * to be come upon.
  */
-export function sayNews(change: Change | undefined, finds: readonly Find[], items: readonly Item[], away: boolean): string {
-  const told = [...(change ? [wordsOf(change, items)] : []), ...finds.map((find) => wordsFor(find, items, change?.id))];
-  const start = away ? "While you were away," : "Meanwhile,";
-  if (told.length === 2) return `${start} ${told[0]} and ${told[1]}.`;
-  return `${start} ${told[0]}.${told.length > 2 ? " There is more to find." : ""}`;
+export function sayNews({ change, everything }: Grown, find: Find | undefined, items: readonly Item[], away: boolean): string | undefined {
+  const [first, second] = [...(change ? [wordsOf(change, items)] : []), ...(find ? [wordsFor(find, items, change?.id)] : [])];
+  const start = away ? "While you were away" : "Meanwhile";
+  const [who, did] = first ?? [];
+  const news = first && `${who} ${did}${second ? ` and ${second[0] === who ? "" : `${second[0]} `}${second[1]}` : ""}.`;
+  if (!everything) return news && `${start}, ${news}`;
+  return `${away ? "Everything grew while you were away" : "Everything has grown meanwhile"}.${news ? ` ${news[0]!.toUpperCase()}${news.slice(1)}` : ""}`;
 }

@@ -30,13 +30,17 @@ export function createNotice(orbit: OrbitCamera) {
     timer = window.setTimeout(hide, READ_MS);
   };
   look.addEventListener("click", () => {
-    const sight = sights[next++ % sights.length];
+    if (next === sights.length) {
+      orbit.travel(orbit.home());
+      return hide();
+    }
+    const sight = sights[next++];
     const at = sight?.at();
     if (!at) return hide();
     const { distance = CLOSE } = sight!;
     const { azimuth, polar = 1.12 } = sight!.from?.(at, distance) ?? {};
-    orbit.travel({ at: { x: at.x, y: at.y + 0.08, z: at.z }, distance, polar, ...(azimuth === undefined ? {} : { azimuth }) });
-    look.textContent = sights.length > 1 ? "Show the next" : "Show me";
+    orbit.visit({ at: { x: at.x, y: at.y + 0.08, z: at.z }, distance, polar, ...(azimuth === undefined ? {} : { azimuth }) });
+    look.textContent = next < sights.length ? "Show the next" : "Go back";
     linger();
   });
   document.querySelector("#noticed-close")!.addEventListener("click", hide);
@@ -53,6 +57,7 @@ export function createNotice(orbit: OrbitCamera) {
       next = 0;
       text.textContent = line;
       look.textContent = "Show me";
+      look.hidden = to.length === 0;
       words.hidden = false;
       linger();
     },
