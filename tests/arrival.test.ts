@@ -95,4 +95,35 @@ describe("a plant that is put in by hand", () => {
     expect(settledAt(20)).toBeGreaterThan(0.4);
     expect(settledAt(SETTLES_S)).toBe(1);
   });
+
+  it("opens in few steps, one plant at a time, and glides between them", () => {
+    const jar = createJar(3, 0);
+    const view = new ItemsView(jar);
+    const kinds = ["fern", "tulip", "moss", "maple", "vine", "fern", "lavender", "clover"];
+    for (const [i, kind] of kinds.entries()) {
+      const place = { x: Math.cos(i * 2.4) * 0.5, z: Math.sin(i * 2.4) * 0.5, scale: 1 };
+      const item: Item = { ...nextItem(jar, kind, place), age: arrivalAge(kind) };
+      view.arrive(item);
+      placeItem(jar, item);
+      view.sync(jar);
+    }
+    type Drawn = { geometry: { getAttribute(name: string): { array: ArrayLike<number> } }; scale: { y: number } };
+    const plants = view.group.children as unknown as Drawn[];
+    // Only shaping a plant anew writes its normals.
+    const drawnAs = () => plants.map(({ geometry }) => Float32Array.from(geometry.getAttribute("normal").array).reduce((sum, n, i) => sum + n * ((i % 97) + 1), 0));
+    const tops = () => plants.map(({ geometry, scale }) => tall(geometry.getAttribute("position").array) * scale.y);
+    for (let i = 0; i < 90; i++) view.step(jar.soil, 1 / 30);
+    let [shapes, heights, steps, furthest] = [drawnAs(), tops(), 0, 0];
+    for (let i = 0; i < (SETTLES_S + 5) * 30; i++) {
+      view.step(jar.soil, 1 / 30);
+      const [now, high] = [drawnAs(), tops()];
+      const changed = now.filter((one, k) => one !== shapes[k]).length;
+      expect(changed).toBeLessThanOrEqual(1);
+      steps += changed;
+      furthest = Math.max(furthest, ...high.map((top, k) => Math.abs(top - heights[k]!)));
+      [shapes, heights] = [now, high];
+    }
+    expect(steps / kinds.length).toBeLessThan(25);
+    expect(furthest).toBeLessThan(0.012);
+  });
 });

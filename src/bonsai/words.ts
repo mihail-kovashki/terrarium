@@ -19,26 +19,15 @@ export function whatGoes(limbs: readonly Limb[], { limb, from }: Spot, now: numb
   return twigs === 0 ? grown : `${grown}, with ${count(twigs, "twig")}`;
 }
 
-/** The shoots that came from cuts between two ages: at a cut, from a bud that a cut woke, or on from a clipped twig. */
-export const answersBetween = (limbs: readonly Limb[], from: number, to: number): Set<number> =>
-  new Set(
-    limbs.flatMap(({ name, born, again }, i) => {
-      const since = again ? again.at : /[~+][^/]*$/.test(name) ? born : -1;
-      return since > from && since <= to ? [i] : [];
-    }),
-  );
-
-export const answerWords = (shoots: number): string => (shoots === 1 ? "A new shoot has come where you cut" : `${shoots} new shoots have come where you cut`);
-
 /** A trunk is called "0", or "0~1a" after it was cut and grew on. */
-const TRUNK = /^0(?:~\d+a)*$/;
-const BRANCH = /^0(?:~\d+a)*(?:\/r?\d+|~\d+[b-d])(?:~\d+[a-d])*$/;
+export const TRUNK = /^0(?:~\d+a)*$/;
+export const BRANCH = /^0(?:~\d+a)*(?:\/r?\d+|~\d+[b-d]|!\d+)(?:~\d+[a-d])*$/;
 /** The last thing that was done, in a few words. All of one stroke counts. */
 export function deedWords(deeds: readonly Deed[]): string {
-  const last = deeds.at(-1);
+  const last = deeds.findLast((deed) => deed.do !== "sprout");
   if (!last) return "";
   if (last.do === "wire") return BRANCH.test(last.limb) ? "A branch bent" : "A twig bent";
-  const many = deeds.filter(({ at }) => at === last.at).length;
+  const many = deeds.filter(({ at, do: what }) => at === last.at && what === "cut").length;
   if (many > 1) return `${many} twigs clipped`;
   return TRUNK.test(last.limb) ? "The top cut" : BRANCH.test(last.limb) ? "A branch cut" : "A twig cut";
 }
@@ -50,6 +39,9 @@ export const AFTER_IN: Record<SeasonName, string> = {
   autumn: "It is getting ready to sleep, so new shoots come in about a week",
   winter: "What is left has all its strength, so strong shoots will come",
 };
+
+/** When so much went that bare wood will wake. */
+export const WAKING = "Hardly a leaf is left there, so new shoots will come from the bare wood itself, within a week or two";
 
 /** What the first tree asks for, one after the other. */
 const ASKS = [

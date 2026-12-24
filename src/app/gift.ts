@@ -7,6 +7,7 @@ import { nameOfJar, renameJar } from "./names";
 import { isWhole } from "./release";
 import { openJar, SAVE_KEY, type Store } from "./storage";
 import { layOnTable } from "./unwrapping";
+import { growingIsKnown } from "./welcome";
 
 /** Unwraps what a link carries, as far as the table. Nothing is kept yet. Says why when it can't be opened. */
 export function openGift(letters: string, { kept }: { kept(): void }, getStore: () => Store = () => window.localStorage): Arrival | "cut" | "newer" {
@@ -45,6 +46,8 @@ export function openGift(letters: string, { kept }: { kept(): void }, getStore: 
       }
       if (gift.name && !nameOfJar(gift.state.seed)) renameJar(gift.state.seed, gift.name);
       kept();
+      // The note beside it says that the jar goes on growing here.
+      growingIsKnown();
       return here.hasBefore() ? "kept beside others" : "kept";
     },
   };

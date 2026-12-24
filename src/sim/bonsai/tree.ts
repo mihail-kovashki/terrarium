@@ -12,7 +12,7 @@ import { HABITS, type Habit, type TreeKind } from "./kinds";
  * It grows as wood does: only at the tips. A place on a limb never moves once it is
  * there, so growth can add to what the player shaped and never undo it.
  */
-export type Deed = Cut | Wire;
+export type Deed = Cut | Wire | Sprout;
 
 /** Everything on a limb beyond this place went. */
 export interface Cut {
@@ -38,8 +38,17 @@ export interface Wire {
   rise: number;
 }
 
+/** Bare wood woke here, because hardly anything was left to carry leaves. It is the tree's answer to a cut and stands beside it, so that both are taken back together. */
+export interface Sprout {
+  do: "sprout";
+  at: number;
+  limb: string;
+  from: number;
+  in?: SeasonName;
+}
+
 export interface Limb {
-  /** Where it comes from: "0" is the trunk, "0/3" is on its third bud, and "0/3~1a" grew where that was cut. Never changes. */
+  /** Where it comes from: "0" is the trunk, "0/3" is on its third bud, "0/3~1a" grew where that was cut, and "0!2" from bare wood. Never changes. */
   name: string;
   /** The seed of all that is on it and not on another limb. */
   seed: number;
@@ -116,7 +125,7 @@ export const ANSWERS: Record<SeasonName, Answer> = {
   // All its strength is saved up for what is left.
   winter: { ...USUAL, long: 1.18, hard: [0.05, 0.35] },
 };
-const answerTo = (cut: Cut | undefined): Answer => (cut?.in ? ANSWERS[cut.in] : USUAL);
+const answerTo = (cut: Cut | Sprout | undefined): Answer => (cut?.in ? ANSWERS[cut.in] : USUAL);
 
 interface Plan {
   name: string;
@@ -162,6 +171,9 @@ const HEFT = 0.35;
 /** Leaves in the shade begin to go after this many days without a cut nearby, have gone after so many more, and are back this soon after one. */
 const SHADE = { waits: 50, takes: 110, back: 14 } as const;
 
+/** Bare wood wakes slowly: the first shoots after this many days, and the others over so many more. */
+export const SPROUTS = { first: 2, over: 6 } as const;
+
 type Growing = Pick<Limb, "born" | "takes" | "full" | "again" | "runs">;
 
 /** The part of its run that it has done. */
@@ -195,7 +207,7 @@ function shadeAt(light: readonly number[], now: number): number {
 }
 
 /** The part of a name that says on which branch of the trunk a limb is, or that it is a trunk itself. */
-const branchIn = (name: string): string => /^0(?:~\d+a|\/r?\d+$)*(?:\/r?\d+|~\d+[b-d])?/.exec(name)![0];
+const branchIn = (name: string): string => /^0(?:~\d+a|\/r?\d+$)*(?:\/r?\d+|~\d+[b-d]|!\d+)?/.exec(name)![0];
 
 /** The radius of a limb at a place. Wood only ever gets thicker, quickly at first and then for a year and more. */
 export function radiusAt(limb: Limb, s: number, now: number): number {
@@ -229,7 +241,7 @@ export function forwardAt({ path }: Limb, s: number): Vec3 {
 }
 
 /** Whether a limb is this one or stands on it, however far out. */
-const standsOn = (name: string, on: string): boolean => name.startsWith(on) && /^(?:$|[/~+])/.test(name.slice(on.length));
+const standsOn = (name: string, on: string): boolean => name.startsWith(on) && /^(?:$|[/~+!])/.test(name.slice(on.length));
 
 /**
  * All limbs of the tree at this age, each after the one it grows on, and all that stand on one limb right after it.
@@ -299,7 +311,7 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
         turn += deed.turn;
         rise += deed.rise;
         if (now - deed.at < WIRE_STAYS) limb.wiredAt = deed.at;
-      } else {
+      } else if (deed.do === "cut") {
         const long = limb.cutAt === undefined ? lengthAt(limb, deed.at) : limb.length;
         cuts++;
         if (limb.runs > 0) limb.heft = 1 + HEFT * ranAt(limb, limb.cutAt ?? deed.at);
@@ -388,6 +400,35 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
           ...placeOf(plan, order + 1, 1),
         });
       }
+    }
+
+    // Bare wood that woke. Each has chances of its own, so that nothing else changes for it.
+    let woke = 0;
+    for (const deed of deedsHere) {
+      if (deed.do !== "sprout" || order > 1) continue;
+      const k = woke++;
+      const { from: s } = deed;
+      if (s >= limb.length || passed(limb, s) > deed.at) continue;
+      const chance = createRandom(deriveSeed(own, 2 + k));
+      const [far, late, lean] = [between(chance, 0.8, 1.15), chance(), between(chance, -0.12, 0.12)];
+      const u = s / full;
+      const angle = phase + k * 2.4;
+      const forward = forwardAt(limb, s);
+      const answer = answerTo(deed);
+      grow({
+        name: `${name}!${k}`,
+        parent: index,
+        foot: s,
+        order: order + 1,
+        finer: 1,
+        at: pointAt(limb, s),
+        towards: order === 0 ? unit([Math.cos(angle), lerp(0.35, 1, u) + lean, Math.sin(angle)]) : unit(add(add(scale(forward, 0.7), scale(sideOf(forward), k % 2 === 0 ? side : -side)), scale(UP, 0.22 + lean))),
+        full: (order === 0 ? lerp(0.52, 0.24, u) : 0.13) * far * answer.long,
+        born: deed.at + (SPROUTS.first + late * SPROUTS.over + answer.waits) * DAY_MS,
+        most: stoutAt(limb, s) * 0.6,
+        leaf: Math.min(plan.leaf, answer.leaf),
+        ...placeOf(plan, order + 1, u),
+      });
     }
 
     // The tip kept the buds behind it asleep. Without it they wake, those nearest to the cut first and strongest, and
