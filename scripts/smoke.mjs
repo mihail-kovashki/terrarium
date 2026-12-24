@@ -128,6 +128,14 @@ async function fingers() {
   await touch("touchEnd", [120, 350]);
   await touch("touchEnd");
   check("zooming with two fingers puts nothing in the jar", (await inJar()) === placedByNow);
+  await phone.setViewportSize({ width: 360, height: 560 });
+  await phone.waitForTimeout(500);
+  const inSight = await phone.evaluate(() => {
+    const edge = document.querySelector("#bench-tray").getBoundingClientRect().right;
+    const third = document.querySelectorAll("#items button")[2].getBoundingClientRect();
+    return document.querySelector("#steps").checkVisibility() && third.left + third.width / 2 < edge;
+  });
+  check("undo and the list of steps leave room for three things on a narrow phone", inSight);
   await phone.close();
 }
 

@@ -320,7 +320,7 @@ function bringBack(store: Store, now: number): void {
 }
 
 /** Everything in a jar that the player did, without what time does by itself or where it is looked at from. */
-function workIn(state: JarState): string {
+export function workIn(state: JarState): string {
   const items = state.items.map((item) => ({ ...item, age: 0 }));
   const words = state.pages.map((page) => page.words).filter(Boolean);
   return JSON.stringify(words) + serialize({ ...state, items, pages: [], finds: [], age: 0, livedTo: 0, lastSeen: 0, nextId: 0, view: state.soil.vessel.view });

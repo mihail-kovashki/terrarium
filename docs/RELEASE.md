@@ -24,7 +24,7 @@ The folder is the whole game, and says itself how it wants to be served. `docs/H
 
 ## Mending one
 
-Only what is broken is mended while friends play. Start a branch from the tag (`git switch -c mend friends-1`), bring in the one fix, and freeze it as `friends-2`. Put it at the same address, because jars are kept for each address and don't move by themselves. Keep the folder of the version before it in `frozen/`: the new one takes along what open pages may still want from it, and it can be put back at any time, or be built again from its tag.
+Only what is broken is mended while friends play. Start a branch from the tag (`git switch -c mend friends-1`), bring in the one fix, and freeze it as `friends-2`. Put it at the same address, because jars are kept for each address and don't move by themselves (`docs/HOSTING.md` says how they can). Keep the folder of the version before it in `frozen/`: the new one takes along what open pages may still want from it, and it can be put back at any time, or be built again from its tag.
 
 ## Jars and versions
 

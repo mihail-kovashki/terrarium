@@ -107,6 +107,31 @@ async function settingsFor(): Promise<AudioEncoderConfig | undefined> {
 /** Whether this browser can put sound into a film. */
 export const canHearFilm = async (): Promise<boolean> => !!(await settingsFor());
 
+/**
+ * What a decoder has to know about AAC, in a few bytes. Safari gives it inside the two
+ * larger descriptions that a file has around it, and a film with those in it twice is silent.
+ */
+export function innermost(description: Uint8Array): Uint8Array {
+  const end = description.length;
+  let at = 0;
+  // None begins with a 3 by itself.
+  if (description[0] !== 3) return description;
+  while (at < end) {
+    const tag = description[at++]!;
+    let length = 0;
+    for (let more = true; more && at < end; at++) {
+      length = length * 128 + (description[at]! & 127);
+      more = description[at]! > 127;
+    }
+    if (tag === 5) return description.slice(at, at + length);
+    // Past what each of the two says about itself, or past one that is of no interest.
+    if (tag === 3) at += 3;
+    else if (tag === 4) at += 13;
+    else at += length;
+  }
+  return new Uint8Array([0x11, 0x90]);
+}
+
 /** Codes a sound that goes round. */
 export async function codeSound(heard: AudioBuffer): Promise<Sound> {
   const settings = await settingsFor();
@@ -148,7 +173,7 @@ export async function codeSound(heard: AudioBuffer): Promise<Sound> {
   return {
     codec: aac
       // Two parts, 48,000 times a second, on two sides: what every browser means by these settings.
-      ? { name: "mp4a", description: description ?? new Uint8Array([0x11, 0x90]) }
+      ? { name: "mp4a", description: description ? innermost(description) : new Uint8Array([0x11, 0x90]) }
       : { name: "Opus", skip: description && description.length >= 12 ? description[10]! + description[11]! * 256 : 312 },
     rate: RATE,
     each: aac ? 1024 : 960,

@@ -19,6 +19,8 @@
     "first-visit": "node scripts/first-visit.mjs",
     "freeze": "node scripts/freeze.mjs",
     "hosted": "node scripts/hosted.mjs",
+    "moving": "node scripts/moving.mjs",
+    "try-moving": "node scripts/try-moving.mjs",
     "play:random": "node scripts/play-random.mjs",
     "check": "npm run types && npm test && npm run build"
   },

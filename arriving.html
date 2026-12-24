@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Terrarium</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/moving/moving.css" />
+  </head>
+  <body>
+    <!-- Opened by the page at an address where the game was before. Anybody else is sent on to the game. -->
+    <main hidden>
+      <h1 id="title">Your jars are on their way</h1>
+      <p id="says" role="status">Leave this page open for a moment.</p>
+      <div><a id="open" href="./" hidden>Open Terrarium</a></div>
+    </main>
+    <script type="module" src="/src/moving/arrive.ts"></script>
+  </body>
+</html>

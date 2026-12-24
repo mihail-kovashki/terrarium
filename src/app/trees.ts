@@ -3,9 +3,9 @@ import { DAY_MS } from "../sim/growth";
 import { keep, readKept, readKeptJson } from "./kept";
 
 /** The tree that was tended last. */
-const TRAY_KEY = "terrarium.bonsai";
+export const TRAY_KEY = "terrarium.bonsai";
 /** All others, each as its own save. */
-const SHELF_KEY = "terrarium.bonsai.shelf";
+export const SHELF_KEY = "terrarium.bonsai.shelf";
 
 /** Also what this version can't read, so that it is never lost. */
 const readShelf = (): string[] => {
@@ -81,7 +81,14 @@ export function saveTree(bonsai: Bonsai): boolean {
  * ways, both are kept. Nothing comes back when there is no room, and then nothing has changed.
  */
 export function receiveTrees(coming: readonly string[], newId: () => number): { came: { text: string; id: number }[]; known: number } | undefined {
-  const here = texts().flatMap((text) => readBonsai(text) ?? []);
+  const { added, came, known } = newAmong(coming, texts(), newId);
+  if (came.length > 0 && !writeShelf([...readShelf(), ...added])) return undefined;
+  return { came, known };
+}
+
+/** Which of these trees are not among those that are here, as they are to be written and as they came. */
+export function newAmong(coming: readonly string[], there: readonly string[], newId: () => number): { added: string[]; came: { text: string; id: number }[]; known: number } {
+  const here = there.flatMap((text) => readBonsai(text) ?? []);
   const same = (one: Bonsai, other: Bonsai) => one.seed === other.seed && one.kind === other.kind && JSON.stringify(one.deeds) === JSON.stringify(other.deeds);
   const added: string[] = [];
   const came: { text: string; id: number }[] = [];
@@ -98,6 +105,5 @@ export function receiveTrees(coming: readonly string[], newId: () => number): { 
     added.push(writeBonsai({ ...bonsai, id }));
     came.push({ text, id });
   }
-  if (came.length > 0 && !writeShelf([...readShelf(), ...added])) return undefined;
-  return { came, known };
+  return { added, came, known };
 }

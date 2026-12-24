@@ -11,6 +11,16 @@ import { join } from "node:path";
 /** Whether search engines may list the game. That is for the owner to say. */
 export const SEARCHABLE = false;
 
+/**
+ * The addresses where the game was before it got the one it has now, such as "https://NAME.vercel.app". Only a page
+ * there can hand over jars. An address stays in this list for good, because somebody may come back after a year.
+ * @type {readonly string[]}
+ */
+export const MOVED_FROM = [];
+
+/** What the build is told about them. `TERRARIUM_MOVED_FROM` is for trying a move out. */
+export const movedFrom = () => (process.env.TERRARIUM_MOVED_FROM?.split(" ") ?? MOVED_FROM).map((address) => new URL(address).origin).join(" ");
+
 const [HOUR, DAY] = [3_600, 86_400];
 
 /** How long a browser may use each file without asking again. Everything that is not named here is asked for each time, and only fetched when it changed. */
