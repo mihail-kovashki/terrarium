@@ -10,6 +10,21 @@ interface Shine {
   size?: readonly [wide: number, high: number];
   turn?: number;
 }
+/** A tongue of fire, as it is painted on the model: where it stands, how high and wide it is, and how far and which way it curls. */
+type Tongue = readonly [x: number, z: number, high: number, wide: number, curl: number, heading: number];
+/** The fires, whose flames glow of themselves in the dark. They stand this high in the ashes. */
+const EMBERS = 0.04;
+const FIRES: ReadonlyMap<string, readonly Tongue[]> = new Map([
+  [
+    "ornament-campfire-burning",
+    [[0, -0.004, 0.176, 0.04, 0.02, 15], [-0.04, 0.012, 0.118, 0.028, 0.015, 200], [0.04, 0.014, 0.128, 0.029, 0.016, -25], [0.01, -0.042, 0.11, 0.026, 0.013, 80], [0.004, 0.044, 0.08, 0.023, 0.01, 250]],
+  ],
+  [
+    "ornament-campfire-kettle",
+    [[0.002, 0, 0.108, 0.036, 0.013, 30], [-0.042, 0.01, 0.088, 0.026, 0.012, 190], [0.04, 0.016, 0.08, 0.025, 0.011, -20], [0.006, -0.04, 0.076, 0.024, 0.01, 90], [0.002, 0.042, 0.058, 0.021, 0.008, 240]],
+  ],
+]);
+
 /** What shines in each model that has a light, and from where it lights up its surroundings. All from the foot of the model. */
 const LIT: ReadonlyMap<string, { shines: readonly Shine[]; from: Place; strength: number }> = new Map([
   ["ornament-lantern-tall", { shines: [{ shape: "flame", at: [0, 0.342, 0] }], from: [0, 0.342, 0], strength: 0.6 }],
@@ -42,6 +57,12 @@ const LIT: ReadonlyMap<string, { shines: readonly Shine[]; from: Place; strength
     "ornament-cottage-stump",
     { shines: [{ shape: "round", at: [0.118, 0.198, 0.1063], size: [0.052, 0.052], turn: 0.838 }], from: [0.22, 0.17, 0.2], strength: 0.32 },
   ],
+  [
+    "ornament-windmill-stone",
+    { shines: [{ shape: "square", at: [0, 0.215, 0.1135], size: [0.036, 0.04] }], from: [0.03, 0.2, 0.25], strength: 0.32 },
+  ],
+  ["ornament-campfire-burning", { shines: [], from: [0, 0.24, 0.02], strength: 0.8 }],
+  ["ornament-campfire-kettle", { shines: [], from: [0.03, 0.13, 0.1], strength: 0.7 }],
 ]);
 /** Plants that light up what stands around them, with the colour of their light and how high it sits. */
 const GLOWING: ReadonlyMap<string, { color: THREE.Color; height: number; strength: number }> = new Map([
@@ -58,6 +79,39 @@ export interface Lamps {
   dress(look: Pick<Landscape, "fill">): void;
   /** Keeps the light in the lamps as they are moved about. */
   follow(items: THREE.Group, state: JarState): void;
+}
+
+const [ROOT, HEART, TIP] = ["#ffd98a", "#ffae45", "#f07a2a"].map((colour) => new THREE.Color(colour)) as [THREE.Color, THREE.Color, THREE.Color];
+
+/** Flames just around the painted ones, pale at the root and red at the tip. */
+function fireShape(tongues: readonly Tongue[]): THREE.BufferGeometry {
+  const [rings, sides] = [12, 12];
+  const [positions, colours, indices]: [number[], number[], number[]] = [[], [], []];
+  const colour = new THREE.Color();
+  for (const [x, z, high, wide, curl, heading] of tongues) {
+    const first = positions.length / 3;
+    const [cos, sin] = [Math.cos((heading * Math.PI) / 180), Math.sin((heading * Math.PI) / 180)];
+    for (let ring = 0; ring <= rings; ring++) {
+      const up = ring / rings;
+      const sway = curl * (Math.sin(up * 4.4 - 0.5) + 0.48) * up;
+      const radius = wide * (0.62 + 1.55 * up) * (1 - up) ** 1.05 * 1.12 + 0.0055 * (1 - up ** 5);
+      if (up < 0.45) colour.lerpColors(ROOT, HEART, up / 0.45);
+      else colour.lerpColors(HEART, TIP, (up - 0.45) / 0.55);
+      for (let side = 0; side < sides; side++) {
+        const angle = (side / sides) * 2 * Math.PI;
+        positions.push(x + cos * sway + Math.cos(angle) * radius, EMBERS + up * high, z - sin * sway + Math.sin(angle) * radius);
+        colours.push(colour.r, colour.g, colour.b);
+        if (ring === rings) continue;
+        const [a, b] = [first + ring * sides + side, first + ring * sides + ((side + 1) % sides)];
+        indices.push(a, a + sides, b, b, a + sides, b + sides);
+      }
+    }
+  }
+  const shape = new THREE.BufferGeometry();
+  shape.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  shape.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+  shape.setIndex(indices);
+  return shape;
 }
 
 /** The light of lanterns, windows and glowing plants. The lights are always there, because adding one later makes every material start again. */
@@ -77,6 +131,8 @@ export function createLamps(): Lamps {
     round: new THREE.CircleGeometry(0.5, 20),
   };
   const material = new THREE.MeshBasicMaterial({ color: FLAME, toneMapped: false });
+  const burning = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true });
+  const fires = new Map<string, THREE.BufferGeometry>();
   let dark = 0;
 
   return {
@@ -84,6 +140,7 @@ export function createLamps(): Lamps {
     dress({ fill }) {
       dark = 1 - THREE.MathUtils.smoothstep(fill, 0.25, 0.6);
       material.color.copy(FLAME).multiplyScalar(0.35 + 0.65 * dark);
+      burning.opacity = dark;
     },
     follow(items, state) {
       const lit = new Map<number, string>();
@@ -97,11 +154,25 @@ export function createLamps(): Lamps {
           const shine = (shines[shining++] ??= new THREE.Mesh(shapes[shape], material));
           group.add(shine);
           shine.geometry = shapes[shape];
+          shine.material = material;
           // By day a window is only glass.
           shine.visible = shape === "flame" || dark > 0;
           shine.position.set(...at).applyMatrix4(mesh.matrixWorld);
           shine.quaternion.copy(mesh.quaternion).multiply(sideways.setFromAxisAngle(UP, turn));
           shine.scale.copy(mesh.scale).multiply(across.set(size[0], size[1], 1));
+        }
+        const model = lit.get(mesh.userData.id as number)!;
+        const tongues = FIRES.get(model);
+        if (tongues) {
+          if (!fires.has(model)) fires.set(model, fireShape(tongues));
+          const fire = (shines[shining++] ??= new THREE.Mesh());
+          group.add(fire);
+          fire.geometry = fires.get(model)!;
+          fire.material = burning;
+          fire.visible = dark > 0;
+          fire.position.copy(mesh.position);
+          fire.quaternion.copy(mesh.quaternion);
+          fire.scale.copy(mesh.scale);
         }
         const light = lights[used++];
         if (!light) continue;

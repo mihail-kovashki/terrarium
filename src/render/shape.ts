@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { waterLook, type Landscape } from "../landscape";
 import { RIPPLES_OF_LIGHT } from "./groundShader";
 import { addModel } from "../sim/shapes";
+import { addFlutter, clothOf } from "./flutter";
 import { shadeFoot } from "./shade";
 import type { InSeason } from "./seasons";
 import type { Shape } from "../sim/shapes/shape";
@@ -43,6 +44,7 @@ export function setShape(geometry: THREE.BufferGeometry, shape: Shape): void {
     if (shape.uvs) geometry.setAttribute("uv", new THREE.BufferAttribute(shape.uvs, 2));
     if (shape.sways) geometry.setAttribute("sways", new THREE.BufferAttribute(new Float32Array(positions.length / 3).fill(shape.sways), 1));
     if (shape.turns) geometry.setAttribute("turns", new THREE.BufferAttribute(new Uint8Array(positions.length / 3).fill(TURNS[shape.turns]), 1));
+    if (shape.hangs) geometry.setAttribute("hangs", new THREE.BufferAttribute(shape.hangs, 1));
     if (glow) geometry.setAttribute("glow", new THREE.BufferAttribute(glow.slice(), 1));
     if (shape.drapes) geometry.setAttribute("moss", new THREE.BufferAttribute(new Float32Array(positions.length / 3).fill(CUSHION), 1));
     geometry.setIndex(new THREE.BufferAttribute(indices.slice(), 1));
@@ -308,7 +310,7 @@ const loading = new Map<string, Promise<void>>();
 export async function loadModels(names: readonly string[]): Promise<void> {
   const load = async (name: string) => {
     try {
-      addModel(name, await loadModel(`models/${name}.glb`));
+      addModel(name, await loadModel(name));
     } catch (error) {
       console.warn(`The model ${name} could not be loaded`, error);
     }
@@ -317,25 +319,28 @@ export async function loadModels(names: readonly string[]): Promise<void> {
   await Promise.all(names.map((name) => loading.get(name)));
 }
 
-async function loadModel(url: string): Promise<Shape> {
-  const { scene } = await loader.loadAsync(url);
+async function loadModel(name: string): Promise<Shape> {
+  const { scene } = await loader.loadAsync(`models/${name}.glb`);
   const mesh = scene.getObjectByProperty("type", "Mesh") as THREE.Mesh<
     THREE.BufferGeometry,
     THREE.MeshStandardMaterial
   >;
   const values = (name: string) => new Float32Array(mesh.geometry.getAttribute(name).array);
   const positions = values("position");
+  const hangs = clothOf(name, positions);
   const shape: Shape = {
     positions,
     normals: values("normal"),
     colors: new Float32Array(positions.length).fill(1),
     uvs: values("uv"),
     indices: new Uint32Array(mesh.geometry.index!.array),
+    ...(hangs && { hangs }),
   };
   if (mesh.material.map) mesh.material.map.anisotropy = 8;
   const lit = (brightness: number) => {
     const copy = mesh.material.clone();
     copy.color.setScalar(brightness);
+    if (hangs) addFlutter(copy, wind);
     addDusting(copy);
     return shadeFoot(copy);
   };

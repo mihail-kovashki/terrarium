@@ -14,6 +14,8 @@ export interface Shape {
   uvs?: Float32Array;
   /** How easily it moves in the wind, from 0 to 1. Left out for stiff things. */
   sways?: number;
+  /** How far each vertex hangs below what it is pegged to. Left out when nothing in it is cloth. */
+  hangs?: Float32Array;
   /** What its leaves turn to in autumn. Left out for what never changes. */
   turns?: "evergreen" | "gold" | "russet" | "crimson";
   /** How much of its own colour each vertex gives off as light, from 0. Left out when nothing glows. */
