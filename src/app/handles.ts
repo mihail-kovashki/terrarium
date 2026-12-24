@@ -283,6 +283,20 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
       edit.brief(() => (button.id === "tilt" ? drag(right * 8, -up * 8) : drag(along * 12, -along * 12)));
     });
   }
+  // What was used with the pointer gives the arrow keys back to the chosen things. Reached with Tab, it keeps them.
+  let pressed = false;
+  bar.addEventListener("pointerdown", () => void (pressed = true));
+  for (const end of ["pointerup", "pointercancel"] as const) {
+    window.addEventListener(end, () => {
+      if (!pressed) return;
+      pressed = false;
+      // Only after the click and the slider's own change have come.
+      window.setTimeout(() => {
+        const { activeElement } = document;
+        if (activeElement instanceof HTMLElement && bar.contains(activeElement)) activeElement.blur();
+      });
+    });
+  }
   createMoreButton(button("more-handles"), "terrarium.tools.things", (open) => {
     bar.classList.toggle("all", open);
     if (!open) show(undefined);
