@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Scene } from "three";
+import { atHome } from "../src/app/atHome";
 import { createResidents } from "../src/app/residents";
 import type { Frame } from "../src/app/extras/extra";
 import type { Notice } from "../src/app/notice";
@@ -74,7 +75,7 @@ function chosenInTheEvening() {
   choose(figure.id);
   residents.step!({} as Frame);
   expect(figure).not.toMatchObject(home);
-  return { figure, home, choose, step: () => residents.step!({} as Frame), backAt: (then: number) => void ((hour = then), leaveFor(4 * HOUR_MS)) };
+  return { state, items, figure, home, choose, step: () => residents.step!({} as Frame), backAt: (then: number) => void ((hour = then), leaveFor(4 * HOUR_MS)) };
 }
 
 it("goes home from the evening place when it is no longer chosen", () => {
@@ -94,3 +95,36 @@ for (const [when, hour] of [["by day", 12], ["later that night", 22]] as const) 
     expect(figure).toMatchObject(home);
   });
 }
+
+it("is kept, copied and given at home while it is chosen", () => {
+  const { state, figure, home, choose, step } = chosenInTheEvening();
+  const seen = { ...figure };
+  expect(atHome(state).items[0]).toMatchObject(home);
+  expect(figure).toEqual(seen);
+  // Once it is put somewhere, that is its home.
+  figure.x += 0.1;
+  expect(atHome(state)).toBe(state);
+  choose();
+  step();
+  expect(atHome(state)).toBe(state);
+});
+
+it("lives at home again when a move is taken back, and where it was put when it is done again", () => {
+  const { state, items, figure, home, choose, step } = chosenInTheEvening();
+  const seen = { x: figure.x, z: figure.z, turn: figure.turn };
+  const put = { ...seen, x: seen.x + 0.1 };
+  const drawn = () => items.drawn.find(({ id }) => id === figure.id);
+  Object.assign(figure, put);
+  choose();
+  step();
+  for (let round = 0; round < 2; round++) {
+    Object.assign(figure, seen);
+    step();
+    expect(figure).toMatchObject(home);
+    expect(drawn()).toMatchObject(seen);
+    Object.assign(figure, put);
+    step();
+    expect(atHome(state).items[0]).toMatchObject(put);
+    expect(drawn()).toMatchObject(put);
+  }
+});

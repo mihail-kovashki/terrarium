@@ -88,7 +88,12 @@ const wantedTree = (): { tree: Bonsai; full: boolean } => {
 const { tree: came, full } = wantedTree();
 let bonsai = came;
 let undone: Deed[][] = [];
-const save = () => saveTree(bonsai);
+const unsaved = element("unsaved");
+/** Says it when the tree is not being kept, and stops once it is again. */
+const save = () => {
+  const text = saveTree(bonsai) ? "" : "This browser isn't keeping your tree right now. It is only here for as long as this page stays open.";
+  if (unsaved.textContent !== text) unsaved.textContent = text;
+};
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;

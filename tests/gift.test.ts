@@ -75,11 +75,9 @@ describe("a gift on the table", () => {
     expect(read.ok && read.state.hands).toEqual([{ mark: 5, name: "MiKo", words: "For your windowsill." }]);
   });
 
-  it("says once that the jar goes on growing, so the welcome doesn't say it again", () => {
-    const arrival = arrive();
+  it("leaves it to the welcome to say how to find the jar again", () => {
+    arrive().accept();
     expect(here.getItem("terrarium.toldAboutGrowing")).toBeNull();
-    arrival.accept();
-    expect(here.getItem("terrarium.toldAboutGrowing")).toBe("yes");
   });
 
   it("leaves a jar's own name alone, and says when it can't be kept", () => {

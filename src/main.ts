@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { groundAt, type Bed } from "./sim/layers";
 import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
+import { atHome } from "./app/atHome";
 import { createAutosave } from "./app/autosave";
 import { askedHow } from "./app/beginning";
 import { createBench } from "./app/bench";
@@ -100,16 +101,16 @@ const jar = openJar(() => arrival?.store ?? window.localStorage, Date.now(), new
 const { state } = jar;
 const away = Date.now() - state.lastSeen;
 const { vessel } = state.soil;
-const autosave = createAutosave(() => jarMenu.saved(jar.save(state)));
+const autosave = createAutosave(() => jarMenu.saved(jar.save(atHome(state))));
 const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   settle();
   if (name === state.landscape) return;
   record(setLandscape(state, name), "Changed the landscape");
   showLandscape();
 }, () => tryouts.on("tank"), () => shelf.see(), () => tryouts.on("layers"), () => tryouts.on("young"));
-jarMenu.saved(jar.save(state));
+jarMenu.saved(jar.save(atHome(state)));
 followOtherTabs(autosave.stop, (since) => {
-  const kept = jar.keepAside(state, since);
+  const kept = jar.keepAside(atHome(state), since);
   if (kept === "not kept") jarMenu.saved(false);
   return kept;
 });
@@ -834,20 +835,28 @@ keepFocusTrail();
 // What is still to be put in the jar comes along, because one shader takes longer than all the others.
 const later = standIns();
 scene.add(later);
+/** Programs that are ready this soon were made on an earlier visit. */
+const KNOWN_MS = 300;
 /** Whether a picture can be drawn without a halt. */
 let prepared = false;
 let show = () => {};
 /** Once the jar can be seen. */
 export const shown = new Promise<void>((done) => (show = done));
 void (async () => {
-  if (askedHow()) {
-    // Somebody is looking at the first question, so the page has to answer meanwhile, and what they plant shouldn't halt it either.
+  // Somebody is looking at the first question, or at how their jar was last time.
+  if (askedHow() || isCovered()) {
+    // The page has to answer meanwhile, and what they plant shouldn't halt it either.
+    const asked = performance.now();
     await prepare(renderer, scene, orbit.camera);
-    await drawOnce(renderer, scene, orbit.camera, [...seenIn(scene), ...later.children]);
+    // What the browser knows from an earlier visit is as quick to draw all at once.
+    const known = !askedHow() && performance.now() - asked < KNOWN_MS;
+    if (!known) await drawOnce(renderer, scene, orbit.camera, [...seenIn(scene), ...later.children]);
     shade.update();
     await caughtUp(renderer);
     prepared = true;
-    return;
+    if (!known) return;
+    await shown;
+    return drawOnce(renderer, scene, orbit.camera, later.children);
   }
   // Nobody can do anything yet, and all at once is the quickest.
   renderer.compile(scene, orbit.camera);
@@ -935,11 +944,13 @@ renderer.setAnimationLoop((now) => {
 
 /** Keeps how the jar looks as it is left, to show it the next time until the jar itself can be drawn. */
 function keepLastLook() {
-  // As long as the last picture stands in front of the jar, it is still right.
-  if (document.visibilityState !== "hidden" || !tryouts.on("welcome") || isCovered()) return;
+  if (document.visibilityState !== "hidden" || !tryouts.on("welcome")) return;
+  // While the last picture still stands in front of the jar, it is right as long as nothing was done behind it.
+  const covered = isCovered();
+  if (covered && history.labels.length === 0) return;
   forgetLook();
   // Only the jar itself as the player left it, and nothing of one that is still wrapped.
-  if (!prepared || covers.top || planting || arrival || comeBack?.on || filming?.on || arrange.carrying) return;
+  if (covered || !prepared || covers.top || planting || arrival || comeBack?.on || filming?.on || arrange.carrying) return;
   // While it visits something, the camera is not where the jar will be seen from the next time.
   const [seen, home] = [orbit.view(), state.view];
   if (Math.abs(seen.distance - home.distance) + Math.abs(seen.azimuth - home.azimuth) + Math.abs(seen.polar - home.polar) > 0.01) return;

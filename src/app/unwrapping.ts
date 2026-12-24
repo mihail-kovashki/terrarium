@@ -141,9 +141,10 @@ function noteOf({ gift, changes, by }: Arrival, kept: Accepted, show: Table["sho
     note.append(element("p", "gift-words", words));
     if (name) note.append(element("p", "gift-from", name));
   }
+  // That it grows here, and how to find it again, is said once this note is gone (`wayBack.ts`).
   const now = {
-    new: "It is yours now, and goes on growing here while you are away.",
-    "new, with others": "It is yours now, and goes on growing here. The jar you had is on your shelf.",
+    new: "It is yours now.",
+    "new, with others": "It is yours now. The jar you had is on your shelf.",
     takes: "It has taken the place of yours.",
     beside: "Yours, as you had it, is on your shelf.",
     own: "Nothing has changed here. Your jar is as you left it.",

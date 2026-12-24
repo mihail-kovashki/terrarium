@@ -14,7 +14,7 @@ interface Options {
   /** Starts a new jar in this landscape, with or without what stands in its picture. */
   start(name: string, vessel: Vessel, planted: boolean): void;
   /** Opens a jar from the shelf. */
-  take(at: number): void;
+  take(jar: Shelved): void;
   /** Gives the present jar this landscape. */
   change(name: string): void;
   /** The landscape of the present jar. */
@@ -154,10 +154,10 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
       return made;
     };
     const kept = mode === "new" ? shelf() : [];
-    const jars = kept.map(({ at, state }) =>
-      createCard(state.landscape, landscapeOf(state.landscape).label, describe(state), () => {
+    const jars = kept.map((jar) =>
+      createCard(jar.state.landscape, landscapeOf(jar.state.landscape).label, describe(jar.state), () => {
         dialog.close();
-        take(at);
+        take(jar);
       }),
     );
     const all = () =>

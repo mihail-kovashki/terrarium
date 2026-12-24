@@ -3,8 +3,9 @@ import type { JarState } from "../sim/state";
 import { askedHow, askHow, looksNew } from "./beginning";
 import { keep, readKept } from "./kept";
 import type { Notice } from "./notice";
-import { isQuiet } from "./quiet";
+import { isGiving, isQuiet } from "./quiet";
 import { waitFor } from "./waiting";
+import { placeHere, wayBack } from "./wayBack";
 
 const TOLD = "terrarium.toldAboutGrowing";
 
@@ -15,8 +16,6 @@ const LOOK_MS = 1_000;
 const AFTER_MS = 3_000;
 /** Whoever turned away sooner than this may not have read the line, and hears it again. */
 const READ_MS = 4_000;
-
-const LINE = "Your jar grows while you’re away, and it is kept in this browser.";
 
 /** Whether the jar holds something that will have grown by the next visit. */
 export const isWorthReturning = (state: Pick<JarState, "items">): boolean => state.items.length >= FEW && state.items.some(({ kind }) => isPlant(kind));
@@ -42,7 +41,7 @@ export function createWelcome({ state, sawGrowth, plant, chooseLandscape, notice
     // By now something may stand in the jar, because its buttons work beside a closed question.
     else if (way === "empty" && state.items.length === 0) document.body.classList.add("newcomer");
   });
-  if (sawGrowth) growingIsKnown();
+  if (sawGrowth) keep(TOLD, "yes");
   tellOnce(state, notice, busy);
 
   return {
@@ -53,18 +52,20 @@ export function createWelcome({ state, sawGrowth, plant, chooseLandscape, notice
   };
 }
 
-/** Somebody else has just said it, such as the note that comes with a gift. */
-export const growingIsKnown = (): void => keep(TOLD, "yes");
+/** The jar on the table will be gone with this page. */
+let forgotten = false;
+export const keepsNothing = (): void => void (forgotten = true);
 
 /** Says a single time in this browser why to come back, once there is something to come back to. */
 function tellOnce(state: JarState, notice: Notice, busy: () => boolean) {
   let since: number | undefined;
   const look = () => {
-    if (readKept(TOLD) !== null) return;
+    if (forgotten || readKept(TOLD) !== null) return;
     const now = Date.now();
-    since = isWorthReturning(state) ? (since ?? now) : undefined;
+    // The words that came with a gift have their time first.
+    since = isWorthReturning(state) && !isGiving() ? (since ?? now) : undefined;
     if (since === undefined || now - since < AFTER_MS || busy() || !isQuiet()) return void window.setTimeout(look, LOOK_MS);
-    notice.say(LINE, []);
+    notice.say(wayBack(placeHere()), []);
     window.setTimeout(() => {
       if (notice.busy) return keep(TOLD, "yes");
       since = undefined;

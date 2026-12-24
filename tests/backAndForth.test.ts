@@ -349,7 +349,7 @@ it("never loses a jar, whatever three people do with theirs", () => {
       else if (what < 0.62) keepMineToo(person.store, Date.now());
       else if (what < 0.7 && person.shelf.length > 0) {
         const jar = openJar(() => person.store, Date.now(), 9);
-        jar.takeFromShelf(pick(jar.shelf(Date.now())).at, jar.state, Date.now());
+        jar.takeFromShelf(pick(jar.shelf(Date.now())), jar.state, Date.now());
       } else if (links.length > 0) {
         if (random() < 0.15) person.room = [...person.items.values()].reduce((sum, text) => sum + text.length, 0) + random() * 20_000;
         const [before, back] = [[person.jar, ...person.shelf].map(workMark), keptBack(person.store, Date.now())];

@@ -51,6 +51,15 @@ describe("the trees a player keeps", () => {
     expect(treeInTray()).toMatchObject({ id: 1, age, lastSeen: 0 });
   });
 
+  it("say whether they were kept", () => {
+    browser(writeBonsai(tended(1)).length + 10);
+    expect(saveTree(tended(1))).toBe(true);
+    const { deeds, ...rest } = tended(1);
+    expect(saveTree({ ...rest, deeds: [...deeds, ...deeds, ...deeds] })).toBe(false);
+    expect(treeInTray()?.deeds).toHaveLength(1);
+    expect(saveTree(tended(1))).toBe(true);
+  });
+
   it("leave no trace when they were never touched and came today", () => {
     putInTray(newBonsai(1, 0), 0);
     putInTray(newBonsai(2, 0), DAY_MS / 2);
