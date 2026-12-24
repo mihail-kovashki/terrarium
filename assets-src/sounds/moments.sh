@@ -8,8 +8,8 @@ set -e
 from=$1
 to="$(dirname "$0")/../../public/sounds"
 
-# Ten even seconds of crickets. They were recorded close by, so what is sharp in them is taken back.
-ffmpeg -v error -y -ss 250 -t 10.2 -i "$from/1880.mp3" -af "highpass=f=200,highshelf=f=5500:g=-9,volume=-3dB,aresample=44100" -c:a libmp3lame -b:a 96k -map_metadata -1 -fflags +bitexact "$to/night.mp3"
+# Eleven even seconds of crickets. They were recorded close by, so what is sharp in them is taken back.
+ffmpeg -v error -y -ss 250 -t 11 -i "$from/1880.mp3" -af "highpass=f=200,highshelf=f=5500:g=-9,volume=-3dB,aresample=44100" -c:a libmp3lame -b:a 96k -map_metadata -1 -fflags +bitexact "$to/night.mp3"
 
 # Two movements that melt into one long slide: it opens softly, slides for two seconds and comes to rest.
 # The room it was recorded in is taken out, and so are the sudden tugs. It is a preview of low quality, but there is little above 7000 Hz in soft cloth.
