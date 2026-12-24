@@ -9,10 +9,16 @@
 }
 
 #words {
-  bottom: 92px;
-  left: 0;
-  right: 0;
-  padding: 0 24px;
+  bottom: 88px;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100vw - 48px);
+  box-sizing: border-box;
+  padding: 3px 14px;
+  border-radius: 14px;
+  /* It can be read over the moss too, and is hardly there over the table. */
+  background: #e9e4d7b8;
   text-align: center;
   pointer-events: none;
 }
@@ -45,16 +51,31 @@
   cursor: crosshair;
 }
 
+#scene.bending {
+  cursor: grabbing;
+}
+
+/* All of it shows on a phone too, in two rows. */
 @media (max-width: 720px) {
   .bar {
-    max-width: calc(100vw - 24px);
+    flex-wrap: wrap;
+    justify-content: center;
+    width: min(calc(100vw - 24px), 360px);
     box-sizing: border-box;
-    overflow-x: auto;
-    justify-content: safe center;
+    border-radius: 26px;
   }
 
   .bar button {
-    flex: none;
-    padding: 9px 11px;
+    padding: 10px 12px;
+  }
+
+  .bar .row {
+    flex-basis: 100%;
+    height: 0;
+    margin: 0;
+  }
+
+  #words {
+    bottom: 130px;
   }
 }
