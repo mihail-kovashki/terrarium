@@ -184,6 +184,8 @@ async function gifts() {
     button.click();
     return copied;
   });
+  // Both pages would draw at the same time, and without a graphics card one of them then waits for half a minute or longer.
+  await table.close();
   await page.goto("about:blank");
   await page.goto(back);
   await page.waitForFunction(() => document.querySelector(".gift-tag"), undefined, { polling: 100, timeout: 60_000 });
@@ -442,7 +444,7 @@ try {
   if (engine === "chromium" && part !== "mouse") await fingers();
 } catch (error) {
   problems.push(String(error));
-  problems.push(`The page says: ${await page.evaluate(() => document.querySelector("#trouble")?.innerText || document.body.innerText).catch(() => "nothing")}`);
+  problems.push(`The page says: ${await page.evaluate(() => (document.querySelector("#trouble:not([hidden])") ?? document.body).innerText).catch(() => "nothing")}`);
 } finally {
   await browser.close();
   await server.close();
