@@ -43,8 +43,8 @@ describe("moods", () => {
 
   it("surprises with a storybook scene only where those are shown", () => {
     const random = createRandom(2);
-    const names = Array.from({ length: 50 }, () => surprise("tea-party", "Storybook", random));
-    expect(names).not.toContain("tea-party");
+    const names = Array.from({ length: 50 }, () => surprise("last-slice", "Storybook", random));
+    expect(names).not.toContain("last-slice");
     expect(names.every((name) => LANDSCAPES.get(name)!.group === "Storybook")).toBe(true);
   });
 });

@@ -91,6 +91,22 @@ export function sayPlanted(on: Date, now: Date): string {
 
 export const sentence = (words: string): string => `${words[0]!.toUpperCase()}${words.slice(1)}.`;
 
+/** Said once, when the player lets somebody live in the jar. */
+export const sayLives = (item: Item): string => `${callOf(item)} lives here now, and may be somewhere else when you come back.`;
+
+/** Somebody has come to see what is new. */
+export const sayLooking = (item: Item, plant: Item, items: readonly Item[]): string => `${callOf(item)} has come to look at ${nameOf(plant, items)} you planted.`;
+
+/** Somebody has a place that they like. */
+export function sayOwnPlace(item: Item, by: Item, items: readonly Item[]): string {
+  if (item.model?.includes("-mouse-")) return `The mouse has found light to read by, beside ${thingOf(by.id, items)}.`;
+  if (item.model?.includes("-hedgehog-")) return `The hedgehog has taken its lantern to ${thingOf(by.id, items)}.`;
+  return `${callOf(item)} likes the evening sun beside ${thingOf(by.id, items)}.`;
+}
+
+/** What the player would call one of the small figures. */
+const callOf = ({ model }: Item): string => `The ${/^ornament-([a-z]+)-/.exec(model ?? "")?.[1] ?? "figure"}`;
+
 /** One sentence about something that came by itself. */
 export function sayFind(find: Find, items: readonly Item[], ago: number, now: Date): string {
   return `${whenWords(new Date(now.getTime() - ago), now)}, ${wordsFor(find, items).join(" ")}.`;
