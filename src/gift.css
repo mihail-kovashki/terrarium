@@ -1,5 +1,5 @@
 /* Until it is opened, a gift is alone on the page. */
-body > :not(#scene, .gift, .gift-note, #trouble) {
+body.unwrapped > :not(#scene, .gift, .gift-note, #trouble) {
   transition: opacity 1.2s;
 }
 
@@ -186,7 +186,7 @@ body.wrapped > :not(#scene, .gift, .gift-note, #trouble) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body > *,
+  body.unwrapped > *,
   .gift-tag,
   .gift-note {
     transition: none !important;

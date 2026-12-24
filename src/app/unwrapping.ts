@@ -62,7 +62,10 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, accep
       touch.remove();
       document.body.append(noteOf(gift, kept));
     }, calm() ? 0 : WORDS_MS);
-    window.setTimeout(() => document.body.classList.remove("wrapped"), calm() ? 0 : BAR_MS);
+    window.setTimeout(() => {
+      document.body.classList.replace("wrapped", "unwrapped");
+      window.setTimeout(() => document.body.classList.remove("unwrapped"), 1500);
+    }, calm() ? 0 : BAR_MS);
   };
   touch.addEventListener("click", open);
 
