@@ -5,6 +5,9 @@ const ABOVE_FINGER = 44;
 /** Something that was under the finger when it was taken up rises to there over this much of the way, in pixels. */
 const RISES = 48;
 
+/** Up to so many pixels a press is a click and not a drag. A finger rolls a little when it is lifted. */
+export const slopOf = ({ pointerType }: PointerEvent): number => (pointerType === "touch" ? 10 : 4);
+
 /** How far from the pointer a thing in hand is held, once the pointer has gone this far with it. Only a finger is in the way. */
 export const heldAbove = ({ pointerType }: PointerEvent, gone = Infinity): readonly [number, number] =>
   pointerType === "touch" ? [0, -ABOVE_FINGER * Math.min(gone / RISES, 1)] : [0, 0];
