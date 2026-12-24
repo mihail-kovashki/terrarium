@@ -112,15 +112,20 @@ def mud(c, relief, colour, height):
     return relief + on * (0.0011 + crumb * 0.0010), mix(colour, earth, on)
 
 
-def rubber(dark, light):
+def slouched(p, slouch):
+    """How far to the side a boot that slouches has gone at the height of a point."""
+    return slouch * np.maximum(p[:, 2] - 0.03, 0) ** 1.5 * 6
+
+
+def rubber(dark, light, slouch=0.0):
     def stuff(c):
         q = c["q"]
         cloud, fine = fractal(q * 22 + c["part"][:, None], 404, 3), fractal(q * 95, 405, 2)
         crease = np.sin(q[:, 2] * 330 + np.sin(q[:, 0] * 90) * 1.5) * smoothstep(0.022, 0.034, q[:, 2]) * smoothstep(0.060, 0.044, q[:, 2])
         colour = mix(linear(dark), linear(light), 0.52 + cloud * 0.45 + fine * 0.12 + c["edge"] * 0.35 - c["hollow"] * 0.4 + crease * 0.10)
         # Dark inside.
-        r = np.hypot(q[:, 0], q[:, 1] - 0.013)
-        inside = smoothstep(0.0185, 0.0165, r) * smoothstep(0.040, 0.050, q[:, 2])
+        r = np.hypot(q[:, 0] - slouched(q, slouch), q[:, 1] - 0.013)
+        inside = smoothstep(0.0195, 0.0180, r) * smoothstep(0.040, 0.050, q[:, 2])
         colour = mix(colour, linear("#231d1a"), inside * 0.92)
         return mud(c, cloud * 0.0006 + crease * 0.0008, colour, 0.019)
 
@@ -136,9 +141,9 @@ def sole_stuff(c):
 sole_stuff.mossy = 0.0
 
 
-def boot(stuff, by, turns, slouch=0.0):
+def boot(colours, by, turns, slouch=0.0):
     def leaning(solid):
-        return lambda p: solid(p - np.stack([slouch * np.maximum(p[:, 2] - 0.03, 0) ** 1.5 * 6, 0 * p[:, 0], 0 * p[:, 0]], -1))
+        return lambda p: solid(p - np.stack([slouched(p, slouch), 0 * p[:, 0], 0 * p[:, 0]], -1))
 
     shaft = rod((0, 0.012, 0.026), (0, 0.014, 0.125), 0.0195, 0.0245)
     toe = ball((0.0225, 0.0405, 0.0225), (0, -0.016, 0.019))
@@ -156,7 +161,7 @@ def boot(stuff, by, turns, slouch=0.0):
         return np.maximum.reduce([outline, p[:, 2] - 0.0048, arch - 0.0062 - p[:, 2]]) * 0.9
 
     return [
-        Part(leaning(join(body, lip, soft=0.002)), (0.036, 0.062, 0.056), stuff, by, turns, (0, -0.012, 0.050)),
+        Part(leaning(join(body, lip, soft=0.002)), (0.036, 0.062, 0.056), rubber(*colours, slouch), by, turns, (0, -0.012, 0.050)),
         Part(sole, (0.026, 0.047, 0.008), sole_stuff, by, turns, (0, -0.012, 0)),
     ]
 
@@ -224,7 +229,7 @@ def umbrella(by, heading):
 
 
 def boots():
-    red = rubber("#61382f", "#976459")
+    red = ("#61382f", "#976459")
     parts = boot(red, (-0.094, -0.070, 0.004), [(X, 2), (Z, 24)], 0.16)
     # The other one lies on its side.
     parts += boot(red, (-0.012, -0.122, 0.0215), [(Y, 86), (X, -4), (Z, -62)], -0.10)
