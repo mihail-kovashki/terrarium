@@ -32,7 +32,7 @@ import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed, startsPlanted } from "./app/jarMenu";
 import { createNotice } from "./app/notice";
 import { offerNamed, offers } from "./app/offers";
-import { followOtherTabs } from "./app/otherTabs";
+import { followOtherTabs, sayKeptAside } from "./app/otherTabs";
 import { createKeptViews } from "./app/keptViews";
 import { createPhotoMode } from "./app/photoMode";
 import { createPace } from "./app/pace";
@@ -84,7 +84,11 @@ const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   showLandscape();
 }, () => tryouts.on("tank"), () => shelf.see(), () => tryouts.on("layers"), () => tryouts.on("young"));
 jarMenu.saved(jar.save(state));
-followOtherTabs(autosave.stop);
+followOtherTabs(autosave.stop, (since) => {
+  const kept = jar.keepAside(state, since);
+  if (kept === "not kept") jarMenu.saved(false);
+  return kept;
+});
 const tryouts = readTryouts(() => window.localStorage, window.location.search);
 letAge(tryouts.on("year"));
 const history = new History();
@@ -599,6 +603,7 @@ const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.mat
 
 const waits = () => comeBack?.on ?? false;
 const notice = createNotice(orbit);
+sayKeptAside((line) => notice.say(line, []));
 /** What the player has built decides who and what turns up. */
 const invites = tryouts.on("guests");
 
