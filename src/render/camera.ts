@@ -46,6 +46,12 @@ export interface OrbitCamera {
 const LENS = { usual: 32, long: 4 } as const;
 const FURTHER = Math.tan(THREE.MathUtils.degToRad(LENS.usual / 2)) / Math.tan(THREE.MathUtils.degToRad(LENS.long / 2));
 
+/** The narrowest window in which the whole vessel shows in its usual view, as its width over its height. */
+export function narrowestFor(vessel: Vessel): number {
+  const tall = 2 * vessel.view.distance * Math.tan(THREE.MathUtils.degToRad(LENS.usual / 2));
+  return (2 * vessel.half.x + 0.5) / tall;
+}
+
 /** A camera that circles a point in the vessel and never goes under the table. */
 export function createOrbitCamera(
   canvas: HTMLCanvasElement,
@@ -66,9 +72,7 @@ export function createOrbitCamera(
 
   /** How much further away the camera stands than it seems to. */
   let further = 1;
-  /** The narrowest window in which the whole vessel shows in its usual view. */
-  const tall = 2 * vessel.view.distance * Math.tan(THREE.MathUtils.degToRad(LENS.usual / 2));
-  const narrowest = (2 * vessel.half.x + 0.5) / tall;
+  const narrowest = narrowestFor(vessel);
   const fit = (aspect: number) => {
     const lens = THREE.MathUtils.degToRad((further === 1 ? LENS.usual : LENS.long) / 2);
     const wider = Math.max(narrowest / aspect, 1);
