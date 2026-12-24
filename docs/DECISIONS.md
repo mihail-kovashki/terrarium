@@ -309,6 +309,12 @@ Jars keep their places on the shelf. That order and their names are in this brow
 
 It was switched on for everyone on 2026-12-23, before the owner had seen it, and took the place of the list of other jars in the chooser. A jar that cannot be drawn stands there as the picture of its landscape and opens like any other. If the shelf itself fails, the chooser shows the old list.
 
+## The shelf in the evening is a second picture
+
+With the switch `evening`, the shelf follows the hour of the jars. Each jar and tree has a second picture for it, taken in the light of 22:00 with its lamps lit, and the browser mixes the two by how dark it is. There are no lights on the shelf itself. What a lamp throws on the wall and its shine are soft spots laid over the page (`src/app/evening.ts`), and fireflies are five small spots at most for each jar. Where they belong is kept with the picture. So a shelf at night costs one more picture of each jar, taken once a day as by day, and about as many bytes again.
+
+When it is fully night, only the night pictures are drawn, and by day only those of the day. Coming from a dark jar, one finds the shelf in the last light, which then falls for three seconds. Whoever wants less movement finds it dark at once. Names stay dark ink on paper, which only gets dimmer, because ink that turned light would be lost halfway.
+
 ## An empty jar offers to start planted
 
 The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.
