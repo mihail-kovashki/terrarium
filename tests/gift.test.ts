@@ -74,6 +74,13 @@ describe("a gift on the table", () => {
     expect(read.ok && read.state.words).toBe("For your windowsill. — MiKo");
   });
 
+  it("says once that the jar goes on growing, so the welcome doesn't say it again", () => {
+    const arrival = arrive();
+    expect(here.getItem("terrarium.toldAboutGrowing")).toBeNull();
+    arrival.accept();
+    expect(here.getItem("terrarium.toldAboutGrowing")).toBe("yes");
+  });
+
   it("leaves a jar's own name alone, and says when it can't be kept", () => {
     renameJar(7, "Mine");
     arrive().accept();
