@@ -1004,6 +1004,17 @@ They come when nothing else speaks and the hand is still, only to a jar with six
 
 Films, the spoon, the path and precise tools are left to be found. The surprises of a landscape are never hinted at.
 
+## The camera begins with finished pictures
+
+A good picture of a jar takes the right side, height, light and sharpness at once, and most people never try the four together. So when the camera opens, up to six small pictures of the player's own jar lie beside the frame: as they see it now, whole in the last light, one or two things close up, at night, and from above. Pressing one goes to exactly where it was taken, and everything can still be changed from there (`src/app/angles.ts`, behind the switch `angles`).
+
+- Whatever has the most to look at is chosen first: a figure or something built, then flowers and mushrooms, then the largest plant. Moss, climbers and stones are never the subject. What came by itself isn't either, so that nothing hidden is given away.
+- A figure is seen from its front. For the rest the camera goes round until as little as possible stands in the way, and if nothing works there is no close-up.
+- A place that is dark at any hour gets no evening and no night.
+- Each is drawn by the same lens as the real picture, 184 pixels wide and in ten steps instead of 96, one after the other.
+## The hollow for a plant is only drawn
+
+With `hands` on, a plant opens a small hollow when it touches down, and the earth closes around the stem when the tweezers let go (`src/render/dug.ts`). The ground itself is never dug: its height decides where everything stands, and a hollow that stayed would move what a player placed near it. So the loose earth lies on top of the ground, with a dark place where the hollow would be, and a few seconds later it is level again. Sand comes out finer and in more grains than earth. Under water there is none, because it came through the surface of shallow ponds.
 ## A story is told by what lies there
 
 Behind the switch `stories`, a mouse in a jar builds a boat. Whoever comes back after eight hours or more finds the next step: half a walnut shell, the shell on two twigs with a mast ready, the mast up and a leaf laid out, the leaf as a sail, and at last a flag and a lamp that is lit. In a jar with water it floats then. Nobody sees the mouse at work, and no line of text ever speaks of the boat, so whoever finds it has found it alone.
