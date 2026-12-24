@@ -1,3 +1,4 @@
+import { FINDS, type Find } from "./finds";
 import { isItemKind, type Item } from "./items";
 import type { Layer } from "./layers";
 import { LINE_PRECISION, type Line } from "./lines";
@@ -12,7 +13,7 @@ import { VESSELS } from "./vessels";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 
 type Json = Record<string, unknown>;
 
@@ -58,6 +59,7 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
   // As old as its oldest plant, which is what it said of itself until then.
   17: (save) => ({ ...save, age: Math.max(0, ...list(save.items, "items").map((item) => number(object(item, "item").age, "item.age"))) }),
   18: (save) => ({ ...save, furrows: [] }),
+  19: (save) => ({ ...save, finds: [], livedTo: 0 }),
 };
 
 export type LoadResult =
@@ -65,7 +67,7 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, landscape, soil, layers, scatter, lines, furrows, water, items, nextId, age, lastSeen, view } = state;
+  const { seed, landscape, soil, layers, scatter, lines, furrows, water, items, nextId, age, finds, livedTo, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
@@ -80,6 +82,8 @@ export function serialize(state: JarState): string {
     items,
     nextId,
     age,
+    finds,
+    livedTo,
     lastSeen,
     view,
   });
@@ -113,6 +117,8 @@ export function deserialize(json: string, now: number): LoadResult {
         items: list(save.items, "items").map(readItem),
         nextId: number(save.nextId, "nextId"),
         age: number(save.age, "age"),
+        finds: list(save.finds, "finds").flatMap(readFind),
+        livedTo: number(save.livedTo, "livedTo"),
         lastSeen: number(save.lastSeen, "lastSeen"),
         view: readView(save.view),
       },
@@ -214,6 +220,22 @@ function readItem(value: unknown): Item {
     tilt: readTilt(item.tilt),
     lift: number(item.lift, "item.lift"),
   };
+}
+
+/** One that this version doesn't know, from a newer one, is left out. It came by itself, so nothing of the player's is lost. */
+function readFind(value: unknown): Find[] {
+  const find = object(value, "find");
+  const what = FINDS.find((known) => known === find.what);
+  if (!what || (find.plant !== null && !isItemKind(find.plant))) return [];
+  return [{
+    what,
+    by: number(find.by, "find.by"),
+    plant: find.plant,
+    x: number(find.x, "find.x"),
+    z: number(find.z, "find.z"),
+    seed: number(find.seed, "find.seed"),
+    born: number(find.born, "find.born"),
+  }];
 }
 
 function readCut(value: unknown): Item["cut"] {

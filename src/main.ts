@@ -16,6 +16,7 @@ import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
 import { createHands } from "./app/extras/hands";
+import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
 import { createPlaceSounds } from "./app/extras/sounds";
 import { createVisitors } from "./app/extras/visitors";
@@ -90,6 +91,8 @@ const sounds = createSounds(() => window.localStorage);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
+// When the graphics were taken away and come back, what was drawn once is gone, such as the light of the room.
+canvas.addEventListener("webglcontextrestored", () => window.location.reload());
 
 const stage = createStage(renderer, vessel);
 const { scene } = stage;
@@ -567,12 +570,14 @@ const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.mat
 // None of them can swim.
 const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, scene, time.skipped) : undefined;
 
+const life = tryouts.on("life") ? createLife({ state, items: itemsView, scene, orbit, waits: () => comeBack?.on ?? false, changed: autosave.changed }) : undefined;
+
 /** Tools that can be seen at work. */
 const hands = tryouts.on("hands")
   ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, mister, look: () => look.now, calm: () => calm.matches })
   : undefined;
 
-const extras: readonly Extra[] = [seasons, visitors, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
+const extras: readonly Extra[] = [seasons, visitors, life, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
@@ -594,6 +599,11 @@ window.addEventListener("keydown", ({ key }) => void (key === "Tab" && (document
 window.addEventListener("pointerdown", () => void delete document.body.dataset.tabbing, { capture: true });
 
 let last = performance.now();
+/**
+ * Whether the last frame was wanted at once and had nothing to work out. Only between two of those does the time say how
+ * quick the drawing is. Shaping the ground keeps the processor busy, and drawing less sharply would not help it.
+ */
+let flowing = false;
 renderer.setAnimationLoop((now) => {
   // After a long pause, such as a hidden tab, carry on as if no time had passed.
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
@@ -626,7 +636,9 @@ renderer.setAnimationLoop((now) => {
   for (const extra of extras) extra.draw?.(frame, (now - drawn) / 1000);
   // The shade under things only changes when one of them does.
   if (moving || (!turning && quiet <= AFTER_INPUT_MS)) shade.update();
-  if (now - drawn < 200) pace.frame(now - drawn);
+  const flows = wanted.includes(NOW) && !frame.busy;
+  if (flows && flowing) pace.frame(now - drawn);
+  flowing = flows;
   drawn = now;
   handles.follow();
   exactPanel.refresh();
