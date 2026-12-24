@@ -99,6 +99,7 @@ const LIT: ReadonlyMap<string, { shines: readonly Shine[]; from: Place; strength
       strength: 0.6,
     },
   ],
+  ["ornament-hedgehog-lantern", { shines: [], from: [0.15, 0.16, 0.14], strength: 0.35 }],
   ["ornament-campfire-burning", { shines: [], from: [0, 0.24, 0.02], strength: 0.8 }],
   ["ornament-campfire-kettle", { shines: [], from: [0.03, 0.13, 0.1], strength: 0.7 }],
 ]);
