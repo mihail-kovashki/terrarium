@@ -178,7 +178,7 @@
   display: none;
 }
 
-#bench :is(#season, [aria-label="Jump ahead"], [aria-label="Speed"]) {
+#bench :is(#season, [aria-label="Jump ahead"]) {
   padding-left: 8px;
   border-left: 1px solid #d9d4c4;
 }
@@ -188,11 +188,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-#bench :is(#season, #hour, [data-speed], [data-days], #watch) {
+#bench :is(#season, #hour, [data-days], #watch) {
   white-space: nowrap;
 }
 
-#bench :is([data-speed], [data-days], #season button, #hour button, #watch) {
+#bench :is([data-days], #season button, #hour button, #watch) {
   padding: 11px 13px;
   font-size: 13px;
 }
@@ -341,6 +341,13 @@
 
 .benched .time #try button {
   justify-content: center;
+}
+
+.benched .time h3 {
+  margin: 6px 14px 2px;
+  color: #68655a;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .benched .time :is(h3, small) {

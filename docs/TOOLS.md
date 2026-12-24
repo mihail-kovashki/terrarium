@@ -42,7 +42,7 @@ One tray at the bottom shows everything as pictures, and drawers change what lie
 | Water | The mister and the height of the water. It is there when one of them is |
 | Time | The hour, the season and growing ahead |
 
-The corner on the left has the jar's picture and name, which lead to the shelf, new jars and landscapes. The one on the right has the views, the camera and the settings: sound, precise tools, keys and experiments. All keys work as before, and the drawers follow them.
+The corner on the left has the jar's picture and name, which lead to the shelf, new jars and landscapes. The one on the right has the views, the camera and the settings: sound, precise tools, keys, how fast it grows, and experiments. All keys work as before, and the drawers follow them.
 
 ## Ground
 

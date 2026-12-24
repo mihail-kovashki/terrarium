@@ -82,7 +82,7 @@ export function createBench({ state, ground, hasWater, raise }: Options) {
     plant: pane(find("#items"), seeAll),
     ground: pane(find("#brushes"), pictured(find("#pour-layers"), "stick")),
     water: pane(pictured(find("#mist"), "mister"), water),
-    time: pane(find("#hour"), find("#season"), find("[aria-label='Jump ahead']"), find("[aria-label='Speed']"), find("#watch")),
+    time: pane(find("#hour"), find("#season"), find("[aria-label='Jump ahead']"), find("#watch")),
   };
   ends.append(find("#undo"), find("#redo"), find("#steps").parentElement!);
   oldBar.before(bench);
@@ -139,7 +139,7 @@ export function createBench({ state, ground, hasWater, raise }: Options) {
   const settings = find<HTMLDetailsElement>(".time");
   const gear = settings.querySelector("summary")!;
   gear.innerHTML = SETTINGS;
-  gear.title = "Sound, precise tools, keys, and what is still being tried";
+  gear.title = "Sound, precise tools, keys, how fast it grows, and what is still being tried";
   gear.setAttribute("aria-label", "Settings");
   const precise = find("#precise");
   const emptied = precise.parentElement!;
@@ -149,6 +149,9 @@ export function createBench({ state, ground, hasWater, raise }: Options) {
   find("#view-help").append("Keys");
   usual.append(find("#sound"), precise, find("#view-help"));
   emptied.remove();
+  const pace = make("h3");
+  pace.textContent = "How fast it grows";
+  find("[aria-label='Speed']").prepend(pace);
   gear.after(usual);
 
   // Like any menu, they close when the player turns to something else, and only one is open.
