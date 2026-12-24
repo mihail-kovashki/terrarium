@@ -325,6 +325,8 @@ A plant started from nothing and stayed a sprout for all of its first day, so te
 
 In the hand it is still a little folded, and it opens over the first minute and a half, quickest at first. This is only drawn. The jar has the real age from the start, so closing the page in the middle loses nothing, and nobody gains by waiting. Players who asked for less movement see it open at once.
 
+While it opens it is shaped anew in about 16 steps, at most one plant in a frame, and its leaves glide from one step to the next. Shaping it at every small change took about 110 steps for each plant. On a processor slowed four times that made every eighth frame late while 29 plants were put in.
+
 Nothing is new in the save, because every plant always had its own age, and plants that are already in a jar stay as they are. A jar with nothing in it no longer gets older, or its first plant would make it look three days old at once. One thing is left: if somebody takes out every plant from a jar that remembers earlier days and plants it anew, its label can say up to five days too many.
 
 ## Landscapes are found by mood
@@ -659,6 +661,8 @@ At first every cut twig forked. After twelve weekly clippings that made 61,000 l
 
 A maple follows the year (`src/bonsai/year.ts`). Its shape does not know the season: every leaf carries its foot and its turn in `grain`, and the shader opens, colours and drops it. A cut on a maple remembers the season it was made in, because the season changes the answer and can be picked freely, so it can't be worked out from the age. Elms are drawn exactly as before.
 
+What the tree does about a cut that leaves almost nothing is worked out once, when the cut is made, and kept as deeds of its own (`sprout`, bonsai save version 4). Working it out from the cuts each time would have changed trees that are already kept.
+
 A tree on the shelf is drawn by `src/bonsai/portrait.ts`, which shares `src/render/cutout.ts` with the jars and is only fetched when there is a tree. Two windows may tend different trees: each saves its own tree wherever it is kept (`saveTree` in `src/app/trees.ts`), never over the other one.
 
 ## All jars in one file
@@ -803,3 +807,8 @@ With the switch `welcome`, the page keeps a small picture of the jar when it is 
 - The moment of coming back begins when the picture goes, and until then the jar behind it stands as it was left.
 
 On the owner's Mac on 2026-12-24 the picture was there after 0.03 s, and began to melt after 0.4 s, or after 2.1 to 2.3 s with programs the Mac had never seen. Held against the real jar, the best match was with no shift and no change of size.
+## Faint mist takes fewer sheets
+
+Mist was always drawn in 15 sheets over the same part of the screen, however thin it was. A sheet shows as a faint line where it meets a stem or the ground, the more so the denser it is. So faint mist now takes only as many sheets as keep each of them below 7 % (`sheetsFor` in `src/render/air.ts`): 10 for the mossy forest and the stone circle, 13 for the greenhouse, and still all 15 from an amount of 0.2 on. With 10 % one line could be seen on the ground of the greenhouse.
+
+In five landscapes at most 2.3 % of the points differ by more than 3 of 255, and none by more than 13. Very close up, the mossy forest and the stone circle are drawn 4 to 10 % quicker on the owner's Mac.
