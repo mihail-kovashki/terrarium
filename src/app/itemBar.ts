@@ -1,4 +1,4 @@
-import { groupsOf, inGroup, matching } from "./catalogue";
+import { familiesOf, FOR_THIS_PLACE, groupsOf, inFamily, inGroup, matching } from "./catalogue";
 import type { Offer, Offers } from "./offers";
 
 interface Options {
@@ -11,10 +11,12 @@ interface Options {
   drop(offer: Offer): void;
   /** Fetches what something is drawn with. Quick when it is here already. */
   fetch(offer: Offer): Promise<void>;
+  /** Whether it lies on the bench, with pictures and with families in place of groups. */
+  benched: boolean;
 }
 
 /** The buttons for things to put in the jar, and the catalogue with everything there is. */
-export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
+export function createItemBar({ carrying, take, letGo, drop, fetch, benched }: Options) {
   const first = document.querySelector<HTMLElement>("#items")!;
   const panel = document.querySelector<HTMLElement>("#catalogue")!;
   const tiles = panel.querySelector<HTMLElement>("#tiles")!;
@@ -30,6 +32,7 @@ export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
   let everything: readonly Offer[] = [];
   let inBar: readonly Offer[] = [];
   let nearest: readonly string[] = [];
+  let all: Offers = { first: [], more: [], nearest: [] };
   let group: string | undefined;
 
   /** Does something with an offer as soon as it can be drawn, unless something else was chosen meanwhile. */
@@ -69,7 +72,7 @@ export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
     return button;
   };
 
-  const addTile = (offer: Offer) => {
+  const addPictured = (offer: Offer) => {
     const button = add(offer);
     const picture = document.createElement("img");
     picture.src = `thumbs/${offer.name}.webp`;
@@ -78,14 +81,15 @@ export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
     picture.draggable = false;
     picture.addEventListener("error", () => picture.classList.add("missing"));
     button.prepend(picture);
-    tileOf.set(offer, button);
+    return button;
   };
 
   const list = () => {
     const typed = search.value.trim();
     // A search looks everywhere, because nobody knows which group something is in.
     if (typed) group = undefined;
-    const found = matching(inGroup(everything, group, nearest), typed);
+    else if (benched) group ??= FOR_THIS_PLACE;
+    const found = matching(benched && group !== undefined ? inFamily(all, group) : inGroup(everything, group, nearest), typed);
     tiles.replaceChildren(...found.map((offer) => tileOf.get(offer)!));
     tiles.scrollTop = 0;
     none.hidden = found.length > 0;
@@ -130,15 +134,16 @@ export function createItemBar({ carrying, take, letGo, drop, fetch }: Options) {
   return {
     offer(offers: Offers) {
       buttons = [];
+      all = offers;
       tileOf.clear();
       ({ first: inBar, nearest } = offers);
       everything = [...offers.first, ...offers.more];
-      first.replaceChildren(...offers.first.map(add));
-      everything.forEach(addTile);
-      const names = groupsOf(everything, nearest);
+      first.replaceChildren(...offers.first.map(benched ? addPictured : add));
+      for (const offer of everything) tileOf.set(offer, addPictured(offer));
+      const names = benched ? familiesOf(everything) : groupsOf(everything, nearest);
       if (group !== undefined && !names.includes(group)) group = undefined;
       groups.replaceChildren(
-        addGroup(undefined, "All"),
+        ...(benched ? [] : [addGroup(undefined, "All")]),
         ...names.map((name) => addGroup(name, name[0]!.toUpperCase() + name.slice(1))),
       );
       list();

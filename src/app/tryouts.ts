@@ -9,18 +9,21 @@ export interface Tryout {
   label: string;
   /** Where to look once it is on. */
   where: string;
+  /** The same with the experiment "bench", where that is another place. */
+  onBench?: string;
 }
 
 export const TRYOUTS: readonly Tryout[] = [
+  { name: "bench", label: "The new bench", where: "Everything lies at the bottom now, in drawers" },
   { name: "return", label: "See what grew", where: "Come back after an hour or more, and watch" },
-  { name: "grow", label: "Watch it grow", where: "It is in the Jar menu" },
-  { name: "water", label: "Still water", where: "Set its height under Ground" },
+  { name: "grow", label: "Watch it grow", where: "It is in the Jar menu", onBench: "It is in the Time drawer" },
+  { name: "water", label: "Still water", where: "Set its height under Ground", onBench: "Set its height in the Water drawer" },
   { name: "visitors", label: "Visitors", where: "They like a planted jar, and change by the day" },
-  { name: "day", label: "Day and night", where: "Follows the clock, or the slider above" },
-  { name: "seasons", label: "Seasons", where: "Choose one above, in the mossy forest and nine others" },
+  { name: "day", label: "Day and night", where: "Follows the clock, or the slider above", onBench: "Follows the clock, or the slider in the Time drawer" },
+  { name: "seasons", label: "Seasons", where: "Choose one above, in the mossy forest and nine others", onBench: "Choose one in the Time drawer, in the mossy forest and nine others" },
   { name: "tank", label: "Aquarium", where: "Choose it with a new jar" },
-  { name: "layers", label: "Layers of sand", where: "Pour them with Layers, behind Ground" },
-  { name: "dew", label: "Dew and mist", where: "In the morning, or with Mist, behind Ground" },
+  { name: "layers", label: "Layers of sand", where: "Pour them with Layers, behind Ground", onBench: "Pour them with Layers, in the Ground drawer" },
+  { name: "dew", label: "Dew and mist", where: "In the morning, or with Mist, behind Ground", onBench: "In the morning, or with Mist in the Water drawer" },
   { name: "sounds", label: "Sounds of the place", where: "Birds by day, crickets by night. M turns all sound off" },
   { name: "hands", label: "Work by hand", where: "Press and hold to plant with tweezers, and try the spoon behind Ground" },
   { name: "year", label: "A year in the jar", where: "Trees, ferns, moss, vines and cacti grow old, slowly, once they are two weeks old" },
@@ -109,6 +112,7 @@ export function showTryouts(
   const newest = list.find(({ name }) => name === switched && tryouts.on(name));
   if (!newest) return;
   const line = document.createElement("small");
-  line.textContent = `${newest.label}: ${newest.where[0]!.toLowerCase()}${newest.where.slice(1)}`;
+  const where = (tryouts.on("bench") && newest.onBench) || newest.where;
+  line.textContent = `${newest.label}: ${where[0]!.toLowerCase()}${where.slice(1)}`;
   group.append(line);
 }

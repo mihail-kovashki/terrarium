@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupsOf, inGroup, matching } from "../src/app/catalogue";
+import { familiesOf, FOR_THIS_PLACE, groupsOf, inFamily, inGroup, matching } from "../src/app/catalogue";
 import { FAMILIES, modelsOf } from "../src/app/models";
 import { offers } from "../src/app/offers";
 
@@ -43,6 +43,22 @@ describe("the catalogue", () => {
   it("has no group that takes long to look through, and no ornament without one", () => {
     for (const group of groupsOf(everything)) expect(inGroup(everything, group).length, group).toBeLessThanOrEqual(16);
     expect(groupsOf(everything)).not.toContain("ornaments");
+  });
+
+  it("sorts everything into a few families for the bench", () => {
+    const offered = offers("forest");
+    const [place, ...families] = familiesOf(everything);
+    expect(place).toBe(FOR_THIS_PLACE);
+    expect(families.length).toBeLessThanOrEqual(6);
+    expect(names(families.flatMap((family) => inFamily(offered, family))).sort()).toEqual(names(everything).sort());
+  });
+
+  it("begins with what lies on the bench, and shows nothing twice", () => {
+    const offered = offers("red-canyon");
+    const suits = names(inFamily(offered, FOR_THIS_PLACE));
+    expect(suits.slice(0, offered.first.length)).toEqual(names(offered.first));
+    expect(new Set(suits).size).toBe(suits.length);
+    expect(suits.length).toBeGreaterThan(offered.first.length);
   });
 });
 
