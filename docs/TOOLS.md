@@ -110,6 +110,7 @@ They are off until someone chooses "Precise tools" under Jar or presses `E`, and
 
 - **One finger** drags things, works with a brush and turns the jar from an empty spot. A thing out of the bar hangs a little above the finger. Swiping along the bar scrolls it, and pulling upwards takes something out
 - **Two fingers** turn and zoom, and take back what the first one had just begun
+- **Wiping the glass:** the mister has two buttons, Spray and Wipe. With a keyboard, Shift wipes too
 - **A long press** adds a thing to what is chosen, as Shift does. On the number of a kept view it forgets the view
 - **Keyboard:** `N` and Shift with `N` go from thing to thing, and the arrows then move it. With nothing chosen they turn the jar, and `-` and `=` zoom. Among the brushes, the arrows move the brush and Space works with it. What was done or chosen is said to a screen reader
 - A phone or tablet that can't keep up draws less sharply after about a second. A computer never does

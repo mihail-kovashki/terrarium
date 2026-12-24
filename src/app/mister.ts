@@ -25,13 +25,16 @@ const FINGER = 0.055;
 
 /**
  * Sprays the leaves where the pointer is on something that stands in the jar,
- * and the glass anywhere else. With Shift, a finger wipes the glass clear.
+ * and the glass anywhere else. With Wipe or Shift, a finger wipes the glass clear.
  */
 export function createMister({ canvas, camera, vessel, glass, items, dew, pick, wet, sprays }: Options) {
   const button = document.querySelector<HTMLButtonElement>("#mist")!;
+  const sprayButton = document.querySelector<HTMLButtonElement>("#spray")!;
+  const wipeButton = document.querySelector<HTMLButtonElement>("#wipe")!;
   const spray = createSpray();
   const nozzle = new THREE.Vector3();
   let active = false;
+  let wiping = false;
   let held: { pointer: number; event: PointerEvent; wipes: boolean; last?: { along: number; y: number } } | undefined;
 
   const find = (event: PointerEvent) => {
@@ -52,6 +55,15 @@ export function createMister({ canvas, camera, vessel, glass, items, dew, pick, 
     held.last = to;
   };
 
+  const setWiping = (next: boolean) => {
+    wiping = next;
+    held = undefined;
+    sprayButton.setAttribute("aria-pressed", String(!next));
+    wipeButton.setAttribute("aria-pressed", String(next));
+  };
+  sprayButton.addEventListener("click", () => setWiping(false));
+  wipeButton.addEventListener("click", () => setWiping(true));
+
   return {
     points: spray.points,
     get active() {
@@ -59,7 +71,8 @@ export function createMister({ canvas, camera, vessel, glass, items, dew, pick, 
     },
     set active(next: boolean) {
       active = next;
-      held = undefined;
+      // The mister comes to hand ready to spray.
+      setWiping(false);
       button.setAttribute("aria-pressed", String(next));
       canvas.classList.toggle("misting", next);
     },
@@ -68,7 +81,7 @@ export function createMister({ canvas, camera, vessel, glass, items, dew, pick, 
       if (!active) return false;
       const { wall, item } = find(event);
       if (!wall && !item) return false;
-      held = { pointer: event.pointerId, event, wipes: event.shiftKey };
+      held = { pointer: event.pointerId, event, wipes: wiping || event.shiftKey };
       if (held.wipes) wipe(event);
       return true;
     },
