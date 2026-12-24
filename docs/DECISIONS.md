@@ -632,3 +632,11 @@ On Windows a browser hands every shader to Direct3D's compiler, which pastes in 
 The same look comes from less text now: the surface is called from one place, the noise works out four corners at once and is asked for once with a chosen place, and loops end at a uniform. A first visit takes 3.3 to 3.8 seconds. Pictures differ in single grains, where rounding tips the other way. `tests/shaderSize.test.ts` counts what is pasted in. To time it for real, use a browser profile that is new each time.
 
 What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.
+
+## A plant in the hand shows how big it gets
+
+Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down.
+
+What has a face or a door turns towards whoever puts it down (`turnTowards` in `src/sim/items.ts`), each a little differently. Models are therefore made to look along z. `R`, or the button above the bar, gives what is in the hand another pose.
+
+Painted ground runs out in one short, even slope of two and a half cells. It used to depend on how long and how strongly one painted: at once it showed the grid, and as a thin fringe it was ragged, because the ground's shader moves its edge a little.

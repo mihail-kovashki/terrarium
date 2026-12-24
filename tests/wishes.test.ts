@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { newJar } from "../src/landscape";
 import { nextItem, turnTowards } from "../src/sim/items";
 import { paint, SKIN } from "../src/sim/layers";
-import { CELL } from "../src/sim/vessel";
 
 const between = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
@@ -23,14 +22,20 @@ describe("something with a face", () => {
 });
 
 describe("the rim of what is painted", () => {
-  it("is short and even after one stroke, so that it isn't ragged", () => {
-    let bed = { ...newJar("forest", 7, 0), layers: [], scatter: [], lines: [], furrows: [] } as Parameters<typeof paint>[0];
-    for (let i = 0; i <= 30; i++) bed = paint(bed, "white-sand", { x: -0.6 + i * 0.04, z: 0, reach: 0.4, strength: 0.5, seconds: 0.03, level: 0 });
+  /** How deep it is from the rim inwards, after one stroke. */
+  const rimAfter = (strength: number, step: number): number[] => {
+    let bed: Parameters<typeof paint>[0] = { ...newJar("forest", 7, 0), layers: [], scatter: [], lines: [], furrows: [] };
+    for (let x = -0.7; x <= 0.7; x += step) bed = paint(bed, "white-sand", { x, z: 0, reach: 0.4, strength, seconds: 0.017, level: 0 });
     const { columns } = bed.soil.vessel.grid;
     const across = Array.from({ length: columns }, (_, row) => bed.layers[0]!.thickness[row * columns + 24]!);
-    expect(Math.max(...across)).toBeCloseTo(SKIN, 2);
-    // From nothing to half of its depth.
-    const fringe = across.filter((depth) => depth > 0 && depth < SKIN / 2).length / 2;
-    expect(fringe * CELL).toBeLessThan(0.16);
+    return across.filter((depth) => depth > 0).slice(0, 6);
+  };
+
+  it.each([[0.2, 0.02], [0.2, 0.05], [0.5, 0.02], [0.5, 0.05], [1, 0.02], [1, 0.05]])("is one short, even slope, painted with strength %f in steps of %f", (strength, step) => {
+    const rim = rimAfter(strength, step);
+    const slope = rim.filter((depth) => depth > SKIN * 0.05 && depth < SKIN * 0.97);
+    // At once it would show the grid, and slowly it would be ragged.
+    expect(slope.length).toBeGreaterThanOrEqual(3);
+    expect(rim[4]).toBeCloseTo(SKIN, 3);
   });
 });
