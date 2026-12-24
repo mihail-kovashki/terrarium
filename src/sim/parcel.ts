@@ -260,6 +260,8 @@ function things(coder: Coder, vessel: Vessel, items?: readonly Item[]): Item[] {
       model: model || null,
       seed: seed(coder, item?.seed),
       age: limit(hours * HOUR, 0, OLDEST),
+      // The parcel doesn't say it, so what was just put in looks a few days older to whoever gets it.
+      put: null,
       trim,
       // A form from a newer version is left out, and the plant grows as it likes.
       cut: cut?.form ? { form: cut.form, size: limit(cut.size, 0.05, HIGHEST) } : null,

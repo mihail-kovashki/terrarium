@@ -31,6 +31,8 @@ export interface Item extends Placement {
   seed: number;
   /** How long it has been growing, in milliseconds. Things that do not grow stay at 0. */
   age: number;
+  /** How old it was when the player put it in, or null for what came with the jar or by itself. */
+  put: number | null;
   /** A trimmed plant looks no older than this, in milliseconds. Its age still goes on. */
   trim: number | null;
   /** How far moss has grown over something stiff, from 0 to 1. */
@@ -179,6 +181,7 @@ export function nextItem(
     seed,
     age: 0,
     trim: null,
+    put: null,
     cut: null,
     moss: 0,
     model,
