@@ -19,6 +19,7 @@ export default {
   fill: 0.5,
   tint: { sky: "#c8c2e2", ground: "#8d8a56", strength: 0.65 },
   mist: { color: "#ffe6cc", amount: 1.15, from: 0.1, to: 0.62 },
+  seasons: "meadow",
   ground: {
     color: "#4a3a2b",
     crumbs: "#776148",

@@ -29,6 +29,7 @@ export default {
     ],
   },
   sounds: ["wind"],
+  seasons: "meadow",
   first: ["ornament-whale", "meadow-daisy", "moss", "fern", "poppy", "vine"],
   sample: [
     ["grass", 0.06, -0.34, 0.6],

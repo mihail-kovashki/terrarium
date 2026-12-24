@@ -29,6 +29,7 @@ export default {
       { to: 0.6, color: "#525e69", streaks: "#2e353c", wavy: 0.006 },
     ],
   },
+  seasons: "heights",
   first: ["fern", "moss", "cushion", "baby-tears", "rock-slate", "rock-craggy"],
   sample: [
     ["rock-slate-standing", -0.4, -0.6, 1.3, 0.4],

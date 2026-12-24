@@ -30,6 +30,7 @@ export default {
     ],
   },
   sounds: ["wind", "birds"],
+  seasons: "meadow",
   first: ["ornament-windmill", "ornament-washing", "wheat", "poppy", "wood-fence", "apple"],
   sample: [
     ["ornament-windmill-wooden", -0.3, -0.34, 1.75, 0.3],

@@ -25,6 +25,7 @@ export default {
       { to: 0.32, color: "#4a3a2a", wavy: 0.03 },
     ],
   },
+  seasons: "heights",
   first: ["grass", "dry-grass", "poppy", "lichen", "rock-craggy", "rock-slate"],
   sample: [
     ["rock-craggy-round", -0.36, -0.14, 0.85, 0.2],

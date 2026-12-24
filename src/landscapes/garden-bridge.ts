@@ -29,6 +29,7 @@ export default {
     ],
   },
   water: { level: 0.36, shallow: "#9cc3c4", deep: "#4f8790", clear: 0.35 },
+  seasons: "woodland",
   first: ["maple", "moss", "box-ball", "bamboo", "rock-river", "ornament-bridge", "ornament-lantern"],
   sample: [
     ["ornament-bridge-stone", 0.0, 0.1, 1.3, 0.35],

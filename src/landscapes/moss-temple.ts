@@ -27,6 +27,7 @@ export default {
       { to: 0.4, color: "#342a21", streaks: "#4c3e30", wavy: 0.02 },
     ],
   },
+  seasons: "tropics",
   first: ["moss", "vine", "monstera", "tree-fern", "ornament-column", "ornament-block"],
   sample: [
     ["ornament-column-standing", -0.44, -0.5, 1.7],
