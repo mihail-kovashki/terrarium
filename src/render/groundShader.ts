@@ -149,6 +149,8 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   float groundShine = 0.0;
   /** How much of the ground itself lies under moss or snow. */
   float groundCover = 0.0;
+  /** How much the landscape's own ripples and raked lines show. The player's rake wipes them out. */
+  float ownLines = 1.0;
 
   ${SHADER_NOISE}
   /** The cell a point is in, among scattered middles. Cells repeat after \`around\` steps across. */
@@ -229,12 +231,12 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       float bend = noise3At(flat2 * 2.2, 1.0) * 2.2 + noise3At(flat2 * 6.0, 3.0) * 0.5;
       float wave = dot(flat2, ripples.xy) / ripples.z * 6.2831853 + bend * 2.4;
       // Fades here and there, as wind does.
-      float strength = ripples.w * smoothstep(0.15, 0.6, noise3At(flat2 * 1.7, 8.0)) * smoothstep(0.7, 0.95, soilUp);
+      float strength = ownLines * ripples.w * smoothstep(0.15, 0.6, noise3At(flat2 * 1.7, 8.0)) * smoothstep(0.7, 0.95, soilUp);
       groundTilt += vec3(ripples.x, 0.0, ripples.y) * cos(wave) * strength;
       color *= 1.0 + 0.16 * strength * sin(wave);
     }
 
-    if (raked.w > 0.0) {
+    if (raked.w * ownLines > 0.0) {
       float line = dot(flat2, raked.xy);
       vec2 across = raked.xy;
       float nearest = raked.z * 4.0;
@@ -249,8 +251,8 @@ export const GROUND_FUNCTIONS = /* glsl */ `
         }
       }
       float wave = line / raked.z * 6.2831853;
-      groundTilt += vec3(across.x, 0.0, across.y) * cos(wave) * raked.w;
-      color *= 1.0 + 0.22 * raked.w * sin(wave);
+      groundTilt += vec3(across.x, 0.0, across.y) * cos(wave) * raked.w * ownLines;
+      color *= 1.0 + 0.22 * raked.w * ownLines * sin(wave);
     }
 
     if (cracks.y > 0.0) {

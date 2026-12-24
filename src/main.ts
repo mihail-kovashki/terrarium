@@ -16,6 +16,7 @@ import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
 import { createHands } from "./app/extras/hands";
+import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
 import { createPlaceSounds } from "./app/extras/sounds";
 import { createVisitors } from "./app/extras/visitors";
@@ -33,12 +34,13 @@ import { createKeptViews } from "./app/keptViews";
 import { createPhotoMode } from "./app/photoMode";
 import { createPace } from "./app/pace";
 import { createPicker } from "./app/pointer";
+import { createPages } from "./app/pages";
 import { createShelf } from "./app/shelf";
 import { createLayerBar } from "./app/layerBar";
 import { createLayerTool } from "./app/layerTool";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
-import { pictured, plantAsPictured } from "./app/planting";
+import { PICTURED, pictured, plantAsPictured, YOUNG } from "./app/planting";
 import { openJar } from "./app/storage";
 import { createSteps } from "./app/steps";
 import { createTimeControl } from "./app/timeControl";
@@ -77,7 +79,7 @@ const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   if (name === state.landscape) return;
   record(setLandscape(state, name), "Changed the landscape");
   showLandscape();
-}, () => tryouts.on("tank"), () => shelf.see(), () => tryouts.on("layers"));
+}, () => tryouts.on("tank"), () => shelf.see(), () => tryouts.on("layers"), () => tryouts.on("young"));
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const tryouts = readTryouts(() => window.localStorage, window.location.search);
@@ -90,11 +92,13 @@ const sounds = createSounds(() => window.localStorage);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
+// When the graphics were taken away and come back, what was drawn once is gone, such as the light of the room.
+canvas.addEventListener("webglcontextrestored", () => window.location.reload());
 
 const stage = createStage(renderer, vessel);
 const { scene } = stage;
 const soilView = createSoilView(state.soil);
-soilView.lay(state.layers, state.lines);
+soilView.lay(state.layers, state.lines, state.furrows);
 const itemsView = new ItemsView(state);
 const air = createAir(state.soil);
 const scatterView = createScatterView();
@@ -181,22 +185,23 @@ const handles = createHandles(arrange, itemsView, orbit.camera, precise.snapTurn
 const arrangeKey = createArrangeKeys(arrange, orbit.camera, precise.toggle);
 
 /** The ground, for the tools that work on it. */
-const bedNow = (): Bed => ({ soil: state.soil, layers: state.layers, scatter: state.scatter, lines: state.lines });
+const bedNow = (): Bed => ({ soil: state.soil, layers: state.layers, scatter: state.scatter, lines: state.lines, furrows: state.furrows });
 const onGround = {
   canvas,
   view: soilView,
   pick,
   bed: bedNow,
-  spoon: tryouts.on("hands"),
+  byHand: tryouts.on("hands"),
+  stones: () => rocksIn(state),
   allows: (soil: Bed["soil"]) => itemsView.allows(soil),
-  change({ soil, layers, scatter, lines }: Bed) {
+  change({ soil, layers, scatter, lines, furrows }: Bed) {
     if (soil !== state.soil) {
       soilView.update(soil);
       air.update(soil);
       dew?.cover(soil, itemsView.water);
     }
-    Object.assign(state, { soil, layers, scatter, lines });
-    soilView.lay(layers, lines);
+    Object.assign(state, { soil, layers, scatter, lines, furrows });
+    soilView.lay(layers, lines, furrows);
   },
   moved: sounds.soil,
   finish: (before: Bed, what: string) => record(groundChange(before, bedNow()), what),
@@ -401,7 +406,7 @@ const steps = createSteps(history, (position) => {
   if (state.landscape !== landscape) showLandscape();
   else showWater();
   soilView.update(state.soil);
-  soilView.lay(state.layers, state.lines);
+  soilView.lay(state.layers, state.lines, state.furrows);
   air.update(state.soil);
   arrange.refresh();
 });
@@ -421,6 +426,20 @@ document.querySelector("#see-shelf")!.addEventListener("click", () => {
   // Without the shelf, the chooser still has a list of all jars.
   if (!shelf.see()) jarMenu.choose();
 });
+
+/** How this jar looked before, with a few words of the player's own. */
+const pages = tryouts.on("remember")
+  ? createPages({
+      renderer,
+      state,
+      opening() {
+        settle();
+        ground.shape(false);
+      },
+      closed: showLandscape,
+      changed: () => autosave.changed(),
+    })
+  : undefined;
 
 const gestures = createGestures({
   canvas,
@@ -445,7 +464,7 @@ async function startPlanted() {
   }
   // Meanwhile the player may have begun, or gone somewhere else.
   if (begun() || state.landscape !== landscape) return;
-  const ids = plantAsPictured(state, itemsView, picture);
+  const ids = plantAsPictured(state, itemsView, picture, tryouts.on("young") ? YOUNG : PICTURED);
   record(together(ids.map(placedChange)), "Planted as in the picture");
   arrange.refresh();
 }
@@ -499,7 +518,7 @@ createKeys({
   soilBar: groundBar,
   ground,
   mister,
-  above: [(event) => shelf.key(event), (event) => photoMode.key(event)],
+  above: [(event) => shelf.key(event), (event) => pages?.key(event) ?? false, (event) => photoMode.key(event)],
   viewKey: views.key,
   announce,
   undo: steps.by,
@@ -567,12 +586,14 @@ const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.mat
 // None of them can swim.
 const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, scene, time.skipped) : undefined;
 
+const life = tryouts.on("life") ? createLife({ state, items: itemsView, scene, orbit, waits: () => comeBack?.on ?? false, changed: autosave.changed }) : undefined;
+
 /** Tools that can be seen at work. */
 const hands = tryouts.on("hands")
   ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, look: () => look.now, calm: () => calm.matches })
   : undefined;
 
-const extras: readonly Extra[] = [seasons, visitors, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
+const extras: readonly Extra[] = [seasons, visitors, life, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
@@ -594,12 +615,17 @@ window.addEventListener("keydown", ({ key }) => void (key === "Tab" && (document
 window.addEventListener("pointerdown", () => void delete document.body.dataset.tabbing, { capture: true });
 
 let last = performance.now();
+/**
+ * Whether the last frame was wanted at once and had nothing to work out. Only between two of those does the time say how
+ * quick the drawing is. Shaping the ground keeps the processor busy, and drawing less sharply would not help it.
+ */
+let flowing = false;
 renderer.setAnimationLoop((now) => {
   // After a long pause, such as a hidden tab, carry on as if no time had passed.
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  if (shelf.open) return;
+  if (shelf.open || pages?.open) return;
   if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
@@ -626,7 +652,9 @@ renderer.setAnimationLoop((now) => {
   for (const extra of extras) extra.draw?.(frame, (now - drawn) / 1000);
   // The shade under things only changes when one of them does.
   if (moving || (!turning && quiet <= AFTER_INPUT_MS)) shade.update();
-  if (now - drawn < 200) pace.frame(now - drawn);
+  const flows = wanted.includes(NOW) && !frame.busy;
+  if (flows && flowing) pace.frame(now - drawn);
+  flowing = flows;
   drawn = now;
   handles.follow();
   exactPanel.refresh();

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RAKE } from "../sim/rake";
 import { innerRadiusAt, type Vessel } from "../sim/vessel";
 
 /** Long enough to reach from the ground out through the mouth of any vessel. */
@@ -6,6 +7,11 @@ const LONG = 3;
 /** How far apart the tips of the tweezers are when they are open, and how much that is around a stem. */
 const OPEN = 0.16;
 const CLOSED = 0.018;
+/** How far behind the middle of a plant they take hold of it. */
+const BEHIND = 0.035;
+
+/** How long the tines of the rake are. */
+const TINE = 0.075;
 
 const steel = () => new THREE.MeshStandardMaterial({ color: "#dcdfda", metalness: 0.6, roughness: 0.36, side: THREE.DoubleSide });
 
@@ -17,7 +23,7 @@ function armGeometry(side: 1 | -1): THREE.BufferGeometry {
     const along = places.getY(i) / LONG;
     const bow = Math.sin(Math.PI * Math.min(along * 1.02, 1)) * 0.075;
     places.setX(i, places.getX(i) + side * bow);
-    places.setZ(i, places.getZ(i) * (0.24 + 0.76 * Math.min(along * 2.6, 1)));
+    places.setZ(i, places.getZ(i) * (0.13 + 0.87 * Math.min(along * 1.8, 1)));
   }
   geometry.computeVertexNormals();
   return geometry;
@@ -25,17 +31,22 @@ function armGeometry(side: 1 | -1): THREE.BufferGeometry {
 
 const UP = new THREE.Vector3(0, 1, 0);
 
+/** Straight away from whoever looks, along the ground. */
+function awayFrom(camera: THREE.Camera, target: THREE.Vector3): THREE.Vector3 {
+  return camera.getWorldDirection(target).setY(0).normalize();
+}
+
 /** Points a tool that stands on a place out through the mouth of the vessel, towards the hand that holds it. */
-function reachIn(tool: THREE.Object3D, vessel: Vessel, camera: THREE.Camera) {
+function reachIn(tool: THREE.Object3D, vessel: Vessel, camera: THREE.Camera, from = tool.position) {
   const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
   const mouth = innerRadiusAt(vessel, vessel.rim) * 0.45;
   const keep = (value: number, most: number) => Math.min(Math.max(value, -most), most);
   const out = new THREE.Vector3(
-    keep(tool.position.x, vessel.core.x) + right.x * mouth,
+    keep(from.x, vessel.core.x) + right.x * mouth,
     vessel.rim,
-    keep(tool.position.z, vessel.core.z) + right.z * mouth,
+    keep(from.z, vessel.core.z) + right.z * mouth,
   );
-  tool.quaternion.setFromUnitVectors(UP, out.sub(tool.position).normalize());
+  tool.quaternion.setFromUnitVectors(UP, out.sub(from).normalize());
 }
 
 /** Long tweezers. `open` goes from 0 around a stem to 1. */
@@ -54,10 +65,12 @@ export function createTweezers(vessel: Vessel) {
     return { joint, side };
   });
   group.visible = false;
+  const back = new THREE.Vector3();
   return {
     group,
     pose(place: THREE.Vector3, open: number, camera: THREE.Camera) {
-      group.position.copy(place);
+      // They hold a plant from behind, or they would hide a small one.
+      group.position.copy(place).addScaledVector(awayFrom(camera, back), BEHIND);
       reachIn(group, vessel, camera);
       const apart = CLOSED + (OPEN - CLOSED) * open;
       for (const { joint, side } of arms) joint.rotation.z = (side * apart) / LONG;
@@ -118,6 +131,39 @@ export function createSpoonView(vessel: Vessel) {
     },
     /** The middle of the bowl. */
     mouth: (target: THREE.Vector3) => bowl.getWorldPosition(target),
+  };
+}
+
+/** A small rake. Its head turns with the way it is drawn, while the handle always leads out to the hand. */
+export function createRakeView(vessel: Vessel) {
+  const group = new THREE.Group();
+  const head = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: "#a8804f", roughness: 0.7 });
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(RAKE.wide * 2 + 0.03, 0.026, 0.034).translate(0, TINE, 0), wood);
+  const tines = Array.from({ length: RAKE.tines }, (_, i) =>
+    new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.005, TINE, 8).translate(i * RAKE.apart - RAKE.wide, TINE / 2, 0), wood),
+  );
+  head.add(bar, ...tines);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.013, LONG, 10).translate(0, LONG / 2, 0), wood);
+  handle.position.y = TINE;
+  for (const mesh of [bar, ...tines, handle]) mesh.castShadow = true;
+  group.add(head, handle);
+  group.visible = false;
+  const joint = new THREE.Vector3();
+  const forward = new THREE.Vector3();
+  return {
+    group,
+    /** Which way it points before it has been drawn anywhere: towards whoever holds it. */
+    towards(camera: THREE.Camera): number {
+      awayFrom(camera, forward);
+      return Math.atan2(-forward.x, -forward.z);
+    },
+    /** `heading` is the way it is drawn, as an angle. */
+    pose(place: THREE.Vector3, heading: number, camera: THREE.Camera) {
+      group.position.copy(place);
+      head.rotation.y = heading;
+      reachIn(handle, vessel, camera, joint.copy(place).setY(place.y + TINE));
+    },
   };
 }
 
