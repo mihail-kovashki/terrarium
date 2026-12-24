@@ -454,6 +454,10 @@ Working by hand (the switch `hands`) is only worth keeping if it is still pleasa
 
 A spoonful keeps its size wherever it goes. While it fills and while it tips out, the ground is always worked out from how it was before, so nothing adds up from picture to picture. One pull with the usual brush raises as much ground as about eight spoonfuls, which is why the spoon stands beside the brushes and does not replace them.
 
+## Raked lines are kept as the way of the rake
+
+The soil's grid is far too coarse for the lines of a rake, so they are not part of its height. A jar keeps the way each pull took (`furrows`, save version 19), and `src/sim/rake.ts` works out from it, on a grid of a millimetre, how the sand leans. The ground's shader reads that as one picture, only in jars where something was raked. A later pull lies over an earlier one, and pulls that nothing is left of are dropped when one ends. Any brush cuts the lines out where it works, except pulling, which carries the ground along as it is. Where the player raked, a landscape's own ripples and lines don't show.
+
 ## The jar grows before your eyes when you return
 
 With the switch `return` the plants are drawn as they were when the jar was last saved, and then as they grow to today. Growth slows down with age, so playing the time evenly would show all of it in the first moment after two months away. `ageBetween` therefore spreads the change evenly and not the time. Only the drawing waits, and the jar can be used from the first moment. The first click, key or scroll does what it always does, and the plants catch up in the usual way, which takes about a second.
