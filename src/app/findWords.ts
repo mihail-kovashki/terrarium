@@ -2,6 +2,7 @@ import type { Find, FindName } from "../sim/finds";
 import type { Change, Grown } from "../sim/grown";
 import type { Item, ItemKind } from "../sim/items";
 import type { SeasonName } from "../sim/season";
+import { isRolled } from "../sim/shapes/bud";
 import { SPECIES } from "../sim/species";
 import { keptPerJar } from "./kept";
 
@@ -85,6 +86,24 @@ export function wordsFor({ what, by, plant }: Find, items: readonly Item[], name
   }
 }
 
+/** What a bud stood beside. The player saw it there, so there is only this one. */
+function whereOf(item: Item | undefined): string {
+  if (!item) return "";
+  if (item.kind === "rock") return " beside the stone";
+  if (item.kind === "wood") return " beside the wood";
+  return SPECIES.has(item.kind) ? ` ${LOW.has(item.kind) ? "in" : "beside"} the ${labelOf(item.kind)}` : "";
+}
+
+/** What became of something that was about to happen when the player left. */
+export function openedWords({ what, by, plant }: Find, items: readonly Item[]): string {
+  const item = items.find(({ id }) => id === by);
+  const where = whereOf(item);
+  if (what === "mushrooms") return `the ${plant ? pluralOf(plant) : what}${where} have come right up`;
+  if (what === "bloom") return `the bud on the ${labelOf(item?.kind ?? "cactus")} has opened`;
+  if (what === "flower") return `the bud${where} has opened into ${plant ? pluralOf(plant) : "flowers"}`;
+  return isRolled(plant) ? `the rolled-up frond${where} has opened` : `the shoot${where} has opened its leaves`;
+}
+
 /** What is worth telling first. */
 const TOLD: readonly FindName[] = ["bloom", "mushrooms", "flower", "shoot", "feather", "shell", "snail", "cone", "leaves", "acorn"];
 /** In the order in which they are told and shown. */
@@ -116,14 +135,17 @@ function wordsOf({ id, did, many = 1 }: Change, items: readonly Item[]): Words {
 export const fitsSeason = ({ did }: Change, season: SeasonName): boolean => (did !== "flowered" && did !== "seeded") || season !== "winter";
 
 /** Mushrooms belong to a fairy ring, so that one more is no news there. */
-export const isNews = ({ what }: Find, landscape: string): boolean => what !== "mushrooms" || landscape !== "fairy-ring";
+export const isNews = ({ what }: Pick<Find, "what">, landscape: string): boolean => what !== "mushrooms" || landscape !== "fairy-ring";
 
-/** What the last line spoke of, for each jar. */
+/** So many of the latest pieces of news are remembered, so that a visit every few days does not hear the same each time. */
+export const REMEMBERS = 4;
+
+/** What the last lines spoke of, for each jar. */
 export const said = keptPerJar("terrarium.said");
 
-/** Knows a piece of news again, so that the same is not told twice running. */
+/** Knows a piece of news again, so that the same is not told again soon. */
 export const newsOf = (kind: ItemKind, { did }: Change): string => `${kind} ${did}`;
-export const findNewsOf = ({ what }: Find): string => what;
+export const findNewsOf = ({ what, plant }: Find): string => (what === "flower" && plant ? `${what} ${plant}` : what);
 
 /**
  * A quiet word about what happened, or nothing. The player's own plants come

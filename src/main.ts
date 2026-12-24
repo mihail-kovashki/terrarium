@@ -777,7 +777,7 @@ const visitors = (tryouts.on("visitors") || invites) && vessel.water === undefin
   : undefined;
 
 const life = tryouts.on("life")
-  ? createLife({ state, items: itemsView, scene, notice, waits, hand: comeBack?.take, season, lately: invites ? lately.now : undefined, changed: autosave.changed })
+  ? createLife({ state, items: itemsView, scene, notice, waits, hand: comeBack?.take, season, lately: invites ? lately.now : undefined, soon: tryouts.on("soon"), changed: autosave.changed })
   : undefined;
 
 const residents = tryouts.on("residents")

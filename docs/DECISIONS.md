@@ -561,7 +561,23 @@ That sentence speaks of the player's own plants first: a fern unrolled two new f
 
 What a line spoke of is kept in the browser for each jar, and the next line speaks of something else or stays away. After five days or more in which nearly every plant grew a good deal, it begins with "Everything grew while you were away". With `year` it names what only an old plant does: a poppy that seeded itself, moss that started a new cushion. A cactus flowers in three of ten cases in which it could, or every line in the desert would speak of it.
 
+Since a friend's two weeks were played through on 2026-12-24 and "mushrooms came up beside the wood" was heard on four visits in a row, the last four pieces of news stay untold, however long ago they were (`REMEMBERS` in `src/app/findWords.ts`). A visit without news counts as one of the four. When nothing else is left, only the nights pass.
+
 "Show me" is a visit. Until the player takes hold of the camera, the jar keeps the view from before (`home` in `src/render/camera.ts`), for the next time and for its picture, and the last press leads back there.
+
+## What is on its way is settled when it is first seen
+
+With the switch `soon`, one thing in the jar is always about to happen, where there is something that can: a few mushrooms lift the moss, a bud stands beside the stone, a frond is still rolled up, a cactus has a closed flower. Nothing points at it and nothing says when. The same friend said of their two weeks: "All of it was surprise; no visit showed me that something was about to happen."
+
+- **The promise.** What is shown when somebody leaves has opened when they come back, after four hours as after a year. `promise` in `src/sim/finds.ts` settles everything about it at once, down to the shape, and saves it as a find that is `born` a few hours from now. Nothing is worked out again later, so another season, other plants or another view can't change it. That needs no new save format, and with the switch off the same find shows as what would have come out of it.
+- **After a long time** it would have come and gone. `openBuds` then lets it open later, so that half of its days are still ahead.
+- **It only fails** when the player takes out what it stood beside, or puts something on it. Then another is chosen.
+- **It opens in front of whoever stays** for eight hours, and waits for whoever only looks in again after an hour.
+- **One at a time**, and only three things come unannounced instead of six, so that a jar visited every day doesn't fill up: nine small things at the very most, with the young plants that stay. Where somebody comes every day, the oldest makes way for the next bud after three days.
+- A new jar gets its first after two minutes, not between the first things that are put there.
+- In a forest or a meadow it is there after every visit, however often somebody comes. For that, woods get a wild flower and deserts a poppy now and then (`ahead` in `src/app/extras/life.ts`). Under water and in winter there is often nothing that could come.
+
+The buds have shapes of their own (`src/sim/shapes/bud.ts`), because young mushrooms and crocuses look much like grown ones.
 
 ## A jar keeps a page of itself at certain ages
 

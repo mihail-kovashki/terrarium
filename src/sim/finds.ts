@@ -30,6 +30,8 @@ export interface Find {
 export interface Climate extends Partial<Record<FindName, number>> {
   /** What flowers there, when not the usual. */
   flowers?: readonly ItemKind[];
+  /** What comes only after it has shown beforehand, so that there is always something that can. */
+  ahead?: Partial<Record<FindName, number>>;
   /** Flowers come in winter too, as crocuses do through the snow. */
   inSnow?: true;
   /** How steep the ground may be for anything to come up on it, when it is not a gentle place. */
@@ -53,6 +55,8 @@ const STAYS: Record<FindName, number> = {
 };
 /** A jar stays the player's own work, so there are never more than a few. */
 const MOST = 6;
+/** While some of them show beforehand, fewer come unannounced, or a jar that is visited every day would fill up. */
+export const MOST_UNANNOUNCED = 3;
 /** Of these there are never more than so many, or a small place would fill with them. */
 const MOST_ALIKE: Partial<Record<FindName, number>> = { shoot: 3, flower: 3, shell: 3, cone: 3, feather: 1 };
 /** All that comes up under water, or lies there. Anything else needs dry ground. */
@@ -72,6 +76,26 @@ const NOT_IN: Record<SeasonName, readonly FindName[]> = {
   autumn: ["flower", "bloom"],
   winter: ["mushrooms", "flower", "bloom", "leaves", "snail"],
 };
+
+/** The same for what shows beforehand, which is every day in a jar that is visited every day. */
+const MOST_ALIKE_AHEAD: Partial<Record<FindName, number>> = { ...MOST_ALIKE, mushrooms: 2 };
+/** After this long, something that came makes way for a bud when there is no other room. Longer than half the days of anything with a bud, so what has just opened is never it. */
+const MAKES_WAY = 3.2 * DAY_MS;
+/** Whether it goes again. Young plants stay. */
+const passes = ({ what }: Find): boolean => STAYS[what] < Infinity;
+/** These show beforehand: caps under the moss, a bud, a frond still rolled up. */
+const SHOWS_AHEAD: ReadonlySet<FindName> = new Set(["mushrooms", "shoot", "flower", "bloom"]);
+/** A flower that hardly shows among its leaves makes no bud to look for. */
+const NO_BUD: ReadonlySet<ItemKind> = new Set(["clover"]);
+/** Left alone for this long, what was about to happen has happened. */
+export const OPENS_AFTER = DAY_MS / 6;
+/** While somebody stays and watches, it takes this long. */
+const OPENS_BY_ITSELF = DAY_MS / 3;
+/** It opened at this part of the time away, but never so long ago that more than half of its days are over. */
+const OPENED_AT = 0.6;
+
+/** Whether it is still about to come, and only its bud is there. */
+export const isAhead = ({ born }: Find, age: number): boolean => born > age;
 
 /** Whether it is still there. */
 export const stays = ({ what, born }: Find, age: number): boolean => age - born < STAYS[what];
@@ -114,7 +138,7 @@ export const belongs = ({ by }: Find, { items }: Pick<JarState, "items">): boole
  * came beside something that was taken out is only forgotten when a visit
  * `begins`, because until then an undo can bring it back.
  */
-export function live(state: JarState, climate: Climate, water: number | undefined, lately?: Lately, begins = true, season: SeasonName = "summer"): Find[] {
+export function live(state: JarState, climate: Climate, water: number | undefined, lately?: Lately, begins = true, season: SeasonName = "summer", most = MOST): Find[] {
   const from = state.livedTo;
   if (state.age <= from) return [];
   state.livedTo = state.age;
@@ -126,7 +150,7 @@ export function live(state: JarState, climate: Climate, water: number | undefine
     const born = Math.round((turn + 0.35 + 0.5 * random()) * EVERY);
     if (born <= from || born > state.age) continue;
     const there = [...before, ...came].filter((find) => stays(find, state.age) && belongs(find, state));
-    const find = there.length < MOST ? happen(state, climate, water, there, random, born, season, lately) : undefined;
+    const find = there.length < most ? happen(state, climate, water, there, random, born, season, lately) : undefined;
     // While somebody was away for long, much came and went that nobody saw.
     if (find && stays(find, state.age)) came.push(find);
   }
@@ -134,18 +158,77 @@ export function live(state: JarState, climate: Climate, water: number | undefine
   return came;
 }
 
-function happen(state: JarState, climate: Climate, water: number | undefined, there: readonly Find[], random: Random, born: number, season: SeasonName, lately?: Lately): Find | undefined {
-  const flowers = climate.flowers ?? FLOWERS;
+/**
+ * Opens what was about to happen when the player left, and returns it. Whoever
+ * was away for a while finds it open, after one day as after a hundred, and it
+ * still has half of its days before it. Goes before `live`, which moves on to the present.
+ */
+export function openBuds(state: JarState): Find[] {
+  const { age, livedTo: from } = state;
+  const passed = age - from;
+  const opened: Find[] = [];
+  if (passed <= 0 || !state.finds.some((find) => isAhead(find, from))) return opened;
+  const finds = state.finds.map((find) => {
+    if (!isAhead(find, from) || (isAhead(find, age) && passed < OPENS_AFTER)) return find;
+    const born = passed < OPENS_AFTER ? find.born : Math.max(Math.min(find.born, from + passed * OPENED_AT), age - STAYS[find.what] / 2);
+    const open = { ...find, born: Math.round(born) };
+    opened.push(open);
+    return open;
+  });
+  if (opened.length > 0) state.finds = finds;
+  return opened;
+}
+
+/**
+ * Chooses what happens next, and lets it be seen: its bud stands there from now
+ * on. Everything about it is settled and saved here, so nothing that changes
+ * later can break the promise. There is one at a time. One that is `hidden`,
+ * because something was put on it, makes way for another.
+ */
+export function promise(state: JarState, climate: Climate, water: number | undefined, season: SeasonName, lately?: Lately, hidden: (find: Find) => boolean = () => false): Find | undefined {
+  const { age, view } = state;
+  // What stood beside something that was taken out may still come back with an undo, so it is only passed over.
+  let kept = state.finds.filter((find) => stays(find, age) && !(isAhead(find, age) && hidden(find)));
+  if (kept.some((find) => isAhead(find, age) && belongs(find, state))) return undefined;
+  const random = createRandom(deriveSeed(deriveSeed(state.seed, 0x500), Math.floor(age / 1000)));
+  for (;;) {
+    const here = kept.filter((find) => belongs(find, state));
+    let best: { find: Find; near: number } | undefined;
+    // Of a few, the one nearest to where the player looks from is the easiest to come upon. In a full jar it takes many to find room for one.
+    for (let i = 0; i < 40 && !(best && i >= 3) && here.filter(passes).length < MOST; i++) {
+      const find = happen(state, climate, water, here, random, Math.round(age + OPENS_BY_ITSELF), season, lately, i < 6 ? "ahead" : "anywhere");
+      if (!find) continue;
+      const near = find.x * Math.sin(view.azimuth) + find.z * Math.cos(view.azimuth);
+      if (!best || near > best.near) best = { find, near };
+    }
+    if (best) {
+      state.finds = [...kept, best.find];
+      return best.find;
+    }
+    // Where somebody comes every day, the oldest goes a little sooner, so that there is always something to wait for.
+    const oldest = here.filter((find) => passes(find) && age - find.born > MAKES_WAY).sort((one, other) => one.born - other.born)[0];
+    if (!oldest) return undefined;
+    kept = kept.filter((find) => find !== oldest);
+  }
+}
+
+function happen(state: JarState, climate: Climate, water: number | undefined, there: readonly Find[], random: Random, born: number, season: SeasonName, lately?: Lately, buds?: "ahead" | "anywhere"): Find | undefined {
+  const ahead = buds !== undefined;
+  if (ahead) climate = { ...climate, ...climate.ahead };
+  const alike = ahead ? MOST_ALIKE_AHEAD : MOST_ALIKE;
+  // Where the old wood has its mushrooms already, they come up in the open too.
+  const anywhere = (what: FindName) => ahead && what === "mushrooms" && (buds === "anywhere" || !wood?.length);
+  const flowers = (climate.flowers ?? FLOWERS).filter((kind) => !ahead || !NO_BUD.has(kind));
   const dry = state.items.filter(({ x, z }) => !isWet(state, water, x, z));
   // Mushrooms come up beside old wood, and not beside a stone. A snail likes it damp.
   const wood = lately && oldWood(state.items);
   if (lately) climate = { ...climate, ...(climate.mushrooms && { mushrooms: climate.mushrooms * 1.5 }), ...(climate.snail && { snail: climate.snail * (lately.misted ? 3 : 0.5) }) };
-  const choices = FINDS.filter((name) => climate[name] && (!NOT_IN[season].includes(name) || (name === "flower" && climate.inSnow)) && there.filter(({ what }) => what === name).length < (MOST_ALIKE[name] ?? MOST))
+  const choices = FINDS.filter((name) => climate[name] && (!ahead || SHOWS_AHEAD.has(name)) && (!NOT_IN[season].includes(name) || (name === "flower" && climate.inSnow)) && there.filter(({ what }) => what === name).length < (alike[name] ?? MOST))
     .map((what) => ({
       what,
       // The same thing twice at once is less of a surprise.
-      weight: climate[what]! / (1 + 2 * there.filter((find) => find.what === what).length),
-      beside: (what === "mushrooms" && wood ? wood : UNDER_WATER.has(what) ? state.items : dry).filter((item) => BESIDE[what](item) && !(what === "leaves" && season === "autumn" && BLOSSOMS.has(item.kind)) && !there.some((find) => find.what === what && find.by === item.id)),
+      weight: (climate[what]! * (ahead && what === "bloom" ? RARELY : 1)) / (1 + 2 * there.filter((find) => find.what === what).length),
+      beside: (what === "mushrooms" && wood && !anywhere(what) ? wood : UNDER_WATER.has(what) ? state.items : dry).filter((item) => (BESIDE[what](item) || anywhere(what)) && !(what === "leaves" && season === "autumn" && BLOSSOMS.has(item.kind)) && !there.some((find) => find.what === what && find.by === item.id)),
     }))
     .filter(({ beside }) => beside.length > 0);
   // Where there is no room for one thing, another may still fit.
@@ -153,7 +236,7 @@ function happen(state: JarState, climate: Climate, water: number | undefined, th
     let left = random() * choices.reduce((sum, { weight }) => sum + weight, 0);
     const at = Math.max(choices.findIndex(({ weight }) => (left -= weight) < 0), 0);
     const { what, beside } = choices.splice(at, 1)[0]!;
-    if (what === "bloom" && random() >= RARELY) continue;
+    if (what === "bloom" && !ahead && random() >= RARELY) continue;
     const item = beside[Math.floor(random() * beside.length)]!;
     const seed = Math.floor(random() * 2 ** 32);
     const place = what === "bloom" ? item : spot(state, item, water, there, random, what === "leaves" ? 0.02 : 0.05, UNDER_WATER.has(what), climate.steepest ?? STEEPEST);
