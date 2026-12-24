@@ -54,8 +54,15 @@ await page.addInitScript(() => {
   };
 });
 
+/** What the page is loading now. Playwright only says that a page was quiet once, not whether it is quiet now. */
+const loading = new Set();
+page.on("request", (request) => loading.add(request));
+for (const over of ["requestfinished", "requestfailed"]) page.on(over, (request) => loading.delete(request));
 /** Models that are still on their way when the page is left would be reported as broken by some browsers. */
-const arrived = () => page.waitForLoadState("networkidle").then(() => page.waitForTimeout(500));
+const arrived = async () => {
+  const late = Date.now() + 15_000;
+  for (let quiet = 0; quiet < 5 && Date.now() < late; quiet = loading.size === 0 ? quiet + 1 : 0) await page.waitForTimeout(150);
+};
 
 /** The game with its experiments off, whatever the plain address opens. */
 const BEFORE = "?game=before";

@@ -11,7 +11,7 @@ That is the same as **Run workflow** on the page of the workflow `Queue`, and do
 1. It takes the pull requests that got the label first, up to four, and merges them one after the other with main as main is now, on a trial branch (`queue/trial`). One that conflicts only with the others here waits for the next round.
 2. It runs all checks on that. When a pull request has all of main in it and its own checks have passed, it goes in alone and they are not run again.
 3. If they pass, exactly what was checked becomes main, and GitHub shows the pull requests as merged. Then come the next.
-4. If four don't pass together, nobody is blamed yet: each is checked alone, until the last of them has had its turn. The branch `queue/alone` remembers which one that is.
+4. If four don't pass together, nobody is blamed yet: it goes on with two at a time, and then with one, until the last of them has had its turn. The branch `queue/fewer` remembers that. Only one that fails alone is taken out.
 
 While it is busy it goes from one to the next without a pause. When it was idle and nobody started it, a timer should notice a new label. GitHub runs timers when it has time for them, which can take long.
 
