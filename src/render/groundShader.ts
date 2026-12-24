@@ -307,9 +307,10 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     // Trodden earth is closed and even, and paler where most feet go.
     if (bare > 0.0) {
       vec3 trodden = earth * mix(1.0, grains.x, 0.75) * (0.8 + 0.3 * trace.y + 0.16 * smoothstep(0.45, 0.8, feet));
-      // Small stones that feet have pressed in.
-      trodden = mix(trodden, crumbColor, 0.8 * trace.z);
-      groundTilt += vec3(traceLean.x, 0.0, traceLean.y) * 1.4 * bare;
+      // Small stones that feet have pressed in, but not in sand or snow.
+      float firm = 1.0 - looseGround;
+      trodden = mix(trodden, crumbColor, 0.8 * trace.z * firm);
+      groundTilt += vec3(traceLean.x, 0.0, traceLean.y) * 1.4 * bare * firm;
       color = mix(color, trodden, 0.92 * bare);
     }
 

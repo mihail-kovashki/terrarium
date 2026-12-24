@@ -332,10 +332,12 @@ export const colorOfLayers = (own: string) => /* glsl */ `
     // A little shade under the edge that still stands.
     diffuseColor.rgb *= 1.0 - 0.9 * min(length(hollow), 0.3) * (1.0 - 0.35 * bare) * (1.0 - 0.5 * loose);
     if (loose > 0.0) {
-      float dent = trace.w * smoothstep(0.35, 0.9, pressed) * loose;
-      groundTilt += vec3(traceLean.z, 0.0, traceLean.w) * mix(0.65, 1.3, smoothstep(0.45, 0.8, diffuseColor.g)) * smoothstep(0.35, 0.9, pressed) * loose;
       // On something as bright as snow, only its bluish shade shows a hollow.
       float bright = smoothstep(0.45, 0.8, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
+      // Where many went, their prints have worn each other away, in sand more than in snow.
+      float prints = smoothstep(0.35, 0.9, pressed) * loose * (1.0 - mix(0.8, 0.35, bright) * smoothstep(0.32, 0.68, feet));
+      float dent = trace.w * prints;
+      groundTilt += vec3(traceLean.z, 0.0, traceLean.w) * mix(0.65, 1.3, bright) * prints;
       diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.88), vec3(0.9, 0.925, 0.96), bright), pressed * loose) * mix(vec3(1.0), mix(vec3(0.8), vec3(0.76, 0.82, 0.9), bright), dent);
     }
   }
