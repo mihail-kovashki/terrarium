@@ -319,6 +319,17 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   opacity: 1;
 }
 
+#version {
+  padding: 6px 16px 13px;
+  color: #75725f;
+  font-size: 12px;
+  text-align: right;
+}
+
+#trouble-version {
+  color: #75725f;
+}
+
 #try h3 {
   margin: 6px 16px 2px;
   color: #75725f;
