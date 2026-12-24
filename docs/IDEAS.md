@@ -50,6 +50,7 @@ This was tried on 2026-12-24 by deleting each experiment's own files and looking
 
 | Switch | Its own files | What else to touch |
 |---|---|---|
+| `bench` | `app/bench.ts`, `app/toolPictures.ts`, `src/bench.css` | `benched` in `main.ts` and `app/itemBar.ts`, and the families in `app/catalogue.ts` |
 | `grow` | `app/watchLife.ts`, `sim/life.ts` | The button `#watch`, `.watching` in `style.css`, and `watching` in `Frame` |
 | `visitors` | `app/extras/visitors.ts`, `render/visitors.ts`, `sim/shapes/creatures.ts`, `sim/visitors.ts`, `sim/walk.ts` | Nothing |
 | `day` | `app/extras/day.ts`, `app/hourControl.ts`, `render/daylight.ts`, `render/fireflies.ts`, `render/moonlight.ts` | `light` in `app/look.ts`, `light` in `render/stage.ts`, the moonlight in the ground, tufts and portraits, and `#hour`. Dew asks what time it is, and needs `hourOf` from `hourControl.ts` |

@@ -45,8 +45,8 @@ await page.addInitScript(() => {
   };
 });
 
-const open = async () => {
-  await page.goto(address);
+const open = async (search = "") => {
+  await page.goto(address + search);
   await page.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
   await page.evaluate(() => window.frames(2));
 };
@@ -81,6 +81,14 @@ try {
 
   await open();
   check("it is still there after a reload", (await placed()) === 1);
+
+  // The bench gathers the controls of the page, so a change to them can break it.
+  await open("?try=bench");
+  for (const drawer of ["Ground", "Time", "Plant"]) {
+    await page.locator(".drawer", { hasText: drawer }).click({ timeout: 5_000 });
+    const shown = await page.evaluate(() => [...document.querySelectorAll("#bench .pane")].filter((pane) => pane.querySelector("button")?.offsetWidth > 0).length);
+    check(`the bench opens its drawer ${drawer}`, shown === 1);
+  }
 } catch (error) {
   problems.push(String(error));
 } finally {

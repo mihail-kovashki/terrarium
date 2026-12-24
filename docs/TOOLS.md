@@ -31,6 +31,19 @@ A thing that was just put down has only its ring. A click on it, or resting the 
 
 The ways to look at a jar are behind one button, with the camera beside it. Redo and the list of steps appear once there is something in them.
 
+## The bench (being tried, `?try=bench`)
+
+One tray at the bottom shows everything as pictures, and drawers change what lies in it:
+
+| Drawer | What is in it |
+|---|---|
+| Plant | What suits the landscape. **See all** opens the whole collection, in a few families |
+| Ground | The brushes, drawn as real tools, and the layers. What a tool needs to know, such as which sand, shows above the tray |
+| Water | The mister and the height of the water. It is there when one of them is |
+| Time | The hour, the season and growing ahead |
+
+The corner on the left has the jar's picture and name, which lead to the shelf, new jars and landscapes. The one on the right has the views, the camera and the settings: sound, precise tools, keys and experiments. All keys work as before, and the drawers follow them.
+
 ## Ground
 
 `S` opens the brushes. `1` to `8` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and digging.

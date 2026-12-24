@@ -423,3 +423,9 @@ Climbing plants follow a filled-in slope at the side of everything tall, because
 After a night of experiments, `main.ts` held a part of each: a variable, a rule for when to draw, a few lines in the loop. Each is now an `Extra` in `src/app/extras/`. It moves on in `step` and returns after how many milliseconds it needs a new picture, and the loop draws when the most impatient of them is due. An experiment can so be added or taken out without reading the others. The tools behind Ground, the keys and the way a landscape shows moved to files of their own.
 
 Things that had been written twice, such as noise, easing and what the browser remembers, are kept once. `CLAUDE.md` lists them.
+
+## The bench moves the controls and makes none
+
+The redesigned interface (switch `bench`) has to live beside the old one until MiKo has chosen. A second set of buttons would have to be kept in step with the first, so `src/app/bench.ts` moves the buttons and sliders of the page into its drawers, where they go on working. What is in hand is still decided by `groundTools.ts` and `arrangeTool.ts`, and the drawers only follow. The bench measures how high it is and moves the jar up to match, so the bars' own numbers for that count only without it.
+
+The catalogue has fifteen groups, which fill three rows of words. On the bench they are gathered into five families, and it opens with what suits the landscape.

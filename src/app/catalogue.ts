@@ -1,4 +1,4 @@
-import type { Offer } from "./offers";
+import type { Offer, Offers } from "./offers";
 
 /** The order groups are shown in. Any other group comes after these. */
 const ORDER = [
@@ -18,6 +18,33 @@ const ORDER = [
   "fossils and crystals",
   "ornaments",
 ];
+
+/** What the catalogue on the bench is sorted into: fewer and larger than the groups, so that their names fit in one row. */
+const FAMILIES: Readonly<Record<string, readonly string[]>> = {
+  plants: ["ground cover", "ferns and leaves", "grasses", "flowers", "dry", "fungi", "water"],
+  trees: ["trees"],
+  "rocks and wood": ["rocks", "wood"],
+  "garden and houses": ["garden", "buildings and ruins"],
+  "shells and crystals": ["sea and shore", "fossils and crystals"],
+};
+
+export const FOR_THIS_PLACE = "for this place";
+
+const familyOf = (group: string): string =>
+  Object.keys(FAMILIES).find((family) => FAMILIES[family]!.includes(group)) ?? group;
+
+/** What suits this landscape, and then the families that have something in them. A group without a family is one itself. */
+export function familiesOf(offers: readonly Offer[]): string[] {
+  const found = new Set(offers.map(({ group }) => familyOf(group)));
+  return [FOR_THIS_PLACE, ...Object.keys(FAMILIES).filter((family) => found.has(family)), ...[...found].filter((family) => !(family in FAMILIES))];
+}
+
+/** The things in a family. What suits the landscape begins with what lies on the bench. */
+export function inFamily({ first, more, nearest }: Offers, family: string): Offer[] {
+  const all = inGroup([...first, ...more], undefined);
+  if (family !== FOR_THIS_PLACE) return all.filter(({ group }) => familyOf(group) === family);
+  return [...first, ...all.filter((offer) => nearest.includes(offer.group) && !first.includes(offer))];
+}
 
 /** Compares groups by that order, but the nearest ones come before all others. */
 const byGroup = (nearest: readonly string[]) => {
