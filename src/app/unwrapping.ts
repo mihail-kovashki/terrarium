@@ -2,6 +2,7 @@ import "../gift.css";
 import type { Scene } from "three";
 import type { OrbitCamera } from "../render/camera";
 import { climb } from "../sim/math";
+import type { JarState } from "../sim/state";
 import type { Vessel } from "../sim/vessel";
 import { senderOf } from "../sim/parcel";
 import type { Accepted, Arrival } from "./arrival";
@@ -24,7 +25,7 @@ export interface Table {
   /** Says something about some of the things in the jar, and leads to the first of them. */
   show(line: string, ids: readonly number[]): void;
   /** The jar is unwrapped. It is saved from here on, if this browser keeps it. */
-  accepted(kept: boolean): void;
+  accepted(kept: boolean, as: JarState | undefined): void;
 }
 
 /** The knot and the tag come into the picture with this much more distance. */
@@ -67,6 +68,7 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, heard
     takes: ["Your jar is back", name ? `from ${name}` : "", "You haven't changed yours meanwhile, so this one takes its place."],
     beside: ["Your jar is back", name ? `from ${name}` : "", "You have changed yours meanwhile, so you will have both."],
     own: ["Your own link", "", "This is how it looks to whoever opens it."],
+    again: ["You have this jar already", name ? `from ${name}` : "", "Nothing changes in yours."],
     older: ["Your jar is back", "", ""],
   }[arrival.how];
   tag.append(element("strong", "", lines[0]), ...(lines[1] ? [element("span", "", lines[1])] : []), ...(lines[2] ? [element("em", "", lines[2])] : []), element("small", "", "Touch it to open"));
@@ -84,10 +86,10 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, heard
     if (!wrapped) return;
     wrapped = false;
     const kept = arrival.accept();
-    const looked = kept === "own" || kept === "older";
+    const looked = kept === "own" || kept === "again" || kept === "older";
     // Nothing of a jar that was only looked at is saved, so its tools stay away as well.
     only = looked;
-    if (!looked) accepted(kept !== "not kept");
+    if (!looked) accepted(kept !== "not kept", arrival.kept);
     wrapping.open(calm());
     if (!calm()) heard.clothOpens();
     touch.classList.add("opened");
@@ -145,6 +147,7 @@ function noteOf({ gift, changes, by }: Arrival, kept: Accepted, show: Table["sho
     takes: "It has taken the place of yours.",
     beside: "Yours, as you had it, is on your shelf.",
     own: "Nothing has changed here. Your jar is as you left it.",
+    again: "You had this jar already, and yours is as you left it.",
     older: "The jar has gone on meanwhile, so nothing has changed here.",
     "not kept": "This browser can't keep it, so it will be gone when you leave. The link still works in another browser.",
   }[kept];
@@ -176,7 +179,7 @@ function noteOf({ gift, changes, by }: Arrival, kept: Accepted, show: Table["sho
     });
     note.append(both, " ");
   }
-  if (kept === "own" || kept === "older") note.append(press("Back to my jar", () => {
+  if (kept === "own" || kept === "again" || kept === "older") note.append(press("Back to my jar", () => {
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
     window.location.reload();
   }));

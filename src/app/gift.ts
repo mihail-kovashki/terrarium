@@ -27,8 +27,15 @@ export function openGift(letters: string, { kept }: { kept(): void }, getStore: 
 
   let text = serialize(gift.state);
   let accepted = false;
+  let keeps: { state: JarState; text: string } | undefined;
   const store: Store = {
-    getItem: (key) => (!accepted && key === SAVE_KEY ? text : getStore().getItem(key)),
+    getItem(key) {
+      if (key !== SAVE_KEY) return getStore().getItem(key);
+      if (!accepted) return text;
+      const there = getStore().getItem(key);
+      // The page wrote this jar itself, only without what was added on the way in. It would take that for another window's.
+      return there !== null && there === keeps?.text ? text : there;
+    },
     setItem(key, value) {
       if (accepted) getStore().setItem(key, value);
       else if (key === SAVE_KEY) text = value;
@@ -42,11 +49,16 @@ export function openGift(letters: string, { kept }: { kept(): void }, getStore: 
     store,
     createWrapping,
     lay: (table) => layOnTable(arrival, table),
+    get kept() {
+      return keeps?.state;
+    },
     accept(): Accepted {
       let how: Accepted;
       try {
         // Asked again now, because another window may have changed something since.
-        how = letIn(getStore(), text, Date.now());
+        const came = letIn(getStore(), text, Date.now(), coming.how === "takes");
+        keeps = came.kept;
+        how = came.how;
       } catch (error) {
         console.warn("This browser can't keep the jar.", error);
         // From here on, nothing of this page may be saved over what is there.
@@ -54,7 +66,7 @@ export function openGift(letters: string, { kept }: { kept(): void }, getStore: 
         return "not kept";
       }
       // One's own link, or a jar that has gone on in another window: this one was only looked at.
-      if (how === "own" || how === "older") return how;
+      if (how === "own" || how === "again" || how === "older") return how;
       accepted = true;
       if (gift.name && !nameOfJar(gift.state.seed)) renameJar(gift.state.seed, gift.name);
       kept();
