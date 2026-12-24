@@ -56,6 +56,7 @@ python3 assets-src/build.py --check                  # only check, and write the
 ```
 
 - A family is one look in a few shapes, listed under `FAMILIES` at the top of its script. The script needs a function that makes the finely detailed model. `assets-src/kit.py` does the rest.
+- Each family has a small picture in `public/thumbs`, and so has each of its shapes. `build.py --pictures` draws the missing ones.
 - Models are named `kind-look-shape`. A name that has been released is never changed or removed, because saved jars hold it.
 - Judge them in the game's light: `/models.html?names=rock-river,wood-forest` on the dev server.
 - `assets-src/rock.py` makes the river, craggy and layered rocks.
