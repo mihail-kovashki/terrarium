@@ -21,6 +21,7 @@ export const TRYOUTS: readonly Tryout[] = [
   { name: "tank", label: "Aquarium", where: "Choose it with a new jar" },
   { name: "layers", label: "Layers of sand", where: "Pour them with Layers, behind Ground" },
   { name: "dew", label: "Dew and mist", where: "In the morning, or with Mist, behind Ground" },
+  { name: "sounds", label: "Sounds of the place", where: "Birds by day, crickets by night. M turns all sound off" },
   { name: "hands", label: "Work by hand", where: "Press and hold to plant with tweezers, and try the spoon behind Ground" },
   { name: "film", label: "Film", where: "Beside Save when you take a picture (P)" },
 ];

@@ -428,6 +428,14 @@ After a night of experiments, `main.ts` held a part of each: a variable, a rule 
 
 Things that had been written twice, such as noise, easing and what the browser remembers, are kept once. `CLAUDE.md` lists them.
 
+## A place is mixed from shared layers
+
+With the switch `sounds` on, what a place sounds like is a mix of fourteen layers, all made in code, so there is nothing to download but a few kilobytes. `src/app/soundMix.ts` says how much there is of each. It works that out from what a landscape already says (its group, its named sounds, wind, rain, brook, snow and season) and from the hour, so a new landscape needs nothing extra. Only a cave or a room has to say so, with `indoors`. `src/app/soundscape.ts` plays the mix and glides from one to the next in a few seconds.
+
+Birds are busiest at dawn, bees come at noon, crickets, frogs and an owl after sunset. Snow silences everything that lives, and on the moon there is nothing to hear. Without `day`, it is mid-morning, or night where a landscape is dark by itself.
+
+A mix rests and stops as the older sounds do: two minutes after the last touch, when the page is hidden, and with the mute button. Measured in offline renders, the steady layers are no louder than the wind and the leaves were before. All of it was made by looking at pictures of the sound, and nobody had listened to it when it was merged.
+
 ## A tool in the hand saves steps
 
 Working by hand (the switch `hands`) is only worth keeping if it is still pleasant at the tenth plant. So tweezers add no step: one press plants, turns and presses in, which otherwise takes a click, a second click and two buttons, and a plain click plants as before. Nothing can be dropped, spilled or missed. The tweezers and the spoon are drawn in code while they are being tried.
