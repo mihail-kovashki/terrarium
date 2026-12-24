@@ -1,10 +1,13 @@
 import * as THREE from "three";
 import { LANDSCAPES, landscapeOf } from "../landscape";
+import { lifeOf } from "../sim/life";
 import type { JarState } from "../sim/state";
 import { ageOf } from "./age";
 import type { GroundTools } from "./groundTools";
 import { START_HERE } from "./moods";
+import { createMoreButton } from "./moreButton";
 import { nameOfJar } from "./names";
+import { createNaming } from "./naming";
 import { toolPicture } from "./toolPictures";
 
 interface Options {
@@ -12,6 +15,10 @@ interface Options {
   ground: GroundTools;
   /** Whether there is anything to do with water. */
   hasWater: boolean;
+  /** How long the player was away, in milliseconds. */
+  away: number;
+  /** Whether the jar is still showing something, such as what grew. */
+  waits(): boolean;
   /** Moves the jar up by some pixels. */
   raise(pixels: number): void;
 }
@@ -26,6 +33,10 @@ type Drawer = keyof typeof DRAWERS;
 
 /** The picture of the jar in the corner, in pixels: 46 on a sharp screen. */
 const PORTRAIT = 138;
+
+/** The tools that do most of the work. The others do nearly the same in another way, and wait behind "More". */
+const FIRST_BRUSHES = ["spoon", "rake", "pull", "smooth", "pour"];
+const DOTS = `<svg class="tool" viewBox="0 0 38 38" aria-hidden="true"><g fill="currentColor"><circle cx="10" cy="19" r="2.6" /><circle cx="19" cy="19" r="2.6" /><circle cx="28" cy="19" r="2.6" /></g></svg>`;
 
 /** This much at the bottom of the window is free without moving the jar, and it moves by this part of the rest. */
 const FREE = 78;
@@ -49,7 +60,7 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, id = "", label = ""
  * makes no controls of its own: it gathers those of the page, which go on
  * working as they did, so that both ways of showing them can live side by side.
  */
-export function createBench({ state, ground, hasWater, raise }: Options) {
+export function createBench({ state, ground, hasWater, away, waits, raise }: Options) {
   document.body.classList.add("benched");
   const bench = make("div", "bench", "Tools");
   // "all" shows the brushes that wait behind three dots in the bar.
@@ -81,12 +92,30 @@ export function createBench({ state, ground, hasWater, raise }: Options) {
   // The tray fades at its edge, and would do so to the catalogue as well.
   bench.append(find("#catalogue"));
   for (const button of document.querySelectorAll<HTMLElement>("#brushes button")) pictured(button, button.dataset.brush ?? "");
+  // The rest stand in a row of their own, behind the button that shows them.
+  const brushes = find("#brushes");
+  const others = make("div", "other-brushes", "More brushes");
+  others.setAttribute("role", "group");
+  // Without the spoon, digging has no other tool.
+  const first = brushes.querySelector("[data-brush=spoon]") ? FIRST_BRUSHES : ["lower", ...FIRST_BRUSHES];
+  const all = [...brushes.querySelectorAll<HTMLElement>("button")];
+  brushes.append(...first.flatMap((name) => all.filter(({ dataset }) => dataset.brush === name)));
+  others.append(...all.filter(({ dataset }) => !first.includes(dataset.brush ?? "")));
+  const moreBrushes = make("button", "bench-more-brushes");
+  moreBrushes.type = "button";
+  moreBrushes.className = "thing";
+  createMoreButton(moreBrushes, "terrarium.bench.ground", (open) => {
+    others.classList.toggle("open", open);
+    moreBrushes.innerHTML = DOTS;
+    moreBrushes.append(open ? "Fewer" : "More");
+    moreBrushes.title = open ? "Only the tools that do most of the work" : "Dig, raise, flatten, paint and scatter";
+  });
   const water = find("#water-label");
   const panes: Record<Drawer, HTMLElement> = {
     plant: pane(find("#items")),
-    ground: pane(find("#brushes"), pictured(find("#pour-layers"), "stick")),
+    ground: pane(brushes, pictured(find("#pour-layers"), "stick"), moreBrushes, others),
     water: pane(pictured(find("#mist"), "mister"), water),
-    time: pane(find("#hour"), find("#season"), find("[aria-label='Jump ahead']"), find("#watch")),
+    time: pane(find("#hour"), find("#season"), find("[aria-label='Jump ahead']")),
   };
   // Beside the tray and not in it, because on a phone it would be out of sight.
   ends.append(seeAll, find("#undo"), find("#redo"), find("#steps").parentElement!);
@@ -116,9 +145,11 @@ export function createBench({ state, ground, hasWater, raise }: Options) {
     return { name, button };
   });
   // The brushes stay in sight while layers are poured, and choosing one takes it in hand again.
-  find("#brushes").addEventListener("click", () => {
-    if (!isInHand("#shape-ground")) ground.shape(true);
-  });
+  for (const row of [brushes, others]) {
+    row.addEventListener("click", () => {
+      if (!isInHand("#shape-ground")) ground.shape(true);
+    });
+  }
 
   // The jar's own label, in the corner.
   const jar = find<HTMLDetailsElement>(".jar");
@@ -142,7 +173,13 @@ export function createBench({ state, ground, hasWater, raise }: Options) {
     one.alt = "";
     few.append(one);
   }
-  fresh.replaceChildren(few, "Start a new jar");
+  fresh.replaceChildren(few, "New jar or landscape");
+  createNaming({ state, away, waits, menu: jar, renamed: refresh });
+
+  // Watching the jar grow is one more way to look at it, beside the picture and the film.
+  const watch = find<HTMLButtonElement>("#watch");
+  find("#photo-film").after(watch);
+  watch.addEventListener("click", () => find("#photo-done").click(), { capture: true });
 
   // Everything that is seldom needed.
   const settings = find<HTMLDetailsElement>(".time");
@@ -186,7 +223,11 @@ export function createBench({ state, ground, hasWater, raise }: Options) {
   for (const one of [bench, ...panels]) sized.observe(one);
   window.addEventListener("resize", makeRoom);
   // Back from taking a picture or from the shelf.
-  new MutationObserver(makeRoom).observe(document.body, { attributeFilter: ["class"] });
+  const turned = () => {
+    if (document.body.classList.contains("photographing")) watch.disabled = lifeOf(state.items) === undefined;
+    makeRoom();
+  };
+  new MutationObserver(turned).observe(document.body, { attributeFilter: ["class"] });
 
   function refresh() {
     // Keys and other tools can take something in hand as well, and the drawers follow.

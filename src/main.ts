@@ -577,7 +577,7 @@ const watchLife = createWatchLife({
 });
 if (tryouts.on("grow")) watchLife.show();
 if (benched) {
-  bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, raise: orbit.raise });
+  bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise: orbit.raise });
   refreshBar();
 }
 
