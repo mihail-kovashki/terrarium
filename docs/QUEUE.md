@@ -21,7 +21,7 @@ There is no need to bring a branch up to date with main while it waits.
 
 It takes the label off, says why in a comment, and goes on with the next. That happens when there is a conflict with main, when the checks fail, or when the pull request changes something in `.github`, which has to be looked at and merged by hand. Once it is solved, put the label back. It then waits at the end.
 
-A push while it is being checked is fine: it is checked again as it is now.
+A push while it is being checked is fine: it is checked again as it is now. When it was checked together with others, they don't wait for that: what was checked goes in, and the pull request stays open and in the queue with what is new. To hold it back instead, take the label off.
 
 ## What it never does
 

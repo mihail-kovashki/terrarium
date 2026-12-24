@@ -136,11 +136,13 @@ function finish() {
   const numbers = NUMBER.split(" ");
   const heads = HEAD.split(" ");
   const names = numbers.map((number) => `#${number}`).join(", ");
-  const changed = numbers.filter((number, i) => {
-    const pull = api(`pulls/${number}`);
-    return pull.state !== "open" || !isQueued(pull) || pull.head.sha !== heads[i];
-  });
-  if (changed.length > 0) console.log(`#${changed.join(", #")} changed or left the queue meanwhile, so ${names} are looked at again`);
+  const pulls = numbers.map((number) => api(`pulls/${number}`));
+  const isIn = (pull) => pull.state === "open" && isQueued(pull);
+  const isNewer = (pull, i) => pull.head.sha !== heads[i];
+  /** Whether nothing that was checked has been taken back since. */
+  const onlyAdds = (pull, i) => api(`compare/${heads[i]}...${pull.head.sha}`).status === "ahead";
+  const changed = pulls.filter((pull, i) => !isIn(pull) || (isNewer(pull, i) && !(numbers.length > 1 && PASSED === "true" && onlyAdds(pull, i))));
+  if (changed.length > 0) console.log(`${changed.map(({ number }) => `#${number}`).join(", ")} changed or left the queue meanwhile, so ${names} are looked at again`);
   else if (PASSED !== "true") {
     if (numbers.length === 1) putBack(numbers[0], `Together with main, this does not pass the checks: ${RUN}`);
     else {
@@ -152,7 +154,11 @@ function finish() {
     // Exactly what was checked becomes main. If main has moved meanwhile, this is refused.
     try {
       if (!DRY) git("push", "origin", `${TRIAL}:refs/heads/main`);
-      for (const number of numbers) change(`#${number} is merged`, `issues/${number}/labels/${LABEL}`, { method: "DELETE" });
+      // What was added to one of several meanwhile keeps its place, and goes in with the next.
+      pulls.forEach((pull, i) => {
+        if (isNewer(pull, i)) console.log(`#${pull.number} is merged as it was checked, and what is new in it stays in the queue`);
+        else change(`#${pull.number} is merged`, `issues/${pull.number}/labels/${LABEL}`, { method: "DELETE" });
+      });
     } catch (error) {
       if (/fetch first|non-fast-forward/.test(error.stderr)) console.log("Main has moved meanwhile, so this is checked again");
       else for (const number of numbers) putBack(number, `GitHub refused to merge this: ${RUN}`);
