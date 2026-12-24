@@ -31,6 +31,8 @@ export interface Shape {
    * anchor above the ground is where a stalk starts, which grows straight up.
    */
   drapes?: boolean;
+  /** How many of the vertices, from the first, are the plant itself. The others are seedlings beside it. Left out when it has none. */
+  own?: number;
 }
 
 export type Vec3 = readonly [x: number, y: number, z: number];

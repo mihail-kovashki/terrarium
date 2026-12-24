@@ -480,6 +480,8 @@ After two weeks nothing in a jar changed any more. With `year` switched on, moss
 
 At first the ageing was spread so evenly that a forest looked the same at two weeks and at two months. So the first months now show most of it: at two months a plant is a bit over a third of the way, at half a year most of it. Old moss also starts up to seven small cushions on the ground around it, one after the other from the third week on. They belong to the moss that started them and are worked out from its seed and age, so there is nothing to save.
 
+Six kinds of flowers seed themselves in the same way: up to two smaller ones come up beside a plant in its first months (`src/sim/shapes/seedlings.ts`). They are part of its shape, so they move, turn and go with it, and trimming or cutting it takes them away. How a plant leans on a slope is still measured on the plant alone (`own`), or it would tip over when the first one appears. Tulips do not: they come from bulbs, are often planted in rows, and a full bed of them would have had more than twice as much to draw.
+
 Old moss also creeps onto the stones and logs near it. That is worked out from where things lie and how old the moss is, for each point of a stone, so it is in no save and goes when the two are moved apart. Ornaments stay clean. Trimming makes a plant young again. Wood that turns silver was left out, because wood and stones have no age in a save.
 
 ## Small things come by themselves

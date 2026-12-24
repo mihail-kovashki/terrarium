@@ -38,7 +38,7 @@ On 2026-12-24 a planted forest was played from the first opening, then opened ag
 
 **Missing:**
 
-- Between two weeks and two months little looked different. Since then the first months of the year show more, but flowers still stand still.
+- Between two weeks and two months little looked different. Since then the first months of the year show more, moss starts new cushions and flowers seed themselves.
 - The line on return speaks of mushrooms every time and never of the plants, which are what the player put there.
 - A jar has no name unless one goes looking for it. On the shelf two forests read the same.
 
