@@ -24,10 +24,14 @@ const APART = 0.035;
 const CLOSE = 0.05;
 /** Going over to another part counts as this much further, so that a leaf hangs on its twig and not on the leaf beside it. */
 const OVER = 0.15;
+/** And each step through the air counts so many times, so that it is the twig it touches and not one close by. */
+const AIR = 12;
 /** The least and the most that the blades take. */
 export const BITE = { least: 0.03, most: 0.09 } as const;
 /** One snip never takes more than this part of a plant. */
 const MOST_FALLS = 0.6;
+/** Pointing at a leaf takes no more than so many leaves and stems. For a whole limb one points at the limb. */
+const WITH_LEAF = 80;
 /** Snips are kept to a thousandth of the plant. */
 const EXACT = 1000;
 
@@ -177,7 +181,7 @@ export function hangingOf(shape: Shape, like?: Hanging): Hanging {
         entered[name] = 1;
         const [corner, from] = [entry[name]!, holds[name]!];
         cost[corner] = cost[at]!;
-        way[corner] = way[from]! + (cost[at]! - cost[from]! - OVER);
+        way[corner] = way[from]! + Math.max(cost[at]! - cost[from]! - OVER, 0) / AIR;
         to[corner] = from;
         queue.push(corner);
         continue;
@@ -208,7 +212,7 @@ export function hangingOf(shape: Shape, like?: Hanging): Hanging {
             const [dx, dy, dz] = [points[other * 3]! - x, points[other * 3 + 1]! - y, points[other * 3 + 2]! - z];
             const far = dx * dx + dy * dy + dz * dz;
             if (far > CLOSE * CLOSE) continue;
-            const total = Math.fround(cost[at]! + Math.sqrt(far) + OVER);
+            const total = Math.fround(cost[at]! + Math.sqrt(far) * AIR + OVER);
             if (total >= cost[count + name]!) continue;
             cost[count + name] = total;
             entry[name] = other;
@@ -311,13 +315,13 @@ function severed(hanging: Hanging, { points }: Part, snip: Pick<Snip, "at" | "wi
 /**
  * The cut that is meant by pointing at this corner of a plant. On a leaf that
  * is the twig right behind it, and on a blade of grass the blade itself. Where
- * that is too thick for scissors, it is the leaf alone, and undefined where
+ * that is too thick for scissors, or holds up too much, it is the leaf alone, and undefined where
  * nothing can be cut.
  */
 export function snipAt(shape: Shape, corner: number, age: number): Snip | undefined {
   const hanging = hangingOf(shape);
   const { points, part, to, way, parts } = hanging;
-  const cutAt = (at: number): Snip | undefined => {
+  const cutAt = (at: number, most = Infinity): Snip | undefined => {
     const own = parts.find((one) => part[one.points[0]!] === part[at])!;
     const place = [rounded(points[at * 3]!), rounded(points[at * 3 + 1]!), rounded(points[at * 3 + 2]!)] as const;
     // All around the stem has to be between the blades, so they open until it is.
@@ -331,14 +335,17 @@ export function snipAt(shape: Shape, corner: number, age: number): Snip | undefi
       const end = missing(shape, [snip], age);
       let falls = 0;
       for (let i = 0; i < hanging.corners; i++) if (end && end[i]! >= 0) falls++;
+      if (end && parts.filter(({ points }) => end[points[0]!]! >= 0).length > most) return undefined;
       // Nearly the whole plant is for the button that removes it.
       return falls > 0 && falls < hanging.corners * MOST_FALLS ? snip : undefined;
     }
     return undefined;
   };
+  /** Whether anything hangs on the part that this point belongs to. */
+  const holdsUp = (at: number) => parts.some(({ on }) => on >= 0 && part[on] === part[at]);
   let twig = corner;
   while (twig >= 0 && part[twig] === part[corner]) twig = to[twig]!;
-  return (twig >= 0 && way[twig]! >= BITE.least ? cutAt(twig) : undefined) ?? cutAt(corner);
+  return (twig >= 0 && way[twig]! >= BITE.least ? cutAt(twig, WITH_LEAF) : undefined) ?? cutAt(corner, holdsUp(corner) ? Infinity : WITH_LEAF);
 }
 
 /** How often a plant that was cut is drawn anew while it grows back, in milliseconds of its age. */

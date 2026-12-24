@@ -942,6 +942,7 @@ Trim could only make a whole plant younger or keep it to one of five shapes. Rea
 - **What is kept:** the place, how wide the blades were open, and how old the plant was. The place is measured in parts of the plant's size, so a cut stays where it was on a plant that still grows. That is save version 25, and packing `d` for links.
 - **Growing back** follows the same way outwards, a twentieth of the plant's size a day. A tip is soon there again, and what was cut near the ground takes longest.
 - **What it costs:** working out what hangs on what takes 40 to 100 ms, once for each plant that is cut or pointed at (measured in Node). It is taken over as the plant grows, until a new leaf comes. Pointing takes 1 to 3 ms after that.
+- **Leaf or limb:** pointing at a leaf cuts the twig behind it, but only when at most 80 leaves and stems fall with it. Otherwise a stroke over the crown of a tree took off whole limbs. For a limb, one points at the limb.
 - **What they refuse:** what is thicker than about a tenth of the plant, and any cut that would take more than 60% of it. Remove is there for that.
 
 The shears themselves are those of the bonsai. Not done: a butterfly doesn't notice that the flower under it was cut.

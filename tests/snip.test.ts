@@ -5,6 +5,7 @@ import { pack, unpack } from "../src/sim/parcel";
 import { deserialize, serialize } from "../src/sim/save";
 import { itemShape } from "../src/sim/shapes";
 import { boundsOf } from "../src/sim/shapes/cut";
+import { fitPlant, standsLike } from "../src/sim/shapes/fit";
 import type { Shape } from "../src/sim/shapes/shape";
 import { hangingOf, missing, MOST_SNIPS, snipAt, snipPlant, stillShort, withSnip, type Snip } from "../src/sim/shapes/snip";
 import { SPECIES } from "../src/sim/species";
@@ -85,6 +86,38 @@ it("never fells a whole tree with one snip", () => {
       if (snip) expect(gone(tree, [snip])).toBeLessThan(corners(tree) * 0.6);
     }
   }
+});
+
+it("takes a few leaves from a tree when one points at a leaf, and a limb when one points at the limb", () => {
+  const maple = grown("maple");
+  const { part, parts } = hangingOf(maple);
+  const holds = new Set(parts.map(({ on }) => part[on]));
+  const shareOf = (points: Uint32Array) => {
+    const snip = snipAt(maple, [...points].find((i) => i < corners(maple))!, 0);
+    return snip ? gone(maple, [snip]) / corners(maple) : 0;
+  };
+  const leaves = parts.filter(({ points }) => !holds.has(part[points[0]!]));
+  const limbs = parts.filter(({ points }) => holds.has(part[points[0]!]));
+  expect(Math.max(...leaves.filter((_, i) => i % 9 === 0).map(({ points }) => shareOf(points)))).toBeLessThan(0.05);
+  expect(Math.max(...limbs.map(({ points }) => shareOf(points)))).toBeGreaterThan(0.08);
+}, 60_000);
+
+it("leaves a plant standing as it stood, also on a slope", () => {
+  const maple = grown("maple");
+  const { soil } = createJar(1, 0);
+  const slope = { soil: { ...soil, heights: soil.heights.map((_, i) => 0.6 + (i % soil.vessel.grid.columns) * 0.01) } };
+  const place = { x: 0, z: 0, turn: 0, scale: 1, tilt: null, lift: 0 };
+  const cut = snipPlant(maple, clipped(maple, 30), 0);
+  standsLike(cut, maple);
+  const [before, after] = [fitPlant(maple, place, slope).positions, fitPlant(cut, place, slope).positions];
+  // Whatever was not cut is where it was.
+  let kept = 0;
+  for (let i = 0; i < before.length; i += 3) {
+    if (cut.positions[i] !== maple.positions[i] || cut.positions[i + 1] !== maple.positions[i + 1]) continue;
+    kept++;
+    expect(Math.abs(after[i]! - before[i]!)).toBeLessThan(1e-5);
+  }
+  expect(kept).toBeGreaterThan(1000);
 });
 
 it("works out the same for a plant that only got larger", () => {

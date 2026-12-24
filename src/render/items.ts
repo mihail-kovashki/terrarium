@@ -20,7 +20,7 @@ import { itemShape } from "../sim/shapes";
 import type { Aim } from "./snipped";
 import { boundsOf, cutPlant, type Bounds, type Cut } from "../sim/shapes/cut";
 import { hangingOf, missing, snipAt, snipPlant, SPROUTS_MS, stillShort, type Hanging, type Snip } from "../sim/shapes/snip";
-import { fitPlant } from "../sim/shapes/fit";
+import { fitPlant, standsLike } from "../sim/shapes/fit";
 import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
 import type { Vessel } from "../sim/vessel";
@@ -787,7 +787,9 @@ function sproutedOf(item: Item, plant: Plant): number {
 function snippedShape(item: Item, plant: Plant, from: Shape): Shape {
   if (item.snips.length === 0) return from;
   plant.hanging = hangingOf(from, plant.hanging);
-  return snipPlant(from, item.snips, agedOf(item, plant));
+  const snipped = snipPlant(from, item.snips, agedOf(item, plant));
+  standsLike(snipped, from);
+  return snipped;
 }
 
 /** Shapes a plant anew and lets it glide there from how it stood, so that the step is not seen. */
