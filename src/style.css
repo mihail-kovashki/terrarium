@@ -1147,3 +1147,141 @@ body:not(.benched) :is(#chooser-glass, #chooser-what, #more-moods) {
 .together [aria-label="Jump ahead"] {
   display: none;
 }
+
+/* The first minute, with the switch "welcome". */
+#welcome {
+  box-sizing: border-box;
+  width: min(620px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 22px 24px 14px;
+  border: 0;
+  border-radius: 28px;
+  background: #f6f3ea;
+  color: #4b4a3f;
+  font: 400 14px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  text-align: center;
+}
+
+#welcome::backdrop {
+  background: #c5c8b880;
+}
+
+#welcome h2 {
+  margin: 0 0 16px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+#welcome .ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+#welcome button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#welcome .ways button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 8px 14px;
+  border-radius: 22px;
+  background: #ebe7da;
+  transition: background 0.2s;
+}
+
+#welcome .ways button:hover {
+  background: #dfe4cf;
+}
+
+#welcome button:focus-visible {
+  outline: 2px solid #6c7f58;
+  outline-offset: 2px;
+}
+
+#welcome img {
+  width: 100%;
+  height: auto;
+  margin-bottom: 12px;
+  border-radius: 16px;
+}
+
+#welcome strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+#welcome .ways span {
+  color: #6b695c;
+}
+
+#welcome .other {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: #6b695c;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  #welcome {
+    padding: 18px 12px 8px;
+  }
+
+  #welcome .ways {
+    gap: 8px;
+  }
+}
+
+/* A phone on its side has room beside the pictures, and not below them. */
+@media (max-height: 480px) {
+  #welcome {
+    padding: 12px 16px 4px;
+  }
+
+  #welcome h2 {
+    margin-bottom: 10px;
+  }
+
+  #welcome img {
+    width: auto;
+    height: min(150px, 38dvh);
+    margin-bottom: 6px;
+  }
+
+  #welcome .other {
+    margin-top: 0;
+  }
+}
+
+#welcome:focus-visible {
+  outline: 0;
+}
+
+/* Behind the question there is only the jar. */
+body:has(#welcome) :is(.bar, .corner, .time, #views, #hint) {
+  opacity: 0;
+}
+
+#hint .to {
+  display: none;
+}
+
+.newcomer #hint .to {
+  display: inline;
+}
+
+/* An empty jar asks for one thing only, which is something to put in it. */
+.newcomer #hint :is(.or, button, button ~ span),
+.newcomer .time,
+.newcomer #bench :is(.drawer:nth-child(n + 3), #bench-ends > :not(#more)) {
+  display: none;
+}
