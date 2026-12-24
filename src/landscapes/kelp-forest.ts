@@ -15,6 +15,7 @@ export default {
   tint: { sky: "#b7d99a", ground: "#2f5a52", strength: 0.75 },
   specks: { color: "#dff0c4", count: 30, size: 0.012, from: 0.5, to: 1.7, moves: 0.05, sways: 0.04 },
   wind: { strength: 2.4, pace: 0.5 },
+  sea: true,
   ground: {
     sound: "pebbles",
     color: "#4f5046",
