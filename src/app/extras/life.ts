@@ -28,20 +28,23 @@ const CLIMATES: Record<string, Climate> = {
   "Meadows and gardens": { flower: 4, shoot: 3, leaves: 2, mushrooms: 1, snail: 2 },
   "Dry places": { bloom: 5, shoot: 3 },
   "Mountains and moors": { flower: 2, shoot: 3, leaves: 1, mushrooms: 1, snail: 1 },
-  Coasts: { shoot: 3, snail: 2, flower: 1 },
-  Water: { shoot: 3, snail: 2, leaves: 1 },
-  Winter: { shoot: 3, acorn: 1 },
+  Coasts: { shell: 4, shoot: 3, flower: 1, feather: 1, flowers: ["thrift"] },
+  Water: { shoot: 3, shell: 3, snail: 1, leaves: 1 },
+  Winter: { shoot: 3, cone: 2, feather: 1 },
   Night: { mushrooms: 3, shoot: 3, snail: 1 },
   Storybook: { mushrooms: 4, snail: 3, flower: 2, shoot: 2 },
   Imagined: { shoot: 3, mushrooms: 2, snail: 2, flower: 1 },
 };
 const ELSEWHERE: Climate = { shoot: 1 };
-/** Where snow always lies, nothing sprouts. */
-const ALWAYS_SNOW: Climate = { acorn: 1 };
+/** Where snow always lies, only crocuses come through it. */
+const ALWAYS_SNOW: Climate = { flower: 3, cone: 2, feather: 1, flowers: ["crocus"], inSnow: true };
+/** On sand far from any sea it is as in the dry places, whatever else a landscape is about. */
+const DESERT = "Dry places";
 /** Nothing of the land comes up in an aquarium. */
-const UNDER_WATER: Climate = { shoot: 3, snail: 1 };
+const UNDER_WATER: Climate = { shoot: 3, shell: 2, snail: 1 };
 
-export const climateOf = ({ group, seasons, ground }: Landscape): Climate => (!seasons && ground.sound === "snow" ? ALWAYS_SNOW : CLIMATES[group] ?? ELSEWHERE);
+export const climateOf = ({ group, seasons, ground, comes }: Landscape): Climate =>
+  comes ?? (!seasons && ground.sound === "snow" ? ALWAYS_SNOW : CLIMATES[seasons === "desert" ? DESERT : group] ?? ELSEWHERE);
 
 /** After less than this nobody looks for a difference. */
 const A_WHILE = DAY_MS / 6;

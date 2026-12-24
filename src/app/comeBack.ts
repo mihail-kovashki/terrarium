@@ -41,7 +41,7 @@ const LONGEST_S = 0.5;
 const FRAME_BUDGET = 6;
 
 /** How much it is worth telling what came by itself, beside what `tidings` says of plants. */
-const FIND_WORTH: Record<FindName, number> = { bloom: 6, mushrooms: 4, flower: 4, shoot: 4, snail: 3.6, acorn: 3.6, leaves: 2 };
+const FIND_WORTH: Record<FindName, number> = { bloom: 6, mushrooms: 4, flower: 4, shoot: 4, snail: 3.6, shell: 3.6, cone: 3.6, feather: 3.6, acorn: 3.6, leaves: 2 };
 
 /** How much less it is worth when it can't be seen at all. */
 const HIDDEN = 4;
