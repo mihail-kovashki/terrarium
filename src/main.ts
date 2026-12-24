@@ -14,6 +14,7 @@ import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
 import { createSeasons } from "./app/extras/seasons";
+import { createPlaceSounds } from "./app/extras/sounds";
 import { createVisitors } from "./app/extras/visitors";
 import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
@@ -265,6 +266,7 @@ const day = tryouts.on("day") || films ? createDay(state, itemsView, scene, tryo
 const seasons = tryouts.on("seasons") || films
   ? createSeasons(state, itemsView, scene, tryouts.on("seasons"), () => calm.matches, () => look.show())
   : undefined;
+const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, itemsView, () => day?.hour()) : undefined;
 const fish = hasWater ? createFishInJar(state, itemsView, scene) : undefined;
 
 const look = createLook({
@@ -277,6 +279,7 @@ const look = createLook({
   sounds,
   bend: seasons?.bend,
   light: day?.light,
+  heard: placeSounds?.hear ?? ((look) => sounds.setPlace(look.sounds)),
   // A year in a few seconds would be a lot to hear.
   hushed: () => !!filming?.on,
   lit() {
@@ -520,7 +523,7 @@ if (tryouts.on("grow")) watchLife.show();
 // None of them can swim.
 const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, scene, time.skipped) : undefined;
 
-const extras: readonly Extra[] = [seasons, visitors, dew, day, fish].filter((extra) => extra !== undefined);
+const extras: readonly Extra[] = [seasons, visitors, dew, day, fish, placeSounds].filter((extra) => extra !== undefined);
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;

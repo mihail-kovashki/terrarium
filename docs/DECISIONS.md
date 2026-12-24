@@ -421,3 +421,11 @@ Climbing plants follow a filled-in slope at the side of everything tall, because
 After a night of experiments, `main.ts` held a part of each: a variable, a rule for when to draw, a few lines in the loop. Each is now an `Extra` in `src/app/extras/`. It moves on in `step` and returns after how many milliseconds it needs a new picture, and the loop draws when the most impatient of them is due. An experiment can so be added or taken out without reading the others. The tools behind Ground, the keys and the way a landscape shows moved to files of their own.
 
 Things that had been written twice, such as noise, easing and what the browser remembers, are kept once. `CLAUDE.md` lists them.
+
+## A place is mixed from shared layers
+
+With the switch `sounds` on, what a place sounds like is a mix of fourteen layers, all made in code, so there is nothing to download but a few kilobytes. `src/app/soundMix.ts` says how much there is of each. It works that out from what a landscape already says (its group, its named sounds, wind, rain, brook, snow and season) and from the hour, so a new landscape needs nothing extra. Only a cave or a room has to say so, with `indoors`. `src/app/soundscape.ts` plays the mix and glides from one to the next in a few seconds.
+
+Birds are busiest at dawn, bees come at noon, crickets, frogs and an owl after sunset. Snow silences everything that lives, and on the moon there is nothing to hear. Without `day`, it is mid-morning, or night where a landscape is dark by itself.
+
+A mix rests and stops as the older sounds do: two minutes after the last touch, when the page is hidden, and with the mute button. Measured in offline renders, the steady layers are no louder than the wind and the leaves were before. All of it was made by looking at pictures of the sound, and nobody had listened to it when it was merged.

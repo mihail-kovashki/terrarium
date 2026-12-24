@@ -6,7 +6,7 @@ const FADE = 2.5;
 const AHEAD = 1.5;
 
 /** Everything a place can sound like. Levels are far below the sounds of putting things down. */
-const LEVEL: Record<PlaceSound, number> = {
+export const LEVEL: Record<PlaceSound, number> = {
   wind: 0.0125,
   waves: 0.01,
   stream: 0.02,
@@ -25,7 +25,7 @@ export interface Ambience {
   stop(): void;
 }
 
-const between = (low: number, high: number) => low + Math.random() * (high - low);
+export const between = (low: number, high: number) => low + Math.random() * (high - low);
 
 /** The quiet background of a place, made in code like every other sound. */
 export function createAmbience(context: BaseAudioContext, output: AudioNode, places: readonly PlaceSound[]): Ambience {
@@ -69,16 +69,16 @@ export function createAmbience(context: BaseAudioContext, output: AudioNode, pla
   };
 }
 
-interface Bench {
+export interface Bench {
   context: BaseAudioContext;
   output: AudioNode;
   sources: AudioScheduledSourceNode[];
 }
 
-const NOTHING = () => {};
+export const NOTHING = () => {};
 
 /** Endless noise through a filter, with a gain to shape it. */
-function bed({ context, output, sources }: Bench, type: BiquadFilterType, frequency: number, q: number, level: number, rate = 1) {
+export function bed({ context, output, sources }: Bench, type: BiquadFilterType, frequency: number, q: number, level: number, rate = 1) {
   const source = context.createBufferSource();
   source.buffer = noiseFor(context);
   source.loop = true;
@@ -96,7 +96,7 @@ function bed({ context, output, sources }: Bench, type: BiquadFilterType, freque
 }
 
 /** Moves a value slowly up and down for ever. */
-function sway({ context, sources }: Bench, target: AudioParam, seconds: number, by: number) {
+export function sway({ context, sources }: Bench, target: AudioParam, seconds: number, by: number) {
   const slow = context.createOscillator();
   slow.frequency.value = 1 / seconds;
   const amount = context.createGain();
@@ -107,7 +107,7 @@ function sway({ context, sources }: Bench, target: AudioParam, seconds: number, 
 }
 
 /** One short tone that glides from one pitch to another. */
-function chirp({ context, output }: Bench, at: number, from: number, to: number, seconds: number, level: number) {
+export function chirp({ context, output }: Bench, at: number, from: number, to: number, seconds: number, level: number) {
   const tone = context.createOscillator();
   tone.frequency.setValueAtTime(from, at);
   tone.frequency.exponentialRampToValueAtTime(to, at + seconds);
@@ -121,16 +121,16 @@ function chirp({ context, output }: Bench, at: number, from: number, to: number,
   tone.onended = () => gain.disconnect();
 }
 
-/** Calls something at uneven times, this many seconds apart. */
-function nowAndThen(least: number, most: number, play: (at: number) => void) {
+/** Calls something at uneven times, this many seconds apart, or further apart when `often` is below 1. */
+export function nowAndThen(least: number, most: number, play: (at: number) => void, often = () => 1) {
   let next: number | undefined;
   return (from: number, to: number) => {
     next = next === undefined || next < from ? from + between(0, most) : next;
-    for (; next < to; next += between(least, most)) play(next);
+    for (; next < to; next += between(least, most) / often()) play(next);
   };
 }
 
-const MAKERS: Record<PlaceSound, (bench: Bench) => (from: number, to: number) => void> = {
+export const MAKERS: Record<PlaceSound, (bench: Bench) => (from: number, to: number) => void> = {
   /** Two layers of air that swell at their own pace, so that gusts never repeat. */
   wind(bench) {
     const low = bed(bench, "bandpass", 260, 0.6, 0.8);
