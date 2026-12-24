@@ -68,7 +68,11 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
 
 export type LoadResult =
   | { ok: true; state: JarState }
-  | { ok: false; reason: string };
+  /** It is `newer` when it is from a later version of the game, or has something in it that this one doesn't know. */
+  | { ok: false; reason: string; newer: boolean };
+
+/** Something that this version of the game has never heard of. */
+class Unknown extends Error {}
 
 export function serialize(state: JarState): string {
   const { seed, landscape, soil, layers, scatter, lines, furrows, water, items, nextId, age, finds, livedTo, words, lastSeen, view } = state;
@@ -100,7 +104,7 @@ export function deserialize(json: string, now: number): LoadResult {
     let save = object(JSON.parse(json), "save");
     let version = number(save.version, "version");
     if (version > SAVE_VERSION) {
-      throw new Error(`version ${version} is newer than this game`);
+      throw new Unknown(`version ${version} is newer than this game`);
     }
     while (version < SAVE_VERSION) {
       const migrate = migrations[version];
@@ -134,6 +138,7 @@ export function deserialize(json: string, now: number): LoadResult {
     return {
       ok: false,
       reason: error instanceof Error ? error.message : String(error),
+      newer: error instanceof Unknown,
     };
   }
 }
@@ -170,7 +175,7 @@ function writeSoil(soil: Soil): number[] {
 
 function readSoil(value: unknown, name: string): Soil {
   const vessel = VESSELS.get(name);
-  if (!vessel) throw new Error(`vessel ${name} is unknown`);
+  if (!vessel) throw new Unknown(`vessel ${name} is unknown`);
   const heights = list(value, "soil");
   if (heights.length !== vessel.grid.columns * vessel.grid.rows) {
     throw new Error("soil has the wrong size");
@@ -232,12 +237,11 @@ function readScatter(value: unknown): Piece[] {
 
 function readItem(value: unknown): Item {
   const item = object(value, "item");
-  if (!isItemKind(item.kind)) {
-    throw new Error(`item kind ${String(item.kind)} is unknown`);
-  }
+  const kind = text(item.kind, "item.kind");
+  if (!isItemKind(kind)) throw new Unknown(`item kind ${kind} is unknown`);
   return {
     id: number(item.id, "item.id"),
-    kind: item.kind,
+    kind,
     seed: number(item.seed, "item.seed"),
     age: number(item.age, "item.age"),
     trim: item.trim === null ? null : number(item.trim, "item.trim"),
