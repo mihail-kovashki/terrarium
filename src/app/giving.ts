@@ -10,7 +10,7 @@ const FROM = "terrarium.from";
 const SHORT = 2000;
 
 /** "Give this jar to somebody" in the Jar menu: a name, a line if you like, and a link to send. */
-export function createGiving({ state, putDown }: Game): Extra {
+export function createGiving({ state, putDown, whole }: Game): Extra {
   const button = document.createElement("button");
   button.type = "button";
   button.id = "give";
@@ -42,7 +42,7 @@ export function createGiving({ state, putDown }: Game): Extra {
   const wrap = async () => {
     const { linkFor } = await import("./gift");
     const gift: Gift = { state, name: nameOfJar(state.seed), from: from.value.trim(), words: words.value.trim().replace(/\s+/g, " ") };
-    link = linkFor(gift);
+    link = linkFor(gift, whole);
     send.disabled = copy.disabled = link === undefined;
     file.hidden = link !== undefined && link.length <= SHORT;
     says.textContent =
