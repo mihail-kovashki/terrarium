@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { landscapeOf, waterOf } from "../landscape";
+import { landscapeOf, waterOf, type Landscape } from "../landscape";
 import { rocksIn } from "../sim/items";
 import type { JarState } from "../sim/state";
 import { standingWater } from "../sim/water";
@@ -59,10 +59,10 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
      * Every model in the jar has to be loaded before, and its glass. A full jar
      * is a lot of work, so the page gets a turn again and again. Once `wanted`
      * says no, it touches nothing that jars share any more and gives nothing.
+     * `look` is its landscape in another light.
      */
-    async draw(state: JarState, wanted: () => boolean, scale = SCALE): Promise<HTMLCanvasElement | undefined> {
+    async draw(state: JarState, wanted: () => boolean, scale = SCALE, look: Landscape = landscapeOf(state.landscape)): Promise<HTMLCanvasElement | undefined> {
       const { vessel } = state.soil;
-      const look = landscapeOf(state.landscape);
       const level = standingWater(state.soil, state.water, waterOf(look));
       const items = new ItemsView({ ...state, items: [] });
       items.water = level;

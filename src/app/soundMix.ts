@@ -55,8 +55,8 @@ const LIVING = ["birds", "bees", "grasshoppers", "crickets", "frogs", "owl"] as 
 /** The hour in a place whose light stays as it was made. */
 const [BY_DAY, BY_NIGHT] = [10.5, 23];
 
-/** What a landscape sounds like now. Whatever it names itself is heard most. Its season has already changed what it names. */
-export function mixOf(look: Landscape, { hour, water }: { hour?: number | undefined; water: boolean }): Mix {
+/** What a landscape sounds like now. Whatever it names itself is heard most. Until something has `grown` there, no creature calls. Its season has already changed what it names. */
+export function mixOf(look: Landscape, { hour, water, grown = true }: { hour?: number | undefined; water: boolean; grown?: boolean }): Mix {
   const layers = Object.fromEntries(LAYERS.map((layer) => [layer, 0])) as Mix["layers"];
   const named = new Set<Layer>(look.sounds);
   if (named.has("underwater")) return { layers: { ...layers, underwater: 1 }, echo: 0.3 };
@@ -85,7 +85,7 @@ export function mixOf(look: Landscape, { hour, water }: { hour?: number | undefi
 
   const season = "leaves" in look ? (look as InSeason).leaves : undefined;
   for (const layer of LIVING) {
-    if (frozen) layers[layer] = 0;
+    if (frozen || !grown) layers[layer] = 0;
     else if (season) layers[layer] *= 1 - 0.6 * season.turned;
     // It is hardly to be heard over rain or through a window.
     layers[layer] *= (1 - 0.8 * layers.rain) * (indoors === "room" ? 0.4 : 1);

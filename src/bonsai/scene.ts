@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Landscape } from "../landscape";
+import { atSeason } from "../render/seasons";
 import { createSoilView } from "../render/soil";
 import { createShade } from "../render/shade";
 import { createStage } from "../render/stage";
@@ -38,6 +39,7 @@ const LOOK: Landscape = {
       { color: "#7d8b41", amount: 0.4, size: 0.24, fuzzy: true },
     ],
   },
+  seasons: "woodland",
   first: [],
   sample: [],
 };
@@ -80,5 +82,18 @@ export function createTrayScene(renderer: THREE.WebGLRenderer) {
   for (let i = 0; i < 200 && items.step(state.soil, 0.05); i++);
   scene.add(soil.mesh, items.group, createPot());
   const foot = new THREE.Vector3(FOOT.x, groundHeight(items.lying.tops, FOOT.x, FOOT.z), FOOT.z);
-  return { scene, foot, shade: createShade(renderer, scene, TRAY) };
+  return {
+    scene,
+    foot,
+    /** What the moss and the stone are, for whatever lies on them. */
+    ground: items.lying.tops,
+    shade: createShade(renderer, scene, TRAY),
+    /** Puts the tray in the light of a time of the year, from 0 for spring to 4. Quick enough for every picture. */
+    turn(year: number): void {
+      const look = atSeason(LOOK, year);
+      dress(look);
+      dressItems(look, TRAY);
+      soil.dress(look);
+    },
+  };
 }

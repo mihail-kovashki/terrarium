@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import type { Bonsai } from "../sim/bonsai/keep";
 import { TRAY } from "../sim/bonsai/tray";
+import type { Place } from "./litter";
+import { yearOf } from "./season";
 import { createTreeView, type TreeView } from "./treeView";
 
 /** A picture is square, and has this many pixels each way unless the window has fewer. */
@@ -10,7 +12,7 @@ const WIDE = TRAY.half.x * 2 + 0.9;
 /** The camera looks at this height, from as low as somebody who admires a bonsai. */
 const LOOKS = { at: 0.8, polar: 1.4, distance: 7 };
 
-export type Shown = Pick<Bonsai, "seed" | "deeds" | "age">;
+export type Shown = Pick<Bonsai, "kind" | "seed" | "deeds" | "age">;
 
 interface Picture {
   shows: Shown;
@@ -20,7 +22,9 @@ interface Picture {
 interface Options {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
-  foot: THREE.Vector3;
+  place: Place;
+  /** Puts the tray in the light of a time of the year, and then in that of the player's own tree again. */
+  turn(year: number | undefined): void;
   shade: { update(): void };
   /** The side that the player looks from, in radians. That is the front of their tree. */
   from(): number;
@@ -31,25 +35,28 @@ interface Options {
 export type Pictures = ReturnType<typeof createPictures>;
 
 /** Takes small pictures of trees in the tray, one in each frame. It borrows the canvas, so that has to be drawn again after. */
-export function createPictures({ renderer, scene, foot, shade, from, hides }: Options) {
+export function createPictures({ renderer, scene, place, turn, shade, from, hides }: Options) {
   const lens = THREE.MathUtils.radToDeg(2 * Math.atan(WIDE / 2 / LOOKS.distance));
   const camera = new THREE.PerspectiveCamera(lens, 1, 0.1, 60);
   camera.userData.wide = 1;
   let wanted: Picture[] = [];
   let finished: (() => void) | undefined;
-  let tree: { seed: number; view: TreeView } | undefined;
+  let tree: { kind: Shown["kind"]; seed: number; view: TreeView } | undefined;
 
   const clear = () => {
     tree?.view.dispose();
     tree = undefined;
   };
 
-  const draw = ({ shows: { seed, deeds, age }, canvas }: Picture) => {
-    if (tree?.seed !== seed) {
+  const draw = ({ shows: { kind, seed, deeds, age }, canvas }: Picture) => {
+    if (tree?.seed !== seed || tree.kind !== kind) {
       clear();
-      tree = { seed, view: createTreeView(seed, foot) };
+      tree = { kind, seed, view: createTreeView({ kind, seed }, place) };
     }
     const { view } = tree!;
+    const year = yearOf({ kind, seed });
+    view.year = year;
+    turn(year);
     view.show(deeds, age);
     const hidden = hides().filter(({ visible }) => visible);
     for (const one of hidden) one.visible = false;
@@ -65,6 +72,7 @@ export function createPictures({ renderer, scene, foot, shade, from, hides }: Op
     renderer.setViewport(0, 0, screen.width / ratio, screen.height / ratio);
     scene.remove(view.group);
     for (const one of hidden) one.visible = true;
+    turn(undefined);
   };
 
   return {

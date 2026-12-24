@@ -61,6 +61,11 @@
   height: 52px;
 }
 
+/* One that comes into sight stays clear of the fading edge. */
+#bench #items .item {
+  scroll-margin: 0 24px;
+}
+
 #bench #items img.missing {
   visibility: hidden;
 }
@@ -777,7 +782,7 @@
   }
 
   .benched #tiles {
-    max-height: calc(100vh - var(--bench-top, 106px) - 150px);
+    max-height: calc(100dvh - var(--bench-top, 106px) - 150px);
   }
 }
 
@@ -817,6 +822,7 @@
 
   #bench #more {
     height: 48px;
+    white-space: nowrap;
   }
 
   .benched #ground {
@@ -826,6 +832,101 @@
   .benched #ground > :is(#materials, #scatters) {
     flex: 1;
     min-width: 0;
+  }
+
+  /* The camera and the notch are at one of the sides now. */
+  #bench {
+    max-width: calc(100vw - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right)));
+  }
+
+  .benched .corner {
+    top: 10px;
+    left: max(12px, env(safe-area-inset-left));
+  }
+
+  .benched .time {
+    top: 10px;
+    right: max(12px, env(safe-area-inset-right));
+  }
+
+  .benched #views {
+    top: 10px;
+    right: calc(max(12px, env(safe-area-inset-right)) + 56px);
+  }
+
+  .benched #views.open {
+    grid-auto-flow: column;
+  }
+
+  .benched #views.open :is(#kept-views, #kept-views button) {
+    grid-auto-flow: column;
+  }
+
+  .benched .jar[open] {
+    z-index: 2;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #f6f3ea;
+  }
+
+  /* Words and pictures share the height, so the groups are one row to swipe along beside the search. */
+  .benched #catalogue {
+    max-width: calc(100vw - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right)));
+    grid-template-columns: 170px minmax(0, 1fr);
+    gap: 6px 10px;
+    padding: 10px;
+  }
+
+  .benched #groups {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .benched #groups button {
+    flex: none;
+  }
+
+  .benched :is(#tiles, #none) {
+    grid-column: 1 / -1;
+  }
+
+  .benched #tiles {
+    max-height: calc(100dvh - var(--bench-top, 72px) - 84px);
+  }
+
+  /* The landscapes scroll together with what is above them, or only a strip of them would show. */
+  .benched #chooser {
+    height: calc(100dvh - 20px);
+  }
+
+  .benched #chooser[open] {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .benched #chooser header {
+    padding-block: 12px 8px;
+  }
+
+  .benched #chooser-moods {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .benched #chooser-moods button {
+    flex: none;
+  }
+
+  .benched #chooser #surprise {
+    order: -1;
+    margin: 0;
+  }
+
+  .benched #chooser-list {
+    overflow: visible;
   }
 }
 

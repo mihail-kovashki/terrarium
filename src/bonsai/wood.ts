@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { SHADER_NOISE } from "../render/noise";
 import { MATERIALS } from "../render/shape";
+import { followYear } from "./year";
 
-/** The usual material, with fine bark that runs along the wood. What has no `grain`, such as leaves, stays as it is. */
-export function createWood(): THREE.Material {
+/** The usual material, with fine bark that runs along the wood. Leaves have no `grain` and stay as they are, or have less than none and follow the `year`. */
+export function createWood(year: { value: number }): THREE.Material {
   const usual = MATERIALS.plain;
   const wood = usual.clone();
   wood.customProgramCacheKey = () => `bark ${usual.customProgramCacheKey()}`;
@@ -35,7 +36,10 @@ export function createWood(): THREE.Material {
         }`,
       )
       // Light shines through a leaf, so from below it is a little darker and not black.
-      .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nif (vGrain.w == 0.0 && !gl_FrontFacing) {\n  normal = normalize(vNormal);\n  diffuseColor.rgb *= vec3(0.72, 0.78, 0.6);\n}");
+      .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nif (vGrain.w <= 0.0 && !gl_FrontFacing) {\n  normal = normalize(vNormal);\n  diffuseColor.rgb *= vec3(0.72, 0.78, 0.6);\n}")
+      // Snow lies on branches. A twig is too thin to hold any, and would be lost against the sky.
+      .replace("if (dust > 0.0) {", "if (dust > 0.0 && length(vGrain.xy) > 0.011) {");
   };
+  followYear(wood, year);
   return wood;
 }

@@ -4,9 +4,10 @@ import { createGlow } from "../../render/glow";
 import { MATERIALS, setShape } from "../../render/shape";
 import { isDark } from "../../render/stage";
 import { createRandom } from "../../sim/random";
-import { deepVisitor, farLight, inBed, isShower, ringClosed, shootingStar, smoking, spawning, tentLight } from "../../sim/secrets";
+import { deepVisitor, farLight, footprints, inBed, isShower, ringClosed, shootingStar, smoking, spawning, tentLight } from "../../sim/secrets";
 import { soilHeight } from "../../sim/soil";
 import { SPECIES } from "../../sim/species";
+import { innerRadiusAt } from "../../sim/vessel";
 import { placeIn } from "../../sim/terrain";
 import type { Game } from "../game";
 import { NOW, RESTS, type Extra } from "./extra";
@@ -28,6 +29,7 @@ export const SECRETS: ReadonlyMap<string, (game: Game) => Extra> = new Map([
   ["blue-reef", nightOfTheCorals],
   ["island-above", someoneLivesThere],
   ["aurora-camp", awakeInTheTent],
+  ["winter-garden", somebodyCame],
 ]);
 
 /** Where a place in the sky is on the screen now: around the jar, as a part of a whole turn, and up the screen, as `render/sky.ts` counts them. */
@@ -449,6 +451,112 @@ function awakeInTheTent({ state, scene, camera, items, hour }: Game): Extra {
       }
       if (star.visible || wasFalling) return NOW;
       return (glow.visible ? warmth.value : 0) === before ? RESTS : quiet > ASLEEP_MS ? RESTS : SLOWLY_MS;
+    },
+  };
+}
+
+/** From the middle of the greenhouse to just before its door, in its own size. */
+const DOOR = 0.19;
+/** How far apart two steps are, and how far each foot is from the middle of the way. */
+const STEP = { long: 0.07, aside: 0.02 };
+const PRINT = { long: 0.027, wide: 0.0155 };
+const MOST_PRINTS = 40;
+
+/** On some mornings footprints lead through the snow to the door of the greenhouse, and none lead back. */
+function somebodyCame({ state, scene, items, hour }: Game): Extra {
+  const places = new THREE.BufferAttribute(new Float32Array(MOST_PRINTS * 4 * 3), 3);
+  const corners = new THREE.BufferAttribute(new Float32Array(MOST_PRINTS * 4 * 2), 2);
+  const geometry = new THREE.BufferGeometry().setAttribute("position", places).setAttribute("corner", corners);
+  geometry.setIndex(Array.from({ length: MOST_PRINTS }, (_, i) => [0, 1, 2, 2, 1, 3].map((corner) => i * 4 + corner)).flat());
+  const clear = { value: 0 };
+  const prints = new THREE.Mesh(
+    geometry,
+    new THREE.ShaderMaterial({
+      uniforms: { clear },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -8,
+      vertexShader: /* glsl */ `
+        attribute vec2 corner;
+        varying vec2 at;
+        void main() {
+          at = corner;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        varying vec2 at;
+        uniform float clear;
+        void main() {
+          // A sole in front and a smaller heel behind it, so that it says which way they went.
+          float sole = length((at - vec2(0.0, 0.3)) / vec2(0.78, 0.62));
+          float heel = length((at + vec2(0.0, 0.62)) / vec2(0.56, 0.32));
+          float deep = smoothstep(1.0, 0.7, min(sole, heel));
+          gl_FragColor = vec4(vec3(0.13, 0.18, 0.36), deep * clear * 0.62);
+        }`,
+    }),
+  );
+  prints.frustumCulled = false;
+  prints.renderOrder = 1;
+  prints.visible = false;
+  scene.add(prints);
+
+  /** Lays the way from the glass to the door over the ground as it is now. */
+  const lay = (house: THREE.Object3D) => {
+    const { vessel } = state.soil;
+    const out = new THREE.Vector3(0, 0, 1).applyQuaternion(house.quaternion);
+    const from = { x: house.position.x + out.x * DOOR * house.scale.z, z: house.position.z + out.z * DOOR * house.scale.z };
+    const others = state.items.filter(({ id }) => id !== house.userData.id);
+    let laid = 0;
+    for (let i = 0; laid < MOST_PRINTS; i++) {
+      const along = i * STEP.long;
+      // They came in a slight bend.
+      const bend = 0.16 * Math.sin(along * 2.6);
+      const slope = 0.16 * 2.6 * Math.cos(along * 2.6);
+      const x = from.x + out.x * along + out.z * bend;
+      const z = from.z + out.z * along - out.x * bend;
+      if (Math.hypot(x, z) > innerRadiusAt(vessel, soilHeight(state.soil, x, z)) - 0.05) break;
+      if (others.some((item) => Math.hypot(item.x - x, item.z - z) < 0.09)) continue;
+      // Towards the door, and to its right.
+      const long = Math.hypot(1, slope);
+      const [tx, tz] = [-(out.x + out.z * slope) / long, -(out.z - out.x * slope) / long];
+      const foot = i % 2 ? 1 : -1;
+      for (let corner = 0; corner < 4; corner++) {
+        const [a, b] = [corner % 2 ? 1 : -1, corner < 2 ? -1 : 1];
+        const side = foot * STEP.aside + a * PRINT.wide;
+        const px = x - tz * side + tx * b * PRINT.long;
+        const pz = z + tx * side + tz * b * PRINT.long;
+        places.setXYZ(laid * 4 + corner, px, soilHeight(state.soil, px, pz) + 0.002, pz);
+        corners.setXY(laid * 4 + corner, a, b);
+      }
+      laid++;
+    }
+    places.needsUpdate = corners.needsUpdate = true;
+    geometry.setDrawRange(0, laid * 6);
+  };
+  /** How everything stood when the way was laid. */
+  let stood = "";
+  return {
+    ground: () => void (stood = ""),
+    step({ watching, busy }) {
+      const now = new Date();
+      const shows = watching ? 0 : footprints(Math.floor((now.getTime() / 60_000 - now.getTimezoneOffset()) / 1440), hour());
+      const was = prints.visible ? clear.value : 0;
+      prints.visible = false;
+      if (shows > 0) {
+        const id = state.items.find(({ model }) => model?.startsWith("ornament-greenhouse"))?.id;
+        const house = id === undefined ? undefined : items.group.children.find((child) => child.userData.id === id);
+        prints.visible = house !== undefined;
+        const stands = busy ? "" : state.items.map(({ id, x, z, turn }) => `${id} ${x} ${z} ${turn}`).join();
+        if (house && (busy || stands !== stood)) {
+          stood = stands;
+          lay(house);
+        }
+      }
+      clear.value = shows;
+      return Math.abs((prints.visible ? shows : 0) - was) < 0.002 ? RESTS : NOW;
     },
   };
 }

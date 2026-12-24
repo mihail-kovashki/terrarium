@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { askOf, firstBonsai } from "../src/sim/bonsai/first";
 import { addCut, hasOwn, newBonsai, readBonsai, takeBack, writeBonsai } from "../src/sim/bonsai/keep";
-import { bonsaiShape } from "../src/sim/bonsai/shape";
+import { bonsaiShape, putBack, type BonsaiShape } from "../src/sim/bonsai/shape";
 import { dayOf, momentsOf } from "../src/sim/bonsai/story";
 import { bendTowards } from "../src/bonsai/bend";
+import { fallen, hangs } from "../src/bonsai/year";
 import { deedWords } from "../src/bonsai/words";
 import { beyond, growLimbs, LEAST_TRUNK, pointAt, radiusAt, STARTS_AT, STEP, WIRE_STAYS, type Deed, type Limb } from "../src/sim/bonsai/tree";
 import { DAY_MS } from "../src/sim/growth";
+import { SEASONS, type SeasonName } from "../src/sim/season";
 
 const SEED = 11;
 const NOW = STARTS_AT;
@@ -132,7 +134,7 @@ describe("a bonsai", () => {
     expect(readBonsai(writeBonsai(bonsai))).toEqual(bonsai);
     // As the first version wrote it.
     expect(readBonsai(JSON.stringify({ version: 1, ...bonsai }))).toEqual(bonsai);
-    for (const text of ["", "{}", "null", '{"version":3}', '{"version":2}', writeBonsai(bonsai).replace('"00/1"', "7"), JSON.stringify({ version: 1, ...bonsai }).replace('"cut"', '"burn"')])
+    for (const text of ["", "{}", "null", '{"version":4}', '{"version":2}', writeBonsai(bonsai).replace('"00/1"', "7"), JSON.stringify({ version: 1, ...bonsai }).replace('"cut"', '"burn"')])
       expect(readBonsai(text), text).toBeUndefined();
   });
 
@@ -146,6 +148,17 @@ describe("a bonsai", () => {
     const vertex = all.starts[first * 2]!;
     expect(all.starts[(first + part.length - from) * 2]).toBe(vertex + some.owner.length);
     expect(some.positions).toEqual(all.positions.slice(vertex * 3, vertex * 3 + some.positions.length));
+    // The wire that was just put on takes room of its own, and coming off it gives that back.
+    const bare = () => bonsaiShape(growLimbs(SEED, [], NOW), SEED, NOW, 0, all.crown);
+    const plain = growLimbs(SEED, [], NOW, branch.name);
+    const again = bonsaiShape(plain, SEED, NOW, from, all.crown);
+    expect(bare().owner.length).toBeLessThan(all.owner.length);
+    // One by one, because a comparison of such long lists would take seconds.
+    const same = (one: BonsaiShape, other: BonsaiShape) =>
+      (["positions", "normals", "colors", "grain", "along", "owner", "indices", "starts"] as const).filter((name) => one[name].length !== other[name].length || one[name].some((value, i) => value !== other[name][i]));
+    expect(same(putBack(bare(), some, first), all)).toEqual([]);
+    expect(same(putBack(putBack(bare(), some, first), some, first), all)).toEqual([]);
+    expect(same(putBack(putBack(bare(), some, first), again, first), bare())).toEqual([]);
   });
 
   it("follows the hand slowly, thick wood slower than thin, and never away from it", () => {
@@ -237,5 +250,62 @@ describe("a bonsai", () => {
       expect(near).toBeGreaterThan(trunk * 0.7);
       expect(near).toBeLessThan(trunk * 1.6);
     }
+  });
+
+  it("can be a maple, which is another tree, and every save from before is an elm", () => {
+    const maple = growLimbs(SEED, [], NOW, undefined, "maple");
+    // Its buds come in pairs.
+    const feet = maple.filter(({ name }) => /^0\/2\/\d+$/.test(name)).map(({ foot }) => foot);
+    expect(feet.length).toBeGreaterThan(3);
+    expect(feet[0]).toBe(feet[1]);
+    const kept = { ...newBonsai(SEED, 5, "maple"), deeds: [{ ...cut("0/1", 0.1, 7), in: "winter" }, { ...cut("0/2", 0.1, 7), in: "winter" }, cut("0/3", 0.2, 9)] as Deed[] };
+    expect(readBonsai(writeBonsai(kept))).toEqual(kept);
+    const { version: _, kind: __, ...before } = JSON.parse(writeBonsai(newBonsai(SEED, 5))) as Record<string, unknown>;
+    expect(readBonsai(JSON.stringify({ version: 2, ...before }))!.kind).toBe("elm");
+    expect(readBonsai(writeBonsai(kept).replace('"maple"', '"oak"'))).toBeUndefined();
+  });
+
+  it("carries leaves that know their foot and their turn when it is a maple, and none when it is an elm", () => {
+    const leaves = (kind: "elm" | "maple") => {
+      const { grain } = bonsaiShape(growLimbs(SEED, [], NOW, undefined, kind), SEED, NOW, 0, undefined, kind);
+      return grain.filter((value, i) => i % 4 === 3 && value < 0);
+    };
+    expect(leaves("elm")).toHaveLength(0);
+    const turns = leaves("maple");
+    expect(turns.length).toBeGreaterThan(1000);
+    expect(turns.every((turn) => turn >= -1)).toBe(true);
+  });
+
+  it("grows a maple only at its tips too, whatever the season of a cut", () => {
+    for (const season of SEASONS) {
+      const long = growLimbs(SEED, [], NOW, undefined, "maple").find(({ name }) => name === "0/2")!.length;
+      const deeds = [{ ...cut("0/2", long * 0.5), in: season } as Deed];
+      const after = byName(growLimbs(SEED, deeds, NOW + 60 * DAY_MS, undefined, "maple"));
+      for (const limb of growLimbs(SEED, deeds, NOW + 9 * DAY_MS, undefined, "maple"))
+        limb.path.slice(0, -1).forEach((point, i) => point.forEach((value, axis) => expect(after.get(limb.name)!.path[i]![axis]).toBeCloseTo(value, 9)));
+    }
+  });
+
+  it("answers a cut by its season, and always answers", () => {
+    const from = growLimbs(SEED, [], NOW, undefined, "maple").find(({ name }) => name === "0/2")!.length * 0.6;
+    const shoots = (season: SeasonName, days: number) => growLimbs(SEED, [{ do: "cut", at: NOW, limb: "0/2", from, in: season }], NOW + days * DAY_MS, undefined, "maple").filter(({ name }) => /^0\/2[~+][^/~+]*$/.test(name));
+    const wood = (season: SeasonName) => shoots(season, 60).reduce((sum, { length }) => sum + length, 0);
+    expect(shoots("spring", 4).length).toBeGreaterThan(0);
+    expect(shoots("autumn", 4)).toHaveLength(0);
+    expect(shoots("autumn", 60)).toHaveLength(shoots("spring", 60).length);
+    expect(wood("winter")).toBeGreaterThan(wood("spring") * 1.1);
+    expect(wood("summer")).toBeLessThan(wood("spring") * 0.9);
+    expect(shoots("summer", 60).every(({ small }) => small.by < 1)).toBe(true);
+    for (const season of SEASONS) expect(shoots(season, 60).length).toBeGreaterThan(1);
+  });
+
+  it("has lost every leaf by winter, and has them all back by summer", () => {
+    const all = Array.from({ length: 101 }, (_, i) => i / 100);
+    const share = (year: number) => all.filter((late) => hangs(late, year)).length / all.length;
+    expect([0, 1, 3].map(share)).toEqual([1, 1, 0]);
+    expect(share(2)).toBeGreaterThan(0.7);
+    expect(share(2)).toBeLessThan(0.9);
+    // Nothing is caught in the air while a season stands still.
+    expect([0, 1].map(fallen)).toEqual([0, 0]);
   });
 });

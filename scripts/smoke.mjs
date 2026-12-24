@@ -108,13 +108,26 @@ async function fingers() {
   await touch("touchEnd");
   const before = await inJar();
   check("a finger can drag something into the jar", before === 1);
+  // Flat at first, which scrolls the tray, and only then up into the jar.
+  await touch("touchStart", [fromX, fromY]);
+  for (let i = 1; i <= 8; i++) {
+    await touch("touchMove", [fromX + i * 15, fromY - i]);
+    await phone.waitForTimeout(50);
+  }
+  for (let i = 1; i <= 8; i++) {
+    await touch("touchMove", [fromX + 120 + i * 10, fromY - i * 25]);
+    await phone.waitForTimeout(50);
+  }
+  await touch("touchEnd");
+  check("a finger that began by scrolling can still take something out", (await inJar()) === 2);
+  const placedByNow = await inJar();
   await phone.locator("#items button").nth(1).tap();
   await touch("touchStart", [150, 350]);
   await touch("touchStart", [150, 350], [240, 350]);
   for (let i = 1; i <= 5; i++) await touch("touchMove", [150 - i * 6, 350], [240 + i * 6, 350]);
   await touch("touchEnd", [120, 350]);
   await touch("touchEnd");
-  check("zooming with two fingers puts nothing in the jar", (await inJar()) === before);
+  check("zooming with two fingers puts nothing in the jar", (await inJar()) === placedByNow);
   await phone.close();
 }
 
