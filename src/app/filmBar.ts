@@ -1,3 +1,4 @@
+import { share } from "./download";
 import { canFilm, FILMS, filmSize, makeFilm, type FilmName, type Moment } from "./film";
 
 /** What a film needs from the jar. */
@@ -109,9 +110,8 @@ export async function createFilmBar({ jar, ratio, lens, title, closed }: Options
   stop.addEventListener("click", () => stopping.abort());
   save.addEventListener("click", keep);
   send.addEventListener("click", () => {
-    // Somebody who changes their mind has done nothing wrong.
-    navigator.share({ files: [file!] }).catch((error: unknown) => {
-      if (!(error instanceof DOMException && error.name === "AbortError")) message.textContent = "It couldn't be sent. Saving works";
+    void share(file!).then((went) => {
+      if (went !== "open") message.textContent = "It couldn't be sent. Saving works";
     });
   });
   another.addEventListener("click", () => {
