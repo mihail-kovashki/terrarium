@@ -22,11 +22,11 @@ import { smooth } from "../sim/math";
 import { needsLightWords } from "../render/stage";
 import { createTrayScene } from "./scene";
 import { createPictures } from "./pictures";
-import { createSeasons, SAYS } from "./season";
+import { createSeasons, saysOf } from "./season";
 import { createStory } from "./story";
 import { createTreeView, type Spot } from "./treeView";
 import { newsBetween, type News } from "./news";
-import { AFTER_IN, ASKED, askWords, WAKING } from "./words";
+import { afterWords, ASKED, askWords, WAKING } from "./words";
 import { createWork, type Tool } from "./work";
 
 /** Kept once the player has met the first tree. Whoever began before there was one gets it as their next elm. */
@@ -79,7 +79,7 @@ const wantedTree = (): { tree: Bonsai; full: boolean } => {
   const chosen = kind ? undefined : keptTree(Number(asked.get("tree") ?? NaN));
   if (last && !kind && (!chosen || chosen.id === last.id)) return { tree: last, full: false };
   let tree = chosen;
-  if (!tree && kind !== "maple" && !readKept(MET)) {
+  if (!tree && (!kind || kind === "elm") && !readKept(MET)) {
     tree = firstBonsai(now, randomSeed());
     keep(MET, "yes");
   }
@@ -177,7 +177,7 @@ const stopPlaying = () => {
 };
 
 const AFTER: Partial<Record<Tool, string>> = { cut: "New shoots come from a cut within a day or two" };
-const seasons = createSeasons(() => calm.matches, (season) => say(SAYS[season]));
+const seasons = createSeasons(() => calm.matches, (season) => say(saysOf(bonsai.kind)[season]));
 /** The light follows the clock when it does in the jars. */
 const evening = ["day", "together"].some((name) => isTried(name, window.location.search)) || isWhole(window.location.search);
 /** Shows the tree and the tray at the time of the year and of the day that it is for them, or for a picture by day and at another time of the year. */
@@ -215,7 +215,7 @@ const work = createWork({
     redraw();
     if (deeds.at(-1)?.do === "sprout") say(WAKING);
     else if (what === "cut" && asked) say(askOf(bonsai) ? hint() : ASKED);
-    else if (AFTER[what]) say(seasons.season ? AFTER_IN[seasons.season] : AFTER[what]);
+    else if (AFTER[what]) say(seasons.season ? afterWords(bonsai, seasons.season) : AFTER[what]);
   },
   redraw,
   say: (text) => say(text ?? hint()),

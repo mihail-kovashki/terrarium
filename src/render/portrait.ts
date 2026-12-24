@@ -15,6 +15,7 @@ import { createGlass, setRain, stepRain } from "./glass";
 import { ItemsView } from "./items";
 import { measure, type Measured } from "./measure";
 import { createLamps } from "./lamps";
+import { createNightGlow, thingsIn } from "./nightGlow";
 import { setMoonlight } from "./moonlight";
 import { createPlankton, PLANKTON } from "./plankton";
 import { createScatterView } from "./scatter";
@@ -159,6 +160,12 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
         plankton.glow(night, 2);
         parts.push(plankton.points);
       }
+      const own = night > 0 && plain.night?.glow ? createNightGlow(plain.night.glow) : undefined;
+      if (own) {
+        own.settle({ soil: state.soil, water: level, seed: state.seed, things: thingsIn(state, items.group) });
+        own.glow(night, 0);
+        parts.push(own.points);
+      }
       parts.push(soil.mesh, carpet.mesh, scatter.group, lamps.group, air.group, glass);
       scene.add(...parts);
 
@@ -188,6 +195,7 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       const lit = day ? lamps.lights.filter(({ intensity }) => intensity > 0).map(({ position, color, intensity }) => glowAt(position, `#${color.getHexString()}`, intensity)) : [];
       // Beside a lamp, nobody would see that the sea throws light too.
       if (lit.length === 0) for (const at of plankton?.middles() ?? []) lit.push(glowAt(at, PLANKTON, 0));
+      if (lit.length === 0 && own) for (const at of own.middles()) lit.push(glowAt(at, own.color, 0));
       const flies = day && day.fireflies > 0 ? restingFlies(state, items).map((at) => glowAt(at, "", 1)) : [];
 
       if (study) {

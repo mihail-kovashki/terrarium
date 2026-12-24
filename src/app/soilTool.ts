@@ -8,6 +8,7 @@ import { RAKE } from "../sim/rake";
 import { pullSoil, SOIL, soilHeight, type Soil } from "../sim/soil";
 import { pullIn } from "../sim/vessel";
 import type { SoilView } from "../render/soil";
+import { troddenPictures } from "../render/troddenGrain";
 import { heldAbove, unitsPerPixel, type Picker } from "./pointer";
 import type { Handled } from "./handSounds";
 import { createRake } from "./rake";
@@ -318,6 +319,8 @@ export function createSoilTool(options: Options) {
     set brush(next: Brush) {
       settle();
       brush = next;
+      // They take some frames to draw, which would show in the middle of the first steps.
+      if (next === PATH) setTimeout(troddenPictures, 60);
     },
     get material() {
       return material;

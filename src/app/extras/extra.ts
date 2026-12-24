@@ -41,6 +41,8 @@ export interface Extra {
   lit?(): void;
   /** What it lays over the whole jar. Nothing of the jar is drawn while that is open. */
   cover?: Cover;
+  /** Whether it changes for a moment how the jar looks. The little picture of the jar is only taken again afterwards. */
+  passing?(): boolean;
   /** A tool to spray with, for the Ground tools. */
   mister?: Mister;
 }

@@ -79,6 +79,38 @@ Real elms and maples shoot from old wood after such a loss, and now these do too
 
 What woke is written into the save beside the cut (`src/sim/bonsai/sprout.ts`), and undo takes back both. So a tree that was stripped before this change stays as it was until its next hard cut.
 
+## A pine, and silver wood
+
+![Four pictures of one pine: candles in spring, its top cut off and stripped in summer, the wood paler in autumn, and silver under snow in winter](pr/bonsai-pine.jpg)
+
+The third tree is for somebody who has one already. It answers in another way, so a decision on it is final:
+
+- **Bare wood never sprouts.** A cut where there are needles brings two shoots, as on the others. A cut further in leaves dead wood, and above the last green branch the trunk dies too. The line below the tree says so before the cut.
+- **Dead wood is the best part of it.** Pointing at it with **Cut** takes off its bark, all of one piece at once. It is the colour of fresh wood at first, turns silver in about five weeks and stays. A streak of bare wood runs down the trunk below it. It can be cut shorter later.
+- **Clipping makes the pads dense.** In spring that shortens the candles, and in summer it brings a second set with shorter needles. In autumn it takes about ten days to answer, and in winter two weeks.
+- **It keeps its needles.** Snow lies on them in winter. Its bark breaks into plates, which get rougher for most of a year.
+- **There is no dead end.** The shears refuse the last of its green, and Undo takes back everything else. One branch on a torn silver stump is the worst that can be made of it, and it still looks like a tree on a cliff.
+
+What growers say, and what this follows: pines bud only near the tips and are not cut back to older growth, and candles are shortened by half to two thirds before the needles open ([University of Wisconsin](https://hort.extension.wisc.edu/articles/pruning-evergreens)). Taking the candles off in early summer brings a second flush with shorter needles ([Bonsai Tonight](https://bonsaitonight.com/2016/07/22/decandling-black-pine-bonsai-overview/)). Stripped branches and trunks, called jin and shari, belong to conifers, and the sun bleaches them ([Bonsai Empire](https://bonsaiempire.com/basics/styling/deadwood)). Real ones bleach more slowly, and are helped with lime sulphur.
+
+A pine that is clipped for months has about 70,000 triangles, as many as a new maple. The bark costs more in the shader than that of the others, and nobody has timed it on a real graphics card yet.
+
+## A cherry, and planning two cuts ahead
+
+![The same cherry in spring four times: left alone, clipped in winter, then clipped in summer and full of flowers, and clipped again just before spring](pr/bonsai-cherry.jpg)
+
+All four pictures show one tree on the same day. What differs is only when it was clipped. So a cut on a cherry pays off weeks later:
+
+- **Short twigs flower, long shoots hardly do.** A tree that was never cut puts its strength into length and has a few flowers.
+- **In summer** a cut brings short shoots, and after about five weeks they are full of flower buds.
+- **In winter** a cut brings strong long shoots with hardly a flower. That builds the shape. Clipped in the next summer, they flower too.
+- **Buds that are cut off are gone.** The line below the tree counts them before a cut, and in winter they show as red points on the bare twigs. Whoever clips just before spring sees a bare tree, until the next buds have set.
+- **Coming back says when they have set.** The flowers open in spring, before the leaves have grown, and the petals lie around the pot.
+
+What this follows: cherries carry their flower buds on spurs, cutting in summer takes strength from a tree, and shortening shoots in winter brings growth instead of flowers ([Oregon State University](https://extension.oregonstate.edu/catalog/pub/pnw-667-cherry-training-systems), written about orchards). Plants that flower in spring make their buds from midsummer on, and cutting them in autumn or winter takes the flowers away ([Colorado State University](https://extension.colostate.edu/resource/pruning-flowering-shrubs/)). Growers cut hard right after the flowers have fallen ([Bonsai4me](https://bonsai4me.com/?p=1612)). Real spurs need a year or more, and here it takes weeks.
+
+In full flower it has about 100,000 triangles, more than any other tree here. Nobody has timed it on a real graphics card yet.
+
 ## Two trees raised by hand
 
 ![An elm and a maple: where leaves were wanted before the first cut, and after 12 weeks](pr/bonsai-raised.jpg)
@@ -141,7 +173,7 @@ It is a save like any other, written into `src/sim/bonsai/first.ts`. A script ma
 
 1. **Feel first.** MiKo plays it on the Mac, and the shears, the falling branch and the wire are improved until they are a pleasure.
 2. **Into the game.** It stands on the shelf now. A next step would be one set of tools: the tray becomes a vessel in **Start a new jar**, and the tree something placed in it. Then moss, stones, the rake, seasons, day and night and photos work in it too. This needs one change to the save format.
-3. **More trees and trays.** After the maple, a pine with needles in pads, a cherry for its blossom. Each needs its own way of answering a cut. Three trays from Blender: a shallow oval, a deep square and a rough slab of stone.
-4. **Later:** roots over a rock, a small forest in one tray, silver dead wood.
+3. **More trees and trays.** Each needs its own way of answering a cut. Three trays from Blender: a shallow oval, a deep square and a rough slab of stone.
+4. **Later:** roots over a rock, a small forest in one tray.
 
 I would do step 1 now and leave the rest until the jars are one game, as [ROADMAP.md](ROADMAP.md) proposes. A second kind of terrarium should not arrive before the first is finished.

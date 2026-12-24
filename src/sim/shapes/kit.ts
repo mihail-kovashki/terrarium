@@ -1,5 +1,5 @@
 import type { Random } from "../random";
-import type { ShapeBuilder, Vec3 } from "./shape";
+import type { Shape, ShapeBuilder, Vec3 } from "./shape";
 export { clamp, ease, lerp } from "../math";
 
 /** Arithmetic and building blocks that plants share. Everything here gives the same result for the same input. */
@@ -197,4 +197,17 @@ export function skin(shape: ShapeBuilder, rows: number, columns: number, place: 
     return shape.vertex(point, Math.hypot(...normals[i]!) > 0 ? normals[i]! : [0, 1, 0], color(row, column, point), glow(row, column));
   });
   shape.grid(vertices, columns);
+}
+
+/** Adds a shape that is made already, each point where `place` puts it. Its leaves stay attached where they were. */
+export function join(shape: ShapeBuilder, { positions, normals, colors, indices, anchors }: Shape, place: (at: Vec3) => Vec3, turn: (normal: Vec3) => Vec3 = (normal) => normal): void {
+  const three = (from: ArrayLike<number>, i: number): Vec3 => [from[i * 3]!, from[i * 3 + 1]!, from[i * 3 + 2]!];
+  const vertices = Array.from({ length: positions.length / 3 }, (_, i) => {
+    let made = 0;
+    const add = () => void (made = shape.vertex(place(three(positions, i)), turn(three(normals, i)), three(colors, i)));
+    if (anchors && !Number.isNaN(anchors[i * 3]!)) shape.leaf(place(three(anchors, i)), add);
+    else add();
+    return made;
+  });
+  for (let i = 0; i < indices.length; i += 3) shape.triangle(vertices[indices[i]!]!, vertices[indices[i + 1]!]!, vertices[indices[i + 2]!]!);
 }
