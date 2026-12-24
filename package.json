@@ -18,6 +18,7 @@
     "smoke": "node scripts/smoke.mjs",
     "first-visit": "node scripts/first-visit.mjs",
     "freeze": "node scripts/freeze.mjs",
+    "hosted": "node scripts/hosted.mjs",
     "play:random": "node scripts/play-random.mjs",
     "check": "npm run types && npm test && npm run build"
   },
