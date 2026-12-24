@@ -192,6 +192,8 @@ export function createResidents({ state, items, away, hour, fetch, look, scene, 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") hidden = Date.now();
     else if (hidden !== undefined && Date.now() - hidden >= AWAY_MS && !items.attention.held) {
+      // Whoever is chosen goes home first, or nobody would know any more where that is.
+      for (const [id, one] of Object.entries(living)) if (one.home) letGo(id, one);
       lookIn();
       show();
     }
