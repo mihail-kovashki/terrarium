@@ -20,6 +20,8 @@ export interface Game {
   state: JarState;
   items: ItemsView;
   sounds: ReturnType<typeof createSounds>;
+  /** Whether this is the whole game, or the one with its experiments off. */
+  whole: boolean;
   /** What the player did to this jar of late that brings somebody. */
   lately: ReturnType<typeof createLately>;
   /** The ray from the eye through where the pointer is. */

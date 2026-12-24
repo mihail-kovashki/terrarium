@@ -35,6 +35,11 @@
   background: #f6f2e8c8;
 }
 
+/* By night, what is written straight on the sky turns light. */
+[data-tone="dark"] #season button:not(:hover, [aria-pressed="true"]) {
+  color: #eceae0;
+}
+
 #season button:focus-visible {
   outline: 2px solid #6c7f58;
 }
@@ -99,8 +104,7 @@
   padding: 9px;
 }
 
-#bench .icon svg,
-#stay svg {
+#bench .icon svg {
   width: 18px;
   height: 18px;
   fill: none;
@@ -220,27 +224,6 @@ body:has(.pictures:not([hidden])) :is(.bar, #words, #ways, #season) {
   cursor: default;
 }
 
-/* It hangs on the edge, so that it covers no tree. */
-#stay {
-  position: absolute;
-  top: -16px;
-  right: -4px;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 50%;
-  background: #f6f3ea;
-  box-shadow: 0 4px 16px #4a403030;
-  color: #4b4a3f;
-  cursor: pointer;
-}
-
-#stay:hover {
-  background: #e4e0d2;
-}
-
 .pictures button:focus-visible {
   outline: 2px solid #6c7f58;
   outline-offset: -2px;
@@ -322,8 +305,7 @@ body:has(.pictures:not([hidden])) :is(.bar, #words, #ways, #season) {
     min-height: 44px;
   }
 
-  #bench #bench-ends .icon,
-  #stay {
+  #bench #bench-ends .icon {
     place-items: center;
     min-width: 44px;
     min-height: 44px;

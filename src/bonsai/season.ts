@@ -17,9 +17,9 @@ export const SAYS: Record<SeasonName, string> = {
 };
 
 const getStore = () => window.localStorage;
-type Which = Pick<Bonsai, "kind" | "seed">;
+type Which = Pick<Bonsai, "kind" | "id">;
 /** Where in the year a tree stands, from 0 for spring to 4. One that is the same all year stands in summer. */
-export const yearOf = ({ kind, seed }: Which): number => (HABITS[kind].sheds ? SEASONS.indexOf(rememberedSeason(getStore, seed)) : SEASONS.indexOf("summer"));
+export const yearOf = ({ kind, id }: Which): number => (HABITS[kind].sheds ? SEASONS.indexOf(rememberedSeason(getStore, id)) : SEASONS.indexOf("summer"));
 
 /**
  * Four buttons, as a jar has them, and for the same reasons: the player chooses the season, it is summer until they
@@ -27,7 +27,7 @@ export const yearOf = ({ kind, seed }: Which): number => (HABITS[kind].sheds ? S
  */
 export function createSeasons(still: () => boolean, chosen: (season: SeasonName) => void) {
   const group = document.querySelector<HTMLElement>("#season")!;
-  let tree: Which = { kind: "elm", seed: 0 };
+  let tree: Which = { kind: "elm", id: 0 };
   let year = 1;
   let way: { from: number; long: number; gone: number } | undefined;
   let season: SeasonName = "summer";
@@ -40,7 +40,7 @@ export function createSeasons(still: () => boolean, chosen: (season: SeasonName)
     button.addEventListener("click", () => {
       way = { from: year, long: (i - year + 4) % 4, gone: 0 };
       season = name;
-      rememberSeason(getStore, tree.seed, name);
+      rememberSeason(getStore, tree.id, name);
       press();
       chosen(name);
     });

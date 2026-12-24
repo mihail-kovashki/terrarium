@@ -4,28 +4,31 @@
  * touched by it. docs/BONSAI.md says what it is for.
  */
 import * as THREE from "three";
+import { hourOf } from "../app/hourControl";
 import { keep, readKept } from "../app/kept";
+import { isWhole } from "../app/release";
 import { toolPicture } from "../app/toolPictures";
+import { allTrees, grownTo, putInTray, saveTree, treeInTray } from "../app/trees";
 import { isTried } from "../app/tried";
 import { askCalm } from "../render/calm";
 import { createOrbitCamera } from "../render/camera";
 import { askOf, firstBonsai } from "../sim/bonsai/first";
-import { hasOwn, newBonsai, readBonsai, takeBack, writeBonsai } from "../sim/bonsai/keep";
+import { hasOwn, newBonsai, takeBack, type Bonsai } from "../sim/bonsai/keep";
+import { TREE_KINDS } from "../sim/bonsai/kinds";
 import { TRAY } from "../sim/bonsai/tray";
 import { beyond, type Deed } from "../sim/bonsai/tree";
 import { DAY_MS } from "../sim/growth";
 import { smooth } from "../sim/math";
+import { needsLightWords } from "../render/stage";
 import { createTrayScene } from "./scene";
 import { createPictures } from "./pictures";
 import { createSeasons, SAYS } from "./season";
-import { createShelf } from "./shelf";
 import { createStory } from "./story";
 import { createTreeView, type Spot } from "./treeView";
 import { AFTER_IN, answersBetween, answerWords, ASKED, askWords } from "./words";
 import { createWork, type Tool } from "./work";
 
-const KEY = "terrarium.bonsai";
-/** Kept once the player has met the first tree. Whoever began before there was one gets it as their next. */
+/** Kept once the player has met the first tree. Whoever began before there was one gets it as their next elm. */
 const MET = "terrarium.bonsai.met";
 /** What grew while the player was away is shown in this many seconds, and a whole life in these. */
 const CATCH_UP_S = 3.5;
@@ -36,6 +39,8 @@ const REDRAW_MS = 10 * 60 * 1000;
 const CLOSEST = 1.7;
 /** The wood of a tree that comes reaches at most this far from the middle of the picture to its edge. The rest is for the leaves. */
 const FILLS = 0.86;
+/** The light follows the clock in steps this far apart, which nobody can see. */
+const LIGHT_MS = 10_000;
 /** Growing takes at most this part of the time while it plays, so that looking around stays smooth. */
 const GROWING_TAKES = 0.45;
 /** New shoots at old cuts are lit for this long, in seconds. */
@@ -59,13 +64,29 @@ const WORDS: Record<Tool, string> = finger
 const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
 const canvas = element<HTMLCanvasElement>("scene");
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
-const meetFirst = () => {
-  keep(MET, "yes");
-  return firstBonsai(Date.now());
+/** The shelf says after the # which of the trees it is, or which kind a new one should be. Without a word, it is the one that was tended last. */
+const wantedTree = (): { tree: Bonsai; full: boolean } => {
+  const now = Date.now();
+  const asked = new URLSearchParams(window.location.hash.slice(1));
+  // It says so once, or a page that loads again would begin another tree.
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  const last = treeInTray();
+  const kind = TREE_KINDS.find((one) => one === asked.get("new"));
+  const chosen = kind ? undefined : allTrees(now).find(({ id }) => String(id) === asked.get("tree"));
+  if (last && !kind && (!chosen || chosen.id === last.id)) return { tree: last, full: false };
+  let tree = chosen;
+  if (!tree && kind !== "maple" && !readKept(MET)) {
+    tree = firstBonsai(now, randomSeed());
+    keep(MET, "yes");
+  }
+  tree ??= newBonsai(randomSeed(), now, kind);
+  if (putInTray(tree, now) || !last) return { tree, full: false };
+  return { tree: last, full: true };
 };
-let bonsai = readBonsai(readKept(KEY) ?? "") ?? meetFirst();
+const { tree: came, full } = wantedTree();
+let bonsai = came;
 let undone: Deed[][] = [];
-const save = () => keep(KEY, writeBonsai(bonsai));
+const save = () => saveTree(bonsai);
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
@@ -99,20 +120,15 @@ const showAnswers = (from: number, to: number) => {
   answers = { which, seconds: 0 };
   say(answerWords(which.size));
 };
-/** Lets the tree grow up to the present. A clock that was set back adds nothing. */
-const catchUp = () => {
-  const now = Date.now();
-  bonsai = { ...bonsai, age: bonsai.age + Math.max(now - bonsai.lastSeen, 0), lastSeen: now };
-};
-/** A tree comes before the player, who sees what grew since the last time. */
-const arrive = () => {
-  const before = bonsai.age;
-  catchUp();
-  save();
-  if (bonsai.age - before > DAY_MS / 24) playTo(before, CATCH_UP_S);
-};
-arrive();
+/** Lets the tree grow up to the present. */
+const catchUp = () => void (bonsai = grownTo(bonsai, Date.now()));
+// The player sees what grew since the last time.
+const before = bonsai.age;
+catchUp();
+save();
+if (bonsai.age - before > DAY_MS / 24) playTo(before, CATCH_UP_S);
 
+element<HTMLAnchorElement>("back").href = `./${window.location.search}#shelf`;
 for (const name of Object.keys(WORDS)) element(name).insertAdjacentHTML("afterbegin", toolPicture(name));
 // Players let the tree grow in its own time, but whoever tries things out needs to see more of it.
 element("hurry").hidden = !isTried("hurry", window.location.search);
@@ -153,10 +169,14 @@ const stopPlaying = () => {
 
 const AFTER: Partial<Record<Tool, string>> = { cut: "New shoots come from a cut within a day or two" };
 const seasons = createSeasons(() => calm.matches, (season) => say(SAYS[season]));
-/** Shows the tree and the tray at the time of the year that it is for them, or at another one for a picture. */
-const turn = (year: number = seasons.year) => {
-  stage.turn(year);
-  if (year === seasons.year) tree.year = year;
+/** The light follows the clock when it does in the jars. */
+const evening = ["day", "together"].some((name) => isTried(name, window.location.search)) || isWhole(window.location.search);
+/** Shows the tree and the tray at the time of the year and of the day that it is for them, or for a picture by day and at another time of the year. */
+const turn = (year?: number) => {
+  if (year !== undefined) return void stage.turn(year);
+  const look = stage.turn(seasons.year, evening ? hourOf(new Date()) : undefined);
+  document.body.dataset.tone = needsLightWords(look) ? "dark" : "light";
+  tree.year = seasons.year;
 };
 seasons.follow(bonsai);
 turn();
@@ -195,7 +215,7 @@ const work = createWork({
     const wish = wished();
     return wish && (wish.limb === spot.limb ? spot.from >= wish.from : beyond(tree.limbs, wish.limb, wish.from).has(spot.limb)) ? wish : spot;
   },
-  rests: () => story.open || shelf.open,
+  rests: () => story.open,
 });
 scene.add(...work.shows);
 
@@ -203,30 +223,6 @@ const pictures = createPictures({ renderer, scene, place: stage, turn, shade, fr
 const story = createStory(pictures, () => {
   stopPlaying();
   dirty = true;
-});
-const shelf = createShelf({
-  pictures,
-  current: () => bonsai,
-  worth: (one) => hasOwn(one) || one.age - one.since > DAY_MS,
-  bring(next) {
-    play = answers = undefined;
-    if (typeof next !== "string") bonsai = next;
-    else bonsai = next === "elm" && !readKept(MET) ? meetFirst() : newBonsai(randomSeed(), Date.now(), next);
-    undone = [];
-    asks.seconds = 0;
-    scene.remove(tree.group);
-    tree.dispose();
-    tree = createTreeView(bonsai, stage);
-    seasons.follow(bonsai);
-    turn();
-    scene.add(tree.group);
-    arrive();
-    shown = bonsai.age;
-    dirty = arrived = true;
-    refresh();
-    say(hint());
-  },
-  say: (text) => say(text),
 });
 /** Everything that is under way ends here, before something else takes the place of the tools. */
 const rest = () => {
@@ -277,16 +273,8 @@ element("life").addEventListener("click", () => {
   story.leave();
   playTo(DAY_MS, LIFE_S, false);
 });
-element("again").addEventListener("click", () => {
-  rest();
-  shelf.show();
-});
 window.addEventListener("keydown", (event) => {
-  if (story.open || shelf.open) {
-    if (event.key !== "Escape") return;
-    story.close();
-    return shelf.close();
-  }
+  if (story.open) return void (event.key === "Escape" && story.close());
   const key = event.key.toLowerCase();
   if (event.metaKey || event.ctrlKey) {
     if (key !== "z") return;
@@ -297,6 +285,8 @@ window.addEventListener("keydown", (event) => {
   const chosen = ({ c: "cut", v: "clip", b: "wire" } as const)[key];
   if (chosen) choose(chosen);
 });
+// A browser may bring the page back as it was, though the tree was tended or put on the shelf since.
+window.addEventListener("pageshow", ({ persisted }) => persisted && window.location.reload());
 document.addEventListener("visibilitychange", () => {
   work.finish();
   if (!work.busy) catchUp();
@@ -314,6 +304,7 @@ const resize = () => {
 window.addEventListener("resize", resize);
 resize();
 choose("cut");
+if (full) say("There is no room in this browser for another tree, so this is the one from before");
 
 function redraw() {
   if (!play) shown = bonsai.age;
@@ -335,7 +326,7 @@ function redraw() {
 const asks = { seconds: 0, amount: 0 };
 /** Lights what it asks for, as long as the hand is not on the tree. */
 const ask = (seconds: number) => {
-  const wish = play || answers || story.open || shelf.open || work.busy || work.points || work.tool !== "cut" ? undefined : wished();
+  const wish = play || answers || story.open || work.busy || work.points || work.tool !== "cut" ? undefined : wished();
   if (!wish) return void (asks.amount = 0);
   asks.seconds += seconds;
   const breathes = !calm.matches && asks.seconds < ASKS.lasts;
@@ -360,10 +351,12 @@ const stepBack = () => {
   }
   if (out > FILLS) orbit.nudge(0, 0, out / FILLS);
 };
-/** So once for each tree that comes. */
+/** So once, for the tree that came. */
 let arrived = true;
 
 let last = performance.now();
+/** When the light last followed the clock. */
+let lit = last;
 /** Until when growing gives way to everything else. */
 let rests = 0;
 renderer.setAnimationLoop((time) => {
@@ -397,7 +390,8 @@ renderer.setAnimationLoop((time) => {
     drawAgain = true;
   }
   ask(seconds);
-  if (seasons.step(seconds)) {
+  if (seasons.step(seconds) || (evening && time - lit > LIGHT_MS)) {
+    lit = time;
     turn();
     drawAgain = true;
   }

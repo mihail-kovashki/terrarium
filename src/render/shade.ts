@@ -39,6 +39,15 @@ export const SHADE_AT = /* glsl */ `
   }
 `;
 
+/** Remembers what is shaded now, for a picture of something else in between, and returns what brings it back. */
+export function keepShade(): () => void {
+  const [close, wide, matrix] = [SHADE.shadeClose.value, SHADE.shadeWide.value, SHADE.shadeMatrix.value.clone()];
+  return () => {
+    [SHADE.shadeClose.value, SHADE.shadeWide.value] = [close, wide];
+    SHADE.shadeMatrix.value.copy(matrix);
+  };
+}
+
 /** Darkens the foot of whatever is drawn with this material. */
 export function shadeFoot<M extends THREE.Material>(material: M): M {
   const before = material.onBeforeCompile;
@@ -63,7 +72,7 @@ export const castShade = (object: THREE.Object3D): void => object.layers.enable(
  * The soft shade where things meet the ground, which no light in the scene can
  * give. The things are looked at from below, and what is seen is blurred.
  */
-export function createShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, vessel: Vessel): { update(): void } {
+export function createShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, vessel: Vessel): { update(): void; dispose(): void } {
   const reach = Math.max(vessel.half.x, vessel.half.z) * 1.1;
   const size = Math.round(FINE * 2 * reach);
   const target = () =>
@@ -74,7 +83,8 @@ export function createShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, v
   camera.lookAt(0, 1, 0);
   camera.layers.set(LAYER);
   camera.updateMatrixWorld();
-  SHADE.shadeMatrix.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  const matrix = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  SHADE.shadeMatrix.value.copy(matrix);
 
   const height = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
@@ -143,6 +153,11 @@ export function createShade(renderer: THREE.WebGLRenderer, scene: THREE.Scene, v
       renderer.setClearColor(clear, alpha);
       SHADE.shadeClose.value = close.texture;
       SHADE.shadeWide.value = wide.texture;
+      SHADE.shadeMatrix.value.copy(matrix);
+    },
+    dispose() {
+      for (const one of [close, wide, between]) one.dispose();
+      for (const one of [height, blur, quad]) one.dispose();
     },
   };
 }
