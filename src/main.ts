@@ -108,7 +108,7 @@ const { scene } = stage;
 const soilView = createSoilView(state.soil);
 soilView.lay(state.layers, state.lines, state.furrows);
 const itemsView = new ItemsView(state);
-const air = createAir(state.soil);
+const air = createAir(state.soil, true);
 const scatterView = createScatterView();
 const carpet = createCarpetView(vessel);
 const lamps = createLamps();

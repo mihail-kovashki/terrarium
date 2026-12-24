@@ -31,9 +31,10 @@ export interface Air {
   readonly lively: boolean;
 }
 
-export function createAir(soil: Soil): Air {
+/** With `patient`, the reflection in the water appears a little later instead of holding up the picture. */
+export function createAir(soil: Soil, patient = false): Air {
   const group = new THREE.Group();
-  const water = createWater(soil.vessel);
+  const water = createWater(soil.vessel, patient);
   const mist = createMist(soil.vessel);
   const specks = createSpecks(soil.vessel);
   const brook = createBrook(soil);
@@ -71,7 +72,7 @@ export function createAir(soil: Soil): Air {
   };
 }
 
-function createWater(vessel: Vessel) {
+function createWater(vessel: Vessel, patient: boolean) {
   const steps = goAround(vessel, SEGMENTS);
   const wide = spread(vessel, SPREAD);
   const group = new THREE.Group();
@@ -86,7 +87,7 @@ function createWater(vessel: Vessel) {
     /** Water is as bright as the day around it. */
     daylight: { value: new THREE.Color() },
   };
-  const mirror = createMirror();
+  const mirror = createMirror(patient);
   Object.assign(uniforms, mirror.uniforms);
   mirror.mesh.material = waterMaterial(uniforms, false);
   mirror.mesh.rotation.x = -Math.PI / 2;
@@ -222,7 +223,7 @@ const MIRRORED = /* glsl */ `
           float grazing = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
           // A pale backdrop would turn the pool to milk, so the brightest parts are held back.
           seen *= mix(1.0, 0.4, smoothstep(0.25, 0.75, dot(seen, vec3(0.21, 0.72, 0.07))));
-          float mirrored = mix(0.06 + 0.7 * grazing * grazing, 0.94, mirrors) * bank * (1.0 - 0.65 * frozen.x);
+          float mirrored = mix(0.06 + 0.7 * grazing * grazing, 0.94, mirrors) * mirrorShown * bank * (1.0 - 0.65 * frozen.x);
           water = mix(water, seen, mirrored / max(mirrored + cover * (1.0 - mirrored), 1e-4));
           cover = mirrored + cover * (1.0 - mirrored);
         }
@@ -258,7 +259,7 @@ function waterMaterial(uniforms: Record<string, THREE.IUniform>, side: boolean):
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "varying float vDepth;\nvarying vec3 vWater;\nvarying vec4 vMirror;\nuniform sampler2D mirror;\nuniform vec3 shallow;\nuniform vec3 deep;\nuniform float clear;\nuniform float mirrors;\nuniform vec3 daylight;\n" + ICE + "\nvoid main() {",
+        "varying float vDepth;\nvarying vec3 vWater;\nvarying vec4 vMirror;\nuniform sampler2D mirror;\nuniform vec3 shallow;\nuniform vec3 deep;\nuniform float clear;\nuniform float mirrors;\nuniform float mirrorShown;\nuniform vec3 daylight;\n" + ICE + "\nvoid main() {",
       )
       .replace(
         "#include <normal_fragment_maps>",
