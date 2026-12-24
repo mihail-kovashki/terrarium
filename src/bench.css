@@ -193,8 +193,12 @@
 }
 
 #bench :is([data-days], #season button, #hour button, #watch) {
-  padding: 11px 13px;
+  padding: 11px 10px;
   font-size: 13px;
+}
+
+#bench #hour input {
+  width: 100px;
 }
 
 /* What a tool needs to know stands above the tray. */

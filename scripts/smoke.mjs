@@ -83,11 +83,14 @@ try {
   check("it is still there after a reload", (await placed()) === 1);
 
   // The bench gathers the controls of the page, so a change to them can break it.
-  await open("?try=bench");
-  for (const drawer of ["Ground", "Time", "Plant"]) {
+  await open("?try=bench,dew");
+  for (const drawer of ["Ground", "Time", "Ground", "Plant", "Water", "Plant"]) {
     await page.locator(".drawer", { hasText: drawer }).click({ timeout: 5_000 });
-    const shown = await page.evaluate(() => [...document.querySelectorAll("#bench .pane")].filter((pane) => pane.offsetWidth > 0).length);
-    check(`the bench opens its drawer ${drawer}`, shown === 1);
+    const opened = await page.evaluate(() => {
+      const panes = [...document.querySelectorAll("#bench .pane")].filter((pane) => pane.offsetWidth > 0).length;
+      return panes === 1 && document.querySelector(".drawer[aria-pressed=true]")?.textContent;
+    });
+    check(`the bench opens its drawer ${drawer}`, opened === drawer);
   }
   await page.locator("#more").click({ timeout: 5_000 });
   await page.locator("#tiles button").first().click({ timeout: 5_000 });

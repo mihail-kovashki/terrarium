@@ -98,11 +98,12 @@ export function createBench({ state, ground, hasWater, raise }: Options) {
     button.append(name[0]!.toUpperCase() + name.slice(1));
     button.hidden = name === "water" && !hasWater;
     button.addEventListener("click", () => {
-      open = name;
       // Opening a drawer takes the first tool out of it, and puts away what was in hand from another.
       if (name === "ground") ground.shape(true);
       else ground.shape(false);
       if (name === "water") ground.mist(true);
+      // Only now, because putting tools away brings the drawer of the last one forward for a moment.
+      open = name;
       tray.scrollLeft = 0;
       refresh();
     });
