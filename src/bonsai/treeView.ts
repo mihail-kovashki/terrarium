@@ -1,7 +1,9 @@
 import * as THREE from "three";
-import { MATERIALS, setShape } from "../render/shape";
+import { MATERIALS } from "../render/shape";
 import { bonsaiShape, type BonsaiShape } from "../sim/bonsai/shape";
 import { beyond, collarOf, growLimbs, LEAST_TRUNK, radiusAt, STEP, type Deed, type Limb } from "../sim/bonsai/tree";
+import { lerp } from "../sim/math";
+import { createWood } from "./wood";
 
 /** A place on the tree that the pointer is on. */
 export interface Spot {
@@ -14,6 +16,12 @@ export interface Spot {
 const NEAR_PX = 26;
 /** How much further in pixels something seems for each unit it lies behind something else. */
 const DEEPER_PX = 26;
+/** Branches on the trunk are what one mostly means, so they win when the pointer is on them, give or take these pixels. */
+const ON_PX = 4;
+/** They do not when leaves hide them, this far in front. */
+const VEILED = 0.1;
+/** Beside them, they still count as this much nearer. */
+const FAVOURED_PX = 7;
 const GRAVITY = 5.5;
 /** How long what was cut lies in the tray, in seconds, and how long it takes to go. */
 const LIES = 1.1;
@@ -22,23 +30,63 @@ const GOES = 0.7;
 interface Falling {
   mesh: THREE.Mesh;
   speed: number;
+  /** Small light pieces fall no faster than this. */
+  fastest: number;
   spin: THREE.Vector3;
   lowest: number;
   landed: number;
 }
 
+/** Bytes on the graphics card with room to grow, because the tree has another size in every picture while it grows. */
+function upload(geometry: THREE.BufferGeometry, name: "position" | "normal" | "color" | "grain", values: Float32Array, size: number): void {
+  let attribute = geometry.getAttribute(name) as THREE.BufferAttribute | undefined;
+  if (!attribute || attribute.array.length < values.length) {
+    attribute = new THREE.BufferAttribute(new Float32Array(Math.ceil((values.length * 1.3) / size) * size), size);
+    geometry.setAttribute(name, attribute);
+  }
+  attribute.array.set(values);
+  attribute.clearUpdateRanges();
+  attribute.addUpdateRange(0, values.length);
+  attribute.needsUpdate = true;
+}
+
+export type TreeView = ReturnType<typeof createTreeView>;
+
 /** Draws the tree, finds what the pointer is on, and lets fall what was cut. */
 export function createTreeView(seed: number, foot: THREE.Vector3) {
   const group = new THREE.Group();
   group.position.copy(foot);
-  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), MATERIALS.plain);
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), createWood());
   mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);
+  // Large enough for any tree, so that nobody has to measure it again and again.
+  const bounds = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 2.2);
   let limbs: Limb[] = [];
   let shape: BonsaiShape | undefined;
   let now = 0;
   let marked: string | undefined;
   const falling: Falling[] = [];
+
+  const draw = () => {
+    if (!shape) return;
+    const { geometry } = mesh;
+    const { indices } = shape;
+    const [before, corners] = [geometry.getAttribute("position"), geometry.index];
+    if (before && corners && (before.array.length < shape.positions.length || corners.array.length < indices.length)) geometry.dispose();
+    upload(geometry, "position", shape.positions, 3);
+    upload(geometry, "normal", shape.normals, 3);
+    upload(geometry, "color", shape.colors, 3);
+    upload(geometry, "grain", shape.grain, 4);
+    if (!geometry.index || geometry.index.array.length < indices.length) geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(Math.ceil((indices.length * 1.3) / 3) * 3), 1));
+    const index = geometry.index!;
+    index.array.set(indices);
+    index.clearUpdateRanges();
+    index.addUpdateRange(0, indices.length);
+    index.needsUpdate = true;
+    geometry.setDrawRange(0, indices.length);
+    geometry.boundingSphere = bounds;
+    marked = undefined;
+  };
 
   /** Whether each vertex lies beyond a place on the tree. */
   const goesWith = ({ limb, from }: Spot): ((vertex: number) => boolean) => {
@@ -47,22 +95,42 @@ export function createTreeView(seed: number, foot: THREE.Vector3) {
     return (vertex) => gone.has(owner[vertex]!) || (owner[vertex] === limb && along[vertex]! >= from - 1e-6);
   };
 
+  /** Paler and warmer, as if the light fell on it. */
+  const lighten = (goes: (vertex: number) => boolean, amount: number) => {
+    if (!shape) return;
+    const colors = mesh.geometry.getAttribute("color") as THREE.BufferAttribute;
+    colors.array.set(shape.colors);
+    for (let v = 0; amount > 0 && v < shape.owner.length; v++) {
+      if (!goes(v)) continue;
+      const [r, g, b] = [shape.colors[v * 3]!, shape.colors[v * 3 + 1]!, shape.colors[v * 3 + 2]!];
+      colors.setXYZ(v, lerp(r, r * 0.55 + 0.42, amount), lerp(g, g * 0.55 + 0.27, amount), lerp(b, b * 0.55 + 0.12, amount));
+    }
+    colors.needsUpdate = true;
+  };
+
   const mark = (spot: Spot | undefined) => {
     const name = spot && `${spot.limb} ${spot.from}`;
     if (!shape || name === marked) return;
     marked = name;
-    const colors = mesh.geometry.getAttribute("color") as THREE.BufferAttribute;
-    colors.array.set(shape.colors);
-    if (spot) {
-      const goes = goesWith(spot);
-      for (let v = 0; v < shape.owner.length; v++) {
-        if (!goes(v)) continue;
-        // Paler and warmer, as if the light fell on it.
-        const [r, g, b] = [shape.colors[v * 3]!, shape.colors[v * 3 + 1]!, shape.colors[v * 3 + 2]!];
-        colors.setXYZ(v, r * 0.55 + 0.42, g * 0.55 + 0.27, b * 0.55 + 0.12);
-      }
-    }
-    colors.needsUpdate = true;
+    lighten(spot ? goesWith(spot) : () => false, spot ? 1 : 0);
+  };
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  /** What is seen at this place on the screen. */
+  const seen = (x: number, y: number, camera: THREE.Camera, width: number, height: number) => {
+    raycaster.setFromCamera(pointer.set((x / width) * 2 - 1, 1 - (y / height) * 2), camera);
+    const hit = raycaster.intersectObject(mesh, false)[0];
+    if (!hit || !shape) return undefined;
+    return { limb: shape.owner[hit.face!.a]!, from: shape.along[hit.face!.a]!, distance: hit.distance };
+  };
+
+  /** The nearest place to this one where a branch can be cut. */
+  const settle = (index: number, s: number): Spot => {
+    const limb = limbs[index]!;
+    // Near its foot, a branch goes as a whole.
+    const from = limb.name === "0" ? Math.max(s, LEAST_TRUNK) : s < collarOf(limb) ? Math.min(0.012, limb.full * 0.15) : s;
+    return { limb: index, from: Math.min(from, limb.length * 0.97) };
   };
 
   const at = new THREE.Vector3();
@@ -71,57 +139,107 @@ export function createTreeView(seed: number, foot: THREE.Vector3) {
     get limbs(): readonly Limb[] {
       return limbs;
     },
+    /** The age it is shown at. */
+    get age() {
+      return now;
+    },
     show(deeds: readonly Deed[], age: number) {
       now = age;
       limbs = growLimbs(seed, deeds, age);
       shape = bonsaiShape(limbs, seed, age);
-      setShape(mesh.geometry, shape);
-      marked = undefined;
+      draw();
+    },
+    /** Shows only one limb anew, with all that stands on it, after it was bent. Nothing else may have changed. */
+    showBent(deeds: readonly Deed[], name: string, age: number) {
+      now = age;
+      const part = growLimbs(seed, deeds, now, name);
+      const [first, from] = [limbs.findIndex((limb) => limb.name === name), part.findIndex((limb) => limb.name === name)];
+      if (!shape || first < 0 || from < 0) return;
+      const moved = bonsaiShape(part, seed, now, from, shape.crown);
+      const [vertex, corner] = [shape.starts[first * 2]!, shape.starts[first * 2 + 1]!];
+      const count = part.length - from;
+      // Wire that was just put on makes it larger, and then everything has to be laid out anew.
+      const fits = shape.starts[(first + count) * 2] === vertex + moved.owner.length && shape.starts[(first + count) * 2 + 1] === corner + moved.indices.length;
+      if (!fits) {
+        limbs = growLimbs(seed, deeds, now);
+        shape = bonsaiShape(limbs, seed, now, 0, shape.crown);
+      } else {
+        shape.positions.set(moved.positions, vertex * 3);
+        shape.normals.set(moved.normals, vertex * 3);
+        shape.colors.set(moved.colors, vertex * 3);
+        shape.indices.set(moved.indices.map((i) => i + vertex), corner);
+        for (let i = 0; i < count; i++) limbs[first + i]!.path = part[from + i]!.path;
+      }
+      draw();
     },
     mark,
+    /** Lights up some limbs, from 0 for not at all to 1. */
+    glow(which: ReadonlySet<number>, amount: number) {
+      marked = undefined;
+      lighten((v) => which.has(shape!.owner[v]!), amount);
+    },
 
-    /** The place on the tree nearest to the pointer. Clicking on leaves means the twig that carries them. */
+    /** The place on the tree that is meant by the pointer. Leaves mean the twig that carries them, or what that stands on. */
     pick(x: number, y: number, camera: THREE.Camera, width: number, height: number, only: (limb: Limb) => boolean = () => true): Spot | undefined {
-      let best: Spot | undefined;
+      let nearest: Spot | undefined;
       let least = Infinity;
-      const eye = camera.position.distanceTo(foot);
+      let on: { spot: Spot; distance: number } | undefined;
+      const lens = (camera as THREE.PerspectiveCamera).projectionMatrix.elements[5]! / 2;
+      const eye = camera.position.distanceTo(at.copy(foot).setY(foot.y + 0.6));
       const place = (limb: Limb, i: number) => {
         at.fromArray(limb.path[i]!).add(group.position);
-        const depth = at.distanceTo(camera.position) - eye;
+        const distance = at.distanceTo(camera.position);
         at.project(camera);
-        return [((at.x + 1) / 2) * width, ((1 - at.y) / 2) * height, depth] as const;
+        return [((at.x + 1) / 2) * width, ((1 - at.y) / 2) * height, distance] as const;
       };
       limbs.forEach((limb, index) => {
         if (!only(limb)) return;
+        const main = limb.order <= 1;
         let from = place(limb, 0);
         for (let i = 1; i < limb.path.length; i++) {
           const to = place(limb, i);
           const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
           const t = Math.min(Math.max(((x - from[0]) * dx + (y - from[1]) * dy) / (dx * dx + dy * dy || 1), 0), 1);
+          const distance = lerp(from[2], to[2], t);
           // Thick wood is wider than its middle.
-          const thick = (radiusAt(limb, (i - 1) * STEP, now) / (eye * 0.57)) * height;
+          const thick = (radiusAt(limb, (i - 1) * STEP, now) * lens * height) / distance;
           const off = Math.max(Math.hypot(x - from[0] - dx * t, y - from[1] - dy * t) - thick, 0);
-          const far = off + (from[2] + (to[2] - from[2]) * t) * DEEPER_PX;
+          const s = Math.min((i - 1 + t) * STEP, limb.length);
+          if (main && off < ON_PX && (!on || distance < on.distance)) on = { spot: { limb: index, from: s }, distance };
+          const far = off + (distance - eye) * DEEPER_PX - (main ? FAVOURED_PX : 0);
           if (off < NEAR_PX && far < least) {
             least = far;
-            const s = Math.min((i - 1 + t) * STEP, limb.length);
-            // Near its foot, a branch goes as a whole.
-            const from_ = limb.order === 0 && limb.name === "0" ? Math.max(s, LEAST_TRUNK) : s < collarOf(limb) ? Math.min(0.012, limb.full * 0.15) : s;
-            best = { limb: index, from: Math.min(from_, limb.length * 0.97) };
+            nearest = { limb: index, from: s };
           }
           from = to;
         }
       });
-      return best;
+      const hit = seen(x, y, camera, width, height);
+      if (on && (!hit || hit.distance > on.distance - VEILED)) return settle(on.spot.limb, on.spot.from);
+      let spot = hit;
+      while (spot && !only(limbs[spot.limb]!)) {
+        const { parent, foot: s } = limbs[spot.limb]!;
+        spot = parent < 0 ? undefined : { ...spot, limb: parent, from: s };
+      }
+      const best = spot ?? nearest;
+      return best && settle(best.limb, best.from);
     },
 
-    /** Lets everything beyond a place fall, just before the tree is shown without it. */
-    drop(spot: Spot, ground: number) {
+    /** Lets everything beyond these places fall, just before the tree is shown without it. */
+    drop(spots: readonly Spot[]) {
       if (!shape) return;
-      const goes = goesWith(spot);
+      // What stands on a twig that falls with another one falls once.
+      const fell = new Uint8Array(shape.owner.length);
+      for (const spot of [...spots].sort((a, b) => a.limb - b.limb)) this.dropOne(spot, fell);
+    },
+    dropOne(spot: Spot, fell: Uint8Array) {
+      if (!shape) return;
+      const beyondIt = goesWith(spot);
+      const goes = (vertex: number) => fell[vertex] === 0 && beyondIt(vertex);
       const { indices } = shape;
       const kept: number[] = [];
       for (let i = 0; i < indices.length; i += 3) if (goes(indices[i]!) && goes(indices[i + 1]!) && goes(indices[i + 2]!)) kept.push(indices[i]!, indices[i + 1]!, indices[i + 2]!);
+      for (const v of kept) fell[v] = 1;
       if (kept.length === 0) return;
       const names = new Map<number, number>();
       const positions: number[] = [];
@@ -150,7 +268,16 @@ export function createTreeView(seed: number, foot: THREE.Vector3) {
       group.add(piece);
       // Tips over towards the side it reaches to.
       const spin = new THREE.Vector3(middle.z, 0, -middle.x).normalize().multiplyScalar(1.5);
-      falling.push({ mesh: piece, speed: 0, spin, lowest: ground - foot.y + Math.min(size.x, size.y, size.z) * 0.35, landed: 0 });
+      const big = Math.max(size.x, size.y, size.z);
+      falling.push({ mesh: piece, speed: 0, fastest: big < 0.16 ? 0.35 + big * 5 : 9, spin, lowest: Math.min(size.x, size.y, size.z) * 0.35, landed: 0 });
+    },
+
+    /** Takes away what is falling, because it was put back on the tree. */
+    sweep() {
+      for (const { mesh: fallen } of falling.splice(0)) {
+        group.remove(fallen);
+        fallen.geometry.dispose();
+      }
     },
 
     /** Moves what is falling, and returns whether anything still is. */
@@ -158,7 +285,7 @@ export function createTreeView(seed: number, foot: THREE.Vector3) {
       for (const piece of [...falling]) {
         const { mesh: fallen, spin } = piece;
         if (piece.landed === 0) {
-          piece.speed += GRAVITY * seconds;
+          piece.speed = Math.min(piece.speed + GRAVITY * seconds, piece.fastest);
           fallen.position.y -= piece.speed * seconds;
           fallen.rotation.x += spin.x * seconds;
           fallen.rotation.z += spin.z * seconds;
