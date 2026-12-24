@@ -526,7 +526,7 @@ createKeys({
   soilBar: groundBar,
   ground,
   mister,
-  above: [(event) => shelf.key(event), (event) => pages?.key(event) ?? false, (event) => photoMode.key(event)],
+  above: [shelf, ...(pages ? [pages] : []), photoMode],
   viewKey: views.key,
   announce,
   undo: steps.by,
@@ -698,5 +698,5 @@ renderer.setAnimationLoop((now) => {
 });
 
 if (import.meta.env.DEV) {
-  Object.assign(window, { terrarium: { renderer, scene, orbit, state } });
+  Object.assign(window, { terrarium: { renderer, scene, orbit, state, history } });
 }

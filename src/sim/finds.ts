@@ -77,22 +77,27 @@ const BESIDE: Record<FindName, (item: Item) => boolean> = {
   snail: () => true,
 };
 
+/** Whether the thing it came beside is still in the jar. */
+export const belongs = ({ by }: Find, { items }: Pick<JarState, "items">): boolean => items.some(({ id }) => id === by);
+
 /**
  * Lets the jar live up to its present age, and returns what has come since it
- * last did. With `lately`, what the player has built has more of a say.
+ * last did. With `lately`, what the player has built has more of a say. What
+ * came beside something that was taken out is only forgotten when a visit
+ * `begins`, because until then an undo can bring it back.
  */
-export function live(state: JarState, climate: Climate, water: number | undefined, lately?: Lately): Find[] {
+export function live(state: JarState, climate: Climate, water: number | undefined, lately?: Lately, begins = true): Find[] {
   const from = state.livedTo;
   if (state.age <= from) return [];
   state.livedTo = state.age;
-  const before = state.finds.filter((find) => stays(find, state.age) && state.items.some(({ id }) => id === find.by));
+  const before = state.finds.filter((find) => stays(find, state.age) && (!begins || belongs(find, state)));
   const came: Find[] = [];
   for (let turn = Math.max(Math.floor(from / EVERY) - 1, 0); turn * EVERY <= state.age; turn++) {
     const seed = deriveSeed(deriveSeed(state.seed, 0x11fe), turn);
     const random = createRandom(seed);
     const born = Math.round((turn + 0.35 + 0.5 * random()) * EVERY);
     if (born <= from || born > state.age) continue;
-    const there = [...before, ...came].filter((find) => stays(find, state.age));
+    const there = [...before, ...came].filter((find) => stays(find, state.age) && belongs(find, state));
     const find = there.length < MOST ? happen(state, climate, water, there, random, born, lately) : undefined;
     // While somebody was away for long, much came and went that nobody saw.
     if (find && stays(find, state.age)) came.push(find);

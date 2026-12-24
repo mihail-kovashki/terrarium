@@ -162,6 +162,9 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
         // Something newer is there, and this tab is about to open it.
         if (saved !== null && saved !== known) return true;
         const text = serialize(next);
+        // Whatever went wrong, the last jar that can be read is not given up for one that can't.
+        const written = deserialize(text, next.lastSeen);
+        if (!written.ok) throw new Error(`the jar could not be read again: ${written.reason}`);
         write(SAVE_KEY, text);
         known = text;
         return true;

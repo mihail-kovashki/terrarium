@@ -12,7 +12,7 @@ interface Options {
   view: ItemsView;
   chosen(): readonly Item[];
   /** Called with what was done to them, such as "Turned". */
-  record(change: Change, what: string): void;
+  record(change: Change, what: string, items: readonly Item[]): void;
   changed(): void;
   /** Fetches models that may not be here yet. */
   fetch(models: readonly string[]): Promise<void>;
@@ -32,9 +32,10 @@ export function createEdit({ state, view, chosen, record, changed, fetch }: Opti
     if (!before) return;
     const was = before;
     before = undefined;
-    const items = chosen().filter(({ id }) => was.has(id));
-    const change = items.length === was.size ? arrangedChange(was, arrangementOf(items)) : undefined;
-    if (change) record(change, what || "Changed");
+    // By now others may be chosen, and some may be gone. Whatever is left was changed all the same.
+    const items = state.items.filter(({ id }) => was.has(id));
+    const change = arrangedChange(new Map(items.map(({ id }) => [id, was.get(id)!])), arrangementOf(items));
+    if (change) record(change, what || "Changed", items);
   };
 
   /** Moves the chosen things, if there is room for them. */

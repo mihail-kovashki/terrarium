@@ -63,6 +63,7 @@ export function createLife({ state, items, scene, notice, waits, lately, changed
   const calm = askCalm();
   /** Whether the time away is over. */
   let opened = false;
+  let begins = true;
   /** What came and has not been shown yet. */
   const coming: Find[] = [];
   /** How old the jar was when its plants were last spoken of. The time away is added with the first frame, after this. */
@@ -107,7 +108,8 @@ export function createLife({ state, items, scene, notice, waits, lately, changed
       view.group.visible = !watching;
       if (watching) return RESTS;
       const climate = state.soil.vessel.water === undefined ? CLIMATES[landscapeOf(state.landscape).group] ?? ELSEWHERE : UNDER_WATER;
-      const came = live(state, climate, items.water, lately?.());
+      const came = live(state, climate, items.water, lately?.(), begins);
+      begins = false;
       view.show();
       if (came.length > 0) coming.push(...came);
       if (came.length > 0 && !calm.matches) view.hold(came);

@@ -46,6 +46,8 @@ export function createArrangeKeys(tool: ArrangeTool, camera: THREE.Camera, exact
     }
     if (tool.chosen.length === 0) return false;
     tool.wake();
+    // A key in the middle of a drag begins where the thing is now, and the drag ends there.
+    if (tool.dragging) tool.settle();
     // A slider moves with the arrows itself.
     if (event.target instanceof HTMLInputElement) return false;
     const arrow = arrows[key];
