@@ -10,7 +10,7 @@ export default {
   turns: "evergreen",
   foot: 0.09,
   rustle: { brushes: 7, spread: 0.3, frequency: 4000, fade: 0.03, level: 0.09 },
-  grow: (seed, growth) => growTree(seed, growth, OLIVE),
+  grow: (seed, growth, elder) => growTree(seed, growth, elder, OLIVE),
 } satisfies Species;
 
 const [HOLLOW, BARK, PALE] = [linear("#403b39"), linear("#918a83"), linear("#c9c2b8")];
@@ -20,6 +20,7 @@ const [SHADE, LEAF, SILVER] = [linear("#54604a"), linear("#8d9a78"), linear("#d3
 const STEPS = 15;
 
 const OLIVE: Tree = {
+  mossy: true,
   bare: 0.87,
   rise: 0.7,
   bow: 0.03,

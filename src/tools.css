@@ -392,7 +392,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  align-items: center;
   max-width: 232px;
   margin: 4px 0 10px;
 }
@@ -402,11 +401,21 @@
 }
 
 #exact-shapes button {
+  display: grid;
   flex: 1;
+  place-items: center;
+  align-content: center;
   width: auto;
+  min-width: 50px;
   margin: 0;
-  padding: 6px 9px;
+  padding: 6px;
+  border-radius: 14px;
   font-size: 12px;
+}
+
+#exact-shapes img {
+  width: 44px;
+  height: 44px;
 }
 
 #exact button[aria-pressed="true"] {
@@ -983,4 +992,11 @@ body:has(#catalogue:not([hidden])) #handles {
   padding: 0 12px 0 6px;
   color: #6b695c;
   font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+/* Where there is a finger and no keyboard, keys help nobody. */
+@media (hover: none) and (pointer: coarse) {
+  .with-keys {
+    display: none;
+  }
 }

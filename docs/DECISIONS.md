@@ -305,7 +305,7 @@ Since 2026-12-24 the owner lets the player choose this along with the landscape:
 
 ## Landscapes are found by mood
 
-With over seventy landscapes, one long list hides most of them. The chooser begins with a few that are as different as can be, and other ones each time, and has a button for each mood in `src/app/moods.ts`. A mood reads what a landscape already says about itself, such as its group, its water or how dark it is, so a new landscape needs nothing extra. The catalogue likewise begins with the groups of plants that the landscape offers first.
+With over seventy landscapes, one long list hides most of them. The chooser begins with a few that are as different as can be, and other ones each time, and has a button for each mood in `src/app/moods.ts`. A mood reads what a landscape already says about itself, such as its group, its water or how dark it is, so a new landscape needs nothing extra. Storybook is the first mood, because the owner likes it most and wants to add to it. The catalogue likewise begins with the groups of plants that the landscape offers first.
 
 ## One real jar for each save version
 
@@ -440,6 +440,22 @@ Without graphics, or when the game's files don't arrive, the page says so (`src/
 
 With the switch `copies`, a player in Safari reads one line about saving a copy, when their jar is three days old, and never again (`src/app/copyHint.ts`). It waits until nothing else is being said. It doesn't suggest adding the game to the Dock, though such a web app is said to be spared from clearing: Safari [does not copy local storage](https://developer.apple.com/videos/play/wwdc2023/10120/) into it, so the player would find an empty jar there. Not tested in real Safari.
 
+## The bench moves the controls and makes none
+
+The redesigned interface (switch `bench`) has to live beside the old one until MiKo has chosen. A second set of buttons would have to be kept in step with the first, so `src/app/bench.ts` moves the buttons and sliders of the page into its drawers, where they go on working. What is in hand is still decided by `groundTools.ts` and `arrangeTool.ts`, and the drawers only follow. The bench measures how high it is and moves the jar up to match, so the bars' own numbers for that count only without it.
+
+The catalogue has so many groups that they fill three rows of words. On the bench they are gathered into a few families, and it opens with what suits the landscape.
+
+## A place is mixed from shared layers
+
+With the switch `sounds` on, what a place sounds like is a mix of thirteen layers, all made in code, so there is nothing to download but a few kilobytes. `src/app/soundMix.ts` says how much there is of each. It works that out from what a landscape already says (its group, its named sounds, wind, rain, brook, snow and season) and from the hour, so a new landscape needs nothing extra. Only a cave or a room has to say so, with `indoors`. `src/app/soundscape.ts` plays the mix and glides from one to the next in a few seconds.
+
+Birds are busiest at dawn, bees come at noon, crickets, frogs and an owl after sunset. Snow silences everything that lives, and on the moon there is nothing to hear. Without `day`, it is mid-morning, or night where a landscape is dark by itself.
+
+A mix rests and stops as the older sounds do: two minutes after the last touch, when the page is hidden, and with the mute button. Measured in offline renders, the steady layers are no louder than the wind and the leaves were before. All of it was made by looking at pictures of the sound, and nobody had listened to it when it was merged.
+
+The owner then listened: the animals stayed, but the wind sounded like a fan and the quiet parts like static. Both came from noise that never stops and swells evenly. Now `src/app/gusts.ts` works out single gusts, stirring leaves and waves with a beginning and an end, no two alike, and between gusts there is silence. The steady air of the night is gone. This holds with the switch off too, because both ways of playing a place share these sounds.
+
 ## A tool in the hand saves steps
 
 Working by hand (the switch `hands`) is only worth keeping if it is still pleasant at the tenth plant. So tweezers add no step: one press plants, turns and presses in, which otherwise takes a click, a second click and two buttons, and a plain click plants as before. Nothing can be dropped, spilled or missed. The tweezers and the spoon are drawn in code while they are being tried.
@@ -449,3 +465,9 @@ A spoonful keeps its size wherever it goes. While it fills and while it tips out
 ## The jar grows before your eyes when you return
 
 With the switch `return` the plants are drawn as they were when the jar was last saved, and then as they grow to today. Growth slows down with age, so playing the time evenly would show all of it in the first moment after two months away. `ageBetween` therefore spreads the change evenly and not the time. Only the drawing waits, and the jar can be used from the first moment. The first click, key or scroll does what it always does, and the plants catch up in the usual way, which takes about a second.
+
+## Plants grow old over a year
+
+After two weeks nothing in a jar changed any more. With `year` switched on, moss, ferns, vines, eight kinds of trees and three desert plants go on, far more slowly, until they are a year old. `stageAt` counts on from 1 to 2, and a plant gets the second part as `elder`. A fern stands on a short trunk with its first fronds dry around it, moss swells, turns golden and sends up stalks, a vine turns woody and runs on, a tree gets a stout trunk with moss at its foot, and a cactus grows tall and corky. Up to two weeks every plant is exactly what it was, and a plant that takes no `elder` stays as it is.
+
+Old moss also creeps onto the stones and logs near it. That is worked out from where things lie and how old the moss is, for each point of a stone, so it is in no save and goes when the two are moved apart. Ornaments stay clean. Trimming makes a plant young again. Wood that turns silver was left out, because wood and stones have no age in a save.

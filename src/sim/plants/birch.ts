@@ -9,13 +9,14 @@ export default {
   group: "trees",
   foot: 0.05,
   rustle: { brushes: 8, spread: 0.32, frequency: 3900, fade: 0.03, level: 0.1 },
-  grow: (seed, growth) => growTree(seed, growth, BIRCH),
+  grow: (seed, growth, elder) => growTree(seed, growth, elder, BIRCH),
 } satisfies Species;
 
 const [WHITE, CREAM, MARK, TWIG] = [linear("#e6e2d8"), linear("#cbbfae"), linear("#2f2b28"), linear("#6b4c40")];
 const [SHADE, LEAF, FRESH, GOLD] = [linear("#4d6a37"), linear("#7d9853"), linear("#b3bf76"), linear("#c9b75e")];
 
 const BIRCH: Tree = {
+  mossy: true,
   bare: 0.3,
   rise: 0.95,
   bow: 0.02,

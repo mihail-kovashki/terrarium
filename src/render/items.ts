@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { ageBetween, growthAt, looksAge, MATURE_MS } from "../sim/growth";
+import { ageBetween, looksAge, MATURE_MS, stageAt } from "../sim/growth";
 import {
   findRoom,
   groundHeight,
@@ -14,6 +14,7 @@ import {
   type Thing,
 } from "../sim/ground";
 import { fitPlacement, isPlant, placementOf, samePlacement, tiltOf, type Item, type Placement, type Tilt } from "../sim/items";
+import { creeperOf, creepOver, type Creeper } from "../sim/creep";
 import { itemShape } from "../sim/shapes";
 import { boundsOf, cutPlant, type Bounds, type Cut } from "../sim/shapes/cut";
 import { fitPlant } from "../sim/shapes/fit";
@@ -76,6 +77,9 @@ interface Node {
   shape: Shape;
   /** How mossy it is drawn. */
   moss: number;
+  /** Moss that has crept onto it from beside it, as drawn and as it will be. */
+  crept?: Float32Array | undefined;
+  creep?: Float32Array | undefined;
   /** How something stiff lies as drawn. */
   pose?: { y: number; up: THREE.Vector3 };
   plant?: Plant;
@@ -85,7 +89,8 @@ interface Node {
 interface Plant {
   geometry: THREE.BufferGeometry;
   shape: Shape;
-  growth: number;
+  /** From `stageAt`. */
+  stage: number;
   /** The age it looks, which catches up with its real age. */
   shownAge: number;
   grown?: Bounds;
@@ -119,6 +124,8 @@ export class ItemsView {
   private shown: Ground;
   private stiff: Thing[] = [];
   private mosses: Thing[] = [];
+  /** The layout and the mosses that the creeping moss was worked out for. */
+  private creptFor: { layout?: Layout; creepers: string } = { creepers: "" };
   /** How high water stands, or undefined when there is none. Floating leaves rise and sink with it. */
   water: number | undefined;
   /** While the player watches what grew while they were away: how each plant was when they left, and how far it is on its way from there, from 0 to 1. */
@@ -207,6 +214,7 @@ export class ItemsView {
     this.survey(soil);
     const draping = this.drape(seconds);
     let busy = this.reshape(seconds) || draping;
+    this.creep();
     // Springs stay calm only in small steps, even after a slow frame.
     const steps = Math.max(1, Math.ceil(seconds / 0.008));
     for (const [id, node] of this.nodes) {
@@ -234,9 +242,10 @@ export class ItemsView {
       const stretch = THREE.MathUtils.clamp(-lift.speed * 0.05, -0.05, 0.05);
       const scale = (node.plant ? 1 : item.scale) * Math.max(size.value, 0.001);
       mesh.scale.set(scale * (1 - stretch / 2), scale * (1 + stretch), scale * (1 - stretch / 2));
-      if (node.moss !== item.moss) {
+      if (node.moss !== item.moss || node.crept !== node.creep) {
         node.moss = item.moss;
-        setMoss(mesh.geometry, item.moss);
+        node.crept = spread(node.crept, node.creep, 1 - Math.exp(-DRAPE * seconds));
+        setMoss(mesh.geometry, item.moss, node.crept);
         busy = true;
       }
       const materials = materialsFor(node.shape);
@@ -272,7 +281,7 @@ export class ItemsView {
       // Ordinary growth is far slower than this, so it is simply followed.
       plant.shownAge =
         Math.abs(behind) < 60_000 ||
-        Math.abs(growthAt(age) - growthAt(plant.shownAge)) < GROWTH_STEP / 2
+        Math.abs(stageAt(age) - stageAt(plant.shownAge)) < GROWTH_STEP / 2
           ? age
           : plant.shownAge + behind * (1 - Math.exp(-(behind < 0 ? SNIP : UNFOLD) * seconds));
       if (plant.shownAge !== age) busy = true;
@@ -313,6 +322,25 @@ export class ItemsView {
     if (same && sameMoss) return;
     [this.stiff, this.mosses] = [stiff, mosses];
     this.layout = withMoss(same ? this.layout : layOut(soil, stiff, this.water), () => mosses);
+  }
+
+  /** Lets old moss creep onto the stones and logs beside it, once anything about them has changed. */
+  private creep(): void {
+    const old: Creeper[] = [];
+    for (const { item, plant, leaving } of this.nodes.values()) {
+      if (!plant || plant.stage <= 1 || !isMoss(item) || leaving || item.id === this.attention.held) continue;
+      const { x, z, scale } = item;
+      old.push(creeperOf(x, groundHeight(this.layout.ground, x, z) + item.lift, z, plant.shownAge, scale));
+    }
+    const creepers = old.map(({ x, y, z, elder, scale }) => [x, y, z, scale, elder.toFixed(2)].join()).join(";");
+    const { layout } = this;
+    if (creepers === this.creptFor.creepers && (creepers === "" || layout === this.creptFor.layout)) return;
+    this.creptFor = { layout, creepers };
+    for (const node of this.nodes.values()) {
+      if (node.plant) continue;
+      const pose = layout.poses.get(node.item.id);
+      node.creep = pose && creepOver(node, pose, old);
+    }
   }
 
   private drape(seconds: number): boolean {
@@ -514,7 +542,7 @@ export class ItemsView {
       aloft: false,
       shape,
       moss: 0,
-      ...(isPlant(item.kind) && { plant: { geometry, shape, growth: growthAt(looksAge(item)), shownAge: looksAge(item) } }),
+      ...(isPlant(item.kind) && { plant: { geometry, shape, stage: stageAt(looksAge(item)), shownAge: looksAge(item) } }),
     });
   }
 
@@ -537,9 +565,9 @@ function cutShape({ kind, seed, cut }: Item, plant: Plant): Shape {
 
 /** Returns whether there was anything to change. */
 function reshapePlant(item: Item, plant: Plant, ground: Ground, water?: number): boolean {
-  const growth = growthAt(plant.shownAge);
+  const stage = stageAt(plant.shownAge);
   const grown =
-    Math.abs(growth - plant.growth) > GROWTH_STEP || (growth === 1 && plant.growth !== 1);
+    Math.abs(stage - plant.stage) > GROWTH_STEP || ((stage === 1 || stage === 2) && plant.stage !== stage);
   const { fitted } = plant;
   const floats = SPECIES.get(item.kind)?.floats;
   const moved =
@@ -551,7 +579,7 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground, water?: number):
     !sameFoot(fitted.ground, ground, item);
   if (!grown && !moved) return false;
   if (grown) {
-    plant.growth = growth;
+    plant.stage = stage;
     plant.shape = itemShape(item.kind, item.seed, plant.shownAge);
   }
   const under = groundOf(item, ground);
@@ -559,6 +587,19 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground, water?: number):
   setShape(plant.geometry, { ...cut, ...fitPlant(onWater(cut, item, under, water), item, under) });
   plant.fitted = { place: placementOf(item), cut: item.cut, ground, water };
   return true;
+}
+
+/** Moss on its way from one amount to another. Gives back the other once it is all but there. */
+function spread(from: Float32Array | undefined, to: Float32Array | undefined, part: number): Float32Array | undefined {
+  const { length } = (to ?? from)!;
+  const next = new Float32Array(length);
+  let furthest = 0;
+  for (let i = 0; i < length; i++) {
+    const [start, end] = [from?.[i] ?? 0, to?.[i] ?? 0];
+    next[i] = start + (end - start) * part;
+    furthest = Math.max(furthest, Math.abs(end - start));
+  }
+  return furthest < 0.01 ? to : next;
 }
 
 /** Moss under a plant can come and go without any change to the ground itself. */

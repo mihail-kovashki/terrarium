@@ -10,7 +10,7 @@ export default {
   turns: "crimson",
   foot: 0.065,
   rustle: { brushes: 7, spread: 0.3, frequency: 3300, fade: 0.036, level: 0.09 },
-  grow: (seed, growth) => growTree(seed, growth, CHERRY),
+  grow: (seed, growth, elder) => growTree(seed, growth, elder, CHERRY),
 } satisfies Species;
 
 const [DARK, BARK, BAND] = [linear("#2c2321"), linear("#5a4742"), linear("#8c766c")];
@@ -18,6 +18,7 @@ const [HEART, PINK, PALE] = [linear("#b8637a"), linear("#dba6b3"), linear("#f2e0
 const [SHADE, LEAF, BRONZE] = [linear("#4d6136"), linear("#86a052"), linear("#a5764f")];
 
 const CHERRY: Tree = {
+  mossy: true,
   bare: 0.55,
   rise: 0.6,
   bow: 0.07,

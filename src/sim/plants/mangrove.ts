@@ -10,7 +10,7 @@ export default {
   turns: "evergreen",
   foot: 0.26,
   rustle: { brushes: 6, spread: 0.28, frequency: 2900, fade: 0.036, level: 0.1 },
-  grow: (seed, growth) => growTree(seed, growth, { ...MANGROVE, extras: (shape, path, radius, random) => props(shape, path, radius, random, growth) }),
+  grow: (seed, growth) => growTree(seed, growth, 0, { ...MANGROVE, extras: (shape, path, radius, random) => props(shape, path, radius, random, growth) }),
 } satisfies Species;
 
 const [WET, BARK, PALE] = [linear("#4a3b31"), linear("#847262"), linear("#b8a894")];

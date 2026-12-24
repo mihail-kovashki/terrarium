@@ -53,8 +53,12 @@ await page.addInitScript(() => {
   };
 });
 
-const open = async () => {
-  await page.goto(address);
+/** Models that are still on their way when the page is left would be reported as broken by some browsers. */
+const arrived = () => page.waitForLoadState("networkidle").then(() => page.waitForTimeout(500));
+
+const open = async (search = "") => {
+  await arrived();
+  await page.goto(address + search);
   await page.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
   await page.evaluate(() => window.frames(2));
 };
@@ -89,6 +93,23 @@ try {
 
   await open();
   check("it is still there after a reload", (await placed()) === 1);
+
+  // The bench gathers the controls of the page, so a change to them can break it. All other experiments are on as well.
+  await open("?try=together");
+  for (const drawer of ["Ground", "Time", "Ground", "Plant", "Water", "Plant"]) {
+    await page.locator(".drawer", { hasText: drawer }).click({ timeout: 5_000 });
+    const opened = await page.evaluate(() => {
+      const panes = [...document.querySelectorAll("#bench .pane")].filter((pane) => pane.offsetWidth > 0).length;
+      return panes === 1 && document.querySelector(".drawer[aria-pressed=true]")?.textContent;
+    });
+    check(`the bench opens its drawer ${drawer}`, opened === drawer);
+  }
+  const plain = await page.evaluate(() => [...document.querySelectorAll("#brushes button")].filter((button) => !button.querySelector("svg")).map((button) => button.textContent));
+  check(`every brush on the bench has its drawing${plain.length ? `, but not ${plain.join(", ")}` : ""}`, plain.length === 0);
+  await page.locator("#more").click({ timeout: 5_000 });
+  await page.locator("#tiles button").first().click({ timeout: 5_000 });
+  check("the bench shows everything there is, and something can be taken from it", await page.evaluate(() => document.querySelector("#catalogue").hidden));
+  await arrived();
 } catch (error) {
   problems.push(String(error));
   problems.push(`The page says: ${await page.evaluate(() => document.querySelector("#trouble")?.innerText || document.body.innerText).catch(() => "nothing")}`);

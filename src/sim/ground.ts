@@ -608,7 +608,7 @@ export function sameGround(a: Ground, b: Ground, x: number, z: number, reach: nu
 }
 
 /** A shape's points where they are in the jar: leaned, turned, sized and set down. */
-function laid({ positions }: Shape, { x, z, turn, scale }: Item, { y, up }: Pose): Float32Array {
+export function laid({ positions }: Shape, { x, z, turn, scale }: Item, { y, up }: Pose): Float32Array {
   const placed = new Float32Array(positions.length);
   const cos = Math.cos(turn) * scale;
   const sin = Math.sin(turn) * scale;

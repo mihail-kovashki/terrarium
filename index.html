@@ -8,6 +8,7 @@
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/tools.css" />
+    <link rel="stylesheet" href="/src/bench.css" />
   </head>
   <body>
     <canvas id="scene" tabindex="0" role="application" aria-label="Your jar. N goes from thing to thing, the arrow keys turn the jar or move what is chosen, and question mark lists all keys."></canvas>
@@ -62,7 +63,7 @@
         <button id="pour-layers" type="button" aria-pressed="false" title="Pour layers that show through the glass, and draw in them with a stick (B)" hidden>Layers</button>
         <button id="mist" type="button" aria-pressed="false" title="Hold on the glass or on a plant to spray it. With Shift, wipe the glass with a finger (W)" hidden>Mist</button>
       </div>
-      <p>Hold to spray. With ⇧, a finger wipes the glass</p>
+      <p>Hold to spray<span class="with-keys">. With ⇧, a finger wipes the glass</span></p>
     </div>
     <div id="ground" class="bar" role="toolbar" aria-label="Shaping the ground" hidden>
       <div id="materials" role="group" aria-label="What to pour or paint" hidden></div>

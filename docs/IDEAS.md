@@ -35,7 +35,7 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 - **Weather.** Rain on the glass, first snow, fog in the morning. Best after the day in the jar, because it uses the same light.
 - **A jar as a gift.** Send a jar as a file or link. It opens with its real age and keeps growing at the other person's place.
 - **Notes under the jar.** A small paper label with a name and a date, in the player's words.
-- **A quiet sound of place** for each landscape, off by default.
+- **A quiet sound of place.** Each landscape has one or two sounds. Being tried behind the switch `sounds`: shared layers that follow the hour and the season as well.
 
 ## How experiments work
 
@@ -49,8 +49,11 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 
 This was tried on 2026-12-24 by deleting each experiment's own files and looking at what no longer built. For all of them, take the line out of `src/app/tryouts.ts`, and what `main.ts` makes when the switch is on. `src/picture.ts` can show most of them, so its lines go too. Saves stay as they are: what an experiment saved is kept and not used, exactly as with its switch off.
 
+The switch `together` turns on all of them except those marked `apart` in `src/app/tryouts.ts`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. Only seasons are apart now, because most landscapes have no answer to them yet. `together` keeps what was chosen before, and leaving it brings that back.
+
 | Switch | Its own files | What else to touch |
 |---|---|---|
+| `bench` | `app/bench.ts`, `app/toolPictures.ts`, `src/bench.css` | `benched` in `main.ts` and `app/itemBar.ts`, and the families in `app/catalogue.ts` |
 | `grow` | `app/watchLife.ts`, `sim/life.ts` | The button `#watch`, `.watching` in `style.css`, and `watching` in `Frame` |
 | `return` | `app/comeBack.ts` | `comeBack` in `render/items.ts` |
 | `visitors` | `app/extras/visitors.ts`, `render/visitors.ts`, `sim/shapes/creatures.ts`, `sim/visitors.ts`, `sim/walk.ts` | Nothing |
@@ -60,7 +63,9 @@ This was tried on 2026-12-24 by deleting each experiment's own files and looking
 | `layers` | `app/layerTool.ts`, `app/layerBar.ts`, `sim/patterns.ts`, `sim/sandArt.ts` | `layers` in `app/groundTools.ts`, `art` in `landscape.ts` and in the landscapes that have it, and `#layers` and `#pour-layers`. Layers and lines that are in a save go on being drawn, so `sim/lines.ts` stays |
 | `tank` | `sim/tank.ts` | Only the choice in `app/chooser.ts`. Keep the file and its line in `sim/vessels.ts`, or saved aquariums no longer open |
 | `water` | `app/waterControl.ts` | `hasWater` in `main.ts` and `#water-label`. The water itself stays, because landscapes with a pond and the aquarium use it. The aquarium has no level to set without this control |
+| `sounds` | `app/extras/sounds.ts`, `app/soundMix.ts`, `app/soundscape.ts` | `setMix` in `app/sound.ts`, `heard` in `app/look.ts`, and `indoors` in `landscape.ts` and in seven landscapes. The sounds that landscapes name stay, in `app/ambience.ts` and `app/gusts.ts` |
 | `hands` | `app/extras/hands.ts`, `app/spoon.ts`, `render/handTools.ts`, `sim/spoon.ts` | `byHand` and `planting` in `app/arrangeTool.ts`, the spoon in `app/soilTool.ts` and `app/groundBar.ts`, and `gripOf` in `render/items.ts` |
+| `year` | `sim/creep.ts` | `letAge`, `stageAt` and `elderAt` in `sim/growth.ts`, `elder` in the plants, `shapes/tree.ts`, `shapes/ribbed.ts` and `shapes/frond.ts`, and `creep` in `render/items.ts`. Nothing is saved, so taking it out only makes old plants look two weeks old again |
 | `film` | `app/extras/film.ts`, `app/film.ts`, `app/filmBar.ts`, `app/mp4.ts` | `filmed` in `app/photoMode.ts`, `hold` in the day and the seasons, `hushed` in `app/look.ts`, and `#photo-film` with its bar. A film needs the files of `day` and `seasons` |
 | Fish, with `water` or `tank` | `app/extras/fish.ts`, `render/fish.ts`, `sim/shoal.ts` | `fish` in `landscape.ts` and in the landscapes that have it |
 
