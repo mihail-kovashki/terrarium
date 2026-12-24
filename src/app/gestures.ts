@@ -52,6 +52,8 @@ export function createGestures({ canvas, orbit, interrupt }: Options) {
   for (const end of ["pointerup", "pointercancel"] as const) {
     window.addEventListener(end, (event) => {
       fingers.delete(event.pointerId);
+      // The last finger to go up is not a tap, which would put down what is in hand.
+      if (active) event.stopImmediatePropagation();
       // Until every finger is up, the one that is left does nothing, or the jar would jump.
       if (fingers.size > 0 || !active) return;
       active = false;

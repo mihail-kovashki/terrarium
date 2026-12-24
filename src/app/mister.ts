@@ -25,13 +25,16 @@ const FINGER = 0.055;
 
 /**
  * Sprays the leaves where the pointer is on something that stands in the jar,
- * and the glass anywhere else. With Shift, a finger wipes the glass clear.
+ * and the glass anywhere else. With Wipe or Shift, a finger wipes the glass clear.
  */
 export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sprays }: Options) {
   const button = document.querySelector<HTMLButtonElement>("#mist")!;
+  const sprayButton = document.querySelector<HTMLButtonElement>("#spray")!;
+  const wipeButton = document.querySelector<HTMLButtonElement>("#wipe")!;
   const spray = createSpray();
   const nozzle = new THREE.Vector3();
   let active = false;
+  let wiping = false;
   /** Where a bottle that is seen lets it out. Without one it comes from beside the eye. */
   let spout: THREE.Vector3 | undefined;
   /** The pointer over the jar, pressed or not. */
@@ -60,6 +63,15 @@ export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sp
     held.last = to;
   };
 
+  const setWiping = (next: boolean) => {
+    wiping = next;
+    held = undefined;
+    sprayButton.setAttribute("aria-pressed", String(!next));
+    wipeButton.setAttribute("aria-pressed", String(next));
+  };
+  sprayButton.addEventListener("click", () => setWiping(false));
+  wipeButton.addEventListener("click", () => setWiping(true));
+
   return {
     points: spray.points,
     get active() {
@@ -67,6 +79,8 @@ export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sp
     },
     set active(next: boolean) {
       active = next;
+      // The mister comes to hand ready to spray.
+      setWiping(false);
       held = over = undefined;
       button.setAttribute("aria-pressed", String(next));
       canvas.classList.toggle("misting", next);
@@ -77,7 +91,7 @@ export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sp
     /** What the bottle is pointed at, or undefined while it is not over the jar or a finger is wiping. */
     get aim(): { place: THREE.Vector3; wall: THREE.Vector3 | undefined; sprays: boolean } | undefined {
       const event = held?.event ?? over;
-      if (!active || !event || event.shiftKey || held?.wipes) return undefined;
+      if (!active || wiping || !event || event.shiftKey || held?.wipes) return undefined;
       const { wall, item } = find(event);
       const place = item ?? wall;
       return place && { place, wall, sprays: held !== undefined };
@@ -87,7 +101,7 @@ export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sp
       if (!active) return false;
       const { wall, item } = find(event);
       if (!wall && !item) return false;
-      held = { pointer: event.pointerId, event, wipes: event.shiftKey };
+      held = { pointer: event.pointerId, event, wipes: wiping || event.shiftKey };
       if (held.wipes) wipe(event);
       return true;
     },
