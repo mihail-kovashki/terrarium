@@ -8,6 +8,18 @@ export interface Turning {
   part: Float32Array;
 }
 
+/**
+ * Where a loaded part turns. Its origin is its hub and its z axis points along
+ * the shaft. Packing moves the origin, so a packed part says where the hub was.
+ */
+export function axisOf(part: THREE.Object3D): Pick<Turning, "hub" | "shaft"> {
+  const { hub } = part.userData as { hub?: THREE.Vector3Tuple };
+  return {
+    hub: hub ? new THREE.Vector3(...hub) : part.position.clone(),
+    shaft: new THREE.Vector3(0, 0, 1).applyQuaternion(part.quaternion),
+  };
+}
+
 /** How far it turns in a second in a wind of strength 1, in radians. */
 const SPEED = 0.75;
 

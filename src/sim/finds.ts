@@ -1,3 +1,4 @@
+import { oldWood, type Lately } from "./draws";
 import { DAY_MS, growthAt, looksAge } from "./growth";
 import { isPlant, reachOf, type Item, type ItemKind } from "./items";
 import { createRandom, deriveSeed, type Random } from "./random";
@@ -74,8 +75,11 @@ const BESIDE: Record<FindName, (item: Item) => boolean> = {
   snail: () => true,
 };
 
-/** Lets the jar live up to its present age, and returns what has come since it last did. */
-export function live(state: JarState, climate: Climate, water: number | undefined): Find[] {
+/**
+ * Lets the jar live up to its present age, and returns what has come since it
+ * last did. With `lately`, what the player has built has more of a say.
+ */
+export function live(state: JarState, climate: Climate, water: number | undefined, lately?: Lately): Find[] {
   const from = state.livedTo;
   if (state.age <= from) return [];
   state.livedTo = state.age;
@@ -87,7 +91,7 @@ export function live(state: JarState, climate: Climate, water: number | undefine
     const born = Math.round((turn + 0.35 + 0.5 * random()) * EVERY);
     if (born <= from || born > state.age) continue;
     const there = [...before, ...came].filter((find) => stays(find, state.age));
-    const find = there.length < MOST ? happen(state, climate, water, there, random, born) : undefined;
+    const find = there.length < MOST ? happen(state, climate, water, there, random, born, lately) : undefined;
     // While somebody was away for long, much came and went that nobody saw.
     if (find && stays(find, state.age)) came.push(find);
   }
@@ -95,13 +99,16 @@ export function live(state: JarState, climate: Climate, water: number | undefine
   return came;
 }
 
-function happen(state: JarState, climate: Climate, water: number | undefined, there: readonly Find[], random: Random, born: number): Find | undefined {
+function happen(state: JarState, climate: Climate, water: number | undefined, there: readonly Find[], random: Random, born: number, lately?: Lately): Find | undefined {
+  // Mushrooms come up beside old wood, and not beside a stone. A snail likes it damp.
+  const wood = lately && oldWood(state.items);
+  if (lately) climate = { ...climate, ...(climate.mushrooms && { mushrooms: climate.mushrooms * 1.5 }), ...(climate.snail && { snail: climate.snail * (lately.misted ? 3 : 0.5) }) };
   const choices = FINDS.filter((name) => climate[name] && !(name === "shoot" && there.filter(({ what }) => what === "shoot").length >= MOST_SHOOTS))
     .map((what) => ({
       what,
       // The same thing twice at once is less of a surprise.
       weight: climate[what]! / (1 + 2 * there.filter((find) => find.what === what).length),
-      beside: state.items.filter((item) => BESIDE[what](item) && !there.some((find) => find.what === what && find.by === item.id)),
+      beside: (what === "mushrooms" && wood ? wood : state.items).filter((item) => BESIDE[what](item) && !there.some((find) => find.what === what && find.by === item.id)),
     }))
     .filter(({ beside }) => beside.length > 0);
   // Where there is no room for one thing, another may still fit.

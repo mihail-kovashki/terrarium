@@ -29,6 +29,7 @@ export default {
     ],
   },
   sounds: ["crickets"],
+  seasons: "meadow",
   first: ["poppy", "meadow-daisy", "grass", "birch", "cornflower", "ornament-rail", "wood-fence"],
   sample: [
     ["ornament-rail-cart", -0.42, 0.14, 1.18, 0.1],

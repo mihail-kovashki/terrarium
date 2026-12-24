@@ -12,7 +12,6 @@ export default {
   sky: { horizon: { shape: "trees", color: "#aab59c", height: 0.15, shows: 0.42, from: 0.42 } },
   light: { color: "#f3f0d2", strength: 2.1, from: [2.2, 6, 2.6] },
   fill: 0.6,
-  seasons: true,
   ground: {
     color: "#43322a",
     crumbs: "#7c654b",
@@ -20,6 +19,7 @@ export default {
     layers: [{ to: 0.21, color: "#2b1f19", wavy: 0.03, stones: { size: 0.075, dark: "#4f5049", light: "#a09c8f" } }],
   },
   sounds: ["birds"],
+  seasons: "woodland",
   first: ["moss", "fern", "vine", "rock-river", "wood-forest"],
   sample: [
     ["rock-river", -0.4, -0.35, 1.5, 0.4],

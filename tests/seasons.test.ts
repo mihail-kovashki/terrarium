@@ -4,7 +4,9 @@ import { shortest } from "../src/app/seasonControl";
 import { landscapeOf, LANDSCAPES } from "../src/landscape";
 import { atHour } from "../src/render/daylight";
 import { createSeasonal } from "../src/render/seasonal";
-import { atSeason, hasSeasons, type InSeason } from "../src/render/seasons";
+import { atSeason, hasSeasons, seasonSays, SEASONS, type InSeason } from "../src/render/seasons";
+import { PATCHES } from "../src/render/groundShader";
+import { isDark } from "../src/render/stage";
 import { JAR } from "../src/sim/jar";
 import { createSoil } from "../src/sim/soil";
 
@@ -50,7 +52,7 @@ it("goes round the year without a jump", () => {
 });
 
 it("has room on the ground for what the season lays there", () => {
-  for (const look of turning) for (const year of YEAR) expect(atSeason(look, year).ground.patches?.length ?? 0).toBeLessThanOrEqual(3);
+  for (const look of turning) for (const year of YEAR) expect(atSeason(look, year).ground.patches?.length ?? 0).toBeLessThanOrEqual(PATCHES);
 });
 
 it("keeps the ground's own patches all year, so that none comes or goes at once", () => {
@@ -83,7 +85,7 @@ it("lays the same leaves for the same jar, inside the glass, and takes them away
 it("lets leaves float, and lets no flower grow under water", () => {
   const level = 3;
   const seasonal = createSeasonal(JAR, 5);
-  seasonal.show({ leaves: 1, falls: true, flowers: 1, mushrooms: 1 }, ground, level);
+  seasonal.show({ leaves: 1, falls: true, flowers: 1, mushrooms: 1, carpet: 1, petals: ["#ffffff"] }, ground, level);
   const lying = places(seasonal.group);
   expect(lying.length).toBeGreaterThan(100);
   for (const { y } of lying) expect(y).toBeCloseTo(level, 1);
@@ -101,4 +103,30 @@ it("lets ice grow from autumn to winter, and melt again", () => {
   expect([1, 2, 2.5, 3, 3.5, 4].map(ice)).toEqual([0, 0, 0.5, 1, 0.5, 0]);
   // A reef has no winter, and its water stays open.
   expect(atSeason(landscapeOf("sunken-reef"), 3).ice).toBeUndefined();
+});
+
+it("has no seasons in caves, in rooms, under water or where it is always winter", () => {
+  for (const [name, look] of LANDSCAPES) {
+    if (look.indoors || look.sounds?.includes("underwater") || look.group === "Winter") expect(hasSeasons(look), name).toBe(false);
+  }
+  expect(turning.length).toBeGreaterThan(75);
+});
+
+it("has snow only where it can snow", () => {
+  const snowy = new Set(["woodland", "meadow", "heights"]);
+  for (const look of turning) {
+    const winter = atSeason(look, 3);
+    expect(winter.ground.sound === "snow", look.label).toBe(snowy.has(look.seasons!));
+    if (!snowy.has(look.seasons!)) expect(winter.ice, look.label).toBeUndefined();
+  }
+  expect(atSeason(landscapeOf("hot-spring"), 3).ice).toBeUndefined();
+});
+
+it("stays dark all year where a landscape was made dark", () => {
+  for (const look of turning.filter(isDark)) for (const year of YEAR) expect(isDark(atSeason(look, year)), `${look.label} ${year}`).toBe(true);
+});
+
+it("says what each season brings, but not what summer is", () => {
+  for (const look of turning) expect(SEASONS.map((season) => seasonSays(look, season) !== "")).toEqual([true, false, true, true]);
+  expect(seasonSays(landscapeOf("glow-cave"), "winter")).toBe("");
 });

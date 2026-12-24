@@ -1,3 +1,4 @@
+import type { Turning } from "../species";
 import { lerp, smooth } from "../math";
 
 /**
@@ -19,7 +20,7 @@ export interface Shape {
   /** 1 for each vertex of a part that turns by itself, such as a mill's sails. Left out when nothing does. */
   turning?: Float32Array;
   /** What its leaves turn to in autumn. Left out for what never changes. */
-  turns?: "evergreen" | "gold" | "russet" | "crimson";
+  turns?: Exclude<Turning, "never">;
   /** How much of its own colour each vertex gives off as light, from 0. Left out when nothing glows. */
   glow?: Float32Array;
   /**

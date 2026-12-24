@@ -27,6 +27,7 @@ export default {
     ],
   },
   sounds: ["crickets"],
+  seasons: "woodland",
   first: ["fern", "grass", "glowcap", "moss", "poppy", "wood-forest", "rock-river"],
   sample: [
     ["wood-forest", 0.1, -0.12, 1.25, 0.4],

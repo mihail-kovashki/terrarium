@@ -27,6 +27,7 @@ export default {
       { to: 0.18, color: "#f0ece2", wavy: 0.012 },
     ],
   },
+  seasons: "desert",
   first: ["dry-grass", "acacia", "succulent", "living-stones", "rock-red", "wood-driftwood"],
   sample: [
     ["acacia", -0.42, -0.44, 1.7],

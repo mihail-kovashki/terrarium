@@ -4,7 +4,7 @@ import { FLOOR, type Vessel } from "../sim/vessel";
 import { SHADER_NOISE } from "./noise";
 
 const LAYERS = 5;
-const PATCHES = 3;
+export const PATCHES = 4;
 /** Raked lines flow around at most this many rocks. */
 const RAKED_ROCKS = 8;
 
