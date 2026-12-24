@@ -929,3 +929,15 @@ With a brush, the spoon or the rake in hand, a press that misses the ground by u
 A browser keeps things for one address, and only a page at that address can read them. So the page at the old one opens the new one and hands everything over with `postMessage`. A frame inside the page would be simpler, but browsers give a frame from elsewhere a storage of its own. A link would have to carry millions of letters. A server or an account would do it too, but the game has neither.
 
 The old page sends every `terrarium.` key as it is, without reading it, so it works for whatever version a friend played last. All the judgement is at the new address (`src/moving/moveIn.ts`), which takes jars only from the addresses in `MOVED_FROM`, writes everything or nothing, and answers once it has read it back. Whatever the game keeps in the browser must therefore stay in `localStorage` under a name that begins with `terrarium.`, and a test looks for anything else.
+
+## Scissors cut where one points, and the plant finds out what falls
+
+Trim could only make a whole plant younger or keep it to one of five shapes. Real scissors cut one stem.
+
+- **What falls:** a plant is only triangles, and nothing in it says which leaf hangs on which stem. So the game works out the shortest way from every point to the ground, along the plant. Each leaf or stem hangs on another one in exactly one place. A cut holds back whatever could only be reached through it (`src/sim/shapes/snip.ts`). This needs nothing from the plants themselves, so a new kind can be cut without any work.
+- **What is kept:** the place, how wide the blades were open, and how old the plant was. The place is measured in parts of the plant's size, so a cut stays where it was on a plant that still grows. That is save version 25, and packing `d` for links.
+- **Growing back** follows the same way outwards, a twentieth of the plant's size a day. A tip is soon there again, and what was cut near the ground takes longest.
+- **What it costs:** working out what hangs on what takes 40 to 100 ms, once for each plant that is cut or pointed at (measured in Node). It is taken over as the plant grows, until a new leaf comes. Pointing takes 1 to 3 ms after that.
+- **What they refuse:** what is thicker than about a tenth of the plant, and any cut that would take more than 60% of it. Remove is there for that.
+
+The shears themselves are those of the bonsai. Not done: a butterfly doesn't notice that the flower under it was cut.

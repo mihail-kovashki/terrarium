@@ -1509,6 +1509,44 @@ body:has(#catalogue:not([hidden])) #handles {
   bottom: 86px;
 }
 
+#snipping {
+  bottom: 86px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+}
+
+#snipping p {
+  margin: 0;
+  padding: 0 4px 0 14px;
+  color: #4b4a3f;
+  font: 500 0.8125rem/1.35 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+#snipping .by-finger {
+  display: none;
+}
+
+@media (hover: none) {
+  #snipping .by-mouse {
+    display: none;
+  }
+
+  #snipping .by-finger {
+    display: inline;
+  }
+}
+
+/* Under the shapes to cut a plant to, in a row of its own. */
+#forms:has(#snip-by-hand) {
+  flex-wrap: wrap;
+}
+
+#handles #snip-by-hand {
+  flex: 0 0 100%;
+  padding: 8px 12px;
+  text-align: center;
+}
+
 #mist-ways {
   display: flex;
   justify-content: center;

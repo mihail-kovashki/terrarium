@@ -228,7 +228,7 @@ export function createBench({ state, ground, hasWater, away, waits, raise, plant
   );
 
   const isInHand = (button: string) => find(button).getAttribute("aria-pressed") === "true";
-  const panels = ["#ground", "#layers", "#misting"].map((id) => find(id));
+  const panels = ["#ground", "#layers", "#misting", "#snipping"].map((id) => find(id));
   /** Moves the jar up as far as the bench and what stands above it need. */
   const makeRoom = () => {
     // A picture is taken without the bench, and has its own idea of where the jar should be.

@@ -17,7 +17,9 @@ import {
 import { fitPlacement, isPlant, placementOf, samePlacement, tiltOf, type Item, type Placement, type Tilt } from "../sim/items";
 import { creeperOf, creepOver, type Creeper } from "../sim/creep";
 import { itemShape } from "../sim/shapes";
+import type { Aim } from "./snipped";
 import { boundsOf, cutPlant, type Bounds, type Cut } from "../sim/shapes/cut";
+import { hangingOf, missing, snipAt, snipPlant, SPROUTS_MS, stillShort, type Hanging, type Snip } from "../sim/shapes/snip";
 import { fitPlant } from "../sim/shapes/fit";
 import type { Shape } from "../sim/shapes/shape";
 import type { Soil } from "../sim/soil";
@@ -126,7 +128,15 @@ interface Plant {
   coming?: { age: number; grown: Grown; fitted?: Fitted } | undefined;
   /** The shape after it was cut, and what it was cut from. */
   cut?: { from: Shape; by: Cut; shape: Shape };
-  fitted?: { place: Placement; cut: Cut | null; ground: Ground; water: number | undefined };
+  /** What hangs on what in it, once scissors were at it. */
+  hanging?: Hanging;
+  fitted?: { place: Placement; cut: Cut | null; snips: readonly Snip[]; sprouted: number; ground: Ground; water: number | undefined };
+}
+
+/** A cut that scissors would make. */
+export interface SnipAim extends Aim {
+  id: number;
+  snip: Snip;
 }
 
 /** What something is shown as, and where when that is not its own place. */
@@ -174,6 +184,8 @@ export class ItemsView {
   private opened = false;
   /** Things that are shown as another model than they are, or elsewhere. */
   private poses: ReadonlyMap<number, Shown> = new Map();
+  /** What scissors were last pointed at. */
+  private aimed: { id: number; corner: number; shape: Shape; snips: readonly Snip[]; aim: SnipAim | "nothing" } | undefined;
   /** Where the next round of reshaping starts. */
   private turn = 0;
 
@@ -239,6 +251,52 @@ export class ItemsView {
     const meshes = [...this.nodes.values()].filter((n) => !n.leaving).map((n) => n.mesh);
     const hit = raycaster.intersectObjects(meshes, false)[0];
     return hit && { id: hit.object.userData.id as number, point: hit.point };
+  }
+
+  /** What scissors would cut off here, or "nothing" where something is in the way that they can't cut. */
+  snipUnder(raycaster: THREE.Raycaster): SnipAim | "nothing" | undefined {
+    const nodes = [...this.nodes.values()].filter(({ leaving }) => !leaving);
+    const hit = raycaster.intersectObjects(nodes.map(({ mesh }) => mesh), false)[0];
+    if (!hit?.face) return undefined;
+    const { item, mesh, plant } = this.nodes.get(hit.object.userData.id as number)!;
+    if (!plant) return "nothing";
+    const { position } = plant.geometry.attributes as { position: THREE.BufferAttribute };
+    const cornerAt = (corner: number, to = new THREE.Vector3()) => mesh.localToWorld(to.fromBufferAttribute(position, corner));
+    const near = (corner: number) => cornerAt(corner, this.last).distanceTo(hit.point);
+    const { a, b, c } = hit.face;
+    const corner = [a, b, c].reduce((best, one) => (near(one) < near(best) ? one : best));
+    const { aimed } = this;
+    if (aimed && aimed.corner === corner && aimed.shape === plant.shape && aimed.snips === item.snips && aimed.id === item.id) return aimed.aim;
+    const aim = this.aimAt(item, plant, mesh, corner, cornerAt) ?? "nothing";
+    this.aimed = { id: item.id, corner, shape: plant.shape, snips: item.snips, aim };
+    return aim;
+  }
+
+  private aimAt(item: Item, plant: Plant, mesh: Node["mesh"], corner: number, cornerAt: (corner: number) => THREE.Vector3): SnipAim | undefined {
+    const shape = cutShape(item, plant, plant.shape);
+    const hanging = (plant.hanging = hangingOf(shape, plant.hanging));
+    const age = agedOf(item, plant);
+    const snip = snipAt(shape, corner, age);
+    if (!snip) return undefined;
+    const was = missing(shape, item.snips, age);
+    const will = missing(shape, [...item.snips, snip], age);
+    const falls = new Uint8Array(plant.geometry.getAttribute("position").count);
+    const middle = new THREE.Vector3();
+    let [count, nearest, least] = [0, corner, Infinity];
+    for (let i = 0; i < hanging.corners; i++) {
+      const [x, y, z] = [hanging.points[i * 3]! - snip.at[0], hanging.points[i * 3 + 1]! - snip.at[1], hanging.points[i * 3 + 2]! - snip.at[2]];
+      const far = Math.hypot(x, y, z);
+      if (far < least) [nearest, least] = [i, far];
+      if (!will || will[i]! < 0 || (was && was[i]! >= 0)) continue;
+      falls[i] = 1;
+      count++;
+      middle.add(cornerAt(i));
+    }
+    if (count === 0) return undefined;
+    const at = cornerAt(nearest).clone();
+    const forward = middle.divideScalar(count).sub(at);
+    if (forward.lengthSq() < 1e-8) forward.set(0, 1, 0);
+    return { id: item.id, snip, mesh, falls, at, forward: forward.normalize(), radius: snip.wide * hanging.size * item.scale * 0.5 };
   }
 
   /**
@@ -716,6 +774,22 @@ function cutShape({ kind, seed, cut }: Item, plant: Plant, from: Shape): Shape {
   return plant.cut.shape;
 }
 
+/** How old a plant is as it is shown, also while the days that were missed pass over it. */
+const agedOf = (item: Item, plant: Plant): number => item.age - looksAge(item) + plant.shownAge;
+
+/** Counts on while something that was cut grows back, so that the plant is drawn anew now and then. */
+function sproutedOf(item: Item, plant: Plant): number {
+  const age = agedOf(item, plant);
+  return item.snips.some((snip) => stillShort(snip, age)) ? Math.floor(age / SPROUTS_MS) : -1;
+}
+
+/** The plant after the scissors. */
+function snippedShape(item: Item, plant: Plant, from: Shape): Shape {
+  if (item.snips.length === 0) return from;
+  plant.hanging = hangingOf(from, plant.hanging);
+  return snipPlant(from, item.snips, agedOf(item, plant));
+}
+
 /** Shapes a plant anew and lets it glide there from how it stood, so that the step is not seen. */
 function open(node: Node, plant: Plant, shape: () => void): void {
   const { geometry } = plant;
@@ -771,6 +845,8 @@ function reshapePlant(item: Item, plant: Plant, ground: Ground, water?: number):
     !fitted ||
     !samePlacement(fitted.place, item) ||
     fitted.cut !== item.cut ||
+    fitted.snips !== item.snips ||
+    fitted.sprouted !== sproutedOf(item, plant) ||
     (floats !== undefined && fitted.water !== water) ||
     !sameGround(fitted.ground, ground, item.x, item.z, reachOf(plant)) ||
     !sameFoot(fitted.ground, ground, item);
@@ -789,10 +865,10 @@ const growTo = (item: Item, age: number): Grown => ({ stage: stageAt(age), shape
 
 function fit(item: Item, plant: Plant, { shape }: Grown, ground: Ground, water?: number): Fitted {
   const under = groundOf(item, ground);
-  const cut = cutShape(item, plant, shape);
+  const cut = snippedShape(item, plant, cutShape(item, plant, shape));
   return {
     shape: { ...cut, ...fitPlant(onWater(cut, item, under, water), item, under) },
-    to: { place: placementOf(item), cut: item.cut, ground, water },
+    to: { place: placementOf(item), cut: item.cut, snips: item.snips, sprouted: sproutedOf(item, plant), ground, water },
   };
 }
 

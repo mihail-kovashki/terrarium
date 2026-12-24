@@ -87,6 +87,8 @@ Moss grows over rocks and wood as far as its slider says: first on top and in th
 
 Trim also opens five shapes: as it likes, ball, dome, cone and flat. A plant grows until it fills its shape, and the slider sets how large that is. A tree keeps its trunk and only its crown is cut.
 
+**Scissors**, behind the switch `scissors`, cut a plant where one likes. `X` takes them in hand, or Trim and then "Snip by hand". What would fall lights up under the pointer, a click cuts it, and a stroke that begins on a plant clips whatever it passes. A drag beside the plants still turns the jar. A finger taps once to see what would fall and again to cut it, or holds, looks for the place and lifts. What was cut slowly grows back, a short tip in a day or two and most of a frond in two to three weeks. Undo takes back a whole stroke. Trunks and thick cushions are too much for them.
+
 - **Several:** Shift and a click adds one, Shift and a drag draws a frame, and `⌘A` chooses everything. They then move, turn, tilt and grow together
 - **Copies:** `⌘D`, or drag with Alt. A copy looks and grows the same
 - **More of the same:** hold Shift while placing, and the next one is in hand at once. `R` swaps something for another of its kind in the same place, and gives what is still in the hand another shape or pose
