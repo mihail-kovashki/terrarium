@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { hourAt, passesFor, shownOf } from "../src/app/passing";
 import { sayFind, sayTiding, whenWords } from "../src/app/tidingWords";
-import { newJar } from "../src/landscape";
+import { climateOf } from "../src/app/extras/life";
+import { LANDSCAPES, newJar } from "../src/landscape";
 import { DAY_MS } from "../src/sim/growth";
 import { isPlant, nextItem, placeItem, type Item } from "../src/sim/items";
 import type { SeasonName } from "../src/sim/season";
@@ -57,11 +59,37 @@ describe("what happened while nobody looked", () => {
     expect(told(state, 6, "summer", ({ did }) => did === "flowered")[0]!.did).not.toBe("flowered");
   });
 
-  it("measures what only grew, and says nothing of what has not changed", () => {
-    const [grew] = told(jar(["birch", 3, 0, 0]), 2);
+  it("speaks of growing only when it can be seen, and says nothing of what has not changed", () => {
+    const [grew] = told(jar(["birch", 4, 0, 0]), 4);
     expect(grew!.did).toBe("taller");
-    expect(grew!.many).toBeGreaterThan(2);
+    expect(grew!.many).toBeGreaterThan(1.4);
+    expect(told(jar(["birch", 9, 0, 0]), 0.3)).toEqual([]);
     expect(told(jar(["birch", 90, 0, 0], ["rock", 0, 0.5, 0, STONE]), 2)).toEqual([]);
+  });
+});
+
+describe("the days that pass", () => {
+  it("never goes from day to night and back in less than two seconds", () => {
+    for (let days = 0.2; days < 70; days += 0.13) {
+      const shown = shownOf(days * DAY_MS) / DAY_MS;
+      // A fifth of the way is spent setting off and arriving, and in between it is a little quicker.
+      expect((passesFor(days * DAY_MS) * 0.8) / shown).toBeGreaterThan(2);
+      expect((days - shown) % 1).toBeCloseTo(Math.round((days - shown) % 1));
+      expect(passesFor(days * DAY_MS)).toBeLessThan(10.5);
+    }
+  });
+});
+
+describe("the hour while they pass", () => {
+  it("starts when the player left and ends now, and never goes back", () => {
+    for (const days of [0.2, 0.9, 2, 9.4]) {
+      expect(hourAt(18.6, days * DAY_MS, 0)).toBeCloseTo(18.6);
+      expect(hourAt(18.6, days * DAY_MS, 1)).toBeCloseTo((18.6 + days * 24) % 24);
+      for (let part = 0.01; part <= 1; part += 0.01) {
+        const step = (hourAt(18.6, days * DAY_MS, part) - hourAt(18.6, days * DAY_MS, part - 0.01) + 24) % 24;
+        expect(step).toBeLessThan(4);
+      }
+    }
   });
 });
 
@@ -73,8 +101,8 @@ describe("the sentence", () => {
 
   it("says when it was, as somebody would", () => {
     const when = (day: number, hour: number) => whenWords(new Date(2026, 11, day, hour), now);
-    expect([when(26, 8), when(26, 3), when(25, 23), when(25, 15), when(25, 2), when(22, 20), when(19, 9), when(18, 9), when(9, 9)]).toEqual([
-      "This morning", "Last night", "Last night", "Yesterday afternoon", "On Thursday night", "On Tuesday evening", "A week ago", "Eight days ago", "On 9 December",
+    expect([when(26, 8), when(26, 3), when(25, 23), when(25, 15), when(25, 2), when(22, 20), when(19, 9), when(18, 9), when(9, 9), when(12, 9)]).toEqual([
+      "This morning", "Last night", "Last night", "Yesterday afternoon", "On Thursday night", "On Tuesday evening", "A week ago", "Over a week ago", "In early December", "In the middle of December",
     ]);
     expect(whenWords(new Date(2026, 11, 26, 23), new Date(2026, 11, 27, 1))).toBe("Tonight");
   });
@@ -84,8 +112,9 @@ describe("the sentence", () => {
     expect(say({ id: 3, did: "outgrew", other: 4, ago: hours(10) })).toBe("This morning, the fern grew taller than the tiny cottage.");
     expect(say({ id: 3, did: "unrolled", many: 1, ago: hours(3) })).toBe("This afternoon, the fern unrolled a new frond.");
     expect(say({ id: 3, did: "unrolled", many: 3, ago: hours(3) })).toBe("While you were away, the fern unrolled three new fronds.");
-    expect(say({ id: 3, did: "taller", many: 8 })).toBe("While you were away, the fern grew eight millimetres.");
-    expect(say({ id: 1, did: "wider", many: 24 })).toBe("While you were away, the vine crept two centimetres further.");
+    expect(say({ id: 3, did: "taller", many: 1.5 })).toBe("While you were away, the fern shot up.");
+    expect(say({ id: 3, did: "taller", many: 2.2 })).toBe("While you were away, the fern more than doubled in height.");
+    expect(say({ id: 1, did: "wider", many: 1.5 })).toBe("While you were away, the vine crept a good way further.");
   });
 
   it("lets a flower open in the morning", () => {
@@ -95,5 +124,13 @@ describe("the sentence", () => {
 
   it("says in which night something came by itself", () => {
     expect(sayFind({ what: "mushrooms", by: 2, plant: "toadstool", x: 0, z: 0, seed: 1, born: 0 }, items, hours(40), now)).toBe("On Thursday night, mushrooms came up beside a stone.");
+  });
+});
+
+describe("what fits a landscape", () => {
+  it("lets nothing sprout where snow always lies", () => {
+    const snowy = [...LANDSCAPES.values()].filter(({ seasons, ground }) => !seasons && ground.sound === "snow");
+    expect(snowy.length).toBeGreaterThan(0);
+    for (const landscape of snowy) expect(Object.keys(climateOf(landscape))).toEqual(["acorn"]);
   });
 });

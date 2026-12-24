@@ -60,7 +60,7 @@ The switch `together` turns on all of them except those marked `apart` in `src/a
 |---|---|---|
 | `bench` | `app/bench.ts`, `app/toolPictures.ts`, `src/bench.css` | `benched` in `main.ts` and `app/itemBar.ts`, and the families in `app/catalogue.ts` |
 | `grow` | `app/watchLife.ts`, `sim/life.ts` | The button `#watch`, `.watching` in `style.css`, and `watching` in `Frame` |
-| `return` | `app/comeBack.ts`, `app/tidingWords.ts`, `sim/tidings.ts`, `COMING-BACK.md` | `comeBack` in `render/items.ts`, `comeBack` in `main.ts`, `hand` in `app/extras/life.ts`, and `.returning` in `style.css` |
+| `return` | `app/comeBack.ts`, `app/passing.ts`, `app/tidingWords.ts`, `sim/tidings.ts`, `COMING-BACK.md` | `comeBack` in `render/items.ts`, `comeBack` in `main.ts`, `hand` in `app/extras/life.ts`, `.returning` and `.then` in `style.css` |
 | `guests` | `sim/draws.ts`, `app/lately.ts` | `lately` in `sim/visitors.ts` and `sim/finds.ts`, `drawn` in `app/extras/visitors.ts`, and the glow-worm in `render/visitors.ts` |
 | `residents` | `app/residents.ts`, `sim/residents.ts` | `pose`, `fits` and `drawn` in `render/items.ts`, `drawn` for the lamps in `main.ts`, `modelsAtHome` in `start.ts`, and `#lives` |
 | `life` | `app/extras/life.ts`, `app/findWords.ts`, `sim/grown.ts`, `render/finds.ts`, `sim/shapes/found.ts` | `#noticed`. `sim/finds.ts` stays for the save, or only its list of names |
