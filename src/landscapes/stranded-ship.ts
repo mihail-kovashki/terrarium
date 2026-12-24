@@ -13,7 +13,7 @@ export default {
     stars: 1,
     horizon: { shape: "dunes", color: "#1a2440", height: 0.1, from: 0.4 },
   },
-  mist: { color: "#9db8f0", amount: 1.5, from: 0.3, to: 0.6 },
+  mist: { color: "#4f74cc", amount: 2.6, from: 0.3, to: 0.52 },
   light: { color: "#dce6ff", strength: 3.4, from: [3.4, 2, -2.6] },
   fill: 0.16,
   tint: { sky: "#5e78b5", ground: "#2b3350", strength: 0.75 },

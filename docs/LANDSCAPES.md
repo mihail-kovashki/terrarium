@@ -1296,7 +1296,7 @@ Retired on 2026-12-24, because jungle floor and fern gully are so close to it. `
 
 ### 88. Floating islands
 
-Built anew on 2026-12-24 as `island-above`: one large island hangs in the air, and below it a tiny cottage makes it look as large as it is. The first one keeps its name `floating-islands` and is retired, so jars that have it look as before.
+Built anew on 2026-12-24 as `island-above`: a large island hangs in the air and a small one further off, and a tiny cottage on a hill in the clouds makes them look as large as they are. The first one keeps its name `floating-islands` and is retired, so jars that have it look as before.
 
 *Light-hearted.* Known by three green pieces of land with air beneath them.
 
