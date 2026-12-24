@@ -23,6 +23,7 @@ import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
 import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
+import { onMac } from "./app/keyNames";
 import { createLately } from "./app/lately";
 import { createLook } from "./app/look";
 import { createHand } from "./app/hand";
@@ -515,6 +516,9 @@ for (const end of ["pointerup", "pointercancel"] as const) {
     orbit.controls.enabled = true;
   });
 }
+
+// A Mac shows scrollbars only while they are used, and others all the time.
+if (!onMac()) document.documentElement.dataset.bars = "always";
 
 // Ctrl and a click would otherwise open the browser's menu on a Mac.
 canvas.addEventListener("contextmenu", (event) => event.preventDefault());

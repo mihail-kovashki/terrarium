@@ -1147,3 +1147,9 @@ body:not(.benched) :is(#chooser-glass, #chooser-what, #more-moods) {
 .together [aria-label="Jump ahead"] {
   display: none;
 }
+
+/* Where scrollbars always show, they are narrow and in the colours of the rest. */
+:where([data-bars] *) {
+  scrollbar-width: thin;
+  scrollbar-color: #4b4a3f59 transparent;
+}

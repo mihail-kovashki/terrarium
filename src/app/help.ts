@@ -1,6 +1,8 @@
 /** These come with an experiment. */
 const [LAYERS, MIST] = ["Layers", "Mist"];
 
+import { keyNames } from "./keyNames";
+
 const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: string, does: string])[]])[] = [
   [
     "Look",
@@ -89,13 +91,14 @@ export function createHelp(tried: boolean): HTMLDialogElement {
     heading.textContent = tried && (title === LAYERS || title === MIST) ? `${title}, while being tried` : title;
     for (const [key, does] of keys) {
       const [term, detail] = [document.createElement("dt"), document.createElement("dd")];
-      term.textContent = key;
-      detail.textContent = does;
+      term.textContent = keyNames(key);
+      detail.textContent = keyNames(does);
       list.append(term, detail);
     }
     group.append(heading, list);
     dialog.append(group);
   }
+  for (const button of document.querySelectorAll<HTMLElement>("button[title]")) button.title = keyNames(button.title);
   // A click anywhere puts it away.
   dialog.addEventListener("click", () => dialog.close());
   document.querySelector("#view-help")!.addEventListener("click", () => dialog.showModal());
