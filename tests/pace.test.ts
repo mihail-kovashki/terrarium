@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createSharpness } from "../src/app/pace";
+import { createSharpness, type Found } from "../src/app/pace";
 
 /** Draws for so many seconds on a computer that needs `cost` milliseconds at full sharpness, on a screen that shows a picture every `every`. */
 function draw(pace: ReturnType<typeof createSharpness>, seconds: number, cost: number, every = 1000 / 60, full = 2) {
@@ -65,5 +65,64 @@ describe("how sharply the jar is drawn", () => {
     const pace = make();
     for (let i = 0; i < 100; i++) pace.frame(5000);
     expect(pace.sharpness()).toBe(2);
+  });
+
+  describe("on the next visit", () => {
+    /** A browser that several visits share, and how much of a visit was not smooth, in seconds. */
+    const browser = () => {
+      let kept: Found | undefined;
+      return {
+        visit: (density = 2) => createSharpness(density, false, () => {}, { read: () => kept, keep: (found) => void (kept = found) }),
+        kept: () => kept,
+      };
+    };
+    const jerky = (pace: ReturnType<typeof createSharpness>, seconds: number, cost: number, full = 2) => {
+      let sum = 0;
+      for (let gone = 0; gone < seconds; gone += 0.1) {
+        if (cost * (pace.sharpness() / full) ** 2 > 24) sum += 0.1;
+        draw(pace, 0.1, cost, 1000 / 60, full);
+      }
+      return sum;
+    };
+
+    it("begins where a slow laptop ended", () => {
+      const { visit } = browser();
+      const first = visit();
+      expect(jerky(first, 12, 60)).toBeGreaterThan(3);
+      const second = visit();
+      expect(second.sharpness()).toBe(first.sharpness());
+      // Trying once whether it could be sharper takes a second.
+      expect(jerky(second, 60, 60)).toBeLessThan(2);
+      expect(second.sharpness()).toBe(first.sharpness());
+    });
+
+    it("is as sharp as can be within half a minute when the last visit was only a slow day", () => {
+      const { visit, kept } = browser();
+      draw(visit(), 12, 200);
+      expect(kept()?.sharpness).toBe(0.8);
+      const pace = visit();
+      draw(pace, 30, 8);
+      expect(pace.sharpness()).toBe(2);
+      expect(kept()).toBeUndefined();
+    });
+
+    it("stays at the last step on a very slow one, and is sharp when only the battery is saved", () => {
+      const { visit } = browser();
+      draw(visit(), 15, 200);
+      const slow = visit();
+      expect(jerky(slow, 4, 200)).toBeGreaterThan(0);
+      expect(slow.sharpness()).toBe(0.8);
+      draw(slow, 60, 200);
+      expect(slow.sharpness()).toBe(0.8);
+      const saving = visit();
+      draw(saving, 5, 5, 1000 / 30);
+      expect(saving.sharpness()).toBe(2);
+    });
+
+    it("begins anew on another screen", () => {
+      const { visit } = browser();
+      draw(visit(), 12, 60);
+      expect(visit(1.5).sharpness()).toBe(1.5);
+    });
   });
 });
