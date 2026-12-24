@@ -2,6 +2,7 @@ import { landscapeOf, newJar } from "../landscape";
 import { serialize } from "../sim/save";
 import { jarsIn, pack, packAll, unpackBeside } from "./beside";
 import { createChooser } from "./chooser";
+import { copySaved } from "./copyHint";
 import { keep, readKept } from "./kept";
 import { nameOfJar } from "./names";
 import { askToKeep, askToKeepQuietly } from "./keepStorage";
@@ -82,12 +83,15 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
   saveButton.addEventListener("click", () => {
     message.textContent = "";
     download(copyName(new Date(), nameOfJar(jar.state.seed) || landscapeOf(jar.state.landscape).label), new Blob([pack(serialize(jar.state), jar.state.seed)], { type: "application/json" }));
+    // With others on the shelf, this one alone is not all there is to lose.
+    if (!jar.hasBefore()) copySaved(Date.now());
     askToKeep();
   });
 
   saveAllButton.addEventListener("click", () => {
     message.textContent = "";
     download(copyName(new Date(), "terrarium all jars"), new Blob([packAll(jar.all(jar.state))], { type: "application/json" }));
+    copySaved(Date.now());
     askToKeep();
   });
 

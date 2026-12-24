@@ -4,6 +4,7 @@ export default {
   label: "Blossom hill",
   group: "Meadows and gardens",
   feel: "Tender and brief",
+  retired: true,
   vessel: "bell",
   terrain: [
     { kind: "level", height: -0.08 },

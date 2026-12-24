@@ -47,7 +47,7 @@ Agreed with the owner. They set the pattern that everything else follows.
 
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
-| 1 | [Mossy forest](#1-mossy-forest) | `forest` | Built |
+| 1 | [Mossy forest](#1-mossy-forest) | `mossy-forest` | Built |
 | 2 | [Dry sands](#2-dry-sands) | `dry-sands` | Built |
 | 3 | [Highlands](#3-highlands) | `highlands` | Built |
 
@@ -64,7 +64,7 @@ One tree generator fills the empty upper half of the jar and unlocks most of thi
 | 6 | [Snowy pines](#6-snowy-pines) | `snowy-pines` | Built |
 | 7 | [Wildflower meadow](#7-wildflower-meadow) | `wildflower-meadow` | Built |
 | 8 | [Red canyon](#8-red-canyon) | `red-canyon` | Built |
-| 9 | [Blossom hill](#9-blossom-hill) | `blossom-hill` | Built |
+| 9 | [Blossom hill](#9-blossom-hill) | `blossom-cloud` | Built |
 | 10 | [Black shore](#10-black-shore) | `black-shore` | Built |
 | 11 | [Mushroom hollow](#11-mushroom-hollow) | `mushroom-hollow` | Built |
 | 12 | [Moonlit dunes](#12-moonlit-dunes) | `moonlit-dunes` | Built |
@@ -138,7 +138,7 @@ Starts with the still pool experiment. Water is a level the ground can rise abov
 | 53 | [Mangrove edge](#53-mangrove-edge) | `mangrove-edge` | Built |
 | 54 | [Frozen lake](#54-frozen-lake) | `frozen-lake` | Built |
 | 55 | [Hot spring](#55-hot-spring) | `hot-spring` | Built |
-| 56 | [Waterfall gorge](#56-waterfall-gorge) | `waterfall-gorge` | Built |
+| 56 | [Waterfall gorge](#56-waterfall-gorge) | `maple-falls` | Built |
 | 57 | [Sunken reef](#57-sunken-reef) | `sunken-reef` | Built |
 | 58 | [Kelp forest](#58-kelp-forest) | `kelp-forest` | Built |
 | 59 | [Planted river](#59-planted-river) | `river-aquarium` | Built |
@@ -198,7 +198,7 @@ Still calm and natural, but nowhere on a map. These come last because each needs
 |---|---|---|---|
 | 87 | [Inside a geode](#87-inside-a-geode) | `crystal-geode` | Built |
 | 88 | [Floating islands](#88-floating-islands) | `floating-islands` | Built |
-| 89 | [Lighthouse rock](#89-lighthouse-rock) | `lighthouse-rock` | Built |
+| 89 | [Lighthouse rock](#89-lighthouse-rock) | `lighthouse-dusk` | Built |
 | 90 | [Old bones](#90-old-bones) | `whale-fall` | Built |
 | 91 | [Above the clouds](#91-above-the-clouds) | `cloud-tops` | Built |
 | 92 | [Paper garden](#92-paper-garden) | `paper-garden` | Built |
@@ -229,6 +229,8 @@ Little scenes with someone just out of sight. Each has one warm light, one small
 ## The landscapes
 
 ### 1. Mossy forest
+
+Built anew on 2026-12-24 as `mossy-forest`: an old root arch with the morning sun in it, a still puddle, and foxfire that shows after dark. The first one keeps its name `forest` and is retired, so jars that have it look as before.
 
 *Close, damp and lush.* Known by ferns leaning over a mossy log.
 
@@ -325,6 +327,8 @@ Little scenes with someone just out of sight. Each has one warm light, one small
 - **Reuses:** Sand bands, layered rock, cactus.
 
 ### 9. Blossom hill
+
+Built anew on 2026-12-24 as `blossom-cloud`: three cherries grown into one pink cloud, a large pale moon behind it, petals all over the ground, and an empty bench. The first one keeps its name `blossom-hill` and is retired, so jars that have it look as before.
 
 *Tender and brief.* Known by one cherry tree alone on a round hill, petals below.
 
@@ -890,6 +894,8 @@ Little scenes with someone just out of sight. Each has one warm light, one small
 
 ### 56. Waterfall gorge
 
+Built anew on 2026-12-24 as `maple-falls`: a higher fall between dark, wet rocks, a clear pool, and one red maple that leans over it. The first one keeps its name `waterfall-gorge` and is retired, so jars that have it look as before.
+
 *Loud place heard from far away.* Known by one thin white fall down a dark wall.
 
 - **Ground:** High wall at the back, plunge pool in front. Wet black stone and moss. Slate layers.
@@ -1289,6 +1295,8 @@ Retired on 2026-12-24, because jungle floor and fern gully are so close to it. `
 - **Reuses:** Trees, turf, vine.
 
 ### 89. Lighthouse rock
+
+Built anew on 2026-12-24 as `lighthouse-dusk`: the sun sets between a black cliff and the tower, and a paper boat comes home. It is a dusk, so a night still comes. The first one keeps its name `lighthouse-rock` and is retired, so jars that have it look as before.
 
 *Someone is watching over you.* Known by a turning light no taller than a thumb.
 
