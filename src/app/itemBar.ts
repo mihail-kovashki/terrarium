@@ -57,8 +57,8 @@ export function createItemBar({ carrying, take, letGo, drop, fetch, benched }: O
     // Pointing at something is a good hint that it will be wanted.
     button.addEventListener("pointerenter", () => void fetch(offer));
     button.addEventListener("pointerdown", (event) => {
-      // Touch would otherwise keep sending the finger's movement to the button.
-      button.releasePointerCapture(event.pointerId);
+      // Touch would otherwise keep sending the finger's movement to what it came down on: the button, or its picture.
+      (event.target as Element).releasePointerCapture(event.pointerId);
       const again = carrying() === offer;
       wanted = undefined;
       letGo();

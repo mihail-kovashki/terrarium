@@ -31,6 +31,7 @@ export default {
     ],
   },
   sounds: ["crickets"],
+  seasons: "tropics",
   first: ["rice", "bamboo", "grass", "willow", "rock-river", "wood-root"],
   sample: [
     ["bamboo", -0.72, -0.5, 1.4],

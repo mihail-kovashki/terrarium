@@ -39,11 +39,11 @@ One tray at the bottom shows everything as pictures, and drawers change what lie
 | Drawer | What is in it |
 |---|---|
 | Plant | What suits the landscape. **See all** opens the whole collection, in a few families |
-| Ground | The brushes, drawn as real tools, and the layers. What a tool needs to know, such as which sand, shows above the tray |
+| Ground | The six tools that do most of the work, drawn as real ones: spoon, rake, pull, smooth, pour and layers. **More** shows the others beside them, and a key takes any of them in hand. What a tool needs to know, such as which sand, shows above the tray |
 | Water | The mister and the height of the water. It is there when one of them is |
 | Time | The hour, the season and growing ahead |
 
-The corner on the left has the jar's picture and name, which lead to the shelf, new jars and landscapes. The one on the right has the views, the camera and the settings: sound, precise tools, keys, how fast it grows, and experiments. All keys work as before, and the drawers follow them.
+The corner on the left has the jar's picture and name, which lead to the shelf, new jars and landscapes. The picture is copied from the jar whenever it comes to rest. Its name can be written in the menu there, and is offered once, on the first return to a jar without one. **Watch it grow** lies beside Save and Film when a picture is taken. The one on the right has the views, the camera and the settings: sound, precise tools, keys, how fast it grows, and experiments. All keys work as before, and the drawers follow them.
 
 ## Ground
 
@@ -120,6 +120,7 @@ Behind the switch `remember` (Time, "Still being tried"). "What it remembers" un
 
 - **One finger** drags things, works with a brush and turns the jar from an empty spot. A thing out of the bar hangs a little above the finger. Swiping along the bar scrolls it, and pulling upwards takes something out
 - **Two fingers** turn and zoom, and take back what the first one had just begun
+- **Wiping the glass:** the mister has two buttons, Spray and Wipe. With a keyboard, Shift wipes too
 - **A long press** adds a thing to what is chosen, as Shift does. On the number of a kept view it forgets the view
 - **Keyboard:** `N` and Shift with `N` go from thing to thing, and the arrows then move it. With nothing chosen they turn the jar, and `-` and `=` zoom. Among the brushes, the arrows move the brush and Space works with it. What was done or chosen is said to a screen reader
 - Where drawing can't keep up, it becomes a little less sharp: after about a second on a phone or tablet, and after three on a computer

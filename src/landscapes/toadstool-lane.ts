@@ -30,6 +30,7 @@ export default {
     ],
   },
   sounds: ["birds"],
+  seasons: "woodland",
   first: ["toadstool", "ornament-cottage", "ornament-step", "wood-fence", "fern", "ornament-lantern"],
   sample: [
     ["ornament-cottage-stump", -0.3, -0.3, 1.7, 0.3],

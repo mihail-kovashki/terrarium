@@ -1,6 +1,8 @@
-import type { Ground, Landscape, PlaceSound } from "../landscape";
-import { blend } from "./colors";
-import { lerp } from "../sim/math";
+import type { Ground, Landscape } from "../landscape";
+import { blend, brightnessOf } from "./colors";
+import { PATCHES } from "./groundShader";
+import { ease, lerp } from "../sim/math";
+import { PETALS, SUMMER, YEARS, type Turn } from "./years";
 
 export const SEASONS = ["spring", "summer", "autumn", "winter"] as const;
 export type SeasonName = (typeof SEASONS)[number];
@@ -30,130 +32,71 @@ export interface Strewn {
   falls: boolean;
   flowers: number;
   mushrooms: number;
+  /** Small flowers all over the open ground. */
+  carpet: number;
+  /** The colours of what blooms. */
+  petals: readonly string[];
 }
-
-/**
- * One season. It bends the landscape's own look as an hour of the day does: a
- * colour is mixed in by `share`, and strengths are multiplied. Summer changes
- * nothing, because that is how every landscape was made.
- */
-interface Turn {
-  light: { color: string; share: number; strength: number; /** How high it stands, compared to summer. */ height: number };
-  fill: number;
-  backdrop: { top: string; bottom: string; share: number };
-  /** What is far away. */
-  far: { color: string; share: number };
-  /** Wet ground is darker. */
-  soil: { color: string; share: number };
-  litter: number;
-  sprouts: number;
-  snow: number;
-  frost: number;
-  flakes: number;
-  /** A thin skin on open water. */
-  ice: number;
-  leaves: Leaves;
-  strewn: Omit<Strewn, "falls">;
-  /** What is heard there, besides or instead of what always is. */
-  sounds: { add: readonly PlaceSound[]; without: readonly PlaceSound[] };
-}
-
-const SUMMER: Turn = {
-  light: { color: "#ffffff", share: 0, strength: 1, height: 1 },
-  fill: 1,
-  backdrop: { top: "#ffffff", bottom: "#ffffff", share: 0 },
-  far: { color: "#ffffff", share: 0 },
-  soil: { color: "#ffffff", share: 0 },
-  litter: 0,
-  sprouts: 0,
-  snow: 0,
-  frost: 0,
-  flakes: 0,
-  ice: 0,
-  leaves: { fresh: 0, turned: 0, quiet: 0, deep: 0 },
-  strewn: { leaves: 0, flowers: 0, mushrooms: 0 },
-  sounds: { add: [], without: [] },
-};
-
-const YEAR: Record<SeasonName, Turn> = {
-  spring: {
-    ...SUMMER,
-    light: { color: "#fff6e4", share: 0.6, strength: 1.12, height: 0.86 },
-    fill: 1.08,
-    backdrop: { top: "#d6e2dc", bottom: "#e9ecd6", share: 0.7 },
-    far: { color: "#b9cba6", share: 0.6 },
-    sprouts: 0.42,
-    leaves: { fresh: 0.8, turned: 0, quiet: 0, deep: 0 },
-    strewn: { leaves: 0, flowers: 1, mushrooms: 0 },
-    sounds: { add: ["birds"], without: ["crickets"] },
-  },
-  summer: SUMMER,
-  autumn: {
-    ...SUMMER,
-    light: { color: "#ffc98a", share: 0.75, strength: 1.3, height: 0.6 },
-    fill: 0.88,
-    backdrop: { top: "#dccfb6", bottom: "#ecd5ab", share: 0.85 },
-    far: { color: "#c0a077", share: 0.75 },
-    soil: { color: "#33241b", share: 0.4 },
-    litter: 0.5,
-    leaves: { fresh: 0, turned: 1, quiet: 0, deep: 0.45 },
-    strewn: { leaves: 1, flowers: 0, mushrooms: 1 },
-    sounds: { add: ["leaves"], without: ["crickets"] },
-  },
-  winter: {
-    ...SUMMER,
-    light: { color: "#e8eef8", share: 0.8, strength: 0.92, height: 0.62 },
-    fill: 1.22,
-    backdrop: { top: "#c3ccd4", bottom: "#e2e4e4", share: 0.9 },
-    far: { color: "#a3b0b8", share: 0.8 },
-    soil: { color: "#2f2724", share: 0.4 },
-    litter: 0.07,
-    snow: 0.76,
-    frost: 0.2,
-    flakes: 1,
-    ice: 1,
-    leaves: { fresh: 0, turned: 0.75, quiet: 1, deep: 0.8 },
-    strewn: { leaves: 0, flowers: 0, mushrooms: 0 },
-    sounds: { add: ["wind"], without: ["crickets", "birds", "leaves"] },
-  },
-};
 
 const LITTER = { colors: ["#8f4a2a", "#b98a48", "#6b3324"], size: 0.075, narrow: 0.6 } as const;
 const SPROUTS = { color: "#6f8a45", size: 0.24, fuzzy: true } as const;
 const SNOW = { color: "#c9d4e0", size: 0.5, level: true, thins: true } as const;
 const FLAKES = { color: "#ffffff", count: 90, size: 0.018, from: 0.5, to: 2.2, moves: -0.11, sways: 0.05 } as const;
+/** Mist where a landscape has none of its own. */
+const HAZE = { from: 0.38, to: 1.3 } as const;
 /** From here on it counts as winter: a step sounds like snow, and no fireflies come out. */
 const SNOW_IS_HEARD = 0.3;
-/** The ground shows at most this many patches. */
-const PATCHES = 3;
-
 
 /** Whether the year passes there. A cave or a reef stays as it is. */
-export const hasSeasons = ({ seasons }: Landscape): boolean => seasons === true;
+export const hasSeasons = ({ seasons }: Landscape): boolean => seasons !== undefined;
 
 /** Where a season is in the year, which runs from 0 to 4. */
 export const middleOf = (season: SeasonName): number => SEASONS.indexOf(season);
 
+/** What the season shows there, in a few words. */
+export const seasonSays = ({ seasons }: Landscape, season: SeasonName): string => (seasons ? YEARS[seasons][season].says : "");
+
+/** From 0 by daylight to 1 where a landscape was made dim. It keeps its own dusk all year. */
+const dimness = ({ backdrop }: Landscape): number => 1 - ease(0.43, 0.45, brightnessOf(typeof backdrop === "string" ? backdrop : backdrop.top));
+
+/** The same colour, but no brighter than another. */
+function dimmed(color: string, own: string, dim: number): string {
+  const [bright, most] = [brightnessOf(color), brightnessOf(own)];
+  return dim === 0 || bright <= most ? color : blend(color, "#000000", dim * (1 - (most / bright) ** 2.2));
+}
+
 /** Bends a landscape to a moment of the year. The landscape itself is not changed. */
 export function atSeason(look: Landscape, year: number): Landscape | InSeason {
-  if (!hasSeasons(look)) return look;
+  if (!look.seasons) return look;
+  const { [look.seasons]: turns } = YEARS;
   const at = ((year % 4) + 4) % 4;
-  const from = YEAR[SEASONS[Math.floor(at)]!];
-  const to = YEAR[SEASONS[(Math.floor(at) + 1) % 4]!];
+  const from = turns[SEASONS[Math.floor(at)]!];
+  const to = turns[SEASONS[(Math.floor(at) + 1) % 4]!];
   const t = at % 1;
   const part = (of: (turn: Turn) => number) => lerp(of(from), of(to), t);
   if (from === SUMMER && t === 0) return look;
 
-  const tint = (value: string, of: (turn: Turn) => { color: string; share: number }) =>
-    blend(blend(value, of(from).color, of(from).share), blend(value, of(to).color, of(to).share), t);
+  const dim = dimness(look);
+  const tint = (value: string, of: (turn: Turn) => { color: string; share: number }) => {
+    const [a, b] = [of(from), of(to)];
+    return blend(blend(value, dimmed(a.color, value, dim), a.share), blend(value, dimmed(b.color, value, dim), b.share), t);
+  };
+  // A night sky has a colour that no daylight should wash out.
   const seen = look.backdrop;
   const behind = (end: "top" | "bottom") =>
-    tint(typeof seen === "string" ? seen : seen[end], ({ backdrop }) => ({ color: backdrop[end], share: backdrop.share }));
+    tint(typeof seen === "string" ? seen : seen[end], ({ backdrop }) => ({ color: backdrop[end], share: backdrop.share * (1 - 0.6 * dim) }));
   const [x, y, z] = look.light.from;
   const { ground, sky } = look;
   const flakes = part((turn) => turn.flakes);
   const frost = part((turn) => turn.frost);
-  const ice = part((turn) => turn.ice);
+  const ice = look.water?.warm ? 0 : part((turn) => turn.ice);
+  const rain = Math.max(look.rain ?? 0, part((turn) => turn.rain));
+  const gusts = part((turn) => turn.wind);
+  const hazy = part((turn) => turn.mist.amount);
+  // It only grows thicker where a landscape has some of its own.
+  const mist = hazy === 0 ? undefined : look.mist
+    ? { ...look.mist, amount: look.mist.amount + 0.35 * hazy }
+    : { ...HAZE, color: dimmed(blend(from.mist.color, to.mist.color, (to.mist.amount * t) / hazy), typeof seen === "string" ? seen : seen.bottom, dim), amount: hazy };
   const { sounds } = t < 0.5 ? from : to;
   const heard = [...new Set([...(look.sounds ?? []).filter((sound) => !sounds.without.includes(sound)), ...sounds.add])];
 
@@ -162,7 +105,8 @@ export function atSeason(look: Landscape, year: number): Landscape | InSeason {
     backdrop: { top: behind("top"), bottom: behind("bottom") },
     ...(sky?.horizon && { sky: { ...sky, horizon: { ...sky.horizon, color: tint(sky.horizon.color, ({ far }) => far) } } }),
     light: {
-      color: tint(look.light.color, ({ light }) => light),
+      // A lamp or a low sun stays what it is where it was made to be dusk.
+      color: tint(look.light.color, ({ light }) => ({ color: light.color, share: light.share * (1 - 0.7 * dim) })),
       strength: look.light.strength * part(({ light }) => light.strength),
       from: [x, y * part(({ light }) => light.height), z],
     },
@@ -171,6 +115,9 @@ export function atSeason(look: Landscape, year: number): Landscape | InSeason {
     ...(frost > 0 && { dusting: { color: "#cdd8e4", amount: frost } }),
     ...(ice > 0 && { ice }),
     sounds: heard,
+    ...(rain > 0 && { rain }),
+    ...(mist && { mist }),
+    ...(gusts !== 1 && { wind: { ...look.wind, strength: (look.wind?.strength ?? 0.5) * gusts } }),
     ...(flakes > 0 && { specks: { ...FLAKES, size: FLAKES.size * flakes } }),
     leaves: {
       fresh: part(({ leaves }) => leaves.fresh),
@@ -183,6 +130,8 @@ export function atSeason(look: Landscape, year: number): Landscape | InSeason {
       falls: at <= 2,
       flowers: part(({ strewn }) => strewn.flowers),
       mushrooms: part(({ strewn }) => strewn.mushrooms),
+      carpet: part(({ strewn }) => strewn.carpet),
+      petals: PETALS[look.seasons],
     },
   };
 }

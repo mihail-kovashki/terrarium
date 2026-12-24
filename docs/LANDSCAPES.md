@@ -181,7 +181,7 @@ Plants with shapes seen nowhere else in the list. Each needs one new generator, 
 | 78 | [Fynbos hill](#78-fynbos-hill) | `cape-fynbos` | Built |
 | 79 | [Pitcher bog](#79-pitcher-bog) | `pitcher-bog` | Built |
 | 80 | [Orchid branch](#80-orchid-branch) | `orchid-branch` | Built |
-| 81 | [Tree fern valley](#81-tree-fern-valley) | `tree-fern-valley` | Built |
+| 81 | [Tree fern valley](#81-tree-fern-valley) | `tree-fern-valley` | Retired |
 | 82 | [Petrified plain](#82-petrified-plain) | `petrified-plain` | Built |
 | 83 | [Iceberg bay](#83-iceberg-bay) | `iceberg-bay` | Built |
 | 84 | [Steppe](#84-steppe) | `steppe-wind` | Built |
@@ -1188,6 +1188,8 @@ Little scenes with someone just out of sight. Each has one warm light, one small
 - **Reuses:** Wood, vine, resting on each other.
 
 ### 81. Tree fern valley
+
+Retired on 2026-12-24, because jungle floor and fern gully are so close to it. `retired: true` in its file keeps it out of the chooser, and jars that have it look as before.
 
 *Before flowers existed.* Known by ferns with trunks, like umbrellas.
 

@@ -29,6 +29,7 @@ export default {
   },
   water: { level: 0.37, shallow: "#6fa3a6", deep: "#1c4a59", clear: 0.2 },
   sounds: ["waves"],
+  seasons: "coast",
   first: ["thrift", "grass", "feather-grass", "rock-basalt", "wood-driftwood", "lichen"],
   sample: [
     ["rock-basalt-cluster", -0.42, -0.4, 1.7, 0.3],

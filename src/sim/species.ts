@@ -15,15 +15,15 @@ const SWAYS: Record<PlantGroup, number> = {
   water: 0.9,
 };
 
-/** What a plant's leaves turn to in autumn, or how they stay as they are: evergreen ones still have a spring, and `never` has no seasons at all. */
-export type Turning = "never" | "evergreen" | "gold" | "russet" | "crimson";
+/** What a plant's leaves turn to in autumn, or how they stay as they are: evergreen ones still have a spring, and `never` has no seasons at all. One that `withers` turns to gold, and its petals dry in winter. One that `blossoms` turns to crimson, petals and all. */
+export type Turning = "never" | "evergreen" | "gold" | "russet" | "crimson" | "withers" | "blossoms";
 
 const TURNS: Record<PlantGroup, Turning> = {
   "ground cover": "evergreen",
   "ferns and leaves": "russet",
   grasses: "gold",
   dry: "never",
-  flowers: "gold",
+  flowers: "withers",
   trees: "gold",
   fungi: "never",
   water: "never",
