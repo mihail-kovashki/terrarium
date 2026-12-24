@@ -435,8 +435,9 @@ function restOn(tops: Ground, { item, shape }: Thing): Pose {
   }
 
   const flat = onSoil.up;
-  drop(flat);
+  const y = drop(flat);
   if (!touching) return onSoil;
+  if (UPRIGHT.test(item.model ?? "")) return { y, up: flat };
 
   const middle = shapeMiddle(points) * scale;
   const pose = (a: number, b: number): Pose & { middle: number } => {
