@@ -29,7 +29,7 @@ export default {
     ],
   },
   specks: { color: "#ffffff", count: 130, size: 0.02, from: 0.45, to: 2, moves: -0.1, sways: 0.06 },
-  first: ["ornament-cottage", "pine", "ornament-lantern", "wood-fence", "ornament-well", "birch"],
+  first: ["ornament-cottage", "pine", "ornament-lantern", "wood-fence", "ornament-well", "ornament-signpost"],
   sample: [
     ["ornament-cottage-thatched", -0.12, -0.3, 1.7, 0.2],
     ["pine", -0.7, -0.36, 1.05],
@@ -39,5 +39,6 @@ export default {
     ["wood-fence-gate", 0.04, 0.46, 0.62, 0],
     ["wood-fence-pickets", 0.56, 0.36, 0.62, -0.35],
     ["ornament-lantern-snow", 0.66, 0.1, 0.8],
+    ["ornament-signpost-postbox", 0.34, 0.62, 0.72, -0.2],
   ],
 } satisfies Landscape;

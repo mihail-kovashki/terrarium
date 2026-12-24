@@ -30,7 +30,7 @@ export default {
     ],
   },
   sounds: ["crickets"],
-  first: ["ornament-cottage", "ornament-well", "apple", "box-ball", "grass", "ornament-step"],
+  first: ["ornament-cottage", "ornament-well", "apple", "box-ball", "grass", "ornament-signpost"],
   sample: [
     ["ornament-cottage-thatched", -0.4, -0.36, 1.35, 0.35],
     ["ornament-cottage-stump", 0.32, -0.52, 1.35, -0.45],
@@ -44,5 +44,6 @@ export default {
     ["ornament-step-b", 0.02, 0.56, 0.7],
     ["grass", -0.68, 0.42, 0.6],
     ["grass", 0.46, 0.62, 0.5],
+    ["ornament-signpost-arrows", 0.26, 0.42, 0.62, -0.2],
   ],
 } satisfies Landscape;
