@@ -287,6 +287,8 @@ Each plant bends a little by its height, in the vertex shader, so nothing about 
 
 `src/render/photo.ts` draws the jar 96 times from places spread over a small disc, all aimed at the same sharp plane, and shows the average. That is what a lens does, so leaves in front, glass and water blur correctly without any of them knowing about it, and every edge is smooth. A jar stands still for a picture, so it can take its time: the picture on the screen gets finer over about a second. Each of the 96 is finished in colour the way the screen is, because the glass is drawn to blend with finished colours, and then turned back into light before it is added up. For this the picture is marked as one for a headset (`isXRRenderTarget`), the only way three.js offers.
 
+No iPhone can add up in 32-bit numbers (`EXT_float_blend`, [WebKit 247240](https://bugs.webkit.org/show_bug.cgi?id=247240)), so there the light is added up in 16 bits, with a tenth of grain on each of the 96 so that their rounding evens out. The two pictures are a third of one step of 255 apart on average. A large picture is made in strips, because all of it at once took more than 600 MB of graphics memory. On an iPhone or iPad, Save opens the sheet for sharing, which is the only way from a page to Photos. That sheet only opens soon after a press, so when the picture took longer, a second press opens it.
+
 The jar's names and the views that were kept are in this browser and not in the save.
 
 ## The soil knows which vessel it is in
