@@ -1,11 +1,13 @@
 import type { Store } from "./storage";
 
 /**
- * Experiments that stay off until the owner has seen them. Each is one line
- * here. Switch one on under Time, or with ?try=name in the address.
+ * Experiments that stay off until the owner has seen them. Each is one file in
+ * `tries`, and its file's name is its switch, which players' browsers remember.
+ * Switch one on under Time, or with ?try=name in the address.
  */
-export interface Tryout {
-  name: string;
+export interface Try {
+  /** Where it stands in the list, from low to high. Two may have the same. */
+  place: number;
   label: string;
   /** Where to look once it is on. */
   where: string;
@@ -15,32 +17,19 @@ export interface Tryout {
   apart?: boolean;
 }
 
+export interface Tryout extends Try {
+  name: string;
+}
+
 /** Switches on every experiment that is not `apart`, and shows the game as if none of them were one. */
 const TOGETHER = "together";
 
-export const TRYOUTS: readonly Tryout[] = [
-  { name: TOGETHER, label: "All as one game", where: "Everything is in its place, and nothing is called an experiment" },
-  { name: "bench", label: "The new bench", where: "Everything lies at the bottom now, in drawers" },
-  { name: "return", label: "See what grew", where: "Come back after an hour or more, and watch" },
-  { name: "grow", label: "Watch it grow", where: "It is in the Jar menu", onBench: "Beside Save when you take a picture (P)" },
-  { name: "water", label: "Still water", where: "Set its height under Ground", onBench: "Set its height in the Water drawer" },
-  { name: "visitors", label: "Visitors", where: "They like a planted jar, and change by the day" },
-  { name: "day", label: "Day and night", where: "Follows the clock, or the slider above", onBench: "Follows the clock, or the slider in the Time drawer" },
-  { name: "seasons", label: "Seasons", where: "Choose one above. Each kind of place has a year of its own", onBench: "Choose one in the Time drawer. Each kind of place has a year of its own" },
-  { name: "tank", label: "Aquarium", where: "Choose it with a new jar" },
-  { name: "layers", label: "Layers of sand", where: "Pour them with Layers, behind Ground", onBench: "Pour them with Layers, in the Ground drawer" },
-  { name: "dew", label: "Dew and mist", where: "In the morning, or with Mist, behind Ground", onBench: "In the morning, or with Mist in the Water drawer" },
-  { name: "sounds", label: "Sounds of the place", where: "Birds by day, crickets by night. M turns all sound off" },
-  { name: "life", label: "Life of its own", where: "Come back tomorrow, or skip a day above" },
-  { name: "remember", label: "What it remembers", where: "In the Jar menu: the jar on its first day, after a week, a month and a year" },
-  { name: "guests", label: "Who comes to your jar", where: "Open flowers, water, old wood, dark moss and mist each bring someone", apart: true },
-  { name: "hands", label: "Work by hand", where: "Press and hold to plant with tweezers, and try the spoon behind Ground" },
-  { name: "touch", label: "Sounds of the hand", where: "With Work by hand: the spoon, the rake, the spray and the cloth, recorded for real", apart: true },
-  { name: "young", label: "Start young", where: "A new planted jar has its growing still ahead" },
-  { name: "year", label: "A year in the jar", where: "Trees, ferns, moss, vines and cacti grow old, slowly, once they are two weeks old" },
-  { name: "copies", label: "A word about copies", where: "In Safari only, once, when a jar is three days old" },
-  { name: "film", label: "Film", where: "Beside Save when you take a picture (P)" },
-];
+/** Found by themselves, so that two new ones never change the same line. */
+const files = import.meta.glob<{ default: Try }>("./tries/*.ts", { eager: true });
+
+export const TRYOUTS: readonly Tryout[] = Object.entries(files)
+  .map(([path, { default: about }]) => ({ name: path.slice("./tries/".length, -".ts".length), ...about }))
+  .sort((a, b) => a.place - b.place || (a.name < b.name ? -1 : 1));
 
 const KEY = "terrarium.try";
 /** Set while the page loads again after a switch, so that the panel can open where it was. */
@@ -91,7 +80,7 @@ export function readTryouts(getStore: () => Store, search: string): Tryouts {
 export function showTryouts(
   tryouts: Tryouts,
   reload: () => void,
-  list: readonly Tryout[] = TRYOUTS,
+  list: readonly Omit<Tryout, "place">[] = TRYOUTS,
 ): void {
   const group = document.querySelector<HTMLElement>("#try")!;
   group.hidden = list.length === 0;

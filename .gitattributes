@@ -1,0 +1,3 @@
+# Many add to these at the same time. When two do, both sides are kept instead of a conflict.
+docs/DECISIONS.md merge=union
+docs/IDEAS.md merge=union

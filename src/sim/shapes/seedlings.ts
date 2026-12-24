@@ -5,6 +5,13 @@ import { GOLDEN } from "./kit";
 
 /** More would crowd a jar and be slow to draw. */
 const MOST = 2;
+/** How old the plant is when each of them comes up, from 0 to 1. */
+const bornAt = (i: number): number => i * 0.16;
+/** From here on one is large enough to be noticed. */
+const SEEN = 0.06;
+
+/** How many small ones can be seen beside a plant this old. */
+export const countSeedlings = (elder: number): number => Array.from({ length: MOST }, (_, i) => bornAt(i)).filter((born) => elder > born + SEEN).length;
 
 /**
  * Lets a plant seed itself as it grows old: small ones of the same colour come up beside it in its first months, and
@@ -18,7 +25,7 @@ export function seeding(grow: (seed: number, growth: number) => Shape, foot: num
     const turn = random() * Math.PI * 2;
     const parts = [own];
     for (let i = 0; i < MOST; i++) {
-      const born = i * 0.16;
+      const born = bornAt(i);
       const heading = turn + i * GOLDEN + lerp(-0.4, 0.4, random());
       const far = foot * lerp(2, 3, random());
       const [full, spin] = [lerp(0.55, 0.78, random()), random() * Math.PI * 2];

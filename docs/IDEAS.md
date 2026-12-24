@@ -41,7 +41,7 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 
 ## How experiments work
 
-- Each has a name in `src/app/tryouts.ts`. It is off until switched on under **Time → Try**, or with `?try=water` in the address. The choice is remembered in the browser. `?try=` with nothing turns all of them off.
+- Each is one file in `src/app/tries/`, named as its switch. It is off until switched on under **Time → Try**, or with `?try=water` in the address. The choice is remembered in the browser. `?try=` with nothing turns all of them off.
 - With the switch off, the game looks and behaves exactly as before.
 - Whatever an experiment adds to the save has to open with the switch off, and in both directions nothing may move or be lost.
 - Particles and movement keep the jar from resting. Draw them at a low rate, and stop when the page is hidden or the player prefers reduced motion.
@@ -49,9 +49,9 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 
 ### Taking one out
 
-This was tried on 2026-12-24 by deleting each experiment's own files and looking at what no longer built. For all of them, take the line out of `src/app/tryouts.ts`, and what `main.ts` makes when the switch is on. `src/picture.ts` can show most of them, so its lines go too. Saves stay as they are: what an experiment saved is kept and not used, exactly as with its switch off.
+This was tried on 2026-12-24 by deleting each experiment's own files and looking at what no longer built. For all of them, take its file out of `src/app/tries/`, and what `main.ts` makes when the switch is on. `src/picture.ts` can show most of them, so its lines go too. Saves stay as they are: what an experiment saved is kept and not used, exactly as with its switch off.
 
-The switch `together` turns on all of them except those marked `apart` in `src/app/tryouts.ts`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. Only seasons are apart now, because most landscapes have no answer to them yet. `together` keeps what was chosen before, and leaving it brings that back.
+The switch `together` turns on all of them except those marked `apart` in `src/app/tries/`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. None is apart now. `together` keeps what was chosen before, and leaving it brings that back.
 
 | Switch | Its own files | What else to touch |
 |---|---|---|
@@ -74,4 +74,4 @@ The switch `together` turns on all of them except those marked `apart` in `src/a
 | `film` | `app/extras/film.ts`, `app/film.ts`, `app/filmBar.ts`, `app/mp4.ts` | `filmed` in `app/photoMode.ts`, `hold` in the day and the seasons, `hushed` in `app/look.ts`, and `#photo-film` with its bar. A film needs the files of `day` and `seasons` |
 | Fish, with `water` or `tank` | `app/extras/fish.ts`, `render/fish.ts`, `sim/shoal.ts` | `fish` in `landscape.ts` and in the landscapes that have it |
 
-To keep one for good, take only its line out of `tryouts.ts` and the question in `main.ts`.
+To keep one for good, take only its file out of `src/app/tries/` and the question in `main.ts`.

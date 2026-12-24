@@ -17,6 +17,8 @@ const FRAME_BUDGET = 4;
 const OPENING_BUDGET = 10;
 /** Where a frame takes long anyway, this share of it goes to them, or they would be a long time coming. */
 const OPENING_SHARE = 0.4;
+/** But never more than this, or one slow frame would make the next one slow. */
+const OPENING_MOST = 16;
 
 /** What is said the first time each comes to a jar, and why it came. Whoever has no line comes unannounced. */
 const WORDS: Partial<Record<Visitor["kind"], string>> = {
@@ -52,9 +54,10 @@ function dawnOf(now: number): number {
 /**
  * Lets small creatures turn up in the jar. Who is there is decided when the jar
  * is opened, or looked at again on another day, and never while the player is
- * watching. `skipped` is how many days a tester has jumped ahead.
+ * watching. `skipped` is how many days a tester has jumped ahead, and `compile`
+ * gets the graphics card ready to draw something without holding up the picture.
  */
-export function createVisitors(state: JarState, items: ItemsView, scene: THREE.Scene, skipped: () => number, drawn?: Drawn): Extra {
+export function createVisitors(state: JarState, items: ItemsView, scene: THREE.Scene, skipped: () => number, compile: (what: THREE.Object3D) => Promise<unknown>, drawn?: Drawn): Extra {
   const view = new VisitorsView();
   scene.add(view.group);
   const calm = askCalm();
@@ -62,6 +65,8 @@ export function createVisitors(state: JarState, items: ItemsView, scene: THREE.S
   let opened = false;
   let opening = true;
   let work: Generator<void> | undefined;
+  /** Whether the graphics card can draw them already. */
+  let ready = false;
   let guests: readonly Visitor[] = [];
   let settled = 0;
   let told = false;
@@ -120,7 +125,7 @@ export function createVisitors(state: JarState, items: ItemsView, scene: THREE.S
   return {
     step({ busy, watching, seconds }) {
       // The jar of long ago had none of today's visitors.
-      view.group.visible = !watching;
+      view.group.visible = !watching && ready;
       if (watching) return RESTS;
       const now = Date.now();
       let fresh = false;
@@ -134,7 +139,7 @@ export function createVisitors(state: JarState, items: ItemsView, scene: THREE.S
         }
       }
       if (work) {
-        const budget = opening ? Math.max(OPENING_BUDGET, seconds * 1000 * OPENING_SHARE) : FRAME_BUDGET;
+        const budget = opening ? Math.min(Math.max(OPENING_BUDGET, seconds * 1000 * OPENING_SHARE), OPENING_MOST) : FRAME_BUDGET;
         const started = performance.now();
         let done = false;
         while (!done && performance.now() - started < budget) done = !!work.next().done;
@@ -142,11 +147,14 @@ export function createVisitors(state: JarState, items: ItemsView, scene: THREE.S
           work = undefined;
           opening = false;
           fresh = true;
+          ready = false;
+          // If that fails, they are simply drawn, and the first picture of them takes longer.
+          compile(view.group).catch(() => {}).then(() => void (ready = true));
         }
       }
       if (drawn) {
         view.dark = drawn.dark();
-        settled = work || drawn.waits() || drawn.notice.busy || busy ? 0 : settled + seconds;
+        settled = work || !ready || drawn.waits() || drawn.notice.busy || busy ? 0 : settled + seconds;
         if (settled > SETTLES && !told) {
           told = true;
           greet(drawn);

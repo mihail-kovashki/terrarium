@@ -6,6 +6,8 @@ Put the label `queued` on a pull request that is ready. The workflow `Queue` the
 2. It runs all checks on that. When a pull request has all of main in it and its own checks have passed, they are not run again.
 3. If they pass, exactly what was checked becomes main, and GitHub shows the pull request as merged. Then comes the next.
 
+While it is busy it goes from one to the next without a pause. When it was idle, it notices a new label within about ten minutes.
+
 There is no need to bring a branch up to date with main while it waits.
 
 ## When it can't merge
@@ -22,6 +24,6 @@ A push while it is being checked is fine: it is checked again as it is now.
 
 ## To stop it
 
-Take the label off a pull request to keep that one out, even while it is being checked. To stop the whole queue, open Actions, Queue, and choose Disable workflow. When something happens that it doesn't expect, it stops by itself and leaves main alone. Run workflow on the same page starts it again, and so does the next label.
+Take the label off a pull request to keep that one out, even while it is being checked. To stop the whole queue, open Actions, Queue, and choose Disable workflow. When something happens that it doesn't expect, it stops by itself and leaves main alone. Run workflow on the same page starts it again, and so does the timer, every ten minutes, unless the workflow is disabled.
 
 `DRY=1 node scripts/queue.mjs pick` says whose turn it is, and changes nothing.

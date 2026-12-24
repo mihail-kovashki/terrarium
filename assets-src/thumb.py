@@ -13,7 +13,15 @@ bpy.context.scene.render.engine = "CYCLES"
 bpy.context.scene.cycles.device = "CPU"
 bpy.ops.import_scene.gltf(filepath=os.path.abspath(model))
 os.makedirs(os.path.dirname(os.path.abspath(picture)), exist_ok=True)
-thing = next(o for o in bpy.context.scene.objects if o.type == "MESH")
+things = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+thing = next((o for o in things if o.name != "turning"), things[0])
+if len(things) > 1:
+    # What the game turns is a mesh of its own. For the picture it is one with the rest.
+    bpy.ops.object.select_all(action="DESELECT")
+    for one in things:
+        one.select_set(True)
+    bpy.context.view_layer.objects.active = thing
+    bpy.ops.object.join()
 bpy.ops.object.select_all(action="DESELECT")
 thing.select_set(True)
 bpy.context.view_layer.objects.active = thing
