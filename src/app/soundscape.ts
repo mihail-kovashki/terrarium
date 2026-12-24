@@ -9,6 +9,8 @@ const GONE = GLIDE * 6;
 const AHEAD = 1.5;
 /** Less than this is as good as nothing. */
 const FAINT = 0.02;
+/** How long a bird listens before it answers, in seconds. */
+const ANSWER = 1.4;
 
 /** Layers of its own, each as loud as in `LEVEL`: far below the sounds of putting things down. */
 const LEVELS: Record<Layer, number> = {
@@ -24,6 +26,8 @@ const LEVELS: Record<Layer, number> = {
 export interface Soundscape {
   /** Turns slowly into another mix. */
   glide(to: Mix): void;
+  /** A bird answers the first plant, if there are birds. Everybody else comes soon enough by themselves. */
+  welcome(): void;
   /** Plans single sounds between two times. Only needed when nothing calls it by the clock. */
   plan(from: number, to: number): void;
   /** Fades away and then takes itself apart. */
@@ -107,6 +111,17 @@ export function createSoundscape(context: BaseAudioContext, output: AudioNode, f
   return {
     glide,
     plan,
+    welcome() {
+      const birds = playing.get("birds");
+      if (!birds || birds.amount === 0) return;
+      const gain = context.createGain();
+      // On its own, because the birds are only just coming, and nearer than they will be.
+      gain.gain.value = LEVELS.birds * 2 * Math.sqrt(birds.amount);
+      gain.connect(all);
+      gain.connect(walls);
+      const after = flute(aside({ context, output: gain, sources: [] }, 0.35), context.currentTime + ANSWER);
+      window.setTimeout(() => gain.disconnect(), (after - context.currentTime + 3) * 1000);
+    },
     stop() {
       window.clearInterval(timer);
       all.gain.setTargetAtTime(0, context.currentTime, 0.5);
@@ -151,6 +166,18 @@ function note({ context, output }: Bench, at: number, from: number, to: number, 
   tone.onended = () => gain.disconnect();
 }
 
+/** Slow and like a flute, never twice the same, with a little twitter at the end. Gives the time at which it is over. */
+function flute(bench: Bench, at: number): number {
+  let when = at;
+  for (let i = Math.floor(between(3, 7)); i > 0; i--) {
+    const [pitch, seconds] = [between(1500, 2600), between(0.13, 0.32)];
+    note(bench, when, pitch, pitch * between(0.88, 1.14), seconds, between(0.35, 0.6));
+    when += seconds + between(0.02, 0.09);
+  }
+  for (let i = 0; i < 3; i++) chirp(bench, when + i * 0.07, between(3600, 4600), between(3400, 5000), 0.05, 0.1);
+  return when + 0.2;
+}
+
 type Caller = (bench: Bench, often: () => number) => (from: number, to: number) => void;
 
 const together = (...callers: ((from: number, to: number) => void)[]) => (from: number, to: number) => {
@@ -164,16 +191,7 @@ const CALLS: Partial<Record<Layer, Caller>> = {
     const sing = () => often() * 1.6;
     const [near, left, far] = [aside(bench, 0.35), aside(bench, -0.6), aside(bench, 0.75)];
     return together(
-      // Slow and like a flute, never twice the same, with a little twitter at the end.
-      nowAndThen(9, 24, (at) => {
-        let when = at;
-        for (let i = Math.floor(between(3, 7)); i > 0; i--) {
-          const [pitch, seconds] = [between(1500, 2600), between(0.13, 0.32)];
-          note(near, when, pitch, pitch * between(0.88, 1.14), seconds, between(0.35, 0.6));
-          when += seconds + between(0.02, 0.09);
-        }
-        for (let i = 0; i < 3; i++) chirp(near, when + i * 0.07, between(3600, 4600), between(3400, 5000), 0.05, 0.1);
-      }, sing),
+      nowAndThen(9, 24, (at) => flute(near, at), sing),
       // Two notes, over and over.
       nowAndThen(14, 38, (at) => {
         const [high, low] = [between(3900, 4300), between(3100, 3400)];

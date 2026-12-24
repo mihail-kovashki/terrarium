@@ -217,6 +217,10 @@ export function createSounds(getStore: () => Store, recorded = false) {
       if (ambience && "glide" in ambience) ambience.glide(to);
       else if (first && !resting) listen();
     },
+    /** Something grows here for the first time, and the place answers. */
+    welcome() {
+      if (ambience && "welcome" in ambience) ambience.welcome();
+    },
     get muted() {
       return muted;
     },
