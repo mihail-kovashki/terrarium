@@ -1,6 +1,7 @@
 import type { Material } from "../materials";
-import { paint, type Bed } from "../sim/layers";
+import { groundAt, paint, type Bed } from "../sim/layers";
 import { scoop, spoonOf, tip, type Spoonful } from "../sim/spoon";
+import type { Handled } from "./handSounds";
 
 /** The spoon fills in this time, and tips out in this time, in seconds. */
 const FILLS = 0.45;
@@ -15,7 +16,7 @@ type Place = { x: number; z: number };
 interface Options {
   bed(): Bed;
   /** Gives the ground a new shape if there is room for it, and says how it went. */
-  reshape(next: Bed, x: number, z: number): boolean;
+  reshape(next: Bed, x: number, z: number, by: Handled): boolean;
   /** Puts the ground back as it was. */
   change(bed: Bed): void;
   finish(before: Bed, what: string): void;
@@ -52,7 +53,7 @@ export function createSpoon({ bed, reshape, change, finish, material, reach }: O
     const next = tips.paints
       ? paint(tips.bed, tips.paints, { ...spot, strength: 1, seconds: tips.done, level: 0 })
       : tip(tips.bed, { ...load, amount: load.amount * tips.done }, spot);
-    return reshape(next, spot.x, spot.z);
+    return reshape(next, spot.x, spot.z, { tool: "pours", on: tips.paints ?? load.material });
   };
 
   const end = (held: Stroke, what: string) => {
@@ -67,7 +68,7 @@ export function createSpoon({ bed, reshape, change, finish, material, reach }: O
       if (held.carried) return;
       held.held += seconds;
       const full = scoop(held.before, { ...held.from, reach: held.reach }, Math.min(held.held / FILLS, 1));
-      if (reshape(full.bed, held.from.x, held.from.z)) held.load = full.load;
+      if (reshape(full.bed, held.from.x, held.from.z, { tool: "spoon", on: groundAt(held.before, held.from.x, held.from.z) })) held.load = full.load;
       return;
     }
     tips.done = Math.min(tips.done + seconds / TIPS, 1);

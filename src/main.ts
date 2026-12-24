@@ -90,7 +90,7 @@ letAge(tryouts.on("year"));
 const history = new History();
 /** For players who asked their computer for less movement. */
 const calm = askCalm();
-const sounds = createSounds(() => window.localStorage);
+const sounds = createSounds(() => window.localStorage, tryouts.on("touch"));
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
@@ -286,6 +286,7 @@ const dew = tryouts.on("dew") && vessel.water === undefined
         sounds.spray();
         lately.mist();
       },
+      wiped: sounds.wipe,
       look: () => look.now,
       hour: () => day?.hour() ?? hourOf(new Date()),
     })
