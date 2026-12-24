@@ -20,6 +20,8 @@ const LIGHT_MS = 1000;
 export interface Day extends Extra {
   /** The hour the player sees, when the light follows it. */
   hour(): number | undefined;
+  /** The hour they chose for this visit, or nothing while it is the present one. */
+  chosen(): number | undefined;
   /** How dark it is, from 0 by day to 1 at night. */
   night(): number;
   /** The landscape in the light of the hour, or nothing when it stays as it was made. */
@@ -32,9 +34,9 @@ export interface Day extends Extra {
   fly(seconds: number): void;
 }
 
-/** The experiment "day": the light follows the hour, and fireflies come out at night. `changed` is called when the light should be shown again. Without `follows`, only a film has hours. */
-export function createDay(state: JarState, items: ItemsView, scene: THREE.Scene, follows: boolean, changed: () => void): Day {
-  const control = follows ? createHourControl(changed) : undefined;
+/** The experiment "day": the light follows the hour, and fireflies come out at night. `changed` is called when the light should be shown again. Without `follows`, only a film has hours. `brought` is an hour that was chosen before this page opened. */
+export function createDay(state: JarState, items: ItemsView, scene: THREE.Scene, follows: boolean, changed: () => void, brought?: number): Day {
+  const control = follows ? createHourControl(changed, brought) : undefined;
   let held: number | undefined;
   let posed: number | undefined;
   const fireflies = createFireflies(
@@ -49,6 +51,7 @@ export function createDay(state: JarState, items: ItemsView, scene: THREE.Scene,
   let lit = performance.now();
   return {
     hour: () => control?.hour(),
+    chosen: () => control?.chosen(),
     night: () => night,
     light(look) {
       const hour = held ?? posed ?? control?.hour();

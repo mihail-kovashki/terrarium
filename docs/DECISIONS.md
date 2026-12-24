@@ -594,6 +594,11 @@ Plants have nearly grown up after ten days, and with `year` they only change ove
 - **What the player made stays free**: poured sand, paths, water, moss, stones and steep ground.
 - They come where the ground is soil or leaves and there are seasons. Heath, sand, snow, caves and the sea have none.
 - They are one mesh of at most some 30,000 triangles, worked out again only when something was moved or a quarter of a day has passed.
+## In the evening, what is told is shown in the last light
+
+Friends mostly come after dark, and in the playtest of 2026-12-24 the mushrooms that the news spoke of could hardly be seen. So the days that pass over the jar now stop at 18:36, when it is dark at the hour the player comes. What is told is seen in that light, and night falls over six seconds as the view goes back, or in two and a half for whoever goes on at once (`dusk` in `src/app/comeBack.ts`). A lamp of its own was the other idea, but one more light means new shaders for everything in the jar. Without news, and after a short evening away, the nights end where they did.
+
+An hour chosen under Time goes along to a tree and back after the `#` of the address (`hourAlong` in `src/app/hourControl.ts`). It is read once and taken out of the address, so it holds for this visit only.
 
 ## A jar keeps a page of itself at certain ages
 

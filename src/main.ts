@@ -28,7 +28,7 @@ import { createMomentSounds } from "./app/momentSounds";
 import { createVisitors } from "./app/extras/visitors";
 import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
-import { hourOf } from "./app/hourControl";
+import { hourBrought, hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
 import { keepFocusTrail } from "./app/focusTrail";
 import { forgetLook, keepLook } from "./app/lastLook";
@@ -352,7 +352,11 @@ const found = makeExtras(tryouts, {
 const mister = found.find((extra) => extra.mister)?.mister;
 /** A film shows other hours and seasons as well. */
 const films = tryouts.on("film");
-const day = tryouts.on("day") || films ? createDay(state, itemsView, scene, tryouts.on("day"), () => look.showLight()) : undefined;
+/** The way back from a tree leads to the shelf, at the hour that was chosen before. */
+const fromTree = window.location.hash.startsWith("#shelf");
+const hourBefore = fromTree ? hourBrought(window.location.hash) : undefined;
+if (fromTree) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+const day = tryouts.on("day") || films ? createDay(state, itemsView, scene, tryouts.on("day"), () => look.showLight(), hourBefore) : undefined;
 const seasons = tryouts.on("seasons") || films
   ? createSeasons(state, itemsView, scene, tryouts.on("seasons"), () => calm.matches, () => look.show())
   : undefined;
@@ -509,10 +513,6 @@ const steps = createSteps(history, settle, (position) => {
   arrange.refresh();
 });
 
-/** The way back from a tree leads to the shelf. */
-const fromTree = window.location.hash === "#shelf";
-if (fromTree) window.history.replaceState(null, "", window.location.pathname + window.location.search);
-
 /** All the jars side by side. */
 /** Saves a jar that can't be read exactly as it is kept. */
 const saveUnread = ({ text, since }: { text: string; since: number | undefined }) =>
@@ -534,6 +534,7 @@ const shelf = createShelf({
   // Whoever comes from tending a tree sees where it stands, whatever is switched on.
   hasTrees: tryouts.on("bonsai") || fromTree,
   hour: tryouts.on("evening") ? () => day?.hour() : undefined,
+  chosenHour: () => day?.chosen(),
 });
 document.querySelector("#see-shelf")!.addEventListener("click", () => {
   document.querySelector<HTMLDetailsElement>(".jar")!.open = false;

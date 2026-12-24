@@ -12,6 +12,7 @@ import { serialize } from "../sim/save";
 import type { JarState } from "../sim/state";
 import { ageOf } from "./age";
 import { download, share, sharesPictures } from "./download";
+import { hourAlong } from "./hourControl";
 import { createGlows, darkAt, lowSunAt, NIGHT_HOUR, NO_GLOWS, readGlows, type Glows } from "./evening";
 import { nameOfJar, renameJar } from "./names";
 import { outlineOf, treeOutline, wideOf } from "./shelfOutline";
@@ -43,6 +44,8 @@ interface Options {
   hasTrees: boolean;
   /** The hour whose light falls on the shelf, or nothing when it is always day there. */
   hour?: (() => number | undefined) | undefined;
+  /** The hour that was chosen instead of the present one. It goes along to a tree. */
+  chosenHour?(): number | undefined;
 }
 
 const ORDER_KEY = "terrarium.shelf";
@@ -291,7 +294,7 @@ export function createShelf(options: Options) {
     outline: () => treeOutline(TREE_WIDE, UNIT),
     key: `/shelf/tree-${tree.id}?of=${hashOf(JSON.stringify([tree.kind, tree.seed, tree.deeds, rememberedSeason(() => window.localStorage, tree.id)]))}-${Math.floor(tree.age / DAY_MS)}`,
     isOpen: false,
-    open: () => void goToTree(`tree=${tree.id}`),
+    open: () => void goToTree({ tree: String(tree.id) }, options.chosenHour?.()),
     draw: (wanted) => drawTree(tree, wanted),
     drawNight: (wanted) => drawTree(tree, wanted, NIGHT_HOUR).then((picture) => picture && { picture, ...NO_GLOWS }),
   });
@@ -406,7 +409,7 @@ export function createShelf(options: Options) {
       const says = document.createElement("small");
       says.textContent = SAYS[kind];
       button.append(says);
-      button.addEventListener("click", () => goToTree(`new=${kind}`));
+      button.addEventListener("click", () => goToTree({ new: kind }, options.chosenHour?.()));
       return button;
     });
     group.append(...kinds);
@@ -500,7 +503,7 @@ export function createShelf(options: Options) {
         options.startNew();
       }),
     ];
-    if (options.hasTrees) free.push(createFree("A new tree", (place) => (trees.length === 0 ? goToTree("") : chooseTree(place))));
+    if (options.hasTrees) free.push(createFree("A new tree", (place) => (trees.length === 0 ? goToTree({}, options.chosenHour?.()) : chooseTree(place))));
     list.replaceChildren(...cards.map(({ card }) => card), ...options.missing().map(createMissing), ...free);
     lookAt(list.querySelector<HTMLElement>("[aria-current]"));
     if (options.hour) {
@@ -599,6 +602,6 @@ function treeAge({ age, since }: Bonsai): string {
 }
 
 /** Trees have a page of their own, which reads after the # what is wanted. The switches in the address go along. */
-function goToTree(wanted: string): void {
-  window.location.assign(`bonsai.html${window.location.search}${wanted && `#${wanted}`}`);
+function goToTree(wanted: Record<string, string>, hour: number | undefined): void {
+  window.location.assign(`bonsai.html${window.location.search}#${new URLSearchParams({ ...wanted, ...hourAlong(hour) })}`);
 }

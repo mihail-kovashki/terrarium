@@ -4,7 +4,7 @@
  * touched by it. docs/BONSAI.md says what it is for.
  */
 import * as THREE from "three";
-import { hourOf } from "../app/hourControl";
+import { hourAlong, hourBrought, hourOf } from "../app/hourControl";
 import { keep, readKept } from "../app/kept";
 import { isWhole } from "../app/release";
 import { toolPicture } from "../app/toolPictures";
@@ -66,6 +66,8 @@ const WORDS: Record<Tool, string> = finger
 const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
 const canvas = element<HTMLCanvasElement>("scene");
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
+/** The hour that was chosen in the jar, when it was not the present one. */
+const chosenHour = hourBrought(window.location.hash);
 /** The shelf says after the # which of the trees it is, or which kind a new one should be. Without a word, it is the one that was tended last. */
 const wantedTree = (): { tree: Bonsai; full: boolean } => {
   const now = Date.now();
@@ -135,7 +137,7 @@ catchUp();
 save();
 if (bonsai.age - before > DAY_MS / 24) playTo(before, CATCH_UP_S);
 
-element<HTMLAnchorElement>("back").href = `./${window.location.search}#shelf`;
+element<HTMLAnchorElement>("back").href = `./${window.location.search}#${new URLSearchParams({ shelf: "", ...hourAlong(chosenHour) })}`;
 for (const name of Object.keys(WORDS)) element(name).insertAdjacentHTML("afterbegin", toolPicture(name));
 // Players let the tree grow in its own time, but whoever tries things out needs to see more of it.
 element("hurry").hidden = !isTried("hurry", window.location.search);
@@ -181,7 +183,7 @@ const evening = ["day", "together"].some((name) => isTried(name, window.location
 /** Shows the tree and the tray at the time of the year and of the day that it is for them, or for a picture by day and at another time of the year. */
 const turn = (year?: number) => {
   if (year !== undefined) return void stage.turn(year);
-  const look = stage.turn(seasons.year, evening ? hourOf(new Date()) : undefined);
+  const look = stage.turn(seasons.year, evening ? (chosenHour ?? hourOf(new Date())) : undefined);
   document.body.dataset.tone = needsLightWords(look) ? "dark" : "light";
   tree.year = seasons.year;
 };
