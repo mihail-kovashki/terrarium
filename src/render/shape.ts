@@ -4,7 +4,7 @@ import { RIPPLES_OF_LIGHT } from "./groundShader";
 import { addModel } from "../sim/shapes";
 import { addFlutter, clothOf } from "./flutter";
 import { addTurning, axisOf, motionOf, turningShadow, type Turning } from "./turning";
-import { leanly, when } from "./lean";
+import { leanly, type Abilities } from "./lean";
 import { shadeFoot } from "./shade";
 import type { InSeason } from "./seasons";
 import type { Shape } from "../sim/shapes/shape";
@@ -200,15 +200,15 @@ export function setMoss(geometry: THREE.BufferGeometry, amount: number, crept?: 
 let mossy = false;
 
 /** What the light and the weather may do to a thing. Most jars need only a little of it. */
-const abilities = (cushion: boolean) => ({
-  WET: when(() => wetness.wet.value.x > 0),
-  MOSSY: when(() => mossy),
+const abilities = (cushion: boolean): Abilities => ({
+  WET: () => wetness.wet.value.x > 0,
+  MOSSY: () => mossy,
   // This never changes, because a cushion is one from the start.
-  CUSHION: { most: cushion ? 1 : 0, now: () => (cushion ? 1 : 0) },
-  SEASONAL: when(() => season.value.lengthSq() > 0),
-  FOLDED: when(() => dusting.folded.value > 0),
-  DUSTED: when(() => dusting.dust.value > 0),
-  RIPPLED: when(() => dusting.underWater.value.x > 0 && dusting.underWater.value.y > 0),
+  CUSHION: () => cushion,
+  SEASONAL: () => season.value.lengthSq() > 0,
+  FOLDED: () => dusting.folded.value > 0,
+  DUSTED: () => dusting.dust.value > 0,
+  RIPPLED: () => dusting.underWater.value.x > 0 && dusting.underWater.value.y > 0,
 });
 
 /** Strength, pace and time of the wind. */
@@ -373,7 +373,7 @@ export function standIns(): THREE.Object3D {
   const group = new THREE.Group();
   // three.js prepares what is hidden as well, for the screen and for the reflection in water.
   group.visible = false;
-  group.add(...[MATERIALS.plain, shadeFoot(modelled)].map((material) => new THREE.Mesh(geometry, material)));
+  group.add(...[MATERIALS.plain, leanly(shadeFoot(modelled), abilities(false))].map((material) => new THREE.Mesh(geometry, material)));
   return group;
 }
 

@@ -1,101 +1,131 @@
 import * as THREE from "three";
 
 /**
- * What a material can do and whether it is needed now, by the name its shader knows it by. A number says how
- * much of it is needed, and `most` how much there can be. Asked before every picture, so it has to be quick.
+ * What a material can do and whether it is needed now, by the name its shader knows it by. Asked before every
+ * picture, so it has to be quick.
  */
-export interface Abilities {
-  readonly [name: string]: { most: number; now: () => number };
-}
+export type Abilities = Readonly<Record<string, () => boolean>>;
 
-/** Something that is needed or not. */
-export const when = (needed: () => boolean) => ({ most: 1, now: () => (needed() ? 1 : 0) });
+/** A shorter program is only made once the same has been needed for this long, so not while a jar is being planted. */
+const SETTLED_MS = 2000;
 
-/** A program with everything in it is made this long after the first picture, when there is time for it. */
-const SPARE_MS = 3000;
+/**
+ * Even a finished program costs a Mac about 0.1 s the first time something is drawn with it. That goes unseen while
+ * only leaves sway, so new ones wait for such a moment and come one at a time, this far apart.
+ */
+const APART_MS = 500;
+let resting = true;
+let latest = -Infinity;
+/** What was drawn with before, which costs nothing any more. */
+const drawnWith = new Set<string>();
 
-/** Programs that were made ahead, or are being made. They are shared by every material that asks for the same. */
+/** Says whether nothing is going on that would show a picture coming late. */
+export const letRest = (rests: boolean): void => void (resting = rests);
+
+/** Programs that were made beside the ones in use, and whether they are done. Every material that asks for the same shares them. */
 const ahead = new Map<string, { ready: boolean }>();
 /** Kept, because a program goes with the last material that has it. */
 const keepers: THREE.Material[] = [];
 
 /** Where a picture goes changes the program as well: the screen has other colours than the mirror in the water. */
-const placeOf = (renderer: THREE.WebGLRenderer) => (renderer.getRenderTarget() ? "picture" : "screen");
-
-/** Whether a program with `has` in it can stand in for one with `needs`. */
-const covers = (has: readonly number[], needs: readonly number[]) => needs.every((need, i) => has[i]! >= need);
+const placeOf = (renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget | null => renderer.getRenderTarget() as THREE.WebGLRenderTarget | null;
+const nameOf = (place: THREE.WebGLRenderTarget | null) => (place ? "picture" : "screen");
 
 /**
  * Leaves out of a material's program what does not show anywhere at the moment. A graphics card pays for what a
- * program might do and not only for what it does, close up about a fifth of the whole picture.
+ * program might do and not only for what it does.
  *
- * Each ability is a number in the shader, 0 when it is left out. The picture never depends on it: whoever asks
- * for an ability still asks the uniforms too. When something new is needed, a program with everything in it takes
- * over at once and the lean one is made meanwhile, so that no picture has to wait.
+ * It always begins with the whole program, the same for every jar, so that one can be prepared before anything is
+ * there. A shorter one is made in the background and takes over when it is done. As soon as something is needed that
+ * it lacks, the whole one is back, which is still there. So nobody waits for any of this.
+ *
+ * Each ability is 1 or 0 in the shader. The picture never depends on it: whoever asks for an ability still asks the
+ * uniforms too.
  */
 export function leanly<M extends THREE.Material>(material: M, abilities: Abilities): M {
   const names = Object.keys(abilities);
   const each = Object.values(abilities);
-  const all = each.map(({ most }) => most);
-  const needed = () => each.map(({ now }) => now());
+  const WHOLE = "1".repeat(each.length);
   const before = material.onBeforeCompile;
   const plainKey = material.customProgramCacheKey;
-  const { map, vertexColors, side } = material as M & { map?: THREE.Texture | null };
-  const keyOf = (parts: readonly number[]) => `${plainKey.call(material)} with ${parts.join()}`;
-
-  const dress = (one: THREE.Material, parts: () => readonly number[]) => {
+  const { map, normalMap, vertexColors, side } = material as M & { map?: THREE.Texture | null; normalMap?: THREE.Texture | null };
+  const kind = `${!!map} ${!!normalMap} ${vertexColors} ${side}`;
+  /** `parts` has a 1 or a 0 for each ability. */
+  const dress = (one: THREE.Material, parts: () => string) => {
     one.onBeforeCompile = (shader, renderer) => {
       before.call(one, shader, renderer);
-      const defines = names.map((name, i) => `#define ${name} ${parts()[i]}\n`).join("");
-      shader.fragmentShader = defines + shader.fragmentShader;
+      shader.fragmentShader = names.map((name, i) => `#define ${name} ${parts()[i]}\n`).join("") + shader.fragmentShader;
     };
-    one.customProgramCacheKey = () => keyOf(parts());
+    one.customProgramCacheKey = () => `${plainKey.call(material)} with ${parts()}`;
   };
-  let used: readonly number[] | undefined;
-  dress(material, () => (used ??= needed()));
 
-  const places = new Set<string>();
-  const nameOf = (parts: readonly number[], place: string) => `${keyOf(parts)} ${!!map} ${vertexColors} ${side} ${place}`;
-  const ready = (parts: readonly number[]) => [...places].every((place) => ahead.get(nameOf(parts, place))?.ready);
-  /** Makes a program beside the one in use. */
-  const prepare = (parts: readonly number[], place: string, renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, geometry: THREE.BufferGeometry, wait: number) => {
-    const name = nameOf(parts, place);
-    if (ahead.has(name)) return;
-    const made = { ready: false };
-    ahead.set(name, made);
-    // Not now, because a picture is being drawn.
-    setTimeout(() => {
-      const copy = material.clone();
-      dress(copy, () => parts);
-      keepers.push(copy);
-      const target = renderer.getRenderTarget();
-      renderer.setRenderTarget(place === "screen" ? null : small());
-      const making = renderer.compileAsync(new THREE.Mesh(geometry, copy), camera, scene);
-      renderer.setRenderTarget(target);
-      void making.then(() => void (made.ready = true));
-    }, wait);
+  let used = WHOLE;
+  dress(material, () => used);
+  let wanted = WHOLE;
+  let since = 0;
+  /** Everywhere this is drawn. A program is only there once it is there for all of them. */
+  const places = new Map<string, THREE.WebGLRenderTarget | null>();
+  const known = (parts: string, place: string) => `${plainKey.call(material)} ${kind} ${parts} ${place}`;
+
+  /** Makes a program beside the one in use, and says whether it is done. */
+  const prepared = (parts: string, renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, geometry: THREE.BufferGeometry): boolean => {
+    let ready = true;
+    for (const [name, place] of places) {
+      const key = known(parts, name);
+      const made = ahead.get(key);
+      if (made?.ready) continue;
+      ready = false;
+      if (made) continue;
+      const making = { ready: false };
+      ahead.set(key, making);
+      // Not now, because a picture is being drawn.
+      setTimeout(() => {
+        const copy = material.clone();
+        dress(copy, () => parts);
+        keepers.push(copy);
+        const current = renderer.getRenderTarget();
+        renderer.setRenderTarget(place);
+        const done = renderer.compileAsync(new THREE.Mesh(geometry, copy), camera, scene);
+        renderer.setRenderTarget(current);
+        void done.then(() => void (making.ready = true));
+      });
+    }
+    return ready;
   };
 
   material.onBeforeRender = (renderer, scene, camera, geometry) => {
     const place = placeOf(renderer);
-    if (!places.has(place)) {
-      places.add(place);
-      prepare(all, place, renderer, scene, camera, geometry, SPARE_MS);
+    if (!places.has(nameOf(place))) {
+      places.set(nameOf(place), place);
+      if (used === WHOLE) ahead.set(known(WHOLE, nameOf(place)), { ready: true });
+      // It has to be there as well, for when it is needed again.
+      else prepared(WHOLE, renderer, scene, camera, geometry);
     }
-    let same = true;
-    for (let i = 0; i < each.length; i++) if (each[i]!.now() !== used?.[i]) same = false;
-    if (same) return;
-    const needs = needed();
-    for (const one of places) prepare(needs, one, renderer, scene, camera, geometry, 0);
-    if (ready(needs)) used = needs;
-    else if (used && covers(used, needs)) return;
-    // Without either, this picture waits, as it would for anything that is seen for the first time.
-    else used = ready(all) ? all : needs;
+    let [changed, lacks] = [false, false];
+    for (let i = 0; i < each.length; i++) {
+      const needs = each[i]!();
+      if (needs !== (wanted[i] === "1")) changed = true;
+      if (needs && used[i] === "0") lacks = true;
+    }
+    const now = performance.now();
+    if (changed) {
+      wanted = each.map((needs) => (needs() ? "1" : "0")).join("");
+      since = now;
+    }
+    let next = used;
+    if (lacks) next = WHOLE;
+    else if (wanted !== used && now - since > SETTLED_MS && prepared(wanted, renderer, scene, camera, geometry)) {
+      const keys = [...places.keys()].map((one) => known(wanted, one));
+      if (!keys.every((key) => drawnWith.has(key))) {
+        if (!resting || now - latest < APART_MS) return;
+        latest = now;
+        for (const key of keys) drawnWith.add(key);
+      }
+      next = wanted;
+    }
+    if (next === used) return;
+    used = next;
     material.needsUpdate = true;
   };
   return material;
 }
-
-/** Only says that a program is for a picture and not for the screen. */
-let one: THREE.WebGLRenderTarget | undefined;
-const small = () => (one ??= new THREE.WebGLRenderTarget(1, 1));

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Vessel } from "../sim/vessel";
 import { goAround } from "./around";
 import { DEW_FUNCTIONS, DEW_ON_GLASS, dewUniforms } from "./dew";
-import { leanly, when } from "./lean";
+import { leanly } from "./lean";
 import { SHADER_NOISE } from "./noise";
 import { modelLoader, unpacked } from "./packed";
 
@@ -232,5 +232,5 @@ function createMaterial(side: THREE.Side): THREE.Material {
       );
   };
   // Neither shows on the far wall.
-  return side === THREE.FrontSide ? leanly(material, { RAINY: when(() => rain.value.x > 0), DEWY: when(() => dewUniforms.dewShown.value > 0) }) : material;
+  return side === THREE.FrontSide ? leanly(material, { RAINY: () => rain.value.x > 0, DEWY: () => dewUniforms.dewShown.value > 0 }) : material;
 }

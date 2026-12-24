@@ -63,6 +63,7 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
+import { letRest } from "./render/lean";
 import { blow, loadModels, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
@@ -639,6 +640,8 @@ const extras: readonly Extra[] = [seasons, visitors, life, residents, ...found, 
 
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
+/** After this long without the player doing anything, a picture may come a little late. */
+const SETTLED_MS = 1000;
 /** Snow, leaves and plants in the wind move for this long after the player last did something, and then rest. */
 const LIVELY_MS = 60_000;
 const SETTLE_MS = 6000;
@@ -715,6 +718,7 @@ renderer.setAnimationLoop((now) => {
   handles.follow();
   exactPanel.refresh();
   precise.follow();
+  letRest(!wanted.includes(NOW) && quiet > SETTLED_MS);
   renderer.render(scene, orbit.camera);
   if (acting || frame.busy || turning) changedLook = true;
   else if (bench && changedLook && quiet > PORTRAIT_AFTER_MS && !ground.inHand()) {
