@@ -220,7 +220,16 @@ export function createExactPanel(tool: ArrangeTool, sizeOf: (item: Item) => stri
       shapeButtons = offered.map(({ model, label }) => {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = label;
+        button.append(label);
+        if (model) {
+          // Made only now, so nothing is fetched for whoever never opens this.
+          const picture = document.createElement("img");
+          picture.src = `thumbs/${model}.webp`;
+          picture.alt = "";
+          picture.draggable = false;
+          picture.addEventListener("error", () => picture.remove());
+          button.prepend(picture);
+        }
         button.title = model ? `The shape called ${label}` : "A different one each time";
         button.addEventListener("click", () => pickShape(model));
         return { model, button };

@@ -244,7 +244,7 @@ export class ItemsView {
       mesh.scale.set(scale * (1 - stretch / 2), scale * (1 + stretch), scale * (1 - stretch / 2));
       if (node.moss !== item.moss || node.crept !== node.creep) {
         node.moss = item.moss;
-        node.crept = spread(node.crept, node.creep, 1 - Math.exp(-DRAPE * seconds));
+        if (node.crept !== node.creep) node.crept = spread(node.crept, node.creep, 1 - Math.exp(-DRAPE * seconds));
         setMoss(mesh.geometry, item.moss, node.crept);
         busy = true;
       }
