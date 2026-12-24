@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { familiesOf, FOR_THIS_PLACE, groupsOf, inFamily, inGroup, matching } from "../src/app/catalogue";
+import { LATEST, withLatest } from "../src/app/itemBar";
 import { FAMILIES, modelsOf } from "../src/app/models";
 import { offers } from "../src/app/offers";
 
@@ -69,5 +70,21 @@ describe("the small pictures", () => {
     const wanted = FAMILIES.filter(({ shapes }) => shapes.length > 1).flatMap(modelsOf);
     const missing = wanted.filter((model) => !drawn.includes(`../public/thumbs/${model}.webp`));
     expect(missing, "python3 assets-src/build.py --pictures makes them").toEqual([]);
+  });
+});
+
+describe("what was taken from the catalogue last", () => {
+  const { first, more } = offers("forest");
+  const taken = more.slice(0, 5);
+
+  it("stays at hand, newest first, and only a few of it", () => {
+    const latest = taken.reduce<readonly (typeof taken)[number][]>((list, offer) => withLatest(list, offer, first), []);
+    expect(names(latest)).toEqual(names(taken.slice(-LATEST).reverse()));
+  });
+
+  it("moves nothing that is in the bar already", () => {
+    const latest = [taken[0]!, taken[1]!];
+    expect(withLatest(latest, taken[1]!, first)).toBe(latest);
+    expect(withLatest(latest, first[0]!, first)).toBe(latest);
   });
 });

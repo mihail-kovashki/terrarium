@@ -26,7 +26,7 @@ The shapes in the picture were cut by a script that made six visits, nine days a
 | Clip | A stroke over the leaves shortens the twigs, which then grow denser |
 | Wire | Bends a branch. It gives way slowly, thick wood more slowly than thin, so it wants a patient hand. The copper wire comes off by itself after twelve days, and the branch stays |
 
-With a finger, holding a branch shows the shears a little above the finger. Sliding moves them, lifting cuts, and a second finger calls it off. A quick tap only shows what would fall, and a second tap cuts it. Two fingers always look around and never work on the tree.
+With a finger, holding a branch shows the shears a little above the finger. Sliding moves them, lifting cuts, and a second finger calls it off. A quick tap only shows what would fall, and a second tap cuts it. Two fingers always look around and never work on the tree. With Wire, a tap lights the branch that would bend and leaves it lit. Holding there bends that one, and another tap chooses anew, because under a finger nobody sees which branch they hit.
 
 ![Shears over a branch, a branch being bent, and the same on a phone](pr/bonsai-tools.jpg)
 

@@ -205,6 +205,28 @@ body:has(.pictures:not([hidden])) :is(.bar, #words, #again, #season) {
   }
 
   #words {
-    bottom: 130px;
+    bottom: 146px;
+  }
+}
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  :is(.bar, #season, .pictures .does) button,
+  #again {
+    min-height: 44px;
+  }
+
+  /* The place that was tapped last counts as pointed at, and would hide which tool is chosen. */
+  .bar button[aria-pressed="true"]:hover:not(:disabled) {
+    background: #6c7f58;
+  }
+
+  #back {
+    top: 8px;
+    padding: 12px 0;
+  }
+
+  #again {
+    top: 8px;
   }
 }
