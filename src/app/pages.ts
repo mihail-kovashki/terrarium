@@ -158,6 +158,7 @@ export function createPages({ renderer, state, putDown, dress, changed, atDusk }
     let tallest = 0;
     const tried = new Set<Leaf>();
     for (;;) {
+      if (!still()) break;
       if (tried.size === 1) await tell(still);
       if (!still()) break;
       const waiting = leaves.filter((leaf) => !tried.has(leaf));
