@@ -733,6 +733,28 @@ body:has(#hint:not([hidden])) #views {
   color: #75725f;
 }
 
+/* One of two, beside the title, because it goes for every landscape below. */
+#chooser-begin:not([hidden]) {
+  position: absolute;
+  top: 24px;
+  right: 76px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #e9e4d6;
+}
+
+#chooser-begin button {
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 #chooser-vessels:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
@@ -799,6 +821,7 @@ body:has(#hint:not([hidden])) #views {
   background: #e4e0d2;
 }
 
+#chooser-begin button[aria-pressed="true"],
 #chooser-moods button[aria-pressed="true"],
 #chooser-vessels button[aria-pressed="true"] {
   background: #6c7f58;
@@ -917,6 +940,15 @@ body:has(#hint:not([hidden])) #views {
     flex-shrink: 0;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+
+  #chooser-begin:not([hidden]) {
+    position: static;
+    margin-top: 12px;
+  }
+
+  #chooser-begin button {
+    flex: 1;
   }
 
   #chooser-vessels:not([hidden]) {
