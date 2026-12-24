@@ -688,6 +688,15 @@
     padding: 0;
   }
 
+  /* How it starts and in which glass share a row. */
+  .benched #chooser #chooser-begin button {
+    padding-inline: 11px;
+  }
+
+  .benched #chooser #chooser-glass {
+    padding-right: 10px;
+  }
+
   .benched .cards.large {
     grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   }
@@ -779,6 +788,11 @@
     left: 8px;
   }
 
+  /* The menu reaches over the tray, whose words would show through. */
+  .benched .jar[open] {
+    background: #f6f3ea;
+  }
+
   .benched .jar strong {
     max-width: 118px;
   }
@@ -803,6 +817,44 @@
 
   .benched #exact {
     top: 82px;
+  }
+}
+
+/* Undo above the list of steps, so that the tray keeps its width. */
+@media (max-width: 480px) {
+  .benched #bench-ends {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: auto auto;
+    align-content: center;
+  }
+
+  .benched #bench-ends > #more {
+    grid-row: span 2;
+    align-self: center;
+  }
+
+  /* On its own it stands in the middle. */
+  .benched #bench-ends:has(#redo[hidden]):has(#steps[hidden]) > #undo {
+    grid-row: span 2;
+  }
+
+  /* The list has what was undone as well. */
+  .benched #bench-ends:has(#steps:not([hidden])) > #redo {
+    display: none;
+  }
+
+  .benched #bench #bench-ends .icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  #bench #hour input {
+    width: 88px;
+  }
+
+  #bench #water {
+    width: 96px;
   }
 }
 
@@ -945,6 +997,12 @@
 
   .benched #chooser header {
     padding-block: 12px 8px;
+  }
+
+  /* The two buttons beside it say the same. */
+  .benched #chooser h2 {
+    position: absolute;
+    clip-path: inset(50%);
   }
 
   .benched #chooser-moods {
