@@ -12,7 +12,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Aquarium | A long glass tank instead of the jar, chosen when starting a new one, with a few small fish. Behind the switch `tank` | Trying out |
 | Water | A level, set with a slider beside the brushes, from a small pool to a full jar. Behind the switch `water` | Trying out |
 | Mister | Spray the glass and the leaves, and wipe the glass with a finger. Fine dew gathers by itself in the morning. Behind the switch `dew` | Trying out |
-| By hand | Tweezers that plant, turn and press in with one press, and a spoon that carries ground. Behind the switch `hands` | Trying out |
+| By hand | Tweezers that plant, turn and press in with one press, a spoon that carries ground, and a rake that draws lines in it. Behind the switch `hands` | Trying out |
 | Views | The whole jar, front, above and close-up, a double click to look closer, and views to come back to | Built |
 | Pictures | Soft focus, frames, a postcard with name and age, large files | Built |
 | Pose | Tilt freely, bury and lift | Built |
@@ -61,6 +61,8 @@ With the switch `hands` on, tweezers hold whatever plant is in hand. A click pla
 
 The spoon is the first of the brushes. Dragging carries a spoonful from one place to another, a click adds one of the chosen material, and letting go beside the ground takes it out of the jar. Each is one step to undo. For whole hills the other brushes are quicker.
 
+The rake follows the pointer as if on a short string, which rounds off its way, and slides around stones, so that lines run around them in rings. Working on the ground wipes the lines away there. Moss and gravel don't take them.
+
 ## Views
 
 `H` shows the whole jar, `V` the front, `T` from above and `F` goes closer to what is chosen. A double click looks closer at that spot, and beside the jar it goes back to the whole. Dragging with the right button moves sideways. The bookmark keeps the present view as a number to come back to, and a right click on the number forgets it.
@@ -106,10 +108,14 @@ They are off until someone chooses "Precise tools" under Jar or presses `E`, and
 
 `L`, "Your other jars" among the buttons of "Start a new jar", or "Your shelf" under Jar, shows all jars side by side as they look today. A click opens one, its paper label can be written on, and the empty place at the end starts a new jar.
 
+## What a jar remembers
+
+Behind the switch `remember` (Time, "Still being tried"). "What it remembers" under Jar shows the jar as it was after its first day, a week, a month and each year, and today, always from the same side. Every page has room for a few words. The arrow keys turn the pages and Escape closes them. What is written today moves to the next page when the jar gets there.
+
 ## By touch and by keyboard
 
 - **One finger** drags things, works with a brush and turns the jar from an empty spot. A thing out of the bar hangs a little above the finger. Swiping along the bar scrolls it, and pulling upwards takes something out
 - **Two fingers** turn and zoom, and take back what the first one had just begun
 - **A long press** adds a thing to what is chosen, as Shift does. On the number of a kept view it forgets the view
 - **Keyboard:** `N` and Shift with `N` go from thing to thing, and the arrows then move it. With nothing chosen they turn the jar, and `-` and `=` zoom. Among the brushes, the arrows move the brush and Space works with it. What was done or chosen is said to a screen reader
-- A phone or tablet that can't keep up draws less sharply after about a second. A computer never does
+- Where drawing can't keep up, it becomes a little less sharp: after about a second on a phone or tablet, and after three on a computer

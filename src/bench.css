@@ -211,7 +211,7 @@
   background: #f6f3eaf2;
 }
 
-.benched #hint {
+.benched :is(#hint, #noticed) {
   bottom: calc(var(--bench-top, 106px) + 12px);
 }
 
