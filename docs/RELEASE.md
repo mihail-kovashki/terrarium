@@ -39,4 +39,5 @@ Rehearsed on 24 December 2026 with two frozen versions at one address, several j
 - **Keep the names of models and sounds.** A page can stay open while the version changes. The files of the game itself are named anew each time, so the old ones are gone. The small parts that a page needs later are therefore fetched as soon as the jar is showing. Models and sounds are fetched when they are wanted, by names that stay.
 - A page that the browser had kept may ask for files that are gone. It then loads once more by itself, and says so only if that doesn't help.
 - An open page notices when another one saves the jar, puts work of its own on the shelf and loads the newer version.
+- Should an older version ever meet a jar in a newer format, it says that the jar is kept and shows an empty one. The jar is on the shelf again once the newer version is back.
 - `npm run smoke` checks the first two.

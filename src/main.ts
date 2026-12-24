@@ -683,7 +683,7 @@ if (lost) notice.say(lost, []);
 if (jar.unread) {
   notice.say(
     jar.unread === "newer"
-      ? "Your jar was last opened in a newer version of the game, so this one can't show it. It is kept, and is on your shelf again once the newer version is back."
+      ? "Your jar is kept, but only the newer version of the game can show it."
       : "Your jar couldn't be read, so here is an empty one. Yours is kept as it was.",
     [],
   );
