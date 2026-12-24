@@ -439,3 +439,13 @@ Without graphics, or when the game's files don't arrive, the page says so (`src/
 ## Safari's players hear once about copies
 
 With the switch `copies`, a player in Safari reads one line about saving a copy, when their jar is three days old, and never again (`src/app/copyHint.ts`). It waits until nothing else is being said. It doesn't suggest adding the game to the Dock, though such a web app is said to be spared from clearing: Safari [does not copy local storage](https://developer.apple.com/videos/play/wwdc2023/10120/) into it, so the player would find an empty jar there. Not tested in real Safari.
+
+## A tool in the hand saves steps
+
+Working by hand (the switch `hands`) is only worth keeping if it is still pleasant at the tenth plant. So tweezers add no step: one press plants, turns and presses in, which otherwise takes a click, a second click and two buttons, and a plain click plants as before. Nothing can be dropped, spilled or missed. The tweezers and the spoon are drawn in code while they are being tried.
+
+A spoonful keeps its size wherever it goes. While it fills and while it tips out, the ground is always worked out from how it was before, so nothing adds up from picture to picture. One pull with the usual brush raises as much ground as about eight spoonfuls, which is why the spoon stands beside the brushes and does not replace them.
+
+## The jar grows before your eyes when you return
+
+With the switch `return` the plants are drawn as they were when the jar was last saved, and then as they grow to today. Growth slows down with age, so playing the time evenly would show all of it in the first moment after two months away. `ageBetween` therefore spreads the change evenly and not the time. Only the drawing waits, and the jar can be used from the first moment. The first click, key or scroll does what it always does, and the plants catch up in the usual way, which takes about a second.
