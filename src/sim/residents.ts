@@ -13,6 +13,13 @@ const MOUSE: readonly Doing[] = [
   { model: "ornament-mouse-scarf", from: 7, to: 17 },
   { model: "ornament-mouse-reading", from: 17, to: 7 },
 ];
+// In a dry place it keeps out of the worst heat.
+const TORTOISE: readonly Doing[] = [
+  { model: "ornament-tortoise-looking", from: 7, to: 12 },
+  { model: "ornament-tortoise-resting", from: 12, to: 15 },
+  { model: "ornament-tortoise-looking", from: 15, to: 19 },
+  { model: "ornament-tortoise-resting", from: 19, to: 7 },
+];
 
 /**
  * What the small figures are found doing, by the hour, for each way in which
@@ -25,6 +32,8 @@ const DAYS: Readonly<Record<string, readonly Doing[]>> = {
   "ornament-hedgehog-lantern": HEDGEHOG,
   "ornament-mouse-scarf": MOUSE,
   "ornament-mouse-reading": MOUSE,
+  "ornament-tortoise-looking": TORTOISE,
+  "ornament-tortoise-resting": TORTOISE,
   // Away from the sun at noon, and asleep on its feet at night.
   "ornament-frog-fishing": [
     { model: "ornament-frog-fishing", from: 5, to: 11 },

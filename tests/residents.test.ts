@@ -13,14 +13,18 @@ describe("small figures", () => {
     expect(foundAt(null, 3)).toBeUndefined();
   });
 
+  it("rest at noon and at night when they are a tortoise", () => {
+    expect([6, 9, 13, 16, 20].map((hour) => foundAt("ornament-tortoise-resting", hour)?.split("-").at(-1))).toEqual(["resting", "looking", "resting", "looking", "resting"]);
+  });
+
   it("keep to the pose that suits the spot chosen for them", () => {
     expect(posesOf("ornament-mouse-sipping")).toEqual([]);
     expect(posesOf("ornament-frog-umbrella")).toEqual([]);
   });
 
   it("have a model for everything they do", () => {
-    const models = ["ornament-hedgehog-asleep", "ornament-mouse-scarf", "ornament-frog-fishing"].flatMap(posesOf);
-    expect(models).toHaveLength(6);
+    const models = ["ornament-hedgehog-asleep", "ornament-mouse-scarf", "ornament-frog-fishing", "ornament-tortoise-looking"].flatMap(posesOf);
+    expect(models).toHaveLength(8);
     for (const model of models) expect(footprints).toHaveProperty(model);
   });
 
