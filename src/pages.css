@@ -99,7 +99,8 @@
   background: none;
 }
 
-#pages-save {
+#pages-save,
+#pages #watch {
   justify-self: start;
   margin-top: 6px;
   padding: 8px 14px;
@@ -112,11 +113,13 @@
   cursor: pointer;
 }
 
-#pages-save:hover {
+#pages-save:hover,
+#pages #watch:hover {
   background: #d8e0c5;
 }
 
-#pages-save[hidden] {
+#pages-save[hidden],
+#pages #watch:is([hidden], :disabled) {
   display: none;
 }
 

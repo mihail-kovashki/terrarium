@@ -696,6 +696,7 @@ if (jar.unread) {
   welcome = createWelcome({
     state,
     others: jar.hasBefore(),
+    sawGrowth: comeBack?.on ?? false,
     plant: () => void startPlanted(),
     chooseLandscape: jarMenu.choose,
     notice,

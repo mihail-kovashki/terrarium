@@ -9,6 +9,11 @@ What a Blender model has to keep to. Plants are made in code and keep to the pal
 - **Material:** roughness about 0.88 and no metal. Some of the shade in cracks is painted into the colour, because the game's lights cannot reach it.
 - **Colour:** muted, so that the plants stay the brightest thing in the jar.
 
+## Windows and menus
+
+- **Leaving:** a window that lies over the jar has a × in its corner. A mode in which the jar itself is used, such as taking a picture, has Done in its bar. There is no third way.
+- **One voice:** only one line speaks to the player at a time, and none while a menu or a window is open (`src/app/quiet.ts`). It stands above whatever a tool shows, and never under it.
+
 ## Landscapes
 
 Starting colours, from the mock-ups the owner saw on 2026-12-23. Each may be adjusted when its landscape is built, with a picture for the owner. The forest is built, and `src/landscapes/forest.ts` has its exact values.
