@@ -53,7 +53,11 @@ await page.addInitScript(() => {
   };
 });
 
+/** Models that are still on their way when the page is left would be reported as broken by some browsers. */
+const arrived = () => page.waitForLoadState("networkidle").then(() => page.waitForTimeout(500));
+
 const open = async (search = "") => {
+  await arrived();
   await page.goto(address + search);
   await page.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
   await page.evaluate(() => window.frames(2));
@@ -105,6 +109,7 @@ try {
   await page.locator("#more").click({ timeout: 5_000 });
   await page.locator("#tiles button").first().click({ timeout: 5_000 });
   check("the bench shows everything there is, and something can be taken from it", await page.evaluate(() => document.querySelector("#catalogue").hidden));
+  await arrived();
 } catch (error) {
   problems.push(String(error));
   problems.push(`The page says: ${await page.evaluate(() => document.querySelector("#trouble")?.innerText || document.body.innerText).catch(() => "nothing")}`);
