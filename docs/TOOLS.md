@@ -12,7 +12,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Aquarium | A long glass tank instead of the jar, chosen when starting a new one, with a few small fish. Behind the switch `tank` | Trying out |
 | Water | A level, set with a slider beside the brushes, from a small pool to a full jar. Behind the switch `water` | Trying out |
 | Mister | Spray the glass and the leaves, and wipe the glass with a finger. Fine dew gathers by itself in the morning. Behind the switch `dew` | Trying out |
-| By hand | Tweezers that plant, turn and press in with one press, and a spoon that carries ground. Behind the switch `hands` | Trying out |
+| By hand | Tweezers that plant, turn and press in with one press, a spoon that carries ground, and a rake that draws lines in it. Behind the switch `hands` | Trying out |
 | Views | The whole jar, front, above and close-up, a double click to look closer, and views to come back to | Built |
 | Pictures | Soft focus, frames, a postcard with name and age, large files | Built |
 | Pose | Tilt freely, bury and lift | Built |
@@ -60,6 +60,8 @@ With the experiment on, Water sets how high the water stands. Pressing the groun
 With the switch `hands` on, tweezers hold whatever plant is in hand. A click plants as always. Pressing and holding sets it down, dragging sideways then turns it, dragging down presses it into the ground, and letting go is the end of it. Rocks and wood follow the same press without tweezers. Beside the jar, a drag still turns the view.
 
 The spoon is the first of the brushes. Dragging carries a spoonful from one place to another, a click adds one of the chosen material, and letting go beside the ground takes it out of the jar. Each is one step to undo. For whole hills the other brushes are quicker.
+
+The rake follows the pointer as if on a short string, which rounds off its way, and slides around stones, so that lines run around them in rings. Working on the ground wipes the lines away there. Moss and gravel don't take them.
 
 ## Views
 

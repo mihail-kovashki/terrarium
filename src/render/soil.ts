@@ -14,6 +14,7 @@ import { createPouredUniforms, colorOfLayers, POURED_FUNCTIONS } from "./pouredS
 import type { Layer } from "../sim/layers";
 import type { Line, LinePoint } from "../sim/lines";
 import { FLOOR, innerRadiusAt } from "../sim/vessel";
+import type { Furrow } from "../sim/rake";
 import { goAround, spread, wayAround } from "./around";
 import { SOIL, soilSampler, type Soil } from "../sim/soil";
 
@@ -29,7 +30,9 @@ export interface SoilView {
   dispose(): void;
   update(soil: Soil): void;
   /** Shows what was poured or painted on the ground. */
-  lay(layers: readonly Layer[], lines: readonly Line[]): void;
+  lay(layers: readonly Layer[], lines: readonly Line[], furrows: readonly Furrow[]): void;
+  /** The furrows that later ones have not covered. */
+  seen(furrows: readonly Furrow[]): readonly Furrow[];
   /** The place at the glass that a ray met, or undefined where it met the ground elsewhere. */
   atGlass(hit: THREE.Intersection): LinePoint | undefined;
   /** Gives the ground the look of a landscape, without changing its shape. */
@@ -139,9 +142,11 @@ export function createSoilView(soil: Soil): SoilView {
       poured.dispose();
     },
     update,
-    lay(layers, lines) {
+    seen: poured.seen,
+    lay(layers, lines, furrows) {
       poured.lay(layers);
       poured.draw(lines);
+      poured.rake(furrows);
     },
     atGlass({ face, point }) {
       // The rows after the last ring are the side.
