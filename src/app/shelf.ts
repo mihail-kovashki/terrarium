@@ -173,23 +173,27 @@ export function createShelf(options: Options) {
       { place, image, key: place.key, night: false },
     ]);
     const wanting: Shot[] = [];
+    /** Pictures of the open jar from before the player changed something in it. */
+    const wrong = new Set<Shot>();
     for (const shot of shots) {
       const { key } = shot;
       let fresh: Response | undefined;
       try {
         fresh = await kept?.match(key);
         const any = fresh ?? (await kept?.match(key, { ignoreSearch: true }));
-        if (any) showPicture(shot, await any.blob(), readGlows(any.headers.get(GLOWS)));
+        // Whoever has just planted something looks for it. A jar that only grew may show how it was yesterday until it is drawn.
+        if (!fresh && any && shot.place.isOpen && (await kept!.keys(key, { ignoreSearch: true })).every(({ url }) => !isSameButOlder(url, key))) wrong.add(shot);
+        else if (any) showPicture(shot, await any.blob(), readGlows(any.headers.get(GLOWS)));
       } catch {
         // Every picture is taken anew then.
         kept = undefined;
       }
       if (!fresh && (shot.night || dark < 1)) wanting.push(shot);
     }
-    // Those in sight come first.
+    // What has no right picture comes first, and then those in sight.
     const middle = window.innerHeight / 2;
     const far = (image: HTMLImageElement) => Math.abs(image.getBoundingClientRect().top + image.clientHeight / 2 - middle);
-    wanting.sort((a, b) => far(a.image) - far(b.image));
+    wanting.sort((a, b) => Number(wrong.has(b)) - Number(wrong.has(a)) || far(a.image) - far(b.image));
     for (const shot of wanting) {
       const { place, image, key, night } = shot;
       await new Promise((done) => window.setTimeout(done, PAUSE));
@@ -451,11 +455,17 @@ export function createShelf(options: Options) {
 }
 
 /** Changes whenever the jar would look different, and once a day because it grows. */
-function keyOf(state: JarState): string {
+export function keyOf(state: JarState): string {
   const still = { ...state, age: 0, finds: [], livedTo: 0, pages: [], words: "", lastSeen: 0, nextId: 0, view: state.soil.vessel.view, items: state.items.map((item) => ({ ...item, age: 0 })) };
   const text = serialize(still);
   const day = Math.floor(Math.max(0, ...state.items.map(({ age }) => age)) / DAY_MS);
   return `/shelf/${state.seed}?of=${hashOf(text)}-${day}`;
+}
+
+/** Whether two keys are of a jar with the same things in it, on whatever day. */
+export function isSameButOlder(one: string, other: string): boolean {
+  const things = (key: string) => key.slice(key.indexOf("?of="), key.lastIndexOf("-"));
+  return things(one) === things(other);
 }
 
 function hashOf(text: string): number {
