@@ -23,9 +23,10 @@ Under **Time** there is a way to let days pass at once, and a list of experiment
 |---|---|
 | `npm run check` | types, tests and build |
 | `npm run smoke` | plays the built game for a moment in a real browser, and measures the first download |
+| `npm run play:random` | plays whole games at random with every experiment on, and checks undo, redo and saving. Run it after large changes |
 | `npm run pictures` | takes a picture of every landscape into `pictures/` |
 
-`npm run smoke` and `npm run pictures` need Playwright, which is not among the game's own packages.
+`npm run smoke`, `npm run play:random` and `npm run pictures` need Playwright, which is not among the game's own packages.
 
 - [`docs/BRIEF.md`](docs/BRIEF.md): what the game should be. Start here
 - [`docs/LANDSCAPES.md`](docs/LANDSCAPES.md), [`docs/MODELS.md`](docs/MODELS.md) and [`docs/TOOLS.md`](docs/TOOLS.md): what is built and what is planned
