@@ -71,6 +71,7 @@ else stage.dress(landscape);
 setMoonlight(day && day.look !== landscape ? day.night : 0);
 const soil = createSoilView(state.soil);
 soil.lay(state.layers, state.lines, state.furrows);
+soil.tread(state.trails, state.age);
 soil.dress(landscape);
 const air = createAir(state.soil, params.has("game"));
 // In the game the reflection in water comes a little after the jar, so it is not in this picture.
@@ -93,7 +94,7 @@ for (let i = 0; i < 400 && items.step(state.soil, 0.05); i++);
 const scatter = createScatterView();
 scatter.step(state.scatter, items.lying.tops);
 const carpet = createCarpetView(state.soil.vessel);
-carpet.step(state.layers, items.lying.tops);
+carpet.step(state.layers, items.lying.tops, soil.wornAt, false);
 stage.scene.add(scatter.group, carpet.mesh);
 if ("strewn" in landscape) {
   const seasonal = createSeasonal(vessel, state.seed);

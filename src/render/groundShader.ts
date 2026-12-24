@@ -21,8 +21,12 @@ const vectors = (count: number) => ({ value: Array.from({ length: count }, () =>
 export function createGroundUniforms() {
   return {
     crumbColor: { value: new THREE.Color() },
+    /** What comes to light where nothing grows any more. */
+    earth: { value: new THREE.Color() },
     /** How much crumbs show, how fine the ground is, and how it shines. */
     grain: { value: new THREE.Vector3(0, 1, 0) },
+    /** 1 for sand and snow, which take the shape of a foot. */
+    looseGround: { value: 0 },
     /** How many of the patches there are. */
     patchCount: { value: 0 },
     patchColor: colors(PATCHES),
@@ -83,9 +87,11 @@ export function setGround(uniforms: GroundUniforms, landscape: Landscape, vessel
   const { ground, paper } = landscape;
   const { front } = vessel;
   uniforms.crumbColor.value.set(ground.crumbs);
+  uniforms.earth.value.set(earthOf(ground));
   uniforms.grain.value.set(ground.crumbsShow, ground.fine ?? 1, ground.gloss ?? 0);
   for (let i = 0; i < PATCHES; i++) setPatch(uniforms, i, ground.patches?.[i], paper ? 0.002 : 0.03);
   uniforms.patchCount.value = Math.min(ground.patches?.length ?? 0, PATCHES);
+  uniforms.looseGround.value = ground.sound === "sand" || ground.sound === "snow" || ground.ripples ? 1 : 0;
   const { ripples, raked, litter, cracks, pebbles } = ground;
   setLines(uniforms.ripples.value, ripples, front);
   setLines(uniforms.raked.value, raked, front);
@@ -114,6 +120,20 @@ export function setGround(uniforms: GroundUniforms, landscape: Landscape, vessel
   uniforms.waterRipples.value = waterLook(landscape, vessel).ripples ?? 0;
 }
 
+/** What grows over the ground by itself, such as moss or grass, or nothing. */
+export const grassOf = ({ patches }: Ground): string | undefined => patches?.find(({ fuzzy, amount }) => fuzzy && amount > 0.35)?.color;
+
+/** The ground's own colour, or what lies under it where that is green itself. */
+export function earthOf({ color, layers }: Ground): string {
+  const isGreen = (one: string) => {
+    const { r, g, b } = new THREE.Color(one);
+    return g > r * 1.02 && g > b;
+  };
+  if (!isGreen(color)) return color;
+  const below = layers?.at(-1)?.color;
+  return below && !isGreen(below) ? below : "#5f4a37";
+}
+
 function setLines(uniform: THREE.Vector4, lines: Ground["ripples"], front: number): void {
   const across = ((lines?.towards ?? 0) * Math.PI) / 180 + front;
   uniform.set(Math.cos(across), -Math.sin(across), lines?.size ?? 1, lines?.depth ?? 0);
@@ -135,6 +155,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   varying float soilTop;
   uniform vec3 crumbColor;
   uniform vec3 grain;
+  uniform float looseGround;
   uniform int patchCount;
   uniform vec3 patchColor[${PATCHES}];
   uniform vec4 patchShape[${PATCHES}];
@@ -168,6 +189,18 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   float groundCover = 0.0;
   /** How much the landscape's own ripples and raked lines show. The player's rake wipes them out. */
   float ownLines = 1.0;
+  /** How much feet pressed the ground here, and how much of it they left bare. */
+  float pressed = 0.0;
+  float bare = 0.0;
+  /** How often they went here, and whether what they went over is loose. */
+  float feet = 0.0;
+  float loose = 0.0;
+  /** The tufts, the unevenness, the stones and the dents of a path here, and how it leans. */
+  vec4 trace = vec4(0.0);
+  vec4 traceLean = vec4(0.0);
+  /** The same as feet, at any place. */
+  float feetAt(vec2 at);
+  uniform vec3 earth;
 
   ${SHADER_NOISE}
   /** Where the middle of a cell is, from 0 to 1 both ways: hash3 of (own, 4.7), and of the same with 17.3 added. */
@@ -268,8 +301,18 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   }
 
   vec3 surfaceColor(vec3 base) {
-    vec3 color = grainOf(grainHere(), base, crumbColor, grain.x);
+    vec2 grains = grainHere();
+    vec3 color = grainOf(grains, base, crumbColor, grain.x);
     vec2 flat2 = soilPoint.xz;
+    // Trodden earth is closed and even, and paler where most feet go.
+    if (bare > 0.0) {
+      vec3 trodden = earth * mix(1.0, grains.x, 0.75) * (0.8 + 0.3 * trace.y + 0.16 * smoothstep(0.45, 0.8, feet));
+      // Small stones that feet have pressed in, but not in sand or snow.
+      float firm = 1.0 - looseGround;
+      trodden = mix(trodden, crumbColor, 0.8 * trace.z * firm);
+      groundTilt += vec3(traceLean.x, 0.0, traceLean.y) * 1.4 * bare * firm;
+      color = mix(color, trodden, 0.92 * bare);
+    }
 
     if (ripples.w > 0.0) {
       float bend = noise3At(flat2 * 2.2, 1.0) * 2.2 + noise3At(flat2 * 6.0, 3.0) * 0.5;
@@ -330,14 +373,19 @@ export const GROUND_FUNCTIONS = /* glsl */ `
         float cover = patchCover(patchShape[i], range, float(i), edge);
         float wet = step(patchShape[i].w, -0.5);
         float fuzzy = max(patchShape[i].w, 0.0);
+        // Snow is only pressed, and water runs back into its place.
+        cover *= 1.0 - bare * (1.0 - wet) * (1.0 - 0.7 * range.w);
         vec3 patchLook = patchColor[i] * mix(0.93 + 0.14 * tufts * (1.0 - wet), 0.45 + 1.0 * tufts, fuzzy);
+        // What was walked over lies flat, and gets a little yellow.
+        patchLook = mix(patchLook, patchColor[i] * vec3(1.8, 1.6, 1.12) * (0.72 + 0.4 * tufts), 0.85 * pressed * fuzzy * (1.0 - 0.45 * smoothstep(0.4, 0.75, feet)));
         color = mix(color, patchLook, cover);
         groundCover = mix(max(groundCover, cover), 0.0, wet * cover);
         snowed = max(snowed * (1.0 - cover), cover * range.w);
-        groundTilt = mix(groundTilt, (vec3(tufts, 0.5, across) - 0.5) * fuzzy * 1.4, cover);
+        groundTilt = mix(groundTilt, (vec3(tufts, 0.5, across) - 0.5) * fuzzy * (1.4 - 0.8 * pressed), cover);
         groundGlow *= 1.0 - cover;
       }
     }
+    loose = max(snowed, looseGround * (1.0 - groundCover));
     if (litter.x > 0.0) {
       float where = noise3At(flat2 * 2.6, 11.0) + 0.25 * (1.0 - smoothstep(0.45, 0.75, soilPoint.y));
       // Three loose layers, each with its own cells, so that leaves lie over each other.
@@ -347,6 +395,8 @@ export const GROUND_FUNCTIONS = /* glsl */ `
         Cell cell = nearCell(p);
         float chance = hash3(vec3(cell.own, 3.0 + float(i)));
         if (chance > litter.x * (0.35 + 1.1 * where)) continue;
+        // Feet push most leaves aside, each as a whole. Here is where its middle lies.
+        if (feet > 0.0 && chance > litter.x * (0.35 + 1.1 * where) * (1.0 - 0.8 * smoothstep(0.3, 0.6, feetAt(flat2 - cell.from * mat2(cos(turned), sin(turned), -sin(turned), cos(turned)) * litter.y)))) continue;
         float angle = hash3(vec3(cell.own, 7.0)) * 6.2831853;
         vec2 leaf = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * cell.from / 0.5;
         float edge = litter.z * (1.0 - leaf.x * leaf.x) - abs(leaf.y);

@@ -39,7 +39,7 @@ describe("what the hand is heard to do", () => {
 });
 
 it("knows what lies on top at a place", () => {
-  const bed: Bed = { soil: createSoil(1), layers: [], scatter: [], lines: [], furrows: [] };
+  const bed: Bed = { soil: createSoil(1), layers: [], scatter: [], lines: [], furrows: [], trails: [] };
   expect(groundAt(bed, 0.3, 0.2)).toBe(OWN_GROUND);
   const poured = pour(bed, "sand", { x: 0.3, z: 0.2, reach: 0.3, strength: 1, seconds: 0.3, level: 0 });
   expect(groundAt(poured, 0.3, 0.2)).toBe("sand");

@@ -87,9 +87,9 @@ describe("undo", () => {
     expect(state.items.at(-1)).toBe(first);
     step(movedChange(first.id, was, placementOf(first), raised));
 
-    const { soil, layers, scatter, lines, furrows } = state;
+    const { soil, layers, scatter, lines, furrows, trails } = state;
     state.soil = pullSoil(soil, 0, 0, 0.2);
-    step(groundChange({ soil, layers, scatter, lines, furrows }, { soil: state.soil, layers, scatter, lines, furrows }));
+    step(groundChange({ soil, layers, scatter, lines, furrows, trails }, { soil: state.soil, layers, scatter, lines, furrows, trails }));
 
     step(removeItem(state, state.items[2]!.id));
 

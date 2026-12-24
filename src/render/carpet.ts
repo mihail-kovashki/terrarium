@@ -24,7 +24,7 @@ export function createCarpetView(vessel: Vessel) {
   mesh.count = 0;
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;
-  let shown: { layers: readonly Layer[]; ground: Ground } | undefined;
+  let shown: { layers: readonly Layer[]; ground: Ground; grass: string | undefined } | undefined;
 
   // Where each tuft stands around its point, how it is turned and how large it is never changes.
   const random = createRandom(7);
@@ -46,11 +46,11 @@ export function createCarpetView(vessel: Vessel) {
   return {
     mesh,
     /** Brings the tufts up to date with the ground. Nothing grows where a rock or a piece of wood lies. */
-    step(layers: readonly Layer[], ground: Ground): boolean {
-      if (shown?.layers === layers && shown.ground === ground) return false;
+    step(layers: readonly Layer[], ground: Ground, wornAt: (x: number, z: number) => number, trodden: boolean, grass?: string): boolean {
+      if (shown?.layers === layers && shown.ground === ground && shown.grass === grass && !trodden) return false;
       const carpets = layers.some((layer) => materialOf(layer.material).kind === "carpet");
-      shown = { layers, ground };
-      if (!carpets) {
+      shown = { layers, ground, grass };
+      if (!carpets && grass === undefined) {
         const any = mesh.count > 0;
         mesh.count = 0;
         return any;
@@ -60,24 +60,31 @@ export function createCarpetView(vessel: Vessel) {
       for (let at = 0; at < soil.heights.length; at++) {
         const name = surfaceAt(layers, at);
         const look = name === undefined ? undefined : materialOf(name);
-        if (look?.kind !== "carpet") continue;
-        const thick = layers.findLast(({ material }) => material === name)!.thickness[at]!;
+        // What grows by itself is only painted on the ground. Where feet have opened it, its edge stands up.
+        const edge = name === undefined && grass !== undefined;
+        if (look?.kind !== "carpet" && !edge) continue;
+        const thick = edge ? 0.03 : layers.findLast(({ material }) => material === name)!.thickness[at]!;
         if (thick < 0.012) continue;
         const { x, z } = soilPoint(vessel, at);
         for (let i = 0; i < EACH; i++) {
           const mine = own[at * EACH + i]!;
           const [px, pz] = [x + mine.x, z + mine.z];
           if (fromCore(vessel, px, pz) > vessel.innerRadius - 0.01) continue;
+          // Each holds out for a time of its own.
+          const worn = wornAt(px, pz);
+          if (worn > 0.42 + 0.34 * mine.shade || (edge && worn < 0.1 + 0.3 * mine.size * mine.shade)) continue;
           const height = soilHeight(soil, px, pz);
           if (groundHeight(ground, px, pz) - height > 0.012) continue;
           up.set(soilHeight(soil, px - 0.03, pz) - soilHeight(soil, px + 0.03, pz), 0.06, soilHeight(soil, px, pz - 0.03) - soilHeight(soil, px, pz + 0.03));
           lean.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, up.normalize());
-          const [high, wide, even] = look.tufts ?? [1, 1, 0.35];
-          const full = mine.size * Math.min(thick / 0.03, 1);
+          const [high, wide, even] = look?.tufts ?? [0.95, 1, 0.35];
+          // Along a path they are of every size, down to a few blades.
+          const full = (edge ? 0.35 + 0.75 * ((mine.shade * 7) % 1) : mine.size) * Math.min(thick / 0.03, 1) * (1 - 0.7 * worn);
           size.set(full * wide, full * high, full * wide);
           matrix.compose(place.set(px, height - 0.003, pz), lean.multiply(mine.turn), size);
           mesh.setMatrixAt(count, matrix);
-          color.set(look.dark).lerp(light.set(look.light), even + mine.shade * (1 - even));
+          if (edge) color.set(grass).multiplyScalar(1.7 + 0.9 * mine.shade);
+          else color.set(look!.dark).lerp(light.set(look!.light), even + mine.shade * (1 - even));
           mesh.setColorAt(count, color);
           count += 1;
         }

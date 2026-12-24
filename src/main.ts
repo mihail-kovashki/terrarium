@@ -78,6 +78,7 @@ import { ItemsView } from "./render/items";
 import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
+import { grassOf } from "./render/groundShader";
 import { createLamps } from "./render/lamps";
 import { caughtUp, drawOnce, prepare, seenIn } from "./render/prepare";
 import { rendererOn } from "./render/rehearse";
@@ -221,7 +222,7 @@ const handles = createHandles(arrange, itemsView, orbit.camera, precise.snapTurn
 const arrangeKey = createArrangeKeys(arrange, orbit.camera, precise.toggle);
 
 /** The ground, for the tools that work on it. */
-const bedNow = (): Bed => ({ soil: state.soil, layers: state.layers, scatter: state.scatter, lines: state.lines, furrows: state.furrows });
+const bedNow = (): Bed => ({ soil: state.soil, layers: state.layers, scatter: state.scatter, lines: state.lines, furrows: state.furrows, trails: state.trails });
 const onGround = {
   canvas,
   view: soilView,
@@ -230,19 +231,19 @@ const onGround = {
   byHand: tryouts.on("hands"),
   stones: () => rocksIn(state),
   allows: (soil: Bed["soil"]) => itemsView.allows(soil),
-  change({ soil, layers, scatter, lines, furrows }: Bed) {
+  change({ soil, layers, scatter, lines, furrows, trails }: Bed) {
     if (soil !== state.soil) {
       soilView.update(soil);
       air.update(soil);
       tellGround(soil, itemsView.water);
     }
-    Object.assign(state, { soil, layers, scatter, lines, furrows });
+    Object.assign(state, { soil, layers, scatter, lines, furrows, trails });
     soilView.lay(layers, lines, furrows);
   },
   moved: sounds.soil,
   finish: (before: Bed, what: string) => record(groundChange(before, bedNow()), what),
 };
-const soilTool = createSoilTool({ ...onGround, camera: orbit.camera });
+const soilTool = createSoilTool({ ...onGround, camera: orbit.camera, treads: tryouts.on("path"), age: () => state.age });
 /** Room for the row of buttons on top of the bar, which shows when there is more than one way to work on the ground. */
 const KINDS_HIGH = tryouts.on("layers") || tryouts.on("dew") ? 36 : 0;
 /** The bench is as high as what lies on it, so it makes room by itself. */
@@ -905,7 +906,8 @@ renderer.setAnimationLoop((now) => {
   const wanted = extras.map((extra) => extra.step?.(frame) ?? RESTS);
 
   const falling = scatterView.step(state.scatter, itemsView.lying.tops);
-  carpet.step(state.layers, itemsView.lying.tops);
+  const trodden = soilView.tread(state.trails, state.age);
+  carpet.step(state.layers, itemsView.lying.tops, soilView.wornAt, trodden, state.trails.length > 0 ? grassOf(look.now.ground) : undefined);
   lamps.follow(itemsView.group, residents ? { items: itemsView.drawn } : state);
   stir(drift);
   const spreading = ripple.step(seconds);

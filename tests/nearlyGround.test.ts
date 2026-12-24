@@ -14,7 +14,7 @@ function ground() {
   const canvas = { clientHeight: 400, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400 }) } as unknown as HTMLCanvasElement;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
   const state = newJar("dry-sands", 3, 0);
-  let bed = { soil: state.soil, layers: state.layers, scatter: state.scatter, lines: state.lines, furrows: state.furrows };
+  let bed = { soil: state.soil, layers: state.layers, scatter: state.scatter, lines: state.lines, furrows: state.furrows, trails: state.trails };
   const tool = createSoilTool({
     canvas,
     camera,
@@ -23,6 +23,8 @@ function ground() {
     bed: () => bed,
     allows: () => true,
     byHand: true,
+    treads: false,
+    age: () => 0,
     stones: () => [],
     change: (next) => void (bed = next as typeof bed),
     moved() {},

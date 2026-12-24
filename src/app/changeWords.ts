@@ -37,12 +37,13 @@ function things(items: readonly Item[]): string {
 const some = (items: readonly Item[]) => (items.length <= 2 ? things(items) : `${COUNT[items.length] ?? items.length} things`);
 
 /** Says in one sentence what somebody did to a jar. Without a name it doesn't say who. */
-export function sayChanges({ added, gone, moved, cut, ground, water, landscape }: Changes, name: string): string {
+export function sayChanges({ added, gone, moved, cut, ground, path, water, landscape }: Changes, name: string): string {
   const did = [
     ...(added.length > 0 ? [`added ${things(added)}`] : []),
     ...(gone.length > 0 ? [`took out ${some(gone)}`] : []),
     ...(moved.length > 0 ? [`moved ${moved.length === 1 ? "one thing" : `${COUNT[moved.length] ?? moved.length} things`}`] : []),
     ...(cut ? ["cut something into shape"] : []),
+    ...(path ? ["trod a path"] : []),
     ...(ground ? ["worked on the ground"] : []),
     ...(water ? ["changed the water"] : []),
     ...(landscape ? ["took it to another landscape"] : []),

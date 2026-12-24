@@ -6,18 +6,19 @@ import type { JarState } from "./state";
 
 /** How the parts of a page are written. They are those of the jar itself, and come from `save.ts`. */
 export interface Parts {
-  write: { [Part in "layers" | "scatter" | "lines" | "furrows"]: (value: JarState[Part]) => unknown };
+  write: { [Part in "layers" | "scatter" | "lines" | "furrows" | "trails"]: (value: JarState[Part]) => unknown };
   read: {
     layers(value: unknown, points: number): JarState["layers"];
     scatter(value: unknown): JarState["scatter"];
     lines(value: unknown): JarState["lines"];
     furrows(value: unknown): JarState["furrows"];
+    trails(value: unknown): JarState["trails"];
     item(value: unknown): Item;
   };
 }
 
 type Whole = Omit<Page, "day" | "words" | "guessed">;
-const PARTS = ["layers", "scatter", "lines", "furrows"] as const;
+const PARTS = ["layers", "scatter", "lines", "furrows", "trails"] as const;
 
 /**
  * Writes the pages of a jar. Little changes from one to the next, so each says
@@ -66,6 +67,7 @@ export function readPages(value: unknown, state: JarState, { read }: Parts): Pag
       scatter: written.scatter === undefined ? next.scatter : read.scatter(written.scatter),
       lines: written.lines === undefined ? next.lines : read.lines(written.lines),
       furrows: written.furrows === undefined ? next.furrows : read.furrows(written.furrows),
+      trails: written.trails === undefined ? next.trails : read.trails(written.trails),
       items: items.map((item: unknown) => {
         if (typeof item !== "number") return read.item(item);
         const later = known.get(item);
