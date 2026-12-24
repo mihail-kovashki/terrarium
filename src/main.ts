@@ -15,6 +15,7 @@ import { createDay } from "./app/extras/day";
 import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
+import { createFullSize } from "./app/extras/fullSize";
 import { createHands } from "./app/extras/hands";
 import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
@@ -77,6 +78,8 @@ import { standingWater } from "./sim/water";
 import { askCalm } from "./render/calm";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
+/** Figures strike a pose, and everything else has a shape. */
+const POSES = /^ornament-(frog|hedgehog|mouse|tortoise)-/;
 
 /** A jar that somebody sent, still wrapped. */
 const arrival = arrived();
@@ -414,6 +417,10 @@ const ground = createGroundTools({
   changed: refreshBar,
 });
 
+/** Changes what is in hand, for whoever has no keys. */
+const otherShape = document.querySelector<HTMLButtonElement>("#other-shape")!;
+otherShape.addEventListener("click", () => void arrange.nextInHand());
+
 function refreshBar() {
   ground.refresh();
   waterControl?.refresh();
@@ -421,6 +428,8 @@ function refreshBar() {
   steps.refresh();
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
   hint.hidden = planting || begun();
+  otherShape.hidden = !arrange.hasOthers;
+  otherShape.textContent = POSES.test(arrange.carrying?.models[0] ?? "") ? "Another pose" : "Another shape";
   bench?.refresh();
   welcome?.refresh();
 }
@@ -691,7 +700,9 @@ const gift = arrival?.lay({
 });
 if (gift?.cover) covers.add(gift.cover);
 
-const extras: readonly Extra[] = [gift, seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
+const fullSize = tryouts.on("fullsize") ? createFullSize({ scene, items: itemsView, arrange }) : undefined;
+
+const extras: readonly Extra[] = [gift, fullSize, seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;

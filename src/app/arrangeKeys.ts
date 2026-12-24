@@ -44,6 +44,10 @@ export function createArrangeKeys(tool: ArrangeTool, camera: THREE.Camera, exact
       exact();
       return true;
     }
+    if (key === "r" && tool.hasOthers) {
+      void tool.nextInHand();
+      return true;
+    }
     if (tool.chosen.length === 0) return false;
     tool.wake();
     // A key in the middle of a drag begins where the thing is now, and the drag ends there.

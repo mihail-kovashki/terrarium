@@ -37,6 +37,8 @@ export const OWN_GROUND = "ground";
 export const MOST_LAYERS = 12;
 /** How deep painting goes. */
 export const SKIN = 0.035;
+/** How far it is from the rim of what is painted to where it is that deep. */
+const SLOPE = 2.5 * CELL;
 /** Thinner than this is nothing. */
 const TRACE = 0.0005;
 
@@ -132,7 +134,7 @@ export function digOut(bed: Bed): Bed {
 /** Changes what the surface is made of around a point, and leaves its height alone. */
 export function paint(bed: Bed, material: string, dab: Dab): Bed {
   const { soil, layers } = bed;
-  const share = 1 - Math.exp(-(2 + 16 * dab.strength) * dab.seconds);
+  const share = 1 - Math.exp(-(6 + 24 * dab.strength) * dab.seconds);
   const top = layers.findLastIndex((layer) => layer.material === material);
   const amount = (at: number) => {
     const { x, z } = soilPoint(soil.vessel, at);
@@ -140,9 +142,11 @@ export function paint(bed: Bed, material: string, dab: Dab): Bed {
     if (away >= 1) return 0;
     const bare = layers.slice(top + 1).every(({ thickness }) => thickness[at]! <= TRACE);
     const there = top >= 0 && bare ? layers[top]!.thickness[at]! : 0;
-    const missing = SKIN - there;
+    // Up from the rim in one short, even slope. On a thin fringe, every unevenness of the ground would show as a ragged edge.
+    const full = SKIN * Math.min(((1 - away) * dab.reach) / SLOPE, 1);
+    const missing = full - there;
     // Quick to arrive in full, so that a stroke leaves no thin places.
-    return missing <= 0 ? 0 : round(Math.min(missing, SKIN * share * Math.min((1 - away) * 3, 1)));
+    return missing <= 0 ? 0 : round(Math.min(missing, full * share));
   };
   const amounts = soil.heights.map((_, at) => amount(at));
   // Only what covers it makes room, because more of the same just grows thicker.

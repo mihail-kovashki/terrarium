@@ -10,6 +10,7 @@ import {
   placementOf,
   reachOf,
   restingHeight,
+  turnTowards,
   type Item,
   type Placement,
 } from "../sim/items";
@@ -261,12 +262,17 @@ export function createArrangeTool(options: Options) {
     return step > 0 ? Math.round(value / step) * step : value;
   };
 
+  /** The side of the jar that is seen, as an angle around it. */
+  const sideSeen = () => Math.atan2(options.camera.position.x - vessel.view.at.x, options.camera.position.z - vessel.view.at.z);
+
   const carry = (event: PointerEvent) => {
     if (!carried) return;
     const { item } = carried;
     const spot = event.target === canvas ? ground(event, item, 0, heldAbove(event)) : undefined;
     const near = !!spot && fromCore(vessel, spot.x, spot.z) < vessel.innerRadius + 0.8;
-    const place = near ? view.placeInHand(item, { ...placementOf(item), x: snapped(spot.x), z: snapped(spot.z) }) : undefined;
+    // What has a face looks at whoever puts it down, also after the jar was turned.
+    const turn = turnTowards(item, sideSeen()) ?? item.turn;
+    const place = near ? view.placeInHand(item, { ...placementOf(item), turn, x: snapped(spot.x), z: snapped(spot.z) }) : undefined;
     if (place) Object.assign(item, place);
     // Where there is no room, it stays at the last place that had some.
     carried.over = near && (!!place || carried.over);
@@ -380,6 +386,26 @@ export function createArrangeTool(options: Options) {
       takeUp(carried.offer, model);
       show();
     },
+    /** Whether what is in hand comes in other shapes or poses. */
+    get hasOthers() {
+      return (carried?.offer.models.length ?? 0) > 1;
+    },
+    /** Goes on to the next shape or pose of what is in hand, and stays with it. */
+    async nextInHand() {
+      if (!carried || planting) return;
+      const { models } = carried.offer;
+      const model = models[(models.indexOf(carried.item.model ?? "") + 1) % models.length];
+      const now = carried;
+      if (model === undefined) return;
+      await options.fetch([model]);
+      if (carried !== now || planting) return;
+      now.model = model;
+      now.item.model = model;
+      // It may be larger, and then it has to stand somewhere else.
+      const place = view.placeInHand(now.item, placementOf(now.item));
+      if (place) Object.assign(now.item, place);
+      show();
+    },
     get dragging() {
       return drag?.moving ?? false;
     },
@@ -419,6 +445,7 @@ export function createArrangeTool(options: Options) {
     drop(offer: Offer) {
       const item = nextItem(state, offer.kind, {}, offer.models);
       Object.assign(item, view.placeAnywhere(item));
+      item.turn = turnTowards(item, sideSeen()) ?? item.turn;
       carried = { offer, item, over: true };
       putDown();
       view.expectLanding(item.id);
