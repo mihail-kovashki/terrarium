@@ -58,7 +58,7 @@ This was tried on 2026-12-24 by deleting each experiment's own files and looking
 | `layers` | `app/layerTool.ts`, `app/layerBar.ts`, `sim/patterns.ts`, `sim/sandArt.ts` | `layers` in `app/groundTools.ts`, `art` in `landscape.ts` and in the landscapes that have it, and `#layers` and `#pour-layers`. Layers and lines that are in a save go on being drawn, so `sim/lines.ts` stays |
 | `tank` | `sim/tank.ts` | Only the choice in `app/chooser.ts`. Keep the file and its line in `sim/vessels.ts`, or saved aquariums no longer open |
 | `water` | `app/waterControl.ts` | `hasWater` in `main.ts` and `#water-label`. The water itself stays, because landscapes with a pond and the aquarium use it. The aquarium has no level to set without this control |
-| `year` | `sim/creep.ts` | `letAge`, `stageAt` and `elderAt` in `sim/growth.ts`, `elder` in ferns, moss and vines, and `creep` in `render/items.ts`. Nothing is saved, so taking it out only makes old plants look two weeks old again |
+| `year` | `sim/creep.ts` | `letAge`, `stageAt` and `elderAt` in `sim/growth.ts`, `elder` in the plants, `shapes/tree.ts`, `shapes/ribbed.ts` and `shapes/frond.ts`, and `creep` in `render/items.ts`. Nothing is saved, so taking it out only makes old plants look two weeks old again |
 | `film` | `app/extras/film.ts`, `app/film.ts`, `app/filmBar.ts`, `app/mp4.ts` | `filmed` in `app/photoMode.ts`, `hold` in the day and the seasons, `hushed` in `app/look.ts`, and `#photo-film` with its bar. A film needs the files of `day` and `seasons` |
 | Fish, with `water` or `tank` | `app/extras/fish.ts`, `render/fish.ts`, `sim/shoal.ts` | `fish` in `landscape.ts` and in the landscapes that have it |
 

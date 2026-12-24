@@ -5,15 +5,22 @@ import { itemShape } from "../src/sim/shapes";
 import { SPECIES } from "../src/sim/species";
 import type { Item } from "../src/sim/items";
 
-const OLD = ["fern", "bronze-fern", "moss", "vine"];
+const TREES = ["birch", "pine", "maple", "apple", "cherry", "willow", "olive", "acacia"];
+const OLD = ["fern", "bronze-fern", "moss", "vine", "saguaro", "cactus", "succulent", ...TREES];
 
 afterEach(() => letAge(false));
 
 const ITEM: Item = { id: 1, group: null, kind: "rock", seed: 5, x: 0, z: 0, turn: 0, scale: 1, age: 0, trim: null, cut: null, model: null, moss: 0, tilt: null, lift: 0 };
 
+/** Every number of a shape, as text, because comparing long lists one by one is slow. */
+const print = (kind: string, age: number): string => {
+  const { positions, normals, colors, indices } = itemShape(kind, 3, age);
+  return [positions, normals, colors, indices].map((list) => list.join()).join(";");
+};
+
 it("changes nothing until it is switched on", () => {
   for (const age of [0, DAY_MS, MATURE_MS, YEAR_MS]) expect(stageAt(age)).toBe(growthAt(age));
-  for (const kind of OLD) expect(itemShape(kind, 3, YEAR_MS)).toEqual(itemShape(kind, 3, MATURE_MS));
+  for (const kind of OLD) expect(print(kind, YEAR_MS) === print(kind, MATURE_MS), kind).toBe(true);
 });
 
 describe("a year in the jar", () => {
@@ -28,26 +35,23 @@ describe("a year in the jar", () => {
     expect(stageAt(YEAR_MS * 9)).toBe(2);
   });
 
-  it("leaves the first two weeks as they are", () => {
-    for (const kind of OLD) {
-      const now = [0, DAY_MS, MATURE_MS].map((age) => itemShape(kind, 3, age));
-      letAge(false);
-      expect([0, DAY_MS, MATURE_MS].map((age) => itemShape(kind, 3, age))).toEqual(now);
-      letAge(true);
-    }
+  it.each(OLD)("leaves the first two weeks of %s as they are", (kind) => {
+    const shapes = () => [0, DAY_MS, MATURE_MS].map((age) => print(kind, age));
+    const now = shapes();
+    letAge(false);
+    expect(shapes()).toEqual(now);
   });
 
-  it("begins without a jump and gives sound shapes", () => {
-    const top = (kind: string, age: number) => Math.max(...itemShape(kind, 3, age).positions.filter((_, i) => i % 3 === 1));
-    for (const kind of OLD) {
-      expect(Math.abs(top(kind, MATURE_MS + DAY_MS / 24) - top(kind, MATURE_MS))).toBeLessThan(0.005);
-      for (const age of [90 * DAY_MS, YEAR_MS]) {
-        const { positions, normals, indices } = itemShape(kind, 3, age);
-        expect(positions.every(Number.isFinite) && normals.every(Number.isFinite)).toBe(true);
-        expect(indices.every((at) => at < positions.length / 3)).toBe(true);
-        expect(itemShape(kind, 3, age)).toEqual(itemShape(kind, 3, age));
-      }
+  it.each(OLD)("lets %s grow old without a jump, into a sound shape", (kind) => {
+    const top = (age: number) => itemShape(kind, 3, age).positions.reduce((most, value, i) => (i % 3 === 1 ? Math.max(most, value) : most), 0);
+    expect(Math.abs(top(MATURE_MS + DAY_MS / 24) - top(MATURE_MS))).toBeLessThan(0.005);
+    for (const age of [90 * DAY_MS, YEAR_MS]) {
+      const { positions, normals, indices } = itemShape(kind, 3, age);
+      expect(positions.every(Number.isFinite) && normals.every(Number.isFinite)).toBe(true);
+      expect(indices.every((at) => at < positions.length / 3)).toBe(true);
+      expect(print(kind, age)).toBe(print(kind, age));
     }
+    expect(print(kind, YEAR_MS)).not.toBe(print(kind, MATURE_MS));
   });
 
   it("leaves every other plant as it is", () => {

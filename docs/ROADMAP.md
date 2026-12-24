@@ -62,7 +62,7 @@ Then "Still being tried" and the speed buttons leave the normal game. Speeding u
 
 1. **See what grew.** The jar opens as you left it, and in a few seconds grows to today.
 2. **Planted, but young.** A planted jar starts about three days old, just under half grown, and its picture shows what it becomes.
-3. **A year in a jar.** After the two weeks a second, much slower growing begins (first version behind the switch `year`, with ferns, moss and vines): thicker trunks, moss creeping over stone, wood turning silver, a seedling here and there.
+3. **A year in a jar.** After the two weeks a second, much slower growing begins (first version behind the switch `year`, with ferns, moss, vines, trees and cacti): thicker trunks, moss creeping over stone, wood turning silver, a seedling here and there.
 4. **A jar that remembers.** A page behind the label shows it on its first day, after a week, a month and a year, with room for a few own words. Ages and seeds are already saved, so growth can be drawn again. What was moved or taken out is not known, so later pages need a small saved record of the arrangement.
 
 **Done when** someone can open a jar after two days, two weeks and two months, and each time say what is different without being told.
