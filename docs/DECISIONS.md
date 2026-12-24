@@ -337,6 +337,8 @@ A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was roc
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
 
+The glass of the jar was almost half of what was left, 386 of 842 KB. `scripts/pack-glass.mjs` packs it and the other vessels with meshopt, which Three.js can read: every triangle stays, and the jar takes 105 KB, plus 8 KB for the reader. Normals keep 14 bits, because 8 would show as bands in the reflections. In pictures of all six, fewer than 200 of 490,000 pixels differ by more than a hair, all of them along edges.
+
 ## Moss lies on slopes in whole cushions
 
 Moss followed every slope as a cloth would, so on a steep stone it was drawn out: long blades like grass, or bare green between short ones. Now each cushion is laid on the ground whole (`drapes` in `Shape`). It goes as far from the plant's foot as on level ground, but measured along the ground, stands out from the slope there, and follows what is under it. So moss reaches only a little way up or down a stone and has the same soft look everywhere. Moss in saved jars stays where it was and only looks different.
@@ -476,11 +478,21 @@ With the switch `return` the plants are drawn as they were when the jar was last
 
 After two weeks nothing in a jar changed any more. With `year` switched on, moss, ferns, vines, eight kinds of trees and three desert plants go on, far more slowly, until they are a year old. `stageAt` counts on from 1 to 2, and a plant gets the second part as `elder`. A fern stands on a short trunk with its first fronds dry around it, moss swells, turns golden and sends up stalks, a vine turns woody and runs on, a tree gets a stout trunk with moss at its foot, and a cactus grows tall and corky. Up to two weeks every plant is exactly what it was, and a plant that takes no `elder` stays as it is.
 
+At first the ageing was spread so evenly that a forest looked the same at two weeks and at two months. So the first months now show most of it: at two months a plant is a bit over a third of the way, at half a year most of it. Old moss also starts up to seven small cushions on the ground around it, one after the other from the third week on. They belong to the moss that started them and are worked out from its seed and age, so there is nothing to save.
+
 Old moss also creeps onto the stones and logs near it. That is worked out from where things lie and how old the moss is, for each point of a stone, so it is in no save and goes when the two are moved apart. Ornaments stay clean. Trimming makes a plant young again. Wood that turns silver was left out, because wood and stones have no age in a save.
 
 ## Small things come by themselves
 
 With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence names the best of them, and leads to it.
+
+## A jar keeps a page of itself at certain ages
+
+After a day, a week, a month and every year, `grow` in `sim/growth.ts` puts the jar as it then is on a page (`sim/pages.ts`). That is the one place where time passes, so a jar left alone for a year has the same pages as one that was watched. The page holds the arrangement and never a picture, and is drawn when somebody looks at it, so later improvements to plants show on it too.
+
+In the save, a page says only how it differs from the one after it, and the last how it differs from the jar. Four pages of a jar where little was moved take less than a kilobyte. Pages that can't be read are left out, because a jar without its past is better than no jar.
+
+Older jars get their pages from the plants that are still there. They say "Drawn from what still stands here", because what was moved or taken out is not known. Missing pages and those still to come are not mentioned anywhere, so there is nothing to collect.
 
 ## What is built decides who comes
 

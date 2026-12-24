@@ -12,7 +12,7 @@ What the player can do with their hands, and what is planned. MiKo asked for mor
 | Aquarium | A long glass tank instead of the jar, chosen when starting a new one, with a few small fish. Behind the switch `tank` | Trying out |
 | Water | A level, set with a slider beside the brushes, from a small pool to a full jar. Behind the switch `water` | Trying out |
 | Mister | Spray the glass and the leaves, and wipe the glass with a finger. Fine dew gathers by itself in the morning. Behind the switch `dew` | Trying out |
-| By hand | Tweezers that plant, turn and press in with one press, a spoon that carries ground, and a rake that draws lines in it. Behind the switch `hands` | Trying out |
+| By hand | Tweezers that plant, turn and press in with one press, a spoon that carries ground, a rake that draws lines in it, and the mister as a bottle one can see. Behind the switch `hands` | Trying out |
 | Views | The whole jar, front, above and close-up, a double click to look closer, and views to come back to | Built |
 | Pictures | Soft focus, frames, a postcard with name and age, large files | Built |
 | Pose | Tilt freely, bury and lift | Built |
@@ -63,6 +63,8 @@ The spoon is the first of the brushes. Dragging carries a spoonful from one plac
 
 The rake follows the pointer as if on a short string, which rounds off its way, and slides around stones, so that lines run around them in rings. Working on the ground wipes the lines away there. Moss and gravel don't take them.
 
+With `dew` on as well, a glass spray bottle stands beside the pointer while Mist is chosen. Its trigger goes in and the cloud leaves its spout while one presses. It stays to the right of what it wets, so that it never covers it. With Shift, for the finger that wipes, it is put away.
+
 ## Views
 
 `H` shows the whole jar, `V` the front, `T` from above and `F` goes closer to what is chosen. A double click looks closer at that spot, and beside the jar it goes back to the whole. Dragging with the right button moves sideways. The bookmark keeps the present view as a number to come back to, and a right click on the number forgets it.
@@ -107,6 +109,10 @@ They are off until someone chooses "Precise tools" under Jar or presses `E`, and
 ## The shelf
 
 `L`, "Your other jars" among the buttons of "Start a new jar", or "Your shelf" under Jar, shows all jars side by side as they look today. A click opens one, its paper label can be written on, and the empty place at the end starts a new jar.
+
+## What a jar remembers
+
+Behind the switch `remember` (Time, "Still being tried"). "What it remembers" under Jar shows the jar as it was after its first day, a week, a month and each year, and today, always from the same side. Every page has room for a few words. The arrow keys turn the pages and Escape closes them. What is written today moves to the next page when the jar gets there.
 
 ## By touch and by keyboard
 

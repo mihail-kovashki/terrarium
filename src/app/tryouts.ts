@@ -32,6 +32,7 @@ export const TRYOUTS: readonly Tryout[] = [
   { name: "dew", label: "Dew and mist", where: "In the morning, or with Mist, behind Ground", onBench: "In the morning, or with Mist in the Water drawer" },
   { name: "sounds", label: "Sounds of the place", where: "Birds by day, crickets by night. M turns all sound off" },
   { name: "life", label: "Life of its own", where: "Come back tomorrow, or skip a day above" },
+  { name: "remember", label: "What it remembers", where: "In the Jar menu: the jar on its first day, after a week, a month and a year" },
   { name: "guests", label: "Who comes to your jar", where: "Open flowers, water, old wood, dark moss and mist each bring someone", apart: true },
   { name: "hands", label: "Work by hand", where: "Press and hold to plant with tweezers, and try the spoon behind Ground" },
   { name: "young", label: "Start young", where: "A new planted jar has its growing still ahead" },

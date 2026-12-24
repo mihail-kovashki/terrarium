@@ -6,6 +6,8 @@ Makes the glass of the other vessels, following their shapes in src/sim/roundVes
 The glass is blown by hand like the jar in jar.py: a rolled lip and slow waves
 that bend the reflections. A cork or a wooden base is a second part, named
 "trim", with its own colours. The look of the glass is in src/render/glass.ts.
+
+Afterwards, scripts/pack-glass.mjs packs them into a third of the size.
 """
 import argparse
 import json
