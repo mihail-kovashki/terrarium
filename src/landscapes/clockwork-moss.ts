@@ -10,6 +10,7 @@ export default {
     { kind: "mound", x: -0.4, z: -0.4, height: 0.2, width: 0.5 },
     { kind: "rough", height: 0.035, size: 0.35 },
   ],
+  daylit: true,
   backdrop: { top: "#2f3a2c", bottom: "#b08a4c" },
   light: { color: "#ffd48a", strength: 3.4, from: [3, 4.6, 1.4] },
   fill: 0.38,
