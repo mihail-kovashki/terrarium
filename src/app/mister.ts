@@ -32,6 +32,10 @@ export function createMister({ canvas, camera, vessel, glass, items, dew, pick, 
   const spray = createSpray();
   const nozzle = new THREE.Vector3();
   let active = false;
+  /** Where a bottle that is seen lets it out. Without one it comes from beside the eye. */
+  let spout: THREE.Vector3 | undefined;
+  /** The pointer over the jar, pressed or not. */
+  let over: PointerEvent | undefined;
   let held: { pointer: number; event: PointerEvent; wipes: boolean; last?: { along: number; y: number } } | undefined;
 
   const find = (event: PointerEvent) => {
@@ -59,9 +63,20 @@ export function createMister({ canvas, camera, vessel, glass, items, dew, pick, 
     },
     set active(next: boolean) {
       active = next;
-      held = undefined;
+      held = over = undefined;
       button.setAttribute("aria-pressed", String(next));
       canvas.classList.toggle("misting", next);
+    },
+    set spout(from: THREE.Vector3) {
+      spout = from;
+    },
+    /** What the bottle is pointed at, or undefined while it is not over the jar or a finger is wiping. */
+    get aim(): { place: THREE.Vector3; wall: THREE.Vector3 | undefined; sprays: boolean } | undefined {
+      const event = held?.event ?? over;
+      if (!active || !event || event.shiftKey || held?.wipes) return undefined;
+      const { wall, item } = find(event);
+      const place = item ?? wall;
+      return place && { place, wall, sprays: held !== undefined };
     },
     /** Returns whether the press landed on the jar and is now ours. */
     press(event: PointerEvent): boolean {
@@ -73,6 +88,8 @@ export function createMister({ canvas, camera, vessel, glass, items, dew, pick, 
       return true;
     },
     move(event: PointerEvent) {
+      // A finger points at nothing once it is lifted.
+      over = event.pointerType === "touch" || event.target !== canvas ? undefined : event;
       if (!held || event.pointerId !== held.pointer) return;
       if (event.buttons === 0) return void (held = undefined);
       held.event = event;
@@ -99,7 +116,7 @@ export function createMister({ canvas, camera, vessel, glass, items, dew, pick, 
           // From beside the eye of whoever holds it.
           nozzle.copy(camera.position).sub(place).setLength(0.75).add(place);
           nozzle.y += 0.12;
-          spray.puff(nozzle, place, seconds);
+          spray.puff(spout ?? nozzle, place, seconds);
           if (item) wet(item, seconds);
           else dew.spray(alongWall(vessel, place.x, place.z), place.y, seconds * 2.4);
         }

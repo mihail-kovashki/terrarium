@@ -570,7 +570,7 @@ const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVi
 
 /** Tools that can be seen at work. */
 const hands = tryouts.on("hands")
-  ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, look: () => look.now, calm: () => calm.matches })
+  ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, mister, look: () => look.now, calm: () => calm.matches })
   : undefined;
 
 const extras: readonly Extra[] = [seasons, visitors, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
