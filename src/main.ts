@@ -57,7 +57,7 @@ import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { PICTURED, pictured, plantAsPictured, YOUNG } from "./app/planting";
 import { openJar } from "./app/storage";
-import { findUnread, wordsAbout } from "./app/unread";
+import { findUnread, missingOnShelf, wordsAbout } from "./app/unread";
 import { download } from "./app/download";
 import { createResidents } from "./app/residents";
 import { createSteps } from "./app/steps";
@@ -514,10 +514,19 @@ const fromTree = window.location.hash === "#shelf";
 if (fromTree) window.history.replaceState(null, "", window.location.pathname + window.location.search);
 
 /** All the jars side by side. */
+/** Saves a jar that can't be read exactly as it is kept. */
+const saveUnread = ({ text, since }: { text: string; since: number | undefined }) =>
+  download(copyName(new Date(since ?? Date.now()), "terrarium-unread-jar"), new Blob([text], { type: "application/json" }));
+const SAVED_UNREAD = "Saved, exactly as it is. Send the file to whoever you have the game from, and it can perhaps be mended.";
 const shelf = createShelf({
   renderer,
   current: state,
   shelf: () => jar.shelf(Date.now()),
+  missing: () => missingOnShelf(() => window.localStorage, Date.now()),
+  saveMissing(one) {
+    saveUnread(one);
+    return SAVED_UNREAD;
+  },
   take: jarMenu.take,
   startNew: jarMenu.choose,
   opening: () => ground.shape(false),
@@ -735,9 +744,9 @@ if (unread) {
       label: "Save it as a file",
       title: "Exactly as it is kept here, so that it can be mended",
       press() {
-        download(copyName(new Date(unread.since ?? Date.now()), "terrarium-unread-jar"), new Blob([unread.text], { type: "application/json" }));
+        saveUnread(unread);
         unread.dealtWith();
-        return "Saved, exactly as it is. Send the file to whoever you have the game from, and it can perhaps be mended.";
+        return SAVED_UNREAD;
       },
       closed: unread.dealtWith,
     });

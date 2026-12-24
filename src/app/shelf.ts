@@ -15,6 +15,7 @@ import { download, share, sharesPictures } from "./download";
 import { createGlows, darkAt, lowSunAt, NIGHT_HOUR, NO_GLOWS, readGlows, type Glows } from "./evening";
 import { nameOfJar, renameJar } from "./names";
 import type { Shelved } from "./storage";
+import type { Missing } from "./unread";
 import { keep, readKeptJson } from "./kept";
 import { askCalm } from "../render/calm";
 import { rememberedSeason } from "./seasonControl";
@@ -26,6 +27,10 @@ interface Options {
   current: JarState;
   /** The other jars. */
   shelf(): Shelved[];
+  /** Those that can't be read, and so can't be shown. */
+  missing(): Missing[];
+  /** Saves one of them as a file, and returns what to say then. */
+  saveMissing(one: Missing): string;
   /** Opens another jar. The page loads again if that works, and otherwise it says why not. */
   take(jar: Shelved): string | undefined;
   startNew(): void;
@@ -334,6 +339,28 @@ export function createShelf(options: Options) {
     return { card, image, atNight, place, name: () => name.value.trim() || label, glows: NO_GLOWS };
   };
 
+  /** The place of a jar that can't be read. Without a word, it would look lost. */
+  const createMissing = (one: Missing) => {
+    const place = document.createElement("div");
+    place.className = "shelved missing";
+    const words = document.createElement("div");
+    const says = document.createElement("p");
+    says.textContent = one.newer ? "Only the newer version of the game can show it. It is still kept here." : "It couldn't be read. It is still kept here as it was.";
+    const save = document.createElement("button");
+    save.type = "button";
+    save.textContent = "Save it as a file";
+    save.setAttribute("aria-label", `Save ${one.name} as a file`);
+    save.addEventListener("click", () => void (message.textContent = options.saveMissing(one)));
+    words.append(says, save);
+    const tag = document.createElement("div");
+    tag.className = "tag";
+    const name = document.createElement("strong");
+    name.textContent = one.name;
+    tag.append(name);
+    place.append(words, tag);
+    return place;
+  };
+
   /** A free place, where something new can begin. */
   const createFree = (words: string, begin: (place: HTMLElement) => void) => {
     const place = document.createElement("div");
@@ -453,7 +480,7 @@ export function createShelf(options: Options) {
       }),
     ];
     if (options.hasTrees) free.push(createFree("A new tree", (place) => (trees.length === 0 ? goToTree("") : chooseTree(place))));
-    list.replaceChildren(...cards.map(({ card }) => card), ...free);
+    list.replaceChildren(...cards.map(({ card }) => card), ...options.missing().map(createMissing), ...free);
     list.querySelector<HTMLElement>("[aria-current]")?.focus();
     if (options.hour) {
       page.classList.remove("falling", "deep");
