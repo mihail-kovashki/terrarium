@@ -11,7 +11,6 @@ import { createExactPanel } from "./app/exactPanel";
 import { createHandles } from "./app/handles";
 import { createGestures } from "./app/gestures";
 import { createDay } from "./app/extras/day";
-import { createDewAndMist } from "./app/extras/dew";
 import { NOW, RESTS, type Extra, type Frame } from "./app/extras/extra";
 import { createFilming, type Filming } from "./app/extras/film";
 import { createFishInJar } from "./app/extras/fish";
@@ -27,6 +26,7 @@ import { createKeys } from "./app/keys";
 import { createLately } from "./app/lately";
 import { createLook } from "./app/look";
 import { createHelp } from "./app/help";
+import { createCovers } from "./app/covers";
 import { createCopyHint } from "./app/copyHint";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed, startsPlanted } from "./app/jarMenu";
@@ -37,7 +37,6 @@ import { createKeptViews } from "./app/keptViews";
 import { createPhotoMode } from "./app/photoMode";
 import { createPace } from "./app/pace";
 import { createPicker } from "./app/pointer";
-import { createPages } from "./app/pages";
 import { createShelf } from "./app/shelf";
 import { createLayerBar } from "./app/layerBar";
 import { createLayerTool } from "./app/layerTool";
@@ -49,7 +48,7 @@ import { createResidents } from "./app/residents";
 import { createSteps } from "./app/steps";
 import { createTimeControl } from "./app/timeControl";
 import { createViews } from "./app/views";
-import { readTryouts, showTryouts } from "./app/tryouts";
+import { makeExtras, readTryouts, showTryouts } from "./app/tryouts";
 import { createWaterControl } from "./app/waterControl";
 import { landscapeOf, waterOf } from "./landscape";
 import { seasonFelt } from "./render/seasons";
@@ -210,7 +209,7 @@ const onGround = {
     if (soil !== state.soil) {
       soilView.update(soil);
       air.update(soil);
-      dew?.cover(soil, itemsView.water);
+      tellGround(soil, itemsView.water);
     }
     Object.assign(state, { soil, layers, scatter, lines, furrows });
     soilView.lay(layers, lines, furrows);
@@ -231,6 +230,11 @@ const help = createHelp();
 /** An aquarium is nothing without water, so there the level can always be set. */
 const hasWater = tryouts.on("water") || vessel.water !== undefined;
 
+/** Tells whoever has something on the glass how much of it is hidden behind the ground and the water. */
+function tellGround(soil: Bed["soil"], level: number | undefined) {
+  for (const extra of found) extra.ground?.(soil, level);
+}
+
 /** Shows the water where it stands now. With the experiment off, a level the player set in a jar is kept and not used. */
 function showWater() {
   const level = standingWater(state.soil, hasWater ? state.water : null, waterOf(landscapeOf(state.landscape)));
@@ -239,7 +243,7 @@ function showWater() {
   air.setLevel(level);
   soilView.setWater(level);
   setItemsWater(level);
-  dew?.cover(state.soil, level);
+  tellGround(state.soil, level);
   waterControl?.refresh();
 }
 const waterControl = hasWater
@@ -282,25 +286,32 @@ const itemBar = createItemBar({
 /** What the player did to this jar of late that brings somebody. */
 const lately = createLately(state.seed);
 
-/** An aquarium is under water, so it has neither. */
-const dew = tryouts.on("dew") && vessel.water === undefined
-  ? createDewAndMist({
-      canvas,
-      camera: orbit.camera,
-      scene,
-      items: itemsView,
-      state,
-      pick,
-      sprays() {
-        sounds.spray();
-        lately.mist();
-      },
-      wiped: sounds.wipe,
-      look: () => look.now,
-      hour: () => day?.hour() ?? hourOf(new Date()),
-    })
-  : undefined;
-const mister = dew?.mister;
+/** Whatever lies over the jar. Each is added below, once all of them are there. */
+const covers = createCovers();
+
+/** Experiments that need no line of their own here. */
+const found = makeExtras(tryouts, {
+  canvas,
+  renderer,
+  scene,
+  camera: orbit.camera,
+  state,
+  items: itemsView,
+  sounds,
+  lately,
+  pick,
+  look: () => look.now,
+  hour: () => day?.hour() ?? hourOf(new Date()),
+  covers,
+  dragging: () => arrange.dragging || ground.dragging,
+  putDown() {
+    settle();
+    ground.shape(false);
+  },
+  dress: showLandscape,
+  changed: () => autosave.changed(),
+});
+const mister = found.find((extra) => extra.mister)?.mister;
 /** A film shows other hours and seasons as well. */
 const films = tryouts.on("film");
 const day = tryouts.on("day") || films ? createDay(state, itemsView, scene, tryouts.on("day"), () => look.showLight()) : undefined;
@@ -325,7 +336,7 @@ const look = createLook({
   hushed: () => !!filming?.on,
   lit() {
     // The glass stays as it is while a film shows other hours.
-    if (!filming?.on) dew?.gather();
+    if (!filming?.on) for (const extra of found) extra.lit?.();
   },
 });
 
@@ -446,19 +457,7 @@ document.querySelector("#see-shelf")!.addEventListener("click", () => {
   if (!shelf.see()) jarMenu.choose();
 });
 
-/** How this jar looked before, with a few words of the player's own. */
-const pages = tryouts.on("remember")
-  ? createPages({
-      renderer,
-      state,
-      opening() {
-        settle();
-        ground.shape(false);
-      },
-      closed: showLandscape,
-      changed: () => autosave.changed(),
-    })
-  : undefined;
+covers.add(shelf, ...found.flatMap(({ cover }) => cover ?? []), photoMode);
 
 const gestures = createGestures({
   canvas,
@@ -537,7 +536,7 @@ createKeys({
   soilBar: groundBar,
   ground,
   mister,
-  above: [shelf, ...(pages ? [pages] : []), photoMode],
+  covers,
   viewKey: views.key,
   announce,
   undo: steps.by,
@@ -600,6 +599,11 @@ const watchLife = createWatchLife({
 });
 if (tryouts.on("grow")) watchLife.show();
 if (tryouts.on("copies")) createCopyHint(state);
+if (tryouts.on("bonsai")) {
+  const door = document.querySelector<HTMLButtonElement>("#bonsai")!;
+  door.hidden = false;
+  door.addEventListener("click", () => window.location.assign("bonsai.html"));
+}
 if (benched) {
   bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise: orbit.raise });
   refreshBar();
@@ -644,7 +648,7 @@ const hands = tryouts.on("hands")
   ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, mister, look: () => look.now, calm: () => calm.matches })
   : undefined;
 
-const extras: readonly Extra[] = [seasons, visitors, life, residents, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
+const extras: readonly Extra[] = [seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
@@ -683,7 +687,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  if (shelf.open || pages?.open) return;
+  if (covers.top && covers.top !== photoMode) return;
   if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);

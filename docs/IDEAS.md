@@ -31,10 +31,11 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 - **A film of your own jar.** Being tried behind the switch `film`: a slow turn, a day or a year in a few seconds, to keep or send.
 - **See what grew.** Being tried behind the switch `return`: after an hour or more the jar opens as it was left, and grows to today in about four seconds.
 - **Who comes to your jar.** Being tried behind the switch `guests`: open flowers bring a butterfly, water a damselfly, old wood a beetle and mushrooms, mist a snail, and moss in the shade glows with glow-worms at night.
-- **Small figures that live here.** Being tried behind the switch `residents`: a hedgehog, mouse or frog that the player lets live in the jar is found doing something else after an hour or more away. It is a figurine, so nobody sees it move, and it keeps its spot.
+- **Small figures that live here.** Being tried behind the switch `residents`: a hedgehog, mouse, frog or tortoise that the player lets live in the jar is found doing something else after an hour or more away. It is a figurine, so nobody sees it move, and it keeps its spot.
 - **A life of its own.** Being tried behind the switch `life`: mushrooms, young plants, wild flowers, fallen leaves, a cactus in flower, an acorn or a snail's shell come by themselves while nobody looks.
 - **Mist and touch.** Breathing on the glass, drawing on it with a finger, a spray bottle that leaves drops. Useless and lovely.
 - **Real tools.** Long tweezers, a small brush, a spoon and a rake, each with its own feel and sound. More precision for those who want it, and nothing they have to learn.
+- **A bonsai.** Being tried behind the switch `bonsai`: one tree in an open tray, to cut, clip and bend as it grows. [BONSAI.md](BONSAI.md) has the plan.
 - **Weather.** Rain on the glass, first snow, fog in the morning. Best after the day in the jar, because it uses the same light.
 - **A jar as a gift.** Send a jar as a file or link. It opens with its real age and keeps growing at the other person's place.
 - **Notes under the jar.** A small paper label with a name and a date, in the player's words.
@@ -46,12 +47,13 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 - With the switch off, the game looks and behaves exactly as before.
 - Whatever an experiment adds to the save has to open with the switch off, and in both directions nothing may move or be lost.
 - Particles and movement keep the jar from resting. Draw them at a low rate, and stop when the page is hidden or the player prefers reduced motion.
-- What lives in the jar beside the plants is an `Extra`: one file in `src/app/extras/`, which moves on in `step` and says how soon it needs a new picture. `main.ts` makes it when its switch is on and puts it on the list `extras`.
+- What it adds to the game is an `Extra`, made by `make` in its file in `src/app/tries/`. `make` gets the `Game` (`src/app/game.ts`), with the scene, the jar, the sounds and more, so nothing in `main.ts` has to change. An `Extra` moves on in `step` and says how soon it needs a new picture. It can also hear of new light or ground, and lay a `cover` over the whole jar, which then gets the keys. `dew.ts` and `remember.ts` show how. The older experiments are still made in `main.ts`, and move over when they are touched anyway.
 
 ### Taking one out
 
-This was tried on 2026-12-24 by deleting each experiment's own files and looking at what no longer built. For all of them, take its file out of `src/app/tries/`, and what `main.ts` makes when the switch is on. `src/picture.ts` can show most of them, so its lines go too. Saves stay as they are: what an experiment saved is kept and not used, exactly as with its switch off.
+This was tried on 2026-12-24 by deleting each experiment's own files and looking at what no longer built. For all of them, take its file out of `src/app/tries/`, and what `main.ts` makes when the switch is on, if it is one of the older ones. `src/picture.ts` can show most of them, so its lines go too. Saves stay as they are: what an experiment saved is kept and not used, exactly as with its switch off.
 
+The switch `together` turns on all of them except those marked `apart` in `src/app/tries/`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. `touch` and `bonsai` are apart now. `together` keeps what was chosen before, and leaving it brings that back.
 The switch `together` turns on all of them except those marked `apart` in `src/app/tries/`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. Only `residents` is apart now. `together` keeps what was chosen before, and leaving it brings that back.
 
 | Switch | Its own files | What else to touch |
@@ -73,8 +75,9 @@ The switch `together` turns on all of them except those marked `apart` in `src/a
 | `hands` | `app/extras/hands.ts`, `app/spoon.ts`, `app/rake.ts`, `render/handTools.ts`, `sim/spoon.ts` | `byHand` and `planting` in `app/arrangeTool.ts`, the spoon and the rake in `app/soilTool.ts` and `app/groundBar.ts`, `gripOf` in `render/items.ts`, and `aim` and `spout` in `app/mister.ts`. Raked lines that are in a save go on being drawn, so `sim/rake.ts` stays |
 | `touch` | `app/handSounds.ts`, `public/sounds/hand.mp3`, `assets-src/sounds/hand.py` | `hand` and `playTake` in `app/sound.ts`, `Handled` where the spoon and the rake tell how far they moved, and `wiped` in `app/mister.ts` |
 | `year` | `sim/creep.ts`, `sim/shapes/seedlings.ts` | `letAge`, `stageAt` and `elderAt` in `sim/growth.ts`, `elder` in the plants, `shapes/tree.ts`, `shapes/ribbed.ts` and `shapes/frond.ts`, `seeding` in six flowers, `own` in `shapes/fit.ts`, and `creep` in `render/items.ts`. Nothing is saved, so taking it out only makes old plants look two weeks old again |
-| `remember` | `app/pages.ts`, `pages.css` | `#remember` and `#pages` in `index.html`, and four places in `main.ts`. The record in `sim/pages.ts` and `sim/savePages.ts` is kept with the switch off too, so that nothing is missing once it is on. Saves have it from version 21, so taking it out needs a migration |
+| `remember` | `app/pages.ts`, `pages.css` | `#remember` and `#pages` in `index.html`. The record in `sim/pages.ts` and `sim/savePages.ts` is kept with the switch off too, so that nothing is missing once it is on. Saves have it from version 21, so taking it out needs a migration |
 | `film` | `app/extras/film.ts`, `app/film.ts`, `app/filmBar.ts`, `app/mp4.ts` | `filmed` in `app/photoMode.ts`, `hold` in the day and the seasons, `hushed` in `app/look.ts`, and `#photo-film` with its bar. A film needs the files of `day` and `seasons` |
+| `bonsai` | `bonsai.html`, `src/bonsai/`, `src/sim/bonsai/`, `tests/bonsai.test.ts` | `#bonsai` in `index.html` and `main.ts`, the second page in `vite.config.js`, `size` in `sim/shapes/shape.ts`, and `clay` and `stands` in `sim/vessel.ts`, `render/table.ts` and `render/camera.ts`. It keeps its tree under `terrarium.bonsai` and nothing in a jar's save |
 | Fish, with `water` or `tank` | `app/extras/fish.ts`, `render/fish.ts`, `sim/shoal.ts` | `fish` in `landscape.ts` and in the landscapes that have it |
 
 To keep one for good, take only its file out of `src/app/tries/` and the question in `main.ts`.

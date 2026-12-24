@@ -18,6 +18,29 @@ export function pack(save: string, seed: number): string {
   return JSON.stringify({ ...(JSON.parse(save) as object), beside });
 }
 
+/** Several jars in one file, each as it would be in a file of its own. */
+export function packAll(saves: readonly string[]): string {
+  const jars = saves.flatMap((save) => {
+    try {
+      return [JSON.parse(pack(save, (JSON.parse(save) as { seed: number }).seed)) as unknown];
+    } catch {
+      // Nothing can be made of it here or anywhere else.
+      return [];
+    }
+  });
+  return JSON.stringify({ jars });
+}
+
+/** The jars in a file that holds several, or nothing when it is another kind of file. */
+export function jarsIn(file: string): string[] | undefined {
+  try {
+    const { jars } = JSON.parse(file) as { jars?: unknown };
+    return Array.isArray(jars) ? jars.map((jar) => JSON.stringify(jar)) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Puts back what came along in a file, once its jar is open. Whatever this browser knows about the jar itself stays. */
 export function unpackBeside(file: string): void {
   try {

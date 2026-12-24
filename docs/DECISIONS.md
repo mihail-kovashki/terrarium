@@ -532,7 +532,7 @@ Nothing lists who has come or could come, because a list would turn this into a 
 
 ## A figure is found, never seen moving
 
-With the switch `residents`, `src/sim/residents.ts` says what a small figure does at which hour. The hedgehog sleeps by day and has its lantern lit from dusk, the mouse is out with its stick by day and reads in the evening, and the frog fishes in the morning and late afternoon. Only a figure that the player chose with "Lives here" changes, and only after an hour or more away.
+With the switch `residents`, `src/sim/residents.ts` says what a small figure does at which hour. The hedgehog sleeps by day and has its lantern lit from dusk, the mouse is out with its stick by day and reads in the evening, and the frog fishes in the morning and late afternoon. The tortoise is out while it is warm and rests in its shell at noon and at night. Only a figure that the player chose with "Lives here" changes, and only after an hour or more away.
 
 It keeps its spot, turn and size. The save has it as the player put it, and what it was last found doing is kept beside the save, in the browser. In the hand it is as the player put it again. Where another pose has no room, it stays as it is. A mouse at its tea belongs on a chair and a frog under its leaf may have no water before it, so those two always stay as they are.
 Who and what comes also keeps to the season that the player picked. Damselflies, butterflies and glow-worms come in spring and summer, and in winter only a moth is about. Mushrooms, wild flowers, fallen leaves and snails do not turn up in winter either, and no line says that a flower opened. When the player turns to another season, the visitors are chosen again halfway there. What had come by itself before stays. `seasonFelt` in `src/render/seasons.ts` says what a season means in a landscape: the tropics are warm all year, and a winter without snow or frost counts as autumn.
@@ -580,3 +580,20 @@ With the switch `welcome`, somebody without a jar in this browser is asked how t
 Whoever takes the empty jar sees only Plant and Ground, and one line about dragging something in. Water, Time, undo and the settings come with the first thing that stands in the jar, because before that there is nothing to do with them.
 
 Eight seconds after three things stand in the jar, at least one of them a plant, one line says that the jar grows while the player is away and is kept in this browser. It waits its turn (`src/app/quiet.ts`), and is only counted as said once it has stood there for four seconds.
+## A bonsai is its seed, its age and what was done to it
+
+The tree behind the switch `bonsai` keeps a list of cuts and wires, each with the limb's name, the place and the tree's age. The limbs are worked out from that every time (`src/sim/bonsai/tree.ts`). Names say where a limb comes from, such as "0/3~1a", so a cut finds its limb however old the tree is. Limbs grow only at their tips and thicken by the age of their wood, not by what they carry, or a trunk would grow thin when a branch is cut.
+
+At first every cut twig forked. After twelve weekly clippings that made 61,000 limbs. Now a limb forks twice at most and fine wood simply grows again, and twenty weekly clippings end at 13,000 triangles.
+## All jars in one file
+
+"Save all jars" writes every jar into one file, as a list of what each would be in a file of its own (`packAll` in `src/app/beside.ts`). "Open a copy" takes both kinds. Jars from such a file go on the shelf and never in place of anything: one that is here exactly like that is passed over, and one that differs is kept beside the other. Either all that can be read are kept or none, and what came from a newer version stays in the file and is counted. A jar keeps its seed, because chance in it comes from there, so two versions of one jar share a name.
+
+## A better model keeps the old shape to lie on
+
+On 2026-12-24 four storybook models got better looks, with outlines and heights within 0.003 of the old ones. That was not enough: in 61 jars laid out by a script with the old and the new files, 20 of 243 things tilted differently by more than a degree, one stone by 50, because which way a leaning thing tips can hang on a hair. So the new files also hold the old shape as a part named `lying` (`assets-src/lying.py`), about 40 KB before packing. Things rest on that, and the footprint is measured from it. In the same jars nothing moved at all.
+## The ground's shader is written for Windows' compiler
+
+On Windows a browser hands every shader to Direct3D's compiler, which pastes in each function wherever it is used and unrolls each loop it can count. The ground's took 25 to 34 seconds there, on a first visit and on a strong computer, and nothing showed until it was done. The Mac's compiler does neither, so nobody saw it. Later visits are quick, because the browser keeps what it made.
+
+The same look comes from less text now: the surface is called from one place, the noise works out four corners at once and is asked for once with a chosen place, and loops end at a uniform. A first visit takes 3.3 to 3.8 seconds. Pictures differ in single grains, where rounding tips the other way. `tests/shaderSize.test.ts` counts what is pasted in. To time it for real, use a browser profile that is new each time.

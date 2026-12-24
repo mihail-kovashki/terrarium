@@ -1,46 +1,79 @@
 # Where the game goes next
 
-Written on 2026-12-24, after the night that built the hundred landscapes, and brought up to date later that morning. This is a proposal: MiKo decides what stays. [BRIEF.md](BRIEF.md) still wins, and its principles hold for everything here.
+Written on 2026-12-24 and brought up to date the same day, when a goal was set: **a few friends play the game soon.** This is a proposal, and the owner decides what stays. [BRIEF.md](BRIEF.md) still wins.
 
-**In short:** the night made the first ten minutes rich. It did almost nothing for the second visit. So the next work goes into three things, in this order: make the parts into one game, make a jar worth coming back to, and let a few people other than us play it. New landscapes and new switches wait.
+**In short:** there is more than enough to show. A friend who opens the plain address today would see almost none of it, and nothing would tell them that the jar grows while they are away. So until the friends have played, the work goes into the first minute, the second visit, and computers other than ours.
 
-## Where it stands
+## The day a friend opens it
 
-Everything in step 1 and step 2 below is built or under way, each behind a switch. **`?try=together` plays it as one game**, without the list of experiments. Nothing changes for a normal visit until MiKo has said yes.
+Nobody sits beside them. These things have to be true:
 
-| What was missing after the night | What there is now |
+1. **The plain address opens the whole game.** No switches, and no word about trying.
+2. **Something lovely stands in the jar within a minute,** on an ordinary laptop, whether they plant it themselves or start with a planted one.
+3. **They close it knowing two things:** the jar grows while they are away, and it is kept in this browser.
+4. **Two days later it has visibly grown,** and it is still there.
+5. **It works where they are:** Windows, Safari on a Mac, and at least to look at and plant in on a phone.
+6. **If something breaks, their jar survives,** and they can tell us which version they had.
+
+## What they would hit first
+
+On 2026-12-24 the game was opened as a friend would open it, in an empty browser, then again two and nine days later. This was a browser on a machine without a graphics card, so it says nothing about speed or sound.
+
+![The plain address, the whole game, three things planted by hand, and the same jar after nine days](pr/a-friends-first-visit.jpg)
+
+In the order a friend would meet them:
+
+1. **The plain address is the old game** (first picture). The drawers, the tweezers, the evening, the water and the growth on return are all behind `?try=together` (second picture). There, Settings still says "The whole game, before it is final", with a button back to the old one. One press, and a friend is in another game.
+2. **The first thing they see is bare soil.** "Start with a planted jar" is a small underlined link in the hint. Someone who does not know the game can miss it.
+3. **Nothing says that the jar grows.** After three things were planted by hand, the hint went away and nothing took its place. Only the window for a new jar says that jars are kept and keep growing. A friend may think that they have seen everything, and never open it again. This is the most important gap, because coming back is what we want to learn about.
+4. **Their computer may be slow.** The picture gets less sharp when drawing takes too long, but no ordinary laptop has been tried.
+5. **Their browser may be new to us.** Windows is being checked now. Safari has only been played through its engine, and no real phone has been tried.
+6. **Safari may clear the jar** after seven days of use without a visit. A line about saving a copy is there, behind a switch.
+
+The second visit already works. Two days later the small fern had opened up, nine days later the moss had filled out (last picture), and one line said so.
+
+## What friends should see
+
+The rule: show what makes the first jar lovely or the second visit worth it, and what holds still when nobody explains it.
+
+| | Why |
 |---|---|
-| A jar was finished on day 14 | Plants age on for a year, and moss creeps over stone and wood (`year`) |
-| A planted jar started 97% grown | It starts five days old and grows into its picture in about a week (`young`). Three days was tried and disappointed: green tulip buds, a cherry without blossom |
-| Growth was never seen | The jar opens as it was left and grows to today while you look (`return`). Small things turn up while you are away (`life`) |
-| A jar remembered nothing | Pages behind the label, in a pull request (`remember`) |
-| The best menus were hidden | Four drawers under the jar: Plant, Ground, Water, Time (`bench`) |
-| Placing had no feel to it | Tweezers, a spoon and a rake (`hands`), and a spray bottle in a pull request |
-| Every place was silent | Sounds that follow the place, the hour and the season (`sounds`) |
+| **Show:** the drawers, tweezers, spoon and rake | The first minute is made of them, and the pictures explain themselves |
+| **Show:** young jars, growth on return, life while away, a year, what it remembers | The reason to come back. Each is weak without the others |
+| **Show:** day and night, still water, aquarium, dew and mist, visitors, layers of sand | They are calm, they wait to be found, and all have been played together |
+| **Show:** seasons, only as buttons | Most landscapes have them. Nobody's jar should turn to winter by itself yet |
+| **Show if the owner likes how they sound:** sounds of the place | No machine can judge them |
+| **Show:** the storybook side as it is | It has a mood of its own in the chooser, and nobody meets it who does not look |
+| **Behind a switch:** figures that live in the jar, sounds of the hand | New today, and not yet played for long |
+| **Behind a switch:** bonsai | A new way to play needs its own test, and would blur what we learn from this one |
+| **Leave out:** speeding up time, the list of experiments, the frame rate | Tools for us. Jumping ahead would spoil the one thing we want to know |
 
-Still true: seasons do not follow the year in most landscapes, a hundred beginnings tempt more than one jar kept, and **nobody else has played it**.
+The table is a proposal. **Which experiments become the normal game is the owner's choice,** and ten minutes with `?try=together` are enough to make it.
 
-![The forest at five ages](pr/two-weeks.jpg)
+## The work until then
 
-## Played as one game
+In this order. Each piece can be shown by itself.
 
-On 2026-12-24 a planted forest was played from the first opening, then opened again after five hours, two days, two weeks and two months, and an aquarium was started beside it. This was done in a browser on a machine without a graphics card, so it says nothing about speed, sound or how the hand tools feel.
+1. **One game at the plain address.** Everything under "Show" is on, and every word about trying is gone. It is prepared so that one line switches it on, and that line waits for the owner's yes. Jars from before open as they were left.
+2. **The first minute.** Two choices of equal size with a picture each: a planted jar, or an empty one to plant. After the first few things are planted, one quiet line, once: it grows while you are away, and it is kept in this browser.
+3. **Smooth on an ordinary laptop.** The work on speed goes on, and is then tried on a computer without a graphics card of its own. If none can be found, one friend with such a laptop goes first, alone.
+4. **Windows, Safari and a phone, by hand.** The first picture, planting, sound, a postcard, saving and opening a copy. What cannot be mended in time gets one honest sentence in the invitation.
+5. **Jars that cannot get lost.** Names that travel with a file, all jars in one file, and the line about a copy in Safari are finished and on. Friends should hear that the address may change later, because jars do not move to a new address by themselves.
+6. **A version for friends.** One chosen version at an unlisted address, with its number under Settings. It is not replaced while they play, except to mend something broken, and the version before it is ready to be put back. Setting up the address needs the owner.
+7. **A rehearsal.** Someone who has not worked on the first minute plays that very version for ten minutes, on Windows and in Safari, and opens it again two days later. Only faults get mended after that.
 
-**It is still calm** where it matters most: the first screen, the return, the evening and the aquarium. Coming back after two days or two weeks shows clear growth, one short line and nothing to answer.
+**Nothing else has to be ready.** Bonsai, finer props and new sounds can go on beside this, as long as they stay behind their switches. If time runs short, piece 3 may end at "good enough", and pieces 1, 2, 5 and 6 may not be left out.
 
-**It is not calm in two places.** Ground shows eleven tools in a row and colours above them. Start a new jar gives almost half its height to choices before the first landscape.
+## When they play
 
-**Said twice:**
-
-- Pull and Raise both make a hill. Dig and Spoon both take soil out. Smooth and Flatten differ by a shade.
-- Watch it grow is under Time and Film is in the photo mode. Both show how the jar grew.
-- Start a new jar and Change the landscape open nearly the same window.
-
-**Missing:**
-
-- Between two weeks and two months little looked different. Since then the first months of the year show more, moss starts new cushions and flowers seed themselves.
-- The line on return speaks of mushrooms every time and never of the plants, which are what the player put there.
-- A jar has no name unless one goes looking for it. On the shelf two forests read the same.
+- **Say as little as possible:** "I'm making this. Have a look when you have ten quiet minutes." Do not say that it grows. The game has to do that.
+- **Do not remind them.** Ask two or three days later:
+  1. Did you open it again? What made you?
+  2. What did you make, and is there a picture?
+  3. Was there a moment when you did not know what to do?
+  4. Did it run smoothly, and on what computer?
+- **What counts is the first question.** If two of five came back unasked, the idea works on people who did not build it. If nobody did, the next work is on coming back, and more content will not fix it.
+- With so few people, one opinion is a hint and not a result. The same trouble met by two of them is worth mending first.
 
 ## What makes a jar worth coming back to
 
@@ -60,71 +93,28 @@ So a jar is worth coming back to when:
 
 The test from [IDEAS.md](IDEAS.md) stays: would it still be nice if the player never came back?
 
-## The order
+## After the friends
 
-### Now: finish and subtract
+What they do decides the order. This is the guess today:
 
-What is open gets merged: a jar that remembers, the spray bottle, the last model families, and a page that shows the jar is coming. Under way beside it are seasons for more landscapes, and visitors and finds that depend on what is planted. The small figures have MiKo's yes, and [STORYBOOK.md](STORYBOOK.md) says how that side of the game could grow without turning into toy clutter.
-
-**Then the next work takes away more than it adds:** fewer ground tools on show, a shorter way to a new jar, one place to watch a jar grow. The list under "Played as one game" is the order of the day.
-
-### Step 1: one game instead of a list of switches
-
-MiKo plays `?try=together` and says what stays. This is what I would choose:
-
-| Experiment | Proposal |
-|---|---|
-| Day and night | On for everyone. It follows the clock, and Light sets another hour |
-| Still water, Aquarium | On. They are part of starting a jar and of Ground |
-| Visitors | On, as few as now |
-| Layers of sand | On. It is the most distinctive thing one can make here |
-| Dew and mist | On. Dew belongs to the morning, and the mister to the hand tools |
-| The bench | On, once Ground is shorter. It replaces the bar and the More menu |
-| Tweezers, spoon and rake | On. Keep the spoon and drop the Dig it repeats |
-| Sounds | On, after MiKo has listened. No machine here can judge them |
-| See what grew, young jars, a year, life while away | On, all four together. Each is weak without the others |
-| Film, Watch it grow | One place for both, beside the photo. They answer the same wish: show how it grew |
-| Seasons | Wait until every landscape has an answer, even if it is "nothing changes here". Then follow the calendar, with a choice of hemisphere, and keep the buttons |
-
-Then "Still being tried" and the speed buttons leave the normal game. Speeding up time is a tool for us. From then on, **at most three things are being tried at once**, and each gets a yes or no before the next begins.
-
-**Done when** a new player meets all of this without seeing the word "try", and the first download stays under its limit.
-
-### Step 2: worth coming back to
-
-1. **See what grew.** Built. The jar opens as you left it, and in a few seconds grows to today.
-2. **Planted, but young.** Built. A planted jar starts five days old, and its picture shows what it becomes.
-3. **A year in a jar.** Built for ferns, moss, vines, trees and cacti. Left out: wood turning silver, because wood has no age in a save. The first months now show most of it, and old moss starts small cushions around it.
-4. **A jar that remembers.** In a pull request. A page behind the label shows the jar as it was, with room for a few own words.
-
-**Done when** someone can open a jar after two days, two weeks and two months, and each time say what is different without being told.
-
-### Step 3: let others in
-
-1. **Five people play it** while we say nothing. Two days later we ask whether they opened it again, and why.
-2. **Ready for other machines:** an ordinary laptop, real Safari, a real phone at least for looking. Jars live in the browser's storage, which a browser may clear, so a gentle "keep a copy" matters more for a jar that is a year old.
-3. **Online.** It is a static site, so hosting is simple. **Publishing needs MiKo's yes, and so does a name.**
-4. **A jar as a gift.** A saved jar is about 6 to 8 KB when packed, small enough to travel as a file and perhaps inside a link. It opens at its real age and goes on growing there. It needs the game to be online first.
-
-**Done when** at least two of the five came back unasked. If none did, step 2 was wrong, and more content will not fix it.
-
-### Step 4: depth in a few places
-
-Only after step 3, and guided by it. Take the twelve landscapes of "Start here" and give each what makes it a place: its own sound, visitor, season and weather. Characters fit here too, one or two who belong to a landscape and not twenty who go anywhere.
+1. **What two of them stumbled over.**
+2. **A jar as a gift.** A link that opens somebody's jar at its real age, where it goes on growing. It is the best reason to tell somebody else, and it needs a small server.
+3. **Depth in a few places.** Take the twelve landscapes of "Start here" and give each its own sound, visitor, season and weather. [STORYBOOK.md](STORYBOOK.md) says how the storybook side could grow without turning into toy clutter.
+4. **Seasons that follow the year,** with a choice of hemisphere, once every landscape has an answer.
+5. **Open to everyone.** This needs a name that is not taken, an address of its own, and the owner's yes.
 
 ## What to leave out or make simpler
 
 - **No new landscapes for now.** A hundred is plenty. Improving one is always welcome.
-- **No new families of models** after the ones MiKo wants finished and the storybook pieces.
-- **Two ways to do nearly the same thing** should become one, starting with the ones listed above.
+- **No new families of models** after the storybook pieces.
+- **Two ways to do nearly the same thing** should become one.
 - **Precise tools** stay one step away, for those who look for them. They are good, and should not shape the first screen.
 - **Not for this game:** achievements, collections to complete, currency, plants that wilt, reminders to return, a public feed with likes, characters with needs.
 - **Hand tools must never be the only way.** If tweezers make placing slower without feeling better, only their look and sound should stay.
+- **At most three things are being tried at once** after the friends have played, and each gets a yes or no before the next begins.
 
-## Questions for MiKo
+## Questions for the owner
 
-None of these stops the work. The proposal in brackets is what happens in the meantime, behind a switch.
-
-1. Which experiments become part of the game? Playing `?try=together` for ten minutes answers most of it. (The table in step 1)
-2. May planted jars start young, so that there is something to look forward to? (Yes, five days old)
-3. Who could be the first five players, and when may the game go online? (Nothing is published without a yes)
+1. Which experiments become the game? (The table above. Until there is an answer, the plain address stays as it is.)
+2. Who are the first friends, and does one of them have an ordinary laptop, one a Mac with Safari, and one only a phone?
+3. May the first screen offer a planted jar as plainly as an empty one? (It would be built behind a switch, to be looked at first.)

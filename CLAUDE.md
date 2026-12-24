@@ -31,7 +31,7 @@ TypeScript, Three.js and Vite, built as a static site with no backend. The game 
 
 `src/sim` is the simulation, `src/render` draws it, and `src/app` handles input, storage and interface. `/gallery.html?kind=fern` on the dev server shows a plant at several seeds and ages. `npm run pictures` takes a picture of every landscape into `pictures/`, and `npm run pictures -- --plants=fern,moss` does the same for plants. A plant is one file in `src/sim/plants/`, a landscape is one file in `src/landscapes/`, and a vessel is one file in `src/sim/` with a line in `vessels.ts`. Nothing else in the code has to change to add one, but plants and landscapes need a small picture: `npm run pictures -- --plant-thumbs` and `-- --thumbs`.
 
-`src/main.ts` only puts the parts together. What lives in the jar beside the plants, such as visitors or dew, is an `Extra`: one file in `src/app/extras/` and one line in `main.ts`. How the landscape shows is in `src/app/look.ts`, the tools behind Ground in `groundTools.ts`, and the keys in `keys.ts`. `docs/IDEAS.md` says how to add an experiment and what taking one out touches.
+`src/main.ts` only puts the parts together. What lives in the jar beside the plants, such as visitors or dew, is an `Extra` in `src/app/extras/`. An experiment is one file in `src/app/tries/` that says what it is and makes its `Extra` out of the `Game` (`src/app/game.ts`), and `main.ts` finds it by itself. How the landscape shows is in `src/app/look.ts`, the tools behind Ground in `groundTools.ts`, and the keys in `keys.ts`. `docs/IDEAS.md` says how to add an experiment and what taking one out touches.
 
 There is one of each of these, so use it instead of writing another: `src/sim/math.ts` for easing and mixing, `src/render/noise.ts` for noise in shaders, `src/render/colors.ts`, `src/render/calm.ts` for players who want less movement, `src/app/kept.ts` for what the browser remembers (`keptPerJar` when it belongs to one jar), `src/app/download.ts`, and `src/sim/wall.ts` for the way around the glass.
 
@@ -42,7 +42,7 @@ When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add 
 ## How to work
 
 - Tasks are GitHub Issues. Changes arrive as small pull requests, each about one thing.
-- Any number of pull requests can be open at once. When one is ready, put the label `queued` on it and do nothing more: the queue merges it in its turn, checked together with everything that came before. If it takes the label off, its comment says why. `docs/QUEUE.md` has the rest. Changes to `.github` are merged by hand.
+- Any number of pull requests can be open at once. When one is ready, put the label `queued` on it and start the queue as `docs/QUEUE.md` says, and do nothing more: the queue merges it in its turn, checked together with everything that came before. If it takes the label off, its comment says why. `docs/QUEUE.md` has the rest. Changes to `.github` are merged by hand.
 - Visual changes include a screenshot or short clip in the pull request.
 - To compare speed, draw the builds turn by turn in one session with the same jar. One build alone swings between 5 and 10 ms, so numbers from different sessions say nothing.
 - To tidy without changing anything, take pictures of the saved jars, the switches and the landscapes before and after, with the clock and chance held still, and compare them.

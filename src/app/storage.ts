@@ -17,6 +17,17 @@ const SAME_MOMENT_MS = 1000;
 /** What came of putting another jar in place of this one. Only "opened" changes anything. */
 export type Swap = "opened" | "not a jar" | "newer" | "not kept";
 
+/** What came of jars from a file that holds several. */
+export interface Received {
+  /** How many are on the shelf now that were not there. */
+  came: number;
+  /** How many were here already, exactly like that. */
+  known: number;
+  /** How many this version of the game can't open, because a newer one wrote them. */
+  newer: number;
+  broken: number;
+}
+
 /** A jar on the shelf. */
 export interface Shelved {
   /** Its place in the list, for taking it down. */
@@ -40,6 +51,10 @@ export interface OpenedJar {
    */
   keepAside(current: JarState, since: number): "nothing" | "kept" | "not kept";
   hasBefore(): boolean;
+  /** Every jar as text, this one first and then the shelf, latest first. A jar nobody has touched is left out when there are others. */
+  all(current: JarState): string[];
+  /** Puts jars from a file on the shelf, beside whatever is there. Either all that can be read are kept or none, and then it returns nothing. */
+  receive(texts: readonly string[], current: JarState, now: number): Received | undefined;
   /** This jar as it was before the game first wrote it in a newer format, if there is such a copy. */
   older(): OlderCopy | undefined;
   /** The jars that were replaced and are kept, latest first. One that cannot be read is left out. */
@@ -224,6 +239,44 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
     older() {
       const seed = state?.seed;
       return store && seed !== undefined ? olderCopies(store).find((copy) => copy.seed === seed) : undefined;
+    },
+    all(current) {
+      let others: string[] = [];
+      try {
+        if (store) others = readBefore(store).reverse();
+      } catch (error) {
+        console.warn("The other jars could not be read.", error);
+      }
+      return others.length > 0 && isUntouched(current) ? others : [serialize(current), ...others];
+    },
+    receive(texts, current, now) {
+      try {
+        if (!store) return undefined;
+        const before = readBefore(store);
+        const here = new Set([workIn(current)]);
+        for (const text of before) {
+          const read = deserialize(text, now);
+          if (read.ok) here.add(workIn(read.state));
+        }
+        const received: Received = { came: 0, known: 0, newer: 0, broken: 0 };
+        const coming: string[] = [];
+        for (const text of texts) {
+          const read = deserialize(text, now);
+          if (!read.ok) received[read.newer ? "newer" : "broken"] += 1;
+          else if (here.has(workIn(read.state))) received.known += 1;
+          else {
+            here.add(workIn(read.state));
+            coming.push(serialize(read.state));
+            received.came += 1;
+          }
+        }
+        // The latest is last on the shelf. Copies from before an update don't give way to these, because the file is still there.
+        if (coming.length > 0) store.setItem(BEFORE_KEY, JSON.stringify([...before, ...coming.reverse()]));
+        return received;
+      } catch (error) {
+        console.warn("The jars from the file could not be kept.", error);
+        return undefined;
+      }
     },
     hasBefore() {
       try {
