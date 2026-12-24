@@ -3,6 +3,12 @@ import { waterLook, type Ground, type Landscape } from "../landscape";
 import { FLOOR, type Vessel } from "../sim/vessel";
 import { SHADER_NOISE } from "./noise";
 
+/*
+ * Windows prepares this program slowly: its compiler pastes in every function wherever it is used, and unrolls every loop
+ * that it can count. Once that took half a minute. So nothing large is called from two places, noise is asked for once with
+ * a chosen place instead of once in each branch, and loops end at a uniform. tests/shaderSize.test.ts watches over it.
+ */
+
 const LAYERS = 5;
 export const PATCHES = 4;
 /** Raked lines flow around at most this many rocks. */
@@ -17,6 +23,8 @@ export function createGroundUniforms() {
     crumbColor: { value: new THREE.Color() },
     /** How much crumbs show, how fine the ground is, and how it shines. */
     grain: { value: new THREE.Vector3(0, 1, 0) },
+    /** How many of the patches there are. */
+    patchCount: { value: 0 },
     patchColor: colors(PATCHES),
     /** Amount, size, whether it keeps to level ground, and 1 when it is fuzzy or -1 when it is wet. */
     patchShape: vectors(PATCHES),
@@ -27,6 +35,8 @@ export function createGroundUniforms() {
     raked: { value: new THREE.Vector4() },
     stones: { value: Array.from({ length: RAKED_ROCKS }, () => new THREE.Vector3()) },
     litterColor: colors(3),
+    /** How many loose layers of leaves lie over each other. */
+    litterLayers: { value: 0 },
     /** Amount, size and how narrow each leaf is. */
     litter: { value: new THREE.Vector3() },
     crackColor: { value: new THREE.Color() },
@@ -36,6 +46,7 @@ export function createGroundUniforms() {
     pebbleLight: { value: new THREE.Color() },
     /** Size and amount. */
     pebbles: { value: new THREE.Vector2() },
+    layerCount: { value: 0 },
     layerColor: colors(LAYERS),
     layerStreaks: colors(LAYERS),
     layerDark: colors(LAYERS),
@@ -74,16 +85,19 @@ export function setGround(uniforms: GroundUniforms, landscape: Landscape, vessel
   uniforms.crumbColor.value.set(ground.crumbs);
   uniforms.grain.value.set(ground.crumbsShow, ground.fine ?? 1, ground.gloss ?? 0);
   for (let i = 0; i < PATCHES; i++) setPatch(uniforms, i, ground.patches?.[i], paper ? 0.002 : 0.03);
+  uniforms.patchCount.value = Math.min(ground.patches?.length ?? 0, PATCHES);
   const { ripples, raked, litter, cracks, pebbles } = ground;
   setLines(uniforms.ripples.value, ripples, front);
   setLines(uniforms.raked.value, raked, front);
   uniforms.litter.value.set(litter?.amount ?? 0, litter?.size ?? 1, litter?.narrow ?? 0.5);
+  uniforms.litterLayers.value = litter?.amount ? 3 : 0;
   litter?.colors.forEach((color, i) => uniforms.litterColor.value[i]!.set(color));
   uniforms.crackColor.value.set(cracks?.color ?? "#000000");
   uniforms.cracks.value.set(cracks?.size ?? 1, cracks?.width ?? 0, cracks?.glow ?? 0);
   uniforms.pebbleDark.value.set(pebbles?.dark ?? "#000000");
   uniforms.pebbleLight.value.set(pebbles?.light ?? "#000000");
   uniforms.pebbles.value.set(pebbles?.size ?? 1, pebbles?.amount ?? 0);
+  uniforms.layerCount.value = Math.min(ground.layers?.length ?? 0, LAYERS);
   for (let i = 0; i < LAYERS; i++) {
     const layer = ground.layers?.[i];
     uniforms.layerColor.value[i]!.set(layer?.color ?? "#000000");
@@ -121,6 +135,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   varying float soilTop;
   uniform vec3 crumbColor;
   uniform vec3 grain;
+  uniform int patchCount;
   uniform vec3 patchColor[${PATCHES}];
   uniform vec4 patchShape[${PATCHES}];
   uniform vec4 patchRange[${PATCHES}];
@@ -128,12 +143,14 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   uniform vec4 raked;
   uniform vec3 stones[${RAKED_ROCKS}];
   uniform vec3 litterColor[3];
+  uniform int litterLayers;
   uniform vec3 litter;
   uniform vec3 crackColor;
   uniform vec3 cracks;
   uniform vec3 pebbleDark;
   uniform vec3 pebbleLight;
   uniform vec2 pebbles;
+  uniform int layerCount;
   uniform vec3 layerColor[${LAYERS}];
   uniform vec3 layerStreaks[${LAYERS}];
   uniform vec3 layerDark[${LAYERS}];
@@ -153,6 +170,14 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   float ownLines = 1.0;
 
   ${SHADER_NOISE}
+  /** Where the middle of a cell is, from 0 to 1 both ways: hash3 of (own, 4.7), and of the same with 17.3 added. */
+  vec2 middleOf(vec2 own) {
+    vec2 x = fract((own.x + vec2(0.0, 17.3)) * 0.1031);
+    vec2 y = fract((own.y + vec2(0.0, 17.3)) * 0.1031);
+    vec2 z = fract(vec2(4.7, 22.0) * 0.1031);
+    vec2 d = x * (z + 31.32) + y * (y + 31.32) + z * (x + 31.32);
+    return fract((x + y + 2.0 * d) * (z + d));
+  }
   /** The cell a point is in, among scattered middles. Cells repeat after \`around\` steps across. */
   struct Cell { vec2 from; vec2 middle; vec2 own; float nearest; float second; };
   Cell cellAt(vec2 p, float around) {
@@ -162,8 +187,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       vec2 at = base + vec2(i, j);
       // Half a step in, because dividing can come out a hair too low where the cells meet.
       vec2 own = vec2(floor(mod(at.x + 0.5, around)), at.y);
-      vec3 key = vec3(own, 4.7);
-      vec2 middle = at + 0.12 + 0.76 * vec2(hash3(key), hash3(key + 17.3));
+      vec2 middle = at + 0.12 + 0.76 * middleOf(own);
       float away = distance(p, middle);
       if (away < found.nearest) {
         found.second = found.nearest;
@@ -181,8 +205,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     vec2 base = floor(p - 0.5);
     for (int i = 0; i <= 1; i++) for (int j = 0; j <= 1; j++) {
       vec2 at = base + vec2(i, j);
-      vec3 key = vec3(at, 4.7);
-      vec2 middle = at + 0.12 + 0.76 * vec2(hash3(key), hash3(key + 17.3));
+      vec2 middle = at + 0.12 + 0.76 * middleOf(at);
       float away = distance(p, middle);
       if (away < found.nearest) {
         found.nearest = away;
@@ -221,6 +244,27 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   }
   vec3 grainOf(vec2 grains, vec3 color, vec3 other, float show) {
     return mix(color * grains.x, other, show * grains.y);
+  }
+
+  /** How much of the ground here is under a patch. */
+  float patchCover(vec4 shape, vec4 range, float own, float edge) {
+    if (shape.x <= 0.0) return 0.0;
+    float up = soilPoint.y + edge * 7.0 * range.z;
+    float cover = mix(1.0, smoothstep(0.72, 0.9, soilUp + edge * 0.6), shape.z);
+    cover *= smoothstep(range.x - range.z, range.x + range.z, up) * (1.0 - smoothstep(range.y - range.z, range.y + range.z, up));
+    if (cover > 0.0) {
+      // Snow lies in the same places all winter, whatever else comes up beside it.
+      own *= 1.0 - range.w;
+      vec2 at = soilPoint.xz / shape.y;
+      float n = noise3At(at, own * 7.0 + 2.0) * 0.7 + noise3At(at * 3.7, own * 5.0) * 0.3;
+      if (range.w > 0.0) {
+        // It gets thinner first, and then only lies between the crumbs.
+        float depth = smoothstep(-0.16, 0.2, n - 1.06 + shape.x * 1.02);
+        float grain = depth > 0.0 ? noise3(soilPoint * 75.0) * 0.45 + noise3(soilPoint * 170.0) * 0.55 : 0.0;
+        cover *= smoothstep(0.0, 0.3, depth * 1.3 - grain);
+      } else cover *= smoothstep(0.0, mix(0.07, 0.16, max(shape.w, 0.0)), n + edge - 1.06 + shape.x * 1.02);
+    }
+    return cover;
   }
 
   vec3 surfaceColor(vec3 base) {
@@ -277,45 +321,27 @@ export const GROUND_FUNCTIONS = /* glsl */ `
 
     // The noise is the dear part, so patches share what they can and work out the rest only where they show.
     float edge = patchShape[0].x > 0.0 ? noise3At(flat2 * 40.0, 4.0) * 0.12 : 0.0;
-    float tufts = -1.0;
-    float across = 0.0;
     float snowed = 0.0;
-    for (int i = 0; i < ${PATCHES}; i++) {
-      vec4 shape = patchShape[i];
-      if (shape.x <= 0.0) continue;
-      float wet = step(shape.w, -0.5);
-      shape.w = max(shape.w, 0.0);
-      vec4 range = patchRange[i];
-      float up = soilPoint.y + edge * 7.0 * range.z;
-      float cover = mix(1.0, smoothstep(0.72, 0.9, soilUp + edge * 0.6), shape.z);
-      cover *= smoothstep(range.x - range.z, range.x + range.z, up) * (1.0 - smoothstep(range.y - range.z, range.y + range.z, up));
-      if (cover <= 0.0) continue;
-      // Snow lies in the same places all winter, whatever else comes up beside it.
-      float own = range.w > 0.0 ? 0.0 : float(i);
-      float n = noise3At(flat2 / shape.y, own * 7.0 + 2.0) * 0.7 + noise3At(flat2 / shape.y * 3.7, own * 5.0) * 0.3;
-      if (range.w > 0.0) {
-        // It gets thinner first, and then only lies between the crumbs.
-        float depth = smoothstep(-0.16, 0.2, n - 1.06 + shape.x * 1.02);
-        if (depth <= 0.0) continue;
-        float grain = noise3(soilPoint * 75.0) * 0.45 + noise3(soilPoint * 170.0) * 0.55;
-        cover *= smoothstep(0.0, 0.3, depth * 1.3 - grain);
-      } else cover *= smoothstep(0.0, mix(0.07, 0.16, shape.w), n + edge - 1.06 + shape.x * 1.02);
-      if (cover <= 0.0) continue;
-      if (tufts < 0.0) {
-        tufts = noise3(soilPoint * 90.0) * 0.6 + noise3(soilPoint * 210.0) * 0.4;
-        across = noise3(soilPoint * 90.0 + 9.0);
+    if (patchCount > 0) {
+      float tufts = noise3(soilPoint * 90.0) * 0.6 + noise3(soilPoint * 210.0) * 0.4;
+      float across = noise3(soilPoint * 90.0 + 9.0);
+      for (int i = 0; i < patchCount; i++) {
+        vec4 range = patchRange[i];
+        float cover = patchCover(patchShape[i], range, float(i), edge);
+        float wet = step(patchShape[i].w, -0.5);
+        float fuzzy = max(patchShape[i].w, 0.0);
+        vec3 patchLook = patchColor[i] * mix(0.93 + 0.14 * tufts * (1.0 - wet), 0.45 + 1.0 * tufts, fuzzy);
+        color = mix(color, patchLook, cover);
+        groundCover = mix(max(groundCover, cover), 0.0, wet * cover);
+        snowed = max(snowed * (1.0 - cover), cover * range.w);
+        groundTilt = mix(groundTilt, (vec3(tufts, 0.5, across) - 0.5) * fuzzy * 1.4, cover);
+        groundGlow *= 1.0 - cover;
       }
-      vec3 patchLook = patchColor[i] * mix(0.93 + 0.14 * tufts * (1.0 - wet), 0.45 + 1.0 * tufts, shape.w);
-      color = mix(color, patchLook, cover);
-      groundCover = mix(max(groundCover, cover), 0.0, wet * cover);
-      snowed = max(snowed * (1.0 - cover), cover * range.w);
-      groundTilt = mix(groundTilt, (vec3(tufts, 0.5, across) - 0.5) * shape.w * 1.4, cover);
-      groundGlow *= 1.0 - cover;
     }
     if (litter.x > 0.0) {
       float where = noise3At(flat2 * 2.6, 11.0) + 0.25 * (1.0 - smoothstep(0.45, 0.75, soilPoint.y));
       // Three loose layers, each with its own cells, so that leaves lie over each other.
-      for (int i = 0; i < 3; i++) {
+      for (int i = 0; i < litterLayers; i++) {
         float turned = float(i) * 1.1;
         vec2 p = mat2(cos(turned), sin(turned), -sin(turned), cos(turned)) * flat2 / litter.y + float(i) * 31.0 + 60.0;
         Cell cell = nearCell(p);
@@ -345,11 +371,6 @@ export const GROUND_FUNCTIONS = /* glsl */ `
 
   /** What shows through the glass. */
   vec3 sideColor(vec3 base) {
-    // The surface has some thickness, so that moss or snow shows from the side too.
-    if (soilPoint.y > soilTop - 0.014 - 0.01 * noise3(soilPoint * 30.0)) {
-      groundTilt = vec3(0.0);
-      return surfaceColor(base);
-    }
     // The noise is the dear part, so all the layers share it.
     vec2 grains = grainHere();
     float rough = (noise3(soilPoint * 45.0) - 0.5) * 0.014;
@@ -358,9 +379,8 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     float turn = soilTurn;
     vec2 outwards = vec2(sin(turn), cos(turn));
     float below = 0.0;
-    for (int i = 0; i < ${LAYERS}; i++) {
+    for (int i = 0; i < layerCount; i++) {
       vec4 shape = layerShape[i];
-      if (shape.x <= 0.0) break;
       // Several waves around the jar, meeting where they began.
       float wave = layerWave(turn, float(i));
       // Every layer stays under the surface, and under the ones above it.
@@ -394,7 +414,9 @@ export const GROUND_FUNCTIONS = /* glsl */ `
 
 /** Sets the colour of the finished ground, along with its tilt and glow. */
 export const GROUND_COLOR = /* glsl */ `
-  diffuseColor.rgb = soilUp < 0.2 ? sideColor(diffuseColor.rgb) : surfaceColor(diffuseColor.rgb);
+  // The surface has some thickness, so that moss or snow shows from the side too.
+  if (soilUp >= 0.2 || soilPoint.y > soilTop - 0.014 - 0.01 * noise3(soilPoint * 30.0)) diffuseColor.rgb = surfaceColor(diffuseColor.rgb);
+  else diffuseColor.rgb = sideColor(diffuseColor.rgb);
   groundShine = grain.z * step(0.2, soilUp) * (1.0 - groundCover);
   if (waterLevel > 0.0) {
     // Wet ground is darker, a little way above the water too.
