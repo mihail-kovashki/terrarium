@@ -46,5 +46,6 @@ export default {
     ["ornament-door-round", 0.44, -0.04, 1.05, -0.35],
     ["ornament-signpost-arrows", -0.26, 0.72, 0.68, 0.25],
     ["toadstool", 0.86, 0.1, 1.2],
+    ["ornament-hedgehog-lantern", 0.08, 0.28, 0.95, 0.2],
   ],
 } satisfies Landscape;
