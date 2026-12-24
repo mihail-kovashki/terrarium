@@ -3,6 +3,7 @@ import type { Measured } from "../src/render/measure";
 import { canWrite, widthOf, write } from "../src/app/sketch/lettering";
 import { chooseModels, labelOf } from "../src/app/sketch/models";
 import { createPencil, evenly } from "../src/app/sketch/pencil";
+import { hullOf } from "../src/app/sketch/page";
 import { chooseLines, smoothLine, traceLines } from "../src/app/sketch/trace";
 import { placementOf, type Item } from "../src/sim/items";
 import { SPECIES } from "../src/sim/species";
@@ -62,6 +63,12 @@ describe("a page from a sketchbook", () => {
     const smooth = smoothLine(steps, 9);
     expect(smooth[0]).toEqual([0, 0]);
     expect(smooth.at(-1)).toEqual([49, 16]);
+  });
+
+  it("finds the outline around the water", () => {
+    const outline = hullOf([[0, 0], [10, 0], [5, 5], [10, 10], [0, 10], [5, 0]]);
+    expect(outline).toHaveLength(4);
+    expect(outline).not.toContainEqual([5, 5]);
   });
 
   it("puts points at even distances", () => {

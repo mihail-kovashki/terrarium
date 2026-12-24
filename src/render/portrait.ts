@@ -4,7 +4,7 @@ import { landscapeOf, waterOf, type Landscape } from "../landscape";
 import { plantsIn, rocksIn } from "../sim/items";
 import { soilHeight } from "../sim/soil";
 import type { JarState } from "../sim/state";
-import { standingWater } from "../sim/water";
+import { standingWater, waterRange } from "../sim/water";
 import { createAir } from "./air";
 import { createCarpetView } from "./carpet";
 import { createCutout } from "./cutout";
@@ -43,8 +43,8 @@ export interface Study {
   alone?: boolean;
   /** The picture gets as large as fits into this many pixels, whatever the scale. */
   fit: readonly [width: number, height: number];
-  /** Called with the scene as it is drawn. */
-  measured(what: Measured, camera: THREE.PerspectiveCamera): void;
+  /** Called with the scene as it is drawn. Water that covers all the ground is left out of it, and `sea` says how high it stands. */
+  measured(what: Measured, camera: THREE.PerspectiveCamera, sea?: number): void;
 }
 
 /** Something that glows in a picture: where it is, from 0 to 1 across and down, and how. */
@@ -205,8 +205,10 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
         back!.visible = front!.visible = false;
         if (trim && study.alone) trim.visible = false;
         if (study.alone) soil.mesh.visible = air.group.visible = scatter.group.visible = carpet.mesh.visible = false;
+        const sea = !study.alone && level !== undefined && level > waterRange(state.soil).high ? level : undefined;
+        if (sea !== undefined) air.group.visible = false;
         scene.updateMatrixWorld();
-        study.measured(measure(renderer, camera, [...(items.group.children as THREE.Mesh[]), ...(trim && !study.alone ? [trim as THREE.Mesh] : [])], study.alone ? undefined : soil.mesh, width, height), camera);
+        study.measured(measure(renderer, camera, [...(items.group.children as THREE.Mesh[]), ...(trim && !study.alone ? [trim as THREE.Mesh] : [])], study.alone ? undefined : soil.mesh, width, height), camera, sea);
       }
       await cutout.prepare(scene, camera, wanted);
       if (!wanted()) return void clear();

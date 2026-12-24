@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { landscapeOf, type Landscape } from "../../landscape";
+import { landscapeOf, waterLook, type Landscape } from "../../landscape";
 import { goAround } from "../../render/around";
 import { atHour } from "../../render/daylight";
 import { loadGlass } from "../../render/glass";
@@ -8,12 +8,12 @@ import { createPortraits, SCALE } from "../../render/portrait";
 import { loadModels } from "../../render/shape";
 import { createRandom, deriveSeed } from "../../sim/random";
 import type { JarState } from "../../sim/state";
-import type { Vessel } from "../../sim/vessel";
+import { innerRadiusAt, type Vessel } from "../../sim/vessel";
 import { chooseModels, labelOf, type Told } from "./models";
 import { canWrite, widthOf, write } from "./lettering";
 import { createPencil, curve, evenly, type Pencil } from "./pencil";
 import { chooseLines, smoothLine, traceLines, type Point } from "./trace";
-import { createCloud, createPaint, layPatch, layWash, type Paint } from "./wash";
+import { createCloud, createPaint, layPatch, layWash, layWater, type Paint } from "./wash";
 
 export const PAGE = { width: 2000, height: 2600 } as const;
 const MARGIN = 130;
@@ -49,6 +49,8 @@ interface Seen {
   picture: ImageData;
   measured: Measured;
   camera: THREE.PerspectiveCamera;
+  /** How high water stands that covers all the ground. */
+  sea: number | undefined;
 }
 
 /**
@@ -67,17 +69,17 @@ export async function drawPage(renderer: THREE.WebGLRenderer, state: JarState, a
   await Promise.all([loadModels(state.items.flatMap(({ model }) => model ?? [])), loadGlass(vessel)]);
   const portraits = createPortraits(renderer);
   const see = async (jar: JarState, { width, height }: Place, alone = false, from = azimuth): Promise<Seen | undefined> => {
-    let [measured, camera]: [Measured?, THREE.PerspectiveCamera?] = [];
+    let [measured, camera, sea]: [Measured?, THREE.PerspectiveCamera?, number?] = [];
     const drawn = await portraits.draw(jar, wanted, SCALE, alone ? bare : look, {
       azimuth: from,
       polar: alone ? 1.38 : 1.3,
       alone,
       // Seldom does a plant fill the room it could take.
       fit: alone ? [width * 1.25, height * 1.25] : [width, height],
-      measured: (what, eye) => ([measured, camera] = [what, eye]),
+      measured: (what, eye, level) => ([measured, camera, sea] = [what, eye, level]),
     });
     if (!drawn || !measured || !camera) return;
-    return { picture: drawn.getContext("2d")!.getImageData(0, 0, drawn.width, drawn.height), measured, camera };
+    return { picture: drawn.getContext("2d")!.getImageData(0, 0, drawn.width, drawn.height), measured, camera, sea };
   };
 
   const layout = vessel.half.x > vessel.rim * 0.62 ? WIDE : TALL;
@@ -90,9 +92,10 @@ export async function drawPage(renderer: THREE.WebGLRenderer, state: JarState, a
     const [left, top] = [Math.round(layout.jar.x + (layout.jar.width - jar.picture.width) / 2), Math.round(layout.jar.y + (layout.jar.height - jar.picture.height) / 2)];
     layBackground(paint, look, left, top, jar.picture.width, jar.picture.height, state.seed);
     layWash(paint, jar.picture, left, top, state.seed);
+    if (jar.sea !== undefined) drawSea(pencil, paint, look, vessel, jar.sea, projector(jar, left, top), state.seed);
     drawLines(pencil, jar, left, top, 5);
     shade(pencil, jar.picture, left, top);
-    drawGlass(pencil, vessel, jar.camera, left, top, jar.picture.width, jar.picture.height);
+    drawGlass(pencil, vessel, projector(jar, left, top));
 
     const models = chooseModels(state.items, layout.plants.length);
     for (const [i, item] of models.entries()) {
@@ -232,16 +235,58 @@ function shade(pencil: Pencil, picture: ImageData, left: number, top: number): v
   }
 }
 
-/** The glass is only lines: its two sides, its rim and foot, and a little light on it. */
-function drawGlass(pencil: Pencil, vessel: Vessel, camera: THREE.PerspectiveCamera, left: number, top: number, width: number, height: number): void {
-  const random = pencil.random();
-  const steps = goAround(vessel, 72);
+/** Where a point in the jar is on the page. */
+type OnPage = (x: number, y: number, z: number) => Point;
+function projector({ picture, camera }: Seen, left: number, top: number): OnPage {
   const seen = new THREE.Vector3();
-  const onPage = (x: number, y: number, z: number): Point => {
+  return (x, y, z) => {
     seen.set(x, y, z).project(camera);
-    return [left + ((seen.x + 1) / 2) * width, top + ((1 - seen.y) / 2) * height];
+    return [left + ((seen.x + 1) / 2) * picture.width, top + ((1 - seen.y) / 2) * picture.height];
   };
-  const ring = (radius: number, y: number) => steps.map(({ cx, cz, nx, nz }) => onPage(cx + nx * radius, y, cz + nz * radius));
+}
+/** The way around a vessel at a height, as it is on the page. */
+function ringOf(vessel: Vessel, onPage: OnPage) {
+  const steps = goAround(vessel, 72);
+  return (radius: number, y: number) => steps.map(({ cx, cz, nx, nz }) => onPage(cx + nx * radius, y, cz + nz * radius));
+}
+
+/** A sea in glass, as somebody would paint it: one graded wash, the line where it ends, and a few ripples on it. */
+function drawSea(pencil: Pencil, paint: Paint, look: Landscape, vessel: Vessel, level: number, onPage: OnPage, seed: number): void {
+  const ring = ringOf(vessel, onPage);
+  const surface = ring(innerRadiusAt(vessel, level), level);
+  const below = vessel.inner.filter(([radius, y]) => y < level && radius > 0.02).flatMap(([radius, y]) => ring(radius, y));
+  const { r, g, b } = new THREE.Color(waterLook(look, vessel).shallow).convertLinearToSRGB();
+  layWater(paint, [r, g, b], hullOf([...surface, ...below]), surface, seed + 60);
+  pencil.line([...surface, surface[0]!], { width: 2.8, press: 0.55, stray: 3 });
+  const random = pencil.random();
+  const [x0, x1] = [Math.min(...surface.map(([x]) => x)), Math.max(...surface.map(([x]) => x))];
+  for (let i = 0; i < 7; i++) {
+    const angle = random() * Math.PI * 2;
+    const away = 0.25 + random() * 0.5;
+    const [x, y] = onPage(Math.sin(angle) * away * vessel.half.x, level, Math.cos(angle) * away * vessel.half.z);
+    const long = (x1 - x0) * (0.035 + random() * 0.05);
+    pencil.line(curve([[x - long, y], [x - long * 0.5, y - 4], [x, y + 1], [x + long * 0.5, y - 4], [x + long, y]]), { width: 2.4, press: 0.45, stray: 1.5 });
+  }
+}
+
+/** The outline around some points (Andrew, 1979). */
+export function hullOf(points: readonly Point[]): Point[] {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (all: readonly Point[]) => {
+    const kept: Point[] = [];
+    for (const c of all) {
+      for (let [a, b] = [kept.at(-2), kept.at(-1)]; a && b && (b[0] - a[0]) * (c[1] - a[1]) <= (b[1] - a[1]) * (c[0] - a[0]); [a, b] = [kept.at(-2), kept.at(-1)]) kept.pop();
+      kept.push(c);
+    }
+    return kept.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.reverse())];
+}
+
+/** The glass is only lines: its two sides, its rim and foot, and a little light on it. */
+function drawGlass(pencil: Pencil, vessel: Vessel, onPage: OnPage): void {
+  const random = pencil.random();
+  const ring = ringOf(vessel, onPage);
   const sides: [Point[], Point[]] = [[], []];
   for (const [radius, y] of vessel.outer) {
     if (radius < 0.02) continue;
