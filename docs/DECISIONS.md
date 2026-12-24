@@ -597,6 +597,13 @@ Medians by the graphics card's own clock on the owner's M1 Max at 3024 × 1964, 
 A whole frame takes 2 to 3 ms longer than the card works: under 1 ms is our own code, and the rest is handing the work over and waiting for the answer. Shadows cost less than 0.1 ms there, and hiding the plants makes a close view slower, because the ground behind them is dearer than they are.
 
 `npm run measure` takes such numbers, and with `--parts` what each part costs. `npm run compare` holds the pictures of two checkouts against each other: over 16 landscapes by day, close up and by night, no point differed by more than 1 of 255.
+## A newcomer chooses between two pictures
+
+With the switch `welcome`, somebody without a jar in this browser is asked how to begin: with a planted jar or an empty one, in two pictures of the same size, and a quiet line for another landscape. The planted picture is as young as the jar one gets. Neither is marked as chosen. Escape leaves the bare jar with the hint as it was.
+
+Whoever takes the empty jar sees only Plant and Ground, and one line about dragging something in. Water, Time, undo and the settings come with the first thing that stands in the jar, because before that there is nothing to do with them.
+
+Eight seconds after three things stand in the jar, at least one of them a plant, one line says that the jar grows while the player is away and is kept in this browser. It waits its turn (`src/app/quiet.ts`), and is only counted as said once it has stood there for four seconds.
 ## A bonsai is its seed, its age and what was done to it
 
 The tree behind the switch `bonsai` keeps a list of cuts and wires, each with the limb's name, the place and the tree's age. The limbs are worked out from that every time (`src/sim/bonsai/tree.ts`). Names say where a limb comes from, such as "0/3~1a", so a cut finds its limb however old the tree is. Limbs grow only at their tips and thicken by the age of their wood, not by what they carry, or a trunk would grow thin when a branch is cut.
@@ -606,6 +613,26 @@ At first every cut twig forked. After twelve weekly clippings that made 61,000 l
 
 "Save all jars" writes every jar into one file, as a list of what each would be in a file of its own (`packAll` in `src/app/beside.ts`). "Open a copy" takes both kinds. Jars from such a file go on the shelf and never in place of anything: one that is here exactly like that is passed over, and one that differs is kept beside the other. Either all that can be read are kept or none, and what came from a newer version stays in the file and is counted. A jar keeps its seed, because chance in it comes from there, so two versions of one jar share a name.
 
+## A hand that only passes over the jar changes nothing
+
+Every movement of the pointer used to count as something that may change the picture. The jar was then drawn as often as the screen can show, and the shade under things was worked out anew each time, also with the pointer beside the jar. Now the jar is drawn at full speed for 0.3 seconds after a press, a key, the wheel, or a movement with a button down or a tool in hand. Pointing at something lights it up, which takes one picture. Leaves, snow and fish go on at their own pace as before (`src/app/stir.ts`), and any movement still keeps them going for another minute.
+
+Pictures a second on 2026-12-24, on the owner's Mac in headless Chromium at 60 a second, with 30 grown things and all experiments on:
+
+| | Before | After |
+|---|---|---|
+| Forest, pointer moving over the jar | 60 | 17 |
+| Hot spring, pointer moving over the jar | 60 | 17 |
+| Either, pointer moving beside the jar | 60 | 15 |
+| Either, nothing moving but the wind | 15 | 15 |
+
+What follows the hand must never lag behind it. `src/app/hand.ts` holds the rule and `tests/hand.test.ts` keeps it. Counted in a browser, every frame still has its picture with a plant from the bar in hand, with the brush, the spoon, the rake and the spray, while a standing thing is dragged, and on a slider under Time.
+
+## Shadows are kept while nothing that throws one moves
+
+The shadows were drawn anew for every picture, which is nearly every plant and stone a second time. They don't follow the wind anyway, so while only the camera turns or leaves sway they now stay as they are. Whatever else moves brings new ones: the player's hand, things that settle or grow, fish, sails, falling leaves, and every experiment that asks for pictures of its own. Once a second they are drawn anew in any case.
+
+Counted on 2026-12-24 with 30 grown things and without experiments: the forest goes from 371,000 to 209,000 triangles and from 66 to 36 draws a picture while the camera turns, the hot spring from 391,000 to 229,000 and from 86 to 55. In an aquarium with fish out, nothing changes. On the owner's Mac that saves at most a twentieth of the time. It is meant for phones, where the picture has fewer points and triangles weigh more, but it has not been timed on one.
 ## A better model keeps the old shape to lie on
 
 On 2026-12-24 four storybook models got better looks, with outlines and heights within 0.003 of the old ones. That was not enough: in 61 jars laid out by a script with the old and the new files, 20 of 243 things tilted differently by more than a degree, one stone by 50, because which way a leaning thing tips can hang on a hair. So the new files also hold the old shape as a part named `lying` (`assets-src/lying.py`), about 40 KB before packing. Things rest on that, and the footprint is measured from it. In the same jars nothing moved at all.

@@ -1,5 +1,6 @@
 import type { Extra } from "./extras/extra";
 import type { Game } from "./game";
+import { isWhole } from "./release";
 import type { Store } from "./storage";
 
 /**
@@ -40,13 +41,15 @@ const KEY = "terrarium.try";
 const SWITCHED = "terrarium.switched";
 
 export interface Tryouts {
+  /** Whether this is the whole game, where nobody is told that anything is being tried. */
+  readonly whole: boolean;
   on(name: string): boolean;
   /** Takes effect when the page is loaded again. */
   set(name: string, on: boolean): void;
 }
 
 /** The address wins over what was chosen before, and is remembered. Without storage, only the address counts. */
-export function readTryouts(getStore: () => Store, search: string): Tryouts {
+export function readTryouts(getStore: () => Store, search: string, whole = isWhole(search)): Tryouts {
   const split = (text: string) => new Set(text.split(",").filter(Boolean));
   let store: Store | undefined;
   let chosen = new Set<string>();
@@ -71,7 +74,8 @@ export function readTryouts(getStore: () => Store, search: string): Tryouts {
   // Later changes wait for the next visit.
   const now = new Set(chosen);
   return {
-    on: (name) => now.has(name) || (now.has(TOGETHER) && TRYOUTS.some((one) => one.name === name && !one.apart)),
+    whole,
+    on: (name) => now.has(name) || ((whole || now.has(TOGETHER)) && TRYOUTS.some((one) => one.name === name && !one.apart)),
     set(name, on) {
       if (on) chosen.add(name);
       else chosen.delete(name);
@@ -92,10 +96,11 @@ export function showTryouts(
   list: readonly Omit<Tryout, "place">[] = TRYOUTS,
 ): void {
   const group = document.querySelector<HTMLElement>("#try")!;
-  group.hidden = list.length === 0;
+  group.hidden = tryouts.whole || list.length === 0;
   const together = tryouts.on(TOGETHER);
   // Hurrying time along is for testing, and comes back with the list.
   document.body.classList.toggle("together", together);
+  if (tryouts.whole) return;
   if (together) {
     group.querySelector("h3")!.textContent = "The whole game, before it is final";
     list = [{ name: TOGETHER, label: "Back to the game as it is", where: "Everything goes back to how it was before" }];

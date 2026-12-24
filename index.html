@@ -21,9 +21,10 @@
     <div id="trouble" role="alert" hidden>
       <p id="trouble-text"></p>
       <button id="trouble-again" type="button">Load again</button>
+      <small id="trouble-version"></small>
     </div>
     <div id="hint" hidden>
-      <span>Drag something in,</span>
+      <span>Drag something in<span class="to">to the jar</span><span class="or">,</span></span>
       <button id="plant-pictured" type="button" title="Put in what stands in this landscape's picture. Undo takes it out again.">start with a planted jar</button>
       <span>or</span>
       <button id="other-landscape" type="button" title="Start in one of the other landscapes">choose a landscape</button>
@@ -322,6 +323,7 @@
       <div id="season" role="group" aria-label="Season" hidden></div>
       <div id="try" role="group" aria-labelledby="try-title" hidden><h3 id="try-title">Still being tried</h3></div>
       <output id="frames" hidden></output>
+      <small id="version"></small>
     </details>
     <script type="module" src="/src/start.ts"></script>
   </body>

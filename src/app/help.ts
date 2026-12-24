@@ -1,3 +1,6 @@
+/** These come with an experiment. */
+const [LAYERS, MIST] = ["Layers", "Mist"];
+
 const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: string, does: string])[]])[] = [
   [
     "Look",
@@ -51,14 +54,14 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
     ],
   ],
   [
-    "Layers, while they are being tried",
+    LAYERS,
     [
       ["B", "Pour layers at the glass"],
       ["Drag", "With the stick, draw in them by hand, or a pattern all around"],
     ],
   ],
   [
-    "Mist, while it is being tried",
+    MIST,
     [
       ["W", "Spray the glass and the leaves"],
       ["⇧ drag", "Wipe the glass with a finger"],
@@ -76,14 +79,14 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
   ],
 ];
 
-/** A card with every key and gesture. Nothing in it is needed to play. */
-export function createHelp(): HTMLDialogElement {
+/** A card with every key and gesture. Nothing in it is needed to play. It says which of them are only being `tried`. */
+export function createHelp(tried: boolean): HTMLDialogElement {
   const dialog = document.querySelector<HTMLDialogElement>("#help")!;
   for (const [title, keys] of KEYS) {
     const group = document.createElement("section");
     const heading = document.createElement("h2");
     const list = document.createElement("dl");
-    heading.textContent = title;
+    heading.textContent = tried && (title === LAYERS || title === MIST) ? `${title}, while being tried` : title;
     for (const [key, does] of keys) {
       const [term, detail] = [document.createElement("dt"), document.createElement("dd")];
       term.textContent = key;
