@@ -29,6 +29,10 @@ const THROUGH = [0.09, 0.42] as const;
 /** Bending less than this is none. */
 const LEAST_BENT = 0.02;
 
+/** With a finger, the branch that lights up is the one that bends. */
+const YOURS = "This branch will bend. Move slowly, or lift to leave it";
+const WAITS = "Hold here to bend the lit branch, or tap another one";
+
 const isTwig = ({ order, length }: Limb) => order >= 2 && length > 0.03;
 /** The finest twigs are for clipping. A click on their leaves means the branch that they stand on. */
 const canCut = ({ order }: Limb) => order <= 2;
@@ -43,7 +47,7 @@ interface Place {
 type Hold = { x: number; y: number; since: number; touch: boolean; at: number } & (
   | { how: "cut"; aims: boolean; spot: Spot | undefined; again: boolean }
   | { how: "clip"; works: boolean; lastX: number; lastY: number; next: Spot[]; deeds: Deed[] }
-  | { how: "wire"; works: boolean; place: Place; from: readonly [number, number]; hand: [number, number]; bent: Bent; deed: Wire | undefined }
+  | { how: "wire"; works: boolean; again: boolean; place: Place; from: readonly [number, number]; hand: [number, number]; bent: Bent; deed: Wire | undefined }
 );
 
 interface Options {
@@ -80,7 +84,7 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
   const buds = createBuds();
   let tool: Tool = "cut";
   let hold: Hold | undefined;
-  /** A quick tap only shows what would go, and waits there for another one. */
+  /** A quick tap only shows what would go or what would bend, and waits there for another touch. */
   let waits: (Place & { x: number; y: number }) | undefined;
   let marked: Spot | undefined;
   /** The shears are closing here. */
@@ -97,6 +101,11 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
   const spotOf = ({ name, from }: Place): Spot | undefined => {
     const limb = tree().limbs.findIndex((one) => one.name === name);
     return limb < 0 ? undefined : { limb, from };
+  };
+  /** The branch that bends when it is held here. */
+  const takes = (x: number, y: number) => {
+    const waiting = waits && Math.hypot(x - waits.x, y - waits.y) < SAME_PX ? spotOf(waits) : undefined;
+    return waiting ?? pick(x, y);
   };
   const mark = (spot: Spot | undefined) => {
     const goes = spot && tool === "clip" ? { ...spot, from: tree().limbs[spot.limb]!.length * SNIP } : spot && tool === "wire" ? { ...spot, from: 0 } : spot;
@@ -203,7 +212,7 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
     const [x, y] = [event.clientX, event.clientY];
     const touch = event.pointerType === "touch";
     const again = touch && waits !== undefined && Math.hypot(x - waits.x, y - waits.y) < SAME_PX;
-    const spot = (again && spotOf(waits!)) || pick(x, y);
+    const spot = touch ? takes(x, y) : pick(x, y);
     waits = undefined;
     mark(spot);
     if (!spot) return;
@@ -218,7 +227,8 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
       const limb = tree().limbs[spot.limb]!;
       place.from = heldAt(limb, spot.from);
       const from = project(...pointAt(limb, place.from));
-      hold = { ...common, how: "wire", works: false, place, from, hand: [...from], bent: { turn: 0, rise: 0 }, deed: undefined };
+      if (touch) say(YOURS);
+      hold = { ...common, how: "wire", works: false, again, place, from, hand: [...from], bent: { turn: 0, rise: 0 }, deed: undefined };
       if (!touch) controls.enabled = false;
     }
     canvas.setPointerCapture(event.pointerId);
@@ -280,6 +290,14 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
       waits = { ...placeOf(was.spot), x: was.x, y: was.y };
       say(`${whatGoes(tree().limbs, was.spot, was.at)}. Tap again to cut it here`);
       return;
+    }
+    if (was.how === "wire" && was.touch && !was.works) {
+      // Only shown so far. Another tap in the same place means that it was not the right one.
+      const spot = was.again ? pick(was.x, was.y) : spotOf(was.place);
+      if (!spot) return mark(undefined);
+      mark(spot);
+      waits = { ...placeOf(spot), x: was.x, y: was.y };
+      return say(WAITS);
     }
     if (was.how === "wire" && was.deed && Math.hypot(was.deed.turn, was.deed.rise) < LEAST_BENT) redraw();
     else if (all) done(all, was.how);

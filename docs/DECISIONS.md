@@ -698,6 +698,14 @@ The bar shows only what somebody needs who wants to send a picture: the hour, th
 Pictures are JPEG at 0.93 instead of PNG, about a tenth of the size, because they go into chats. Where the browser can share files there is Send. A browser only opens that sheet right after a press, so when the picture took too long it waits, and a second press sends it.
 
 The horizon follows the direction the camera looks in, and less so from high above. It stood at a fixed height of the window before and sank below the jar in low views. Evenings have a gold sun and a cool sky now. Both used to be warm, which made everything brown. A landscape made for dusk keeps most of its own colours then.
+## A finger is not a small mouse
+
+A finger may slip 10 pixels and still be a tap, a mouse 4 (`slopOf`). What a finger holds stands 44 pixels above it, so that it can be seen. A tap of less than a quarter of a second plants right where it landed, because whoever taps has already chosen the spot and has not waited to see where the plant hovers.
+
+The page cannot be zoomed with two fingers. A pinch that began on a button enlarged it up to five times, and because the jar takes every gesture on it, there was no way back. The price is that nobody can enlarge the words that way, so words on a phone stay at 12 pixels or more, apart from the ages on the shelf. Heights are in `dvh`, because on a phone `100vh` reaches behind the browser's own bar.
+
+A window up to 480 pixels high is a phone held sideways. Everything meant for it stands together at the end of `bench.css`, except the shelf, which is in `tools.css`.
+
 ## A mirror draws only what the water shows
 
 The reflection in still water is a second picture of the jar, half as wide and high as the screen, and it was drawn in full however small the pool. Now only the part that the water shows is drawn, and things whose reflection lies beside it are left out (`src/render/mirror.ts`). The pictures of eight landscapes with water, by day, close up and by night, are the same to the last point.
@@ -721,3 +729,8 @@ The menu had grown to ten entries and covered a phone's screen. It keeps the nam
 The camera button goes straight to the picture, because a choice before it would be one more step. "Watch it grow" is a look back, so it stands in "What it remembers". On a phone, Settings leaves out the keys and the precise tools.
 
 After coming back, "Show me" is only offered when the view has not been there yet.
+A flat drag along the tray belongs to the browser, which scrolls and cancels the pointer. It goes on telling where the finger touches, so `sweepOut.ts` hands the thing over once the finger leaves the tray upwards. Scrolling by hand instead would have lost the way a phone glides.
+
+## Three moments have a sound of their own
+
+An empty jar has only wind and leaves. The first plant is answered by a bird, and the other animals come after it, because creatures live only where something grows. Coming back, crickets swell once while the missed nights pass: once and not with every night, since a sound that comes and goes quickly was found choppy before. A gift's cloth is heard as it slides down. Everything else that could sound stays silent on purpose. `src/app/momentSounds.ts` has them. None is waited for: a browser may keep the page silent until it is touched, and with less movement or the sound off nothing is even fetched.

@@ -32,6 +32,8 @@ const LIFE_S = 14;
 const REDRAW_MS = 10 * 60 * 1000;
 /** The camera comes no closer than this, because leaves are only flat pieces. */
 const CLOSEST = 1.7;
+/** The wood of a tree that comes reaches at most this far from the middle of the picture to its edge. The rest is for the leaves. */
+const FILLS = 0.86;
 /** Growing takes at most this part of the time while it plays, so that looking around stays smooth. */
 const GROWING_TAKES = 0.45;
 /** New shoots at old cuts are lit for this long, in seconds. */
@@ -214,7 +216,7 @@ const shelf = createShelf({
     scene.add(tree.group);
     arrive();
     shown = bonsai.age;
-    dirty = true;
+    dirty = arrived = true;
     refresh();
     say(hint());
   },
@@ -338,6 +340,23 @@ const ask = (seconds: number) => {
   drawAgain = true;
 };
 
+const leaf = new THREE.Vector3();
+/** Steps back until the whole tree is in the picture, which on a phone the usual view is too close for. It never goes closer. */
+const stepBack = () => {
+  const { camera } = orbit;
+  camera.updateMatrixWorld();
+  let out = 0;
+  for (const { path } of tree.limbs) {
+    for (const point of path) {
+      leaf.fromArray(point).add(tree.group.position).project(camera);
+      out = Math.max(out, Math.abs(leaf.x), leaf.y);
+    }
+  }
+  if (out > FILLS) orbit.nudge(0, 0, out / FILLS);
+};
+/** So once for each tree that comes. */
+let arrived = true;
+
 let last = performance.now();
 /** Until when growing gives way to everything else. */
 let rests = 0;
@@ -359,6 +378,8 @@ renderer.setAnimationLoop((time) => {
     const began = performance.now();
     redraw();
     const took = performance.now() - began;
+    if (arrived) stepBack();
+    arrived = false;
     if (play) rests = time + took / GROWING_TAKES;
   }
   if (over?.answers) showAnswers(over.from, over.to);
