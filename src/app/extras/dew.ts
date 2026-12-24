@@ -19,7 +19,6 @@ interface Options {
   canvas: HTMLCanvasElement;
   camera: THREE.PerspectiveCamera;
   scene: THREE.Scene;
-  glass: THREE.Object3D;
   items: ItemsView;
   state: JarState;
   pick: Picker;
@@ -39,11 +38,11 @@ export interface DewAndMist extends Extra {
 }
 
 /** The experiment "dew": a breath of water on the glass, and a mister. */
-export function createDewAndMist({ canvas, camera, scene, glass, items, state, pick, sprays, look, hour }: Options): DewAndMist {
+export function createDewAndMist({ canvas, camera, scene, items, state, pick, sprays, look, hour }: Options): DewAndMist {
   const { vessel } = state.soil;
   const dew = createDew(vessel, state.seed);
   const view = createDewView(vessel, dew);
-  const mister = createMister({ canvas, camera, vessel, glass, items, dew, pick, wet: (place, seconds) => wetItems(place, seconds * 1.6), sprays });
+  const mister = createMister({ canvas, camera, vessel, items, dew, pick, wet: (place, seconds) => wetItems(place, seconds * 1.6), sprays });
   scene.add(mister.points);
   let onLeaves = 0;
   let gathered = -Infinity;
