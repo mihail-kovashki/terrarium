@@ -3,6 +3,7 @@ import { createGestures } from "../app/gestures";
 import { heldAbove } from "../app/pointer";
 import type { OrbitCamera } from "../render/camera";
 import { addCut, rounded, type Bonsai } from "../sim/bonsai/keep";
+import { sproutsAfter } from "../sim/bonsai/sprout";
 import { forwardAt, pointAt, radiusAt, type Cut, type Deed, type Limb, type Wire } from "../sim/bonsai/tree";
 import type { SeasonName } from "../sim/season";
 import { climb, ease, lerp } from "../sim/math";
@@ -80,6 +81,8 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
     const now = season();
     return { do: "cut", at, limb, from: rounded(from), ...(now && { in: now }) };
   };
+  /** With what the tree does by itself about the cuts of this moment. */
+  const answered = (after: readonly Deed[], at: number): Deed[] => [...after, ...sproutsAfter(bonsai(), after, at)];
   const shears = createShears();
   const buds = createBuds();
   let tool: Tool = "cut";
@@ -155,7 +158,7 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
     if (!spot) return;
     tree().drop([spot]);
     marked = undefined;
-    done(addCut(deeds(), cutOf(name, from, at), tree().limbs[spot.limb]!.regrows), "cut");
+    done(answered(addCut(deeds(), cutOf(name, from, at), tree().limbs[spot.limb]!.regrows), at), "cut");
   };
 
   // Clipping
@@ -300,7 +303,7 @@ export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, r
       return say(WAITS);
     }
     if (was.how === "wire" && was.deed && Math.hypot(was.deed.turn, was.deed.rise) < LEAST_BENT) redraw();
-    else if (all) done(all, was.how);
+    else if (all) done(was.how === "clip" ? answered(all, was.at) : all, was.how);
     if (was.touch) mark(undefined);
   };
 
