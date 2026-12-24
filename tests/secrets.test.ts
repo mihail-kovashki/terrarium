@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SECRETS } from "../src/app/extras/secrets";
 import { LANDSCAPES, landscapeOf } from "../src/landscape";
 import { DAY_MS } from "../src/sim/growth";
-import { deepVisitor, farLight, ringClosed, sinceFullMoon, spawning } from "../src/sim/secrets";
+import { deepVisitor, farLight, inBed, isShower, ringClosed, shootingStar, sinceFullMoon, smoking, spawning, tentLight } from "../src/sim/secrets";
 
 const MINUTE = 60_000;
 /** A quarter of an hour in steps of a tenth of a second. */
@@ -49,6 +49,22 @@ describe("secrets (see docs/SECRETS.md)", () => {
     const year = Array.from({ length: 365 }, (_, day) => spawning(evening + day * DAY_MS, 22));
     expect(year.filter((part) => part > 0).length).toBeGreaterThan(40);
     expect(year.filter((part) => part > 0).length).toBeLessThan(56);
+  });
+
+  it("light the stove in the morning and put out the lamp at night", () => {
+    expect([5, 7.5, 12, 22].map(smoking)).toEqual([0, 1, 0, 0]);
+    expect([5, 7.5, 22.9, 23.1].map(inBed)).toEqual([true, false, false, true]);
+    expect([23, 1, 4, 13].map(tentLight)).toEqual([0, 1, 0, 0]);
+  });
+
+  it("let one star fall in five minutes, and many in the nights of a shower", () => {
+    const falls = (minutes: number, shower: boolean) => {
+      const seen = Array.from({ length: minutes * 600 }, (_, i) => shootingStar(1_800_000_000_000 + i * 100, shower) !== undefined);
+      return seen.filter((on, i) => on && !seen[i - 1]).length;
+    };
+    expect(falls(60, false)).toBe(12);
+    expect(falls(60, true)).toBe(90);
+    expect([isShower(12, 13), isShower(8, 12), isShower(12, 24)]).toEqual([true, true, false]);
   });
 
   it("belong only to landscapes that are new, so that no older jar has one", () => {
