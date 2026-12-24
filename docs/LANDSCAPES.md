@@ -116,7 +116,7 @@ Traces of people, never people themselves. Each ornament sits still and lets pla
 | 40 | [Little bridge](#40-little-bridge) | `garden-bridge` | Built |
 | 41 | [Orchard corner](#41-orchard-corner) | `orchard-corner` | Built |
 | 42 | [Topiary court](#42-topiary-court) | `topiary-court` | Built |
-| 43 | [Forgotten greenhouse](#43-forgotten-greenhouse) | `forgotten-greenhouse` | Built |
+| 43 | [Forgotten greenhouse](#43-forgotten-greenhouse) | `winter-garden` | Built |
 | 44 | [Rice steps](#44-rice-steps) | `terraced-rice` | Built |
 | 45 | [Vegetable patch](#45-vegetable-patch) | `vegetable-patch` | Built |
 | 46 | [Forgotten railway](#46-forgotten-railway) | `forgotten-railway` | Built |
@@ -735,6 +735,8 @@ Built anew on 2026-12-24 as `mossy-forest`: an old root arch with the morning su
 - **Reuses:** Raked gravel, shrub.
 
 ### 43. Forgotten greenhouse
+
+Built anew on 2026-12-24 as `winter-garden`: it stands in deep snow on a blue evening, and inside, in the light of a lantern, somebody has kept the summer. The first one keeps its name `forgotten-greenhouse` and is retired, so jars that have it look as before.
 
 *Warm and reclaimed.* Known by rusted window frames with leaves pushing through.
 
