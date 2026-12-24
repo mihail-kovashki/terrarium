@@ -64,7 +64,7 @@ The test from [IDEAS.md](IDEAS.md) stays: would it still be nice if the player n
 
 ### Now: finish and subtract
 
-What is open gets merged: a jar that remembers, the spray bottle, the last model families, and a page that shows the jar is coming. Under way beside it are seasons for more landscapes, and visitors and finds that depend on what is planted. Characters wait for MiKo.
+What is open gets merged: a jar that remembers, the spray bottle, the last model families, and a page that shows the jar is coming. Under way beside it are seasons for more landscapes, and visitors and finds that depend on what is planted. The small figures have MiKo's yes, and [STORYBOOK.md](STORYBOOK.md) says how that side of the game could grow without turning into toy clutter.
 
 **Then the next work takes away more than it adds:** fewer ground tools on show, a shorter way to a new jar, one place to watch a jar grow. The list under "Played as one game" is the order of the day.
 

@@ -271,6 +271,8 @@ Measured that way with 30 grown items, the fish and the soft shade cost too litt
 
 A model may bring a second mesh named `turning`, with its origin at the hub and its z axis along the shaft (`with_turning` in `assets-src/kit.py`). `loadModel` joins both meshes, so that picking, measuring and drawing still see one thing, and `src/render/turning.ts` turns the marked vertices with the wind of the landscape. Its shadow turns too, because a still one would show on the grass. While a mill or washing stirs, the jar is drawn 30 times a second until it rests as always.
 
+Swings and weathercocks use the same part named "turning" and the same code, each with a rule of its own for the angle. A swing keeps its own time in any wind and goes further in a stronger one, never more than 25 degrees, because the models are checked up to there. Weathercocks all point to where the wind comes from, whichever way they were put down, and waver a little. What moves in another way needs a name of its own for its program, or the graphics card uses the wrong one.
+
 ## Plants that stand grow under an arch, not on it
 
 Only x and z are saved for a plant, so what it stands on follows from what is there. Under a model that is an arch (`ARCHES` in `src/sim/ground.ts`), where it is more than 0.3 high, a plant on its own foot stands on the soil below: flowers grow inside a whale's ribs and grass goes through a gate. Moss and vines still climb over the top. Stones and ornaments still come to rest on the highest thing there. Everything that is not such an arch keeps plants on top, even over a gap, because planted jars must open as they were left.
@@ -532,8 +534,20 @@ Before the game first writes a jar in a newer format, its text is put aside unto
 
 An earlier version of the game that meets a jar from a later one puts it aside under `terrarium.unreadable.` and starts afresh. Such a jar now comes back to the shelf by itself as soon as the game can read it.
 
+## Nothing unreadable replaces a jar
+
+Every save is read back before it takes the place of the last one (`save` in `src/app/storage.ts`). It costs a tenth of a millisecond, and whatever goes wrong elsewhere can then no longer cost a jar. It came from a real case: opening the shelf in the middle of turning the jar left the canvas without a size, the camera's angles became no numbers at all, and the jar with them could not be opened again. A jar also opens without a readable view now, seen from its usual place.
+
+While something covers the page, all keys belong to that. Keys with Cmd used to reach the jar behind it.
+
 ## Leaves and waves are recordings
 
 Two tries at leaves in code were not recognised as leaves, and waves in code were either huge or hardly there. So these two are cut from real recordings (`docs/ASSETS.md`). Each is about half a megabyte and is only fetched when a place needs it and sound is on, so the first download stays as it was. Until it has arrived, or without a connection, the rest of the place plays without it.
 
 A loop of 46 seconds would soon be known by heart. `src/app/recordings.ts` therefore plays pieces of 15 to 24 seconds from anywhere in the recording, and each melts into the next for four seconds. Loudness was set by comparing offline renders as an ear weighs them (dBA): the forest is as loud as the windy hill, and the sea about 3 dB louder.
+
+## Models are baked on the processor, on the PC too
+
+Tried on 2026-12-24 on the owner's PC (RTX 4070, Blender 5.3.1) with `ornament-door-round`. Baking on the graphics card changed nothing in the mesh and very little in the textures, but the whole build took 38 seconds either way, because nearly all of it is making and thinning the detailed model. So the scripts stay on the processor. For large renders the card is worth it.
+
+The PC does not give the Mac's models, even on the processor and with the scripts as they were when the model was made. The door has 2,894 corners instead of 2,918 and `ornament-step-a` 629 instead of 632, with the same number of triangles. Building twice on the PC gives the same file. Why the two differ was not looked into. `docs/MACHINES.md` says what follows from it.

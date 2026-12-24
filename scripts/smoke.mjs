@@ -125,6 +125,61 @@ async function mouse() {
   await open();
   check("it is still there after a reload", (await placed()) === 1);
 
+  // Nothing may happen to a jar behind something that covers it.
+  const saved = async () => {
+    await page.evaluate(() => window.frames(3));
+    await page.waitForTimeout(900);
+    return page.evaluate(() => JSON.parse(localStorage.getItem("terrarium.save")));
+  };
+  await page.keyboard.press("l");
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Control+x");
+  await page.keyboard.press("Escape");
+  check("the jar behind the shelf is out of reach", (await saved()).items.length === 1);
+
+  // Turning the jar while the shelf opens once broke the camera, and the save with it.
+  await page.mouse.move(120, 200);
+  await page.mouse.down();
+  await page.mouse.move(150, 210, { steps: 3 });
+  await page.keyboard.press("l");
+  await page.mouse.move(300, 260, { steps: 3 });
+  await page.keyboard.press("Escape");
+  await page.mouse.move(310, 262, { steps: 2 });
+  await page.mouse.up();
+  const { view } = await saved();
+  check("the camera survives the shelf in the middle of a turn", [view.azimuth, view.polar, view.distance].every(Number.isFinite));
+
+  // Grabbing one thing of a group chooses all of it, and the drag is one step.
+  await open();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Control+d");
+  await page.evaluate(() => window.frames(3));
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("g");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  const spots = ({ items }) => JSON.stringify(items.map(({ id, x, z }) => [id, x, z]));
+  const together = await saved();
+  // Wherever the camera has turned to by now, some of these places are on one of the things.
+  let dragged = together;
+  for (let x = 250; x <= 650 && spots(dragged) === spots(together); x += 20) {
+    for (const y of [400, 430, 460, 490]) {
+      await page.mouse.move(x, y);
+      await page.evaluate(() => window.frames(1));
+      if (!(await page.evaluate(() => document.querySelector("#scene").style.cursor === "pointer"))) continue;
+      await page.mouse.down();
+      for (let i = 1; i <= 6; i++) {
+        await page.mouse.move(x + i * 6, y + i * 2);
+        await page.evaluate(() => window.frames(1));
+      }
+      await page.mouse.up();
+      dragged = await saved();
+      break;
+    }
+  }
+  await page.keyboard.press("Control+z");
+  check("a group can be dragged by one of its things, and that can be undone", spots(dragged) !== spots(together) && spots(await saved()) === spots(together));
+
   // The bench gathers the controls of the page, so a change to them can break it. All other experiments are on as well.
   await open("?try=together");
   for (const drawer of ["Ground", "Time", "Ground", "Plant", "Water", "Plant"]) {

@@ -126,7 +126,7 @@ export function deserialize(json: string, now: number): LoadResult {
       pages: [],
       words: text(save.words, "words"),
       lastSeen: number(save.lastSeen, "lastSeen"),
-      view: readView(save.view),
+      view: readView(save.view) ?? { ...soil.vessel.view },
     };
     state.pages = save.pages === null ? guessPages(state) : pagesOf(save.pages, state);
     return { ok: true, state };
@@ -284,15 +284,20 @@ function readTilt(value: unknown): Item["tilt"] {
   return [number(tilt[0], "item.tilt"), number(tilt[1], "item.tilt")];
 }
 
-function readView(value: unknown): View {
-  const view = object(value, "view");
-  const at = object(view.at, "view.at");
-  return {
-    azimuth: number(view.azimuth, "view.azimuth"),
-    polar: number(view.polar, "view.polar"),
-    distance: number(view.distance, "view.distance"),
-    at: { x: number(at.x, "view.at.x"), y: number(at.y, "view.at.y"), z: number(at.z, "view.at.z") },
-  };
+/** Where the jar was looked at from. A jar can be opened without it, so a broken one is nothing to lose a jar for. */
+function readView(value: unknown): View | undefined {
+  try {
+    const view = object(value, "view");
+    const at = object(view.at, "view.at");
+    return {
+      azimuth: number(view.azimuth, "view.azimuth"),
+      polar: number(view.polar, "view.polar"),
+      distance: number(view.distance, "view.distance"),
+      at: { x: number(at.x, "view.at.x"), y: number(at.y, "view.at.y"), z: number(at.z, "view.at.z") },
+    };
+  } catch {
+    return undefined;
+  }
 }
 
 function object(value: unknown, name: string): Json {

@@ -314,6 +314,8 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
       const { chosen } = tool;
       bar.hidden = chosen.length === 0 || tool.dragging || tool.quiet;
       const now = chosen.map(({ id }) => id).join();
+      // A drag can choose things as it begins. Closing the sliders would end its step while it still goes on.
+      if (tool.dragging) return;
       if (now !== shownFor) show(undefined);
       shownFor = now;
       if (bar.hidden) return;
