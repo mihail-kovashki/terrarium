@@ -3,6 +3,7 @@
  * serves it, and `npm run pictures` takes the pictures.
  *
  * With &visitors=3 it shows who visits on day 3, and &near=0 goes close to the first of them.
+ * &guests lets what is in the jar decide who comes, and &guests=misted does so after the mister.
  * &vessel=tank puts it in another vessel. &at=600 is the second of the day.
  *
  * /picture.html?landscape=forest&empty&close&polar=1.2&azimuth=0.45&distance=6.4
@@ -31,7 +32,7 @@ import { createSeasonal } from "./render/seasonal";
 import { atSeason } from "./render/seasons";
 import { createSoilView } from "./render/soil";
 import { createShade } from "./render/shade";
-import { createStage } from "./render/stage";
+import { createStage, isDark } from "./render/stage";
 import { VisitorsView } from "./render/visitors";
 import { letAge } from "./sim/growth";
 import { plantsIn, rocksIn } from "./sim/items";
@@ -148,8 +149,9 @@ if (params.has("whole")) {
 }
 if (params.has("visitors")) {
   const visitors = new VisitorsView();
-  const guests = visitorsOf(state, Number(params.get("visitors")), 0, isWinter(landscape), level);
+  const guests = visitorsOf(state, Number(params.get("visitors")), 0, isWinter(landscape), level, params.has("guests") ? { misted: params.get("guests") === "misted" } : undefined);
   const at = Number(params.get("at") ?? 600);
+  visitors.dark = isDark(landscape) ? 1 : (day?.night ?? 0);
   visitors.show(guests);
   stage.scene.add(visitors.group);
   visitors.step(state, items.lying, undefined, at, true, level);

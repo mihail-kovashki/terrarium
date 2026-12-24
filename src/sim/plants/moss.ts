@@ -158,6 +158,10 @@ function createBuds(seed: number): Bud[] {
   return buds.map((bud) => ({ ...bud, full: bud.full * fit }));
 }
 
+const lateFrom = (i: number): number => i * 0.09;
+/** How many of those can be seen on moss this old. */
+export const countLateCushions = (elder: number): number => Array.from({ length: LATE_CUSHIONS }, (_, i) => lateFrom(i)).filter((born) => elder > born + 0.12).length;
+
 /** The cushions an old moss has started so far. Most come in the first months, when little else changes. */
 function lateBuds(seed: number, own: Bud[], elder: number): Bud[] {
   const cushions = place(own, 1);
@@ -168,7 +172,7 @@ function lateBuds(seed: number, own: Bud[], elder: number): Bud[] {
     // From the outermost cushion on that side, so that it lands on open ground.
     const reach = ({ x, z, radius }: Cushion) => x * Math.cos(angle) + z * Math.sin(angle) + radius;
     const parent = cushions.reduce((most, cushion, at) => (reach(cushion) > reach(cushions[most]!) ? at : most), 0);
-    const born = i * 0.09;
+    const born = lateFrom(i);
     return {
       seed: deriveSeed(seed, 820 + i),
       parent,

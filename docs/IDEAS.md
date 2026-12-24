@@ -30,6 +30,7 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 - **Photo and postcard.** Hide the interface, choose the focus and the blur, and save a picture with the jar's name and age.
 - **A film of your own jar.** Being tried behind the switch `film`: a slow turn, a day or a year in a few seconds, to keep or send.
 - **See what grew.** Being tried behind the switch `return`: after an hour or more the jar opens as it was left, and grows to today in about four seconds.
+- **Who comes to your jar.** Being tried behind the switch `guests`: open flowers bring a butterfly, water a damselfly, old wood a beetle and mushrooms, mist a snail, and moss in the shade glows with glow-worms at night.
 - **A life of its own.** Being tried behind the switch `life`: mushrooms, young plants, wild flowers, fallen leaves, a cactus in flower, an acorn or a snail's shell come by themselves while nobody looks.
 - **Mist and touch.** Breathing on the glass, drawing on it with a finger, a spray bottle that leaves drops. Useless and lovely.
 - **Real tools.** Long tweezers, a small brush, a spoon and a rake, each with its own feel and sound. More precision for those who want it, and nothing they have to learn.
@@ -40,7 +41,7 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 
 ## How experiments work
 
-- Each has a name in `src/app/tryouts.ts`. It is off until switched on under **Time → Try**, or with `?try=water` in the address. The choice is remembered in the browser. `?try=` with nothing turns all of them off.
+- Each is one file in `src/app/tries/`, named as its switch. It is off until switched on under **Time → Try**, or with `?try=water` in the address. The choice is remembered in the browser. `?try=` with nothing turns all of them off.
 - With the switch off, the game looks and behaves exactly as before.
 - Whatever an experiment adds to the save has to open with the switch off, and in both directions nothing may move or be lost.
 - Particles and movement keep the jar from resting. Draw them at a low rate, and stop when the page is hidden or the player prefers reduced motion.
@@ -48,16 +49,17 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 
 ### Taking one out
 
-This was tried on 2026-12-24 by deleting each experiment's own files and looking at what no longer built. For all of them, take the line out of `src/app/tryouts.ts`, and what `main.ts` makes when the switch is on. `src/picture.ts` can show most of them, so its lines go too. Saves stay as they are: what an experiment saved is kept and not used, exactly as with its switch off.
+This was tried on 2026-12-24 by deleting each experiment's own files and looking at what no longer built. For all of them, take its file out of `src/app/tries/`, and what `main.ts` makes when the switch is on. `src/picture.ts` can show most of them, so its lines go too. Saves stay as they are: what an experiment saved is kept and not used, exactly as with its switch off.
 
-The switch `together` turns on all of them except those marked `apart` in `src/app/tryouts.ts`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. Only seasons are apart now, because most landscapes have no answer to them yet. `together` keeps what was chosen before, and leaving it brings that back.
+The switch `together` turns on all of them except those marked `apart` in `src/app/tries/`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. None is apart now. `together` keeps what was chosen before, and leaving it brings that back.
 
 | Switch | Its own files | What else to touch |
 |---|---|---|
 | `bench` | `app/bench.ts`, `app/toolPictures.ts`, `src/bench.css` | `benched` in `main.ts` and `app/itemBar.ts`, and the families in `app/catalogue.ts` |
 | `grow` | `app/watchLife.ts`, `sim/life.ts` | The button `#watch`, `.watching` in `style.css`, and `watching` in `Frame` |
 | `return` | `app/comeBack.ts` | `comeBack` in `render/items.ts` |
-| `life` | `app/extras/life.ts`, `app/findWords.ts`, `render/finds.ts`, `sim/shapes/found.ts` | `#noticed`. `sim/finds.ts` stays for the save, or only its list of names |
+| `guests` | `sim/draws.ts`, `app/lately.ts` | `lately` in `sim/visitors.ts` and `sim/finds.ts`, `drawn` in `app/extras/visitors.ts`, and the glow-worm in `render/visitors.ts` |
+| `life` | `app/extras/life.ts`, `app/findWords.ts`, `sim/grown.ts`, `render/finds.ts`, `sim/shapes/found.ts` | `#noticed`. `sim/finds.ts` stays for the save, or only its list of names |
 | `visitors` | `app/extras/visitors.ts`, `render/visitors.ts`, `sim/shapes/creatures.ts`, `sim/visitors.ts`, `sim/walk.ts` | Nothing |
 | `day` | `app/extras/day.ts`, `app/hourControl.ts`, `render/daylight.ts`, `render/fireflies.ts`, `render/moonlight.ts` | `light` in `app/look.ts`, `light` in `render/stage.ts`, the moonlight in the ground, tufts and portraits, and `#hour`. Dew asks what time it is, and needs `hourOf` from `hourControl.ts` |
 | `seasons` | `app/extras/seasons.ts`, `app/seasonControl.ts`, `render/seasonal.ts`, `render/seasons.ts`, `render/years.ts` | `bend` in `app/look.ts`, `seasons` in 80 landscapes, `turns` in the plants and `render/shape.ts`, `ice` in `render/air.ts`, and `#season` |
@@ -72,4 +74,4 @@ The switch `together` turns on all of them except those marked `apart` in `src/a
 | `film` | `app/extras/film.ts`, `app/film.ts`, `app/filmBar.ts`, `app/mp4.ts` | `filmed` in `app/photoMode.ts`, `hold` in the day and the seasons, `hushed` in `app/look.ts`, and `#photo-film` with its bar. A film needs the files of `day` and `seasons` |
 | Fish, with `water` or `tank` | `app/extras/fish.ts`, `render/fish.ts`, `sim/shoal.ts` | `fish` in `landscape.ts` and in the landscapes that have it |
 
-To keep one for good, take only its line out of `tryouts.ts` and the question in `main.ts`.
+To keep one for good, take only its file out of `src/app/tries/` and the question in `main.ts`.

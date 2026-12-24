@@ -20,6 +20,8 @@ const LIGHT_MS = 1000;
 export interface Day extends Extra {
   /** The hour the player sees, when the light follows it. */
   hour(): number | undefined;
+  /** How dark it is, from 0 by day to 1 at night. */
+  night(): number;
   /** The landscape in the light of the hour, or nothing when it stays as it was made. */
   light(look: Landscape): Daylight | undefined;
   /** Shows another hour for a while, as a film does. */
@@ -40,13 +42,16 @@ export function createDay(state: JarState, items: ItemsView, scene: THREE.Scene,
   );
   scene.add(fireflies.points);
   let dark = 0;
+  let night = 0;
   let lit = performance.now();
   return {
     hour: () => control?.hour(),
+    night: () => night,
     light(look) {
       const hour = held ?? control?.hour();
       const day = hour === undefined ? undefined : atHour(look, hour);
       dark = day?.fireflies ?? 0;
+      night = day?.night ?? 0;
       return day;
     },
     hold: (hour) => void (held = hour),

@@ -92,7 +92,7 @@ Each frame still asks the camera and the items whether anything is moving, which
 
 ## Sounds are made in code
 
-There are no sound files to license or load. A sound plays when a thing touches down, which is about 0.2 seconds after it is let go, and the soil's crumble follows how fast the ground really moves. Audio is made ready just after loading, because that takes about 0.2 seconds and would show on the first click. It sleeps until the player touches the page, and again after 15 quiet seconds, because running audio can keep a Mac awake.
+There are no sound files to license or load, except for leaves and waves (see "Leaves and waves are recordings"). A sound plays when a thing touches down, which is about 0.2 seconds after it is let go, and the soil's crumble follows how fast the ground really moves. Audio is made ready just after loading, because that takes about 0.2 seconds and would show on the first click. It sleeps until the player touches the page, and again after 15 quiet seconds, because running audio can keep a Mac awake.
 
 ## Trimming limits how old a plant looks
 
@@ -267,6 +267,12 @@ Measured that way with 30 grown items, the fish and the soft shade cost too litt
 
 `src/render/flutter.ts` finds the cloth in the washing line by where it hangs, and the graphics card moves it with the same wind as the plants. The numbers for the line come from `line_height` in `assets-src/village.py`, so the two have to change together. Its shadow stays still, as it does for plants.
 
+## Sails turn on the graphics card, and stay part of one thing
+
+A model may bring a second mesh named `turning`, with its origin at the hub and its z axis along the shaft (`with_turning` in `assets-src/kit.py`). `loadModel` joins both meshes, so that picking, measuring and drawing still see one thing, and `src/render/turning.ts` turns the marked vertices with the wind of the landscape. Its shadow turns too, because a still one would show on the grass. While a mill or washing stirs, the jar is drawn 30 times a second until it rests as always.
+
+Swings and weathercocks use the same part named "turning" and the same code, each with a rule of its own for the angle. A swing keeps its own time in any wind and goes further in a stronger one, never more than 25 degrees, because the models are checked up to there. Weathercocks all point to where the wind comes from, whichever way they were put down, and waver a little. What moves in another way needs a name of its own for its program, or the graphics card uses the wrong one.
+
 ## Plants that stand grow under an arch, not on it
 
 Only x and z are saved for a plant, so what it stands on follows from what is there. Under a model that is an arch (`ARCHES` in `src/sim/ground.ts`), where it is more than 0.3 high, a plant on its own foot stands on the soil below: flowers grow inside a whale's ribs and grass goes through a gate. Moss and vines still climb over the top. Stones and ornaments still come to rest on the highest thing there. Everything that is not such an arch keeps plants on top, even over a gap, because planted jars must open as they were left.
@@ -339,7 +345,7 @@ A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was roc
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
 
-The glass of the jar was almost half of what was left, 386 of 842 KB. `scripts/pack-glass.mjs` packs it and the other vessels with meshopt, which Three.js can read: every triangle stays, and the jar takes 105 KB, plus 8 KB for the reader. Normals keep 14 bits, because 8 would show as bands in the reflections. In pictures of all six, fewer than 200 of 490,000 pixels differ by more than a hair, all of them along edges.
+The glass of the jar was then almost half of what was left. So `npm run build` packs the shape of every model with meshopt (`scripts/pack-models.mjs`), which Three.js can read. The files in `public/models` stay as Blender wrote them, and the dev server uses those. Every triangle stays. The jar goes from 386 to about 105 KB and a planted jar loads a quarter to a third less. What is left of a model is mostly its two pictures, 31 of 39 MB, which are untouched. Places keep 16 bits, because things rest on these triangles, and normals 12, because 8 would show as bands in the reflections of glass. Pictures before and after differ in fewer than 200 pixels, all along edges. Reading the packed shapes of a dozen models takes at most 20 ms longer with the processor slowed to a quarter.
 
 ## Moss lies on slopes in whole cushions
 
@@ -462,13 +468,13 @@ The picture of the jar in the corner is copied from what the game has just drawn
 
 ## A place is mixed from shared layers
 
-With the switch `sounds` on, what a place sounds like is a mix of thirteen layers, all made in code, so there is nothing to download but a few kilobytes. `src/app/soundMix.ts` says how much there is of each. It works that out from what a landscape already says (its group, its named sounds, wind, rain, brook, snow and season) and from the hour, so a new landscape needs nothing extra. Only a cave or a room has to say so, with `indoors`. `src/app/soundscape.ts` plays the mix and glides from one to the next in a few seconds.
+With the switch `sounds` on, what a place sounds like is a mix of thirteen layers, all made in code but the leaves and the waves. `src/app/soundMix.ts` says how much there is of each. It works that out from what a landscape already says (its group, its named sounds, wind, rain, brook, snow and season) and from the hour, so a new landscape needs nothing extra. Only a cave or a room has to say so, with `indoors`. `src/app/soundscape.ts` plays the mix and glides from one to the next in a few seconds.
 
 Birds are busiest at dawn, bees come at noon, crickets, frogs and an owl after sunset. Snow silences everything that lives, and on the moon there is nothing to hear. Without `day`, it is mid-morning, or night where a landscape is dark by itself.
 
 A mix rests and stops as the older sounds do: two minutes after the last touch, when the page is hidden, and with the mute button. Measured in offline renders, the steady layers are no louder than the wind and the leaves were before. All of it was made by looking at pictures of the sound, and nobody had listened to it when it was merged.
 
-The owner then listened: the animals stayed, but the wind sounded like a fan and the quiet parts like static. Both came from noise that never stops and swells evenly. Now `src/app/gusts.ts` works out single gusts, stirring leaves and waves with a beginning and an end, no two alike, and between gusts there is silence. The steady air of the night is gone. This holds with the switch off too, because both ways of playing a place share these sounds.
+The owner then listened: the animals stayed, but the wind sounded like a fan and the quiet parts like static. Both came from noise that never stops and swells evenly. Single gusts with silence between them came next, and those were too choppy. Now `src/app/gusts.ts` works out long gusts that run into each other over a soft breeze. This holds with the switch off too, because both ways of playing a place share these sounds.
 
 ## A tool in the hand saves steps
 
@@ -500,7 +506,13 @@ While the ground is shaped, every plant near the brush is fitted to it again, po
 
 ## Small things come by themselves
 
-With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence names the best of them, and leads to it.
+With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence says what is new, and leads to it.
+
+That sentence speaks of the player's own plants first: a fern unrolled two new fronds, the poppy came into flower, the birch grew taller, the moss filled out. `src/sim/grown.ts` grows up to four plants as they were and as they are now and compares the two, so it only says what can be seen. A flower that opened comes first, and otherwise the plants take turns. A find is named beside a plant about three times in ten, and in half of the visits when no plant has changed. The others are left to be discovered, and the line never says how many there are.
+
+What a line spoke of is kept in the browser for each jar, and the next line speaks of something else or stays away. After five days or more in which nearly every plant grew a good deal, it begins with "Everything grew while you were away". With `year` it names what only an old plant does: a poppy that seeded itself, moss that started a new cushion. A cactus flowers in three of ten cases in which it could, or every line in the desert would speak of it.
+
+"Show me" is a visit. Until the player takes hold of the camera, the jar keeps the view from before (`home` in `src/render/camera.ts`), for the next time and for its picture, and the last press leads back there.
 
 ## A jar keeps a page of itself at certain ages
 
@@ -509,6 +521,12 @@ After a day, a week, a month and every year, `grow` in `sim/growth.ts` puts the 
 In the save, a page says only how it differs from the one after it, and the last how it differs from the jar. Four pages of a jar where little was moved take less than a kilobyte. Pages that can't be read are left out, because a jar without its past is better than no jar.
 
 Older jars get their pages from the plants that are still there. They say "Drawn from what still stands here", because what was moved or taken out is not known. Missing pages and those still to come are not mentioned anywhere, so there is nothing to collect.
+
+## What is built decides who comes
+
+With the switch `guests`, `src/sim/draws.ts` says what in a jar draws somebody: open flowers, plants beside open water, old wood, moss in the shade of something taller, and mist within the last day. `visitors` and `life` both ask it, so chance only leaves a quiet day now and then. There is still room for three at once, and what was planted today brings somebody tomorrow. Glow-worms do not count, because they sit still, and by day they can hardly be seen.
+
+Nothing lists who has come or could come, because a list would turn this into a collection to complete. The first time somebody comes to a jar, one line says who it is and why ("A damselfly has come to the water"), and after that they come unannounced. The browser remembers that and the last misting, not the save. All lines about what is new go through `src/app/notice.ts`, so only one shows at a time.
 
 ## A jar from before an update is kept as it was
 
@@ -521,3 +539,9 @@ An earlier version of the game that meets a jar from a later one puts it aside u
 Every save is read back before it takes the place of the last one (`save` in `src/app/storage.ts`). It costs a tenth of a millisecond, and whatever goes wrong elsewhere can then no longer cost a jar. It came from a real case: opening the shelf in the middle of turning the jar left the canvas without a size, the camera's angles became no numbers at all, and the jar with them could not be opened again. A jar also opens without a readable view now, seen from its usual place.
 
 While something covers the page, all keys belong to that. Keys with Cmd used to reach the jar behind it.
+
+## Leaves and waves are recordings
+
+Two tries at leaves in code were not recognised as leaves, and waves in code were either huge or hardly there. So these two are cut from real recordings (`docs/ASSETS.md`). Each is about half a megabyte and is only fetched when a place needs it and sound is on, so the first download stays as it was. Until it has arrived, or without a connection, the rest of the place plays without it.
+
+A loop of 46 seconds would soon be known by heart. `src/app/recordings.ts` therefore plays pieces of 15 to 24 seconds from anywhere in the recording, and each melts into the next for four seconds. Loudness was set by comparing offline renders as an ear weighs them (dBA): the forest is as loud as the windy hill, and the sea about 3 dB louder.

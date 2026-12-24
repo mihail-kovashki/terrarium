@@ -1,0 +1,29 @@
+# The merge queue
+
+Put the label `queued` on a pull request that is ready. The workflow `Queue` then does the rest:
+
+1. It takes the pull request that got the label first, and merges it with main as main is now, on a trial branch (`queue/trial`).
+2. It runs all checks on that. When a pull request has all of main in it and its own checks have passed, they are not run again.
+3. If they pass, exactly what was checked becomes main, and GitHub shows the pull request as merged. Then comes the next.
+
+While it is busy it goes from one to the next without a pause. When it was idle, it notices a new label within about ten minutes.
+
+There is no need to bring a branch up to date with main while it waits.
+
+## When it can't merge
+
+It takes the label off, says why in a comment, and goes on with the next. That happens when there is a conflict with main, when the checks fail, or when the pull request changes something in `.github`, which has to be looked at and merged by hand. Once it is solved, put the label back. It then waits at the end.
+
+A push while it is being checked is fine: it is checked again as it is now.
+
+## What it never does
+
+- It merges nothing without the label, no drafts, and nothing from another repository.
+- It never pushes to the branch of a pull request.
+- What a pull request brings runs only in the checks, which can read the repository and change nothing.
+
+## To stop it
+
+Take the label off a pull request to keep that one out, even while it is being checked. To stop the whole queue, open Actions, Queue, and choose Disable workflow. When something happens that it doesn't expect, it stops by itself and leaves main alone. Run workflow on the same page starts it again, and so does the timer, every ten minutes, unless the workflow is disabled.
+
+`DRY=1 node scripts/queue.mjs pick` says whose turn it is, and changes nothing.

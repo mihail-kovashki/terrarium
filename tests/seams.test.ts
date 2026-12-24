@@ -58,10 +58,10 @@ describe("what came by itself beside a thing", () => {
     const undo = [...state.items].map(({ id }) => removeItem(state, id));
     expect(state.items).toEqual([]);
     grow(state, 1000);
-    live(state, { shoot: 1, snail: 1 }, undefined, false);
+    live(state, { shoot: 1, snail: 1 }, undefined, undefined, false);
     undo.reverse().forEach((change) => change.undo(state));
     grow(state, 1000);
-    live(state, { shoot: 1, snail: 1 }, undefined, false);
+    live(state, { shoot: 1, snail: 1 }, undefined, undefined, false);
     expect(state.finds).toEqual(finds);
   });
 

@@ -19,13 +19,11 @@ import { FLOOR, fromCore, pullIn } from "../sim/vessel";
 import { createEdit } from "./edit";
 import type { Clipboard } from "./clipboard";
 import type { Offer } from "./offers";
-import type { Picker } from "./pointer";
+import { heldAbove, type Picker } from "./pointer";
 
 /** Movement smaller than this, in pixels, is a click and not a drag. */
 const CLICK_SLOP = 4;
 
-/** A finger hides what is under it, so a thing in hand is held this far above it, in pixels. */
-const ABOVE_FINGER = [0, -44] as const;
 /** How long the pointer rests on a thing that was just put down before its bar comes, in milliseconds. */
 const LINGER = 450;
 /** How long a finger rests on a thing to add it to what is chosen, in milliseconds. */
@@ -133,6 +131,8 @@ export function createArrangeTool(options: Options) {
     void (carried = { offer, item: nextItem(state, offer.kind, {}, model ? [model] : offer.models), over: false, model });
   let press: { x: number; y: number } | undefined;
   let planting: Planting | undefined;
+  /** The finger that is looking for a place with what is in hand. It has no way to hover, so lifting it plants. */
+  let aiming: number | undefined;
 
   const find = (event: PointerEvent) => {
     for (const offset of NEARBY) {
@@ -264,7 +264,7 @@ export function createArrangeTool(options: Options) {
   const carry = (event: PointerEvent) => {
     if (!carried) return;
     const { item } = carried;
-    const spot = event.target === canvas ? ground(event, item, 0, event.pointerType === "touch" ? ABOVE_FINGER : undefined) : undefined;
+    const spot = event.target === canvas ? ground(event, item, 0, heldAbove(event)) : undefined;
     const near = !!spot && fromCore(vessel, spot.x, spot.z) < vessel.innerRadius + 0.8;
     const place = near ? view.placeInHand(item, { ...placementOf(item), x: snapped(spot.x), z: snapped(spot.z) }) : undefined;
     if (place) Object.assign(item, place);
@@ -439,6 +439,11 @@ export function createArrangeTool(options: Options) {
       if (carried) {
         // A finger has not moved over the jar before it lands there.
         if (!planting) carry(event);
+        if (options.byHand && event.pointerType === "touch") {
+          if (!carried.over) return false;
+          aiming = event.pointerId;
+          return true;
+        }
         return planting ? false : beginPlanting(event);
       }
       if (drag || frame) return false;
@@ -534,7 +539,7 @@ export function createArrangeTool(options: Options) {
         return show();
       }
       const item = findItem(state, drag.id);
-      const spot = item && ground(event, item, drag.grip);
+      const spot = item && ground(event, item, drag.grip, heldAbove(event, travel));
       if (!item || !spot) return;
       drag.moving = true;
       Object.assign(
@@ -568,7 +573,7 @@ export function createArrangeTool(options: Options) {
         show();
       } else if (carried) {
         // Either dragged here from the bar, or clicked. A drag on the canvas turned the camera.
-        if (!cancelled && event.target === canvas && carried.over && (still || !press)) putDown(event.shiftKey);
+        if (!cancelled && event.target === canvas && carried.over && (still || !press || event.pointerId === aiming)) putDown(event.shiftKey);
       } else if (frame && event.pointerId === frame.pointer) settle();
       else if (drag && event.pointerId === drag.pointer) {
         if (!drag.moving) choose(drag.id, event);
@@ -578,13 +583,13 @@ export function createArrangeTool(options: Options) {
         chosen = new Set();
         show();
       }
-      press = undefined;
+      press = aiming = undefined;
     },
 
     /** Forgets a drag that was not meant, and puts the thing back. */
     cancel() {
       window.clearTimeout(resting);
-      press = undefined;
+      press = aiming = undefined;
       if (planting) {
         stopPlanting();
         show();

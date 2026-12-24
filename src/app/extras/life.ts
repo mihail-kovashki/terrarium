@@ -1,12 +1,17 @@
-import type * as THREE from "three";
+import { Vector3, type Scene } from "three";
 import { landscapeOf } from "../../landscape";
 import { askCalm } from "../../render/calm";
-import type { OrbitCamera } from "../../render/camera";
 import { createFindsView } from "../../render/finds";
 import type { ItemsView } from "../../render/items";
 import { live, type Climate, type Find } from "../../sim/finds";
+import type { Lately } from "../../sim/draws";
+import { whatGrew, type Change, type Grown } from "../../sim/grown";
+import { DAY_MS } from "../../sim/growth";
+import { createRandom, deriveSeed } from "../../sim/random";
 import type { JarState } from "../../sim/state";
-import { asTold, sayFinds } from "../findWords";
+import { asTold, findNewsOf, newsOf, sayNews } from "../findWords";
+import { keptPerJar } from "../kept";
+import type { Notice, Sight } from "../notice";
 import { NOW, RESTS, type Extra } from "./extra";
 
 /** What may happen in each group of landscapes. */
@@ -26,57 +31,76 @@ const ELSEWHERE: Climate = { shoot: 1 };
 /** Nothing of the land comes up in an aquarium. */
 const UNDER_WATER: Climate = { shoot: 3, snail: 1 };
 
-/** The words go away by themselves after this long. */
-const READ_MS = 25_000;
-const CLOSE = 2;
+/** After less than this nobody looks for a difference. */
+const A_WHILE = DAY_MS / 6;
+/** How often a find is named beside a plant, and how often when no plant has changed. Otherwise it is left to be discovered. */
+const WITH_PLANT = 0.3;
+const ALONE = 0.5;
+
+/** What the last line spoke of, for each jar. */
+const said = keptPerJar("terrarium.said");
 
 interface Options {
   state: JarState;
   items: ItemsView;
-  scene: THREE.Scene;
-  orbit: OrbitCamera;
+  scene: Scene;
+  notice: Notice;
   /** Whether the plants are still growing to today. What came by itself waits for them. */
   waits(): boolean;
+  /** What the player did of late, when that and what they built decide what comes. */
+  lately?: (() => Lately) | undefined;
   /** Called when something came, so that it is saved. */
   changed(): void;
 }
 
 /**
  * The experiment "life": while nobody looks, small things come by themselves.
- * They come up as the jar is opened, and one sentence says what to look for.
+ * They come up as the jar is opened, and one sentence says what the player's own plants did, or now and then what to look for.
  */
-export function createLife({ state, items, scene, orbit, waits, changed }: Options): Extra {
+export function createLife({ state, items, scene, notice, waits, lately, changed }: Options): Extra {
   const view = createFindsView(state, items);
   scene.add(view.group);
   const calm = askCalm();
-  const words = document.querySelector<HTMLElement>("#noticed")!;
-  const text = document.querySelector<HTMLElement>("#noticed-text")!;
-  const look = document.querySelector<HTMLButtonElement>("#noticed-show")!;
+  /** Whether the time away is over. */
   let opened = false;
   let begins = true;
-  let fresh: readonly Find[] = [];
   /** What came and has not been shown yet. */
   const coming: Find[] = [];
-  let next = 0;
-  let timer = 0;
+  /** How old the jar was when its plants were last spoken of. The time away is added with the first frame, after this. */
+  let since = state.age;
+  /** Looks for something to say, a little every frame. */
+  let telling: Generator<void, void> | undefined;
 
-  const hide = () => void (words.hidden = true);
-  const linger = () => {
-    window.clearTimeout(timer);
-    timer = window.setTimeout(hide, READ_MS);
+  const sightOf = ({ id }: Change): Sight => {
+    const size = items.extentOf(id);
+    return {
+      // Its middle, and from far enough away to see all of it.
+      at: () => {
+        const top = items.topOf(id, new Vector3());
+        return top?.setY(top.y - items.extentOf(id)!.y / 2);
+      },
+      from: (at) => ({ azimuth: Math.atan2(at.x, at.z) }),
+      distance: 1.2 + 1.7 * Math.max(size?.x ?? 0, size?.y ?? 0, size?.z ?? 0),
+    };
   };
-  look.addEventListener("click", () => {
-    const find = fresh[next++ % fresh.length];
-    const at = find && view.placeOf(find);
-    if (!at) return hide();
-    const azimuth = view.sideOf(find);
-    orbit.travel({ at: { x: at.x, y: at.y + 0.08, z: at.z }, distance: CLOSE, polar: 1.12, ...(azimuth === undefined ? {} : { azimuth }) });
-    look.textContent = fresh.length > 1 ? "Show the next" : "Show me";
-    linger();
-  });
-  document.querySelector("#noticed-close")!.addEventListener("click", hide);
-  // Whoever has begun to do something else has read it.
-  for (const bar of document.querySelectorAll(".bar")) bar.addEventListener("pointerdown", hide);
+
+  /** Says what is new, if anything is worth a word that was not just said. */
+  function* tell(fresh: readonly Find[], passed: number, away: boolean): Generator<void, void> {
+    const before = said.read(state.seed);
+    const last: readonly unknown[] = Array.isArray(before) ? before : [];
+    const turn = Math.floor(state.age / A_WHILE);
+    const grown: Grown = passed < A_WHILE ? { everything: false } : yield* whatGrew(state.items, passed, turn, (change, kind) => last.includes(newsOf(kind, change)));
+    const { change } = grown;
+    const named = createRandom(deriveSeed(state.seed, turn))() < (change || grown.everything ? WITH_PLANT : ALONE);
+    const find = named ? fresh.find((one) => !last.includes(findNewsOf(one))) : undefined;
+    const line = sayNews(grown, find, state.items, away);
+    if (line === undefined) return;
+    const kind = state.items.find(({ id }) => id === change?.id)?.kind;
+    said.keep(state.seed, [...(change && kind ? [newsOf(kind, change)] : []), ...(find ? [findNewsOf(find)] : [])]);
+    const sights: Sight[] = change ? [sightOf(change)] : [];
+    if (find) sights.push({ at: () => view.placeOf(find), from: () => ({ azimuth: view.sideOf(find) }) });
+    notice.say(line, sights);
+  }
 
   return {
     step({ seconds, watching }) {
@@ -84,25 +108,24 @@ export function createLife({ state, items, scene, orbit, waits, changed }: Optio
       view.group.visible = !watching;
       if (watching) return RESTS;
       const climate = state.soil.vessel.water === undefined ? CLIMATES[landscapeOf(state.landscape).group] ?? ELSEWHERE : UNDER_WATER;
-      const came = live(state, climate, items.water, begins);
+      const came = live(state, climate, items.water, lately?.(), begins);
       begins = false;
       view.show();
       if (came.length > 0) coming.push(...came);
       if (came.length > 0 && !calm.matches) view.hold(came);
-      const news = coming.length > 0 && !waits() ? coming.splice(0) : [];
-      if (news.length > 0) {
-        fresh = asTold(news);
-        if (!calm.matches) view.welcome(fresh);
-        next = 0;
-        text.textContent = sayFinds(fresh, state.items, !opened);
-        opened = true;
-        look.textContent = "Show me";
-        words.hidden = false;
-        linger();
+      if (waits()) return view.step(seconds) ? NOW : RESTS;
+      const news = asTold(coming.splice(0));
+      if (news.length > 0 && !calm.matches) view.welcome(news);
+      const passed = state.age - since;
+      if (news.length > 0 || passed >= A_WHILE) {
+        telling = tell(news, passed, !opened);
+        if (passed >= A_WHILE) since = state.age;
+        // Saved now, or the same would be said again at the next visit.
         changed();
       }
-      if (coming.length === 0) opened = true;
-      return view.step(seconds) || news.length > 0 ? NOW : RESTS;
+      opened = true;
+      if (telling?.next().done) telling = undefined;
+      return view.step(seconds) || telling || news.length > 0 ? NOW : RESTS;
     },
   };
 }

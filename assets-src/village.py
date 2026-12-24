@@ -15,8 +15,8 @@ from garden import (  # noqa: E402
     BROWN, CORE, DOOR, GREY, GRIT, SHINGLE, X, Y, Z, Part, ashlar, assemble, bark, beam, bucket, clay, darkness, hoop, iron,
     lamplight, log, mix, pebble, rope, slab, together, turned_stuff, upright_grain, window, wood,
 )
-from kit import fractal, linear, run, smoothstep  # noqa: E402
-from solids import ball, box, cut, join, rod, tube, turned  # noqa: E402
+from kit import fractal, linear, run, smoothstep, with_turning  # noqa: E402
+from solids import ball, box, cut, join, rod, surface, tube, turned, turning  # noqa: E402
 from works import whitewash  # noqa: E402
 
 FAMILIES = [
@@ -488,7 +488,11 @@ def sail(long, wide, seed, patches, torn):
     return parts
 
 
-def sails(hub, long, wide, turn, seed, lean=4.0):
+LEAN = 4.0  # How far the shaft of a mill points up, in degrees.
+
+
+def sails(hub, long, wide, turn, seed):
+    """The four sails with their shaft, and where they turn. The game turns them, so they are carved by themselves."""
     looks = [
         ([((0.115, 0.032), (0.020, 0.017), "#8b6a58")], 0.0), ([((0.180, 0.026), (0.018, 0.018), "#6f7d78")], 0.055),
         ([((0.150, 0.040), (0.017, 0.015), "#a08f64"), ((0.095, 0.022), (0.013, 0.012), "#7d8a80")], 0.0), ([((0.105, 0.036), (0.017, 0.016), "#76805c")], 0.095),
@@ -496,9 +500,42 @@ def sails(hub, long, wide, turn, seed, lean=4.0):
     parts = []
     for k, (patches, torn) in enumerate(looks):
         parts += together(sail(long + 0.004 * (k % 2), wide, seed + k * 10, patches, torn), (0, 0, 0), (Y, -(turn + 90 * k + (1.5 if k == 1 else 0))))
-    parts.append(Part(rod((0, -0.020, 0), (0, 0.090, 0), 0.0155), (0.017, 0.07, 0.017), BROWN, middle=(0, 0.035, 0), tint=-0.3))
+    parts.append(Part(rod((0, -0.020, 0), (0, 0.105, 0), 0.0155), (0.017, 0.08, 0.017), BROWN, middle=(0, 0.0425, 0), tint=-0.3))
     parts.append(Part(ball((0.013, 0.010, 0.013)), 0.014, iron, (0, -0.034, 0)))
-    return together(parts, hub, (X, -lean))
+    return dict(parts=together(parts, hub, (X, -LEAN)), hub=np.array(hub))
+
+
+def bearing(hub, back, front):
+    """The block the shaft goes into, from `back` to `front` behind the hub."""
+    ring = lambda p: np.maximum(np.maximum(np.abs(p[:, 0]), np.abs(p[:, 2])) * 0.8 + np.hypot(p[:, 0], p[:, 2]) * 0.2 - 0.0265, np.abs(p[:, 1] - (back + front) / 2) - (back - front) / 2)
+    return Part(ring, (0.030, (back - front) / 2, 0.030), turned_stuff(BROWN, lambda q: q[:, [2, 1, 0]]), hub, [(X, -LEAN)], (0, (back + front) / 2, 0), 0.2)
+
+
+def unbent(point, shift):
+    """Where a point of the straight model is once the model is bent."""
+    at = np.array(point, float)
+    for _ in range(12):
+        at = at - (shift(at[None])[0] - point)
+    return at
+
+
+def clearance(mill, sails_, hub, out):
+    """The least room between the mill and its sails, however they are turned, and between them and the ground."""
+
+    def seen(obj):
+        p = surface(obj)[0] - hub
+        along = p @ out
+        return np.linalg.norm(p - along[:, None] * out, axis=1), along
+
+    (far, along), (reach, front) = seen(sails_), seen(mill)
+    step, room = 0.004, 9.0
+    ring, ring_mill = (far / step).astype(int), (reach / step).astype(int)
+    # The shaft itself belongs inside its block, so only what is outside of that counts.
+    for k in range(int(0.036 / step), ring.max() + 1):
+        near, other = np.abs(ring - k) <= 1, ring_mill == k
+        if near.any() and other.any():
+            room = min(room, along[near].min() - front[other].max())
+    return room, hub[2] - far.max() * np.sqrt(1 - out[2] ** 2)
 
 
 def windmill_wooden():
@@ -529,8 +566,8 @@ def windmill_wooden():
     for side in (-1, 1):
         for k in range(3):
             m = 0.020 + k * 0.034
-            parts.append(beam((side * m, -deep - 0.026, peak + 0.010 - 1.05 * m - 0.003 * k), (side * m, deep + 0.024, peak + 0.007 - 1.05 * m - 0.003 * k), 0.054, 0.012, 60 + k + side * 4, SHINGLE, 0.003, side * 44, 0.003))
-    parts.append(beam((0, -deep - 0.030, peak + 0.022), (0, deep + 0.028, peak + 0.018), 0.028, 0.014, 70, GREY, 0.004))
+            parts.append(beam((side * m, -deep - 0.014, peak + 0.010 - 1.05 * m - 0.003 * k), (side * m, deep + 0.024, peak + 0.007 - 1.05 * m - 0.003 * k), 0.054, 0.012, 60 + k + side * 4, SHINGLE, 0.003, side * 44, 0.003))
+    parts.append(beam((0, -deep - 0.018, peak + 0.022), (0, deep + 0.028, peak + 0.018), 0.028, 0.014, 70, GREY, 0.004))
     # A window at each side, and the ladder to the door behind.
     for side in (-1, 1):
         parts += together(window(0, 0, 0, 0.040, 0.044, 240 + side * 10), (side * (wide + 0.008), 0.006, low + 0.112), (Z, side * 90))
@@ -543,7 +580,8 @@ def windmill_wooden():
     parts.append(beam((-0.034, deep + 0.007, low + 0.010), (-0.034, deep + 0.007, low + 0.128), 0.010, 0.012, 90, BROWN))
     parts.append(beam((0.034, deep + 0.007, low + 0.010), (0.034, deep + 0.007, low + 0.128), 0.010, 0.012, 91, BROWN))
     parts.append(beam((-0.042, deep + 0.008, low + 0.132), (0.042, deep + 0.008, low + 0.135), 0.014, 0.013, 92, BROWN))
-    parts += sails((0, -deep - 0.036, low + 0.192), 0.262, 0.064, 33, 100)
+    hub = np.array([0, -deep - 0.052, low + 0.192])
+    parts.append(bearing(hub, 0.056, 0.016))
 
     def leaning(p):
         q = p.copy()
@@ -552,7 +590,8 @@ def windmill_wooden():
         q[:, 2] += 0.03 * p[:, 0] * smoothstep(0.15, 0.4, p[:, 2])
         return q
 
-    return dict(parts=parts, moss=0.0, soft=0.0015, fine=0.0037, wet=0.03, shift=leaning)
+    turns = sails(unbent(hub, leaning), 0.262, 0.064, 33, 100)
+    return dict(parts=parts, turns=turns, moss=0.0, soft=0.0015, fine=0.0037, wet=0.03, shift=leaning)
 
 
 BOARDS = wood("#4b4138", "#9d8f7a", "#a89f8c", 0.22)
@@ -595,14 +634,16 @@ def windmill_stone():
     parts += together(window(0, 0, 0, 0.036, 0.040, 250), (0, -float(size(np.array(0.215))) - 0.003, 0.215), (Z, 0))
     side = together(window(0, 0, 0, 0.034, 0.038, 260), (0, -float(size(np.array(0.275))) - 0.003, 0.275))
     parts += together(side, (0, 0, 0), (Z, 78))
-    parts += sails((0, -float(size(np.array(0.40))) - 0.044, 0.418), 0.272, 0.068, 12, 200)
+    hub = np.array([0, -float(size(np.array(0.40))) - 0.066, 0.418])
+    parts.append(bearing(hub, 0.080, 0.018))
 
     def leaning(p):
         q = p.copy()
         q[:, 0] -= 0.035 * p[:, 2] + 0.05 * p[:, 2] ** 2
         return q
 
-    return dict(parts=parts, moss=0.03, soft=0.0015, fine=0.0037, wet=0.03, shift=leaning)
+    turns = sails(unbent(hub, leaning), 0.272, 0.068, 12, 200)
+    return dict(parts=parts, turns=turns, moss=0.03, soft=0.0015, fine=0.0037, wet=0.03, shift=leaning)
 
 
 SHAPES = {
@@ -614,7 +655,17 @@ SHAPES = {
 
 
 def detailed(look, shape, draft):
-    return assemble(draft=draft, **SHAPES[look][shape]())
+    model = SHAPES[look][shape]()
+    turns = model.pop("turns", None)
+    if not turns:
+        return assemble(draft=draft, **model)
+    still = assemble(draft=draft, **model)
+    moving = assemble(draft=draft, **{**model, "parts": turns["parts"], "shift": None})
+    hub, out = turns["hub"], turning(X, -LEAN) @ [0, -1, 0]
+    room, ground = clearance(still, moving, hub, out)
+    print(f"sails: {room:.4f} from the mill, {ground:.4f} from the ground")
+    assert room > 0.004 and ground > 0.03, f"the sails of {shape} would touch: {room:.4f} from the mill, {ground:.4f} from the ground"
+    return with_turning(still, moving, hub, out)
 
 
 AWAY = {"door": 1.45, "signpost": 1.9, "washing": 2.0, "windmill": 2.5}

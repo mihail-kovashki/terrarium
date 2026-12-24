@@ -24,11 +24,13 @@ import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
 import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
+import { createLately } from "./app/lately";
 import { createLook } from "./app/look";
 import { createHelp } from "./app/help";
 import { createCopyHint } from "./app/copyHint";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed, startsPlanted } from "./app/jarMenu";
+import { createNotice } from "./app/notice";
 import { offerNamed, offers } from "./app/offers";
 import { followOtherTabs } from "./app/otherTabs";
 import { createKeptViews } from "./app/keptViews";
@@ -59,9 +61,9 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
-import { blow, loadModels, setItemsWater } from "./render/shape";
+import { blow, loadModels, setItemsWater, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
-import { createStage } from "./render/stage";
+import { createStage, isDark } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
 import { letAge } from "./sim/growth";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
@@ -120,7 +122,7 @@ const shade = createShade(renderer, scene, vessel);
 
 const orbit = createOrbitCamera(canvas, state.view, vessel);
 orbit.controls.addEventListener("change", () => {
-  state.view = orbit.view();
+  state.view = orbit.home();
   autosave.changed();
 });
 
@@ -268,6 +270,9 @@ const itemBar = createItemBar({
 
 // What lives in the jar beside what the player placed. Each of these can be taken out by itself.
 
+/** What the player did to this jar of late that brings somebody. */
+const lately = createLately(state.seed);
+
 /** An aquarium is under water, so it has neither. */
 const dew = tryouts.on("dew") && vessel.water === undefined
   ? createDewAndMist({
@@ -277,7 +282,10 @@ const dew = tryouts.on("dew") && vessel.water === undefined
       items: itemsView,
       state,
       pick,
-      sprays: sounds.spray,
+      sprays() {
+        sounds.spray();
+        lately.mist();
+      },
       look: () => look.now,
       hour: () => day?.hour() ?? hourOf(new Date()),
     })
@@ -554,10 +562,14 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
-const time = createTimeControl(state, () => {
-  autosave.changed();
-  bench?.refresh();
-});
+const time = createTimeControl(
+  state,
+  () => {
+    autosave.changed();
+    bench?.refresh();
+  },
+  () => bench?.refresh(),
+);
 
 showTryouts(tryouts, () => {
   // The address would otherwise win over the switch.
@@ -584,10 +596,19 @@ if (benched) {
 
 const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.matches) : undefined;
 
-// None of them can swim.
-const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, scene, time.skipped) : undefined;
+const waits = () => comeBack?.on ?? false;
+const notice = createNotice(orbit);
+/** What the player has built decides who and what turns up. */
+const invites = tryouts.on("guests");
 
-const life = tryouts.on("life") ? createLife({ state, items: itemsView, scene, orbit, waits: () => comeBack?.on ?? false, changed: autosave.changed }) : undefined;
+// None of them can swim.
+const visitors = (tryouts.on("visitors") || invites) && vessel.water === undefined
+  ? createVisitors(state, itemsView, scene, time.skipped, (what) => renderer.compileAsync(what, orbit.camera, scene), invites ? { lately: lately.now, dark: () => (isDark(look.now) ? 1 : (day?.night() ?? 0)), notice, waits } : undefined)
+  : undefined;
+
+const life = tryouts.on("life")
+  ? createLife({ state, items: itemsView, scene, notice, waits, lately: invites ? lately.now : undefined, changed: autosave.changed })
+  : undefined;
 
 /** Tools that can be seen at work. */
 const hands = tryouts.on("hands")
@@ -603,8 +624,8 @@ const STILL_MS = 1000;
 /** Snow, leaves and plants in the wind move for this long after the player last did something, and then rest. */
 const LIVELY_MS = 60_000;
 const SETTLE_MS = 6000;
-/** Fish beat their tails too quickly for fewer than 30 pictures a second. */
-const FISH_FRAME_MS = 32;
+/** Fish beat their tails, and sails turn, too quickly for fewer than 30 pictures a second. */
+const QUICK_FRAME_MS = 32;
 let touched = performance.now();
 let drawn = -Infinity;
 /** Whether the jar may look different from its picture in the corner of the bench. */
@@ -649,8 +670,9 @@ renderer.setAnimationLoop((now) => {
   lamps.follow(itemsView.group, state);
   stir(drift);
   const spreading = ripple.step(seconds);
-  const lively = air.lively || seasons?.lively || look.rains || fish?.out || (look.blows && plantsIn(state).length > 0);
-  if (lively && awake > 0) wanted.push(fish?.out ? FISH_FRAME_MS : look.every);
+  const stirred = look.blows && state.items.some(({ model }) => stirs(model));
+  const lively = air.lively || seasons?.lively || look.rains || fish?.out || stirred || (look.blows && plantsIn(state).length > 0);
+  if (lively && awake > 0) wanted.push(fish?.out || stirred ? QUICK_FRAME_MS : look.every);
   if (turning || falling || frame.busy || spreading || quiet <= AFTER_INPUT_MS) wanted.push(NOW);
   if (now - drawn < Math.min(STILL_MS, ...wanted)) return;
 

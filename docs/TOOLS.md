@@ -65,6 +65,8 @@ The rake follows the pointer as if on a short string, which rounds off its way, 
 
 With `dew` on as well, a glass spray bottle stands beside the pointer while Mist is chosen. Its trigger goes in and the cloud leaves its spout while one presses. It stays to the right of what it wets, so that it never covers it. With Shift, for the finger that wipes, it is put away.
 
+With a finger, everything held stands a little above it, or the hand would cover it. There is nothing to hover with, so a finger with a plant first looks for the place, and lifting it plants. Turning and burying are then in the plant's own bar. The spoon digs right where the finger touches and rises from there, as does a thing that is picked up again, so nothing jumps. A tap brings a spoonful to the spot that was tapped. A second finger calls off what the first one is doing, as Escape does.
+
 ## Views
 
 `H` shows the whole jar, `V` the front, `T` from above and `F` goes closer to what is chosen. A double click looks closer at that spot, and beside the jar it goes back to the whole. Dragging with the right button moves sideways. The bookmark keeps the present view as a number to come back to, and a right click on the number forgets it.
