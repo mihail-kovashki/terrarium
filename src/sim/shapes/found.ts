@@ -2,16 +2,18 @@ import type { Find } from "../finds";
 import type { ItemKind } from "../items";
 import { createRandom } from "../random";
 import { SPECIES } from "../species";
+import { hatched } from "./chrysalis";
 import { clam } from "./clam";
 import { along, bend, between, blade, cross, ease, GOLDEN, lathe, lerp, subtract, tube } from "./kit";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "./shape";
 
-/** What something that came by itself looks like, standing on y = 0. `part` goes from 0 when it comes to 1 when it is all there. */
-export function findShape({ what, plant, seed }: Find, on: ItemKind | undefined, part: number): Shape {
+/** What something that came by itself looks like, standing on y = 0. `part` goes from 0 when it comes to 1 when it is all there. `left` says that the butterfly is gone from its chrysalis. */
+export function findShape({ what, plant, seed }: Find, on: ItemKind | undefined, part: number, left = false): Shape {
   const species = plant === null ? undefined : SPECIES.get(plant);
   if (species) return species.grow(seed, what === "shoot" ? lerp(0.03, 0.14, part) : what === "flower" ? lerp(0.5, 0.95, part) : lerp(0.2, 0.7, part), 0);
   if (what === "bloom") return bloom(seed, part);
   if (what === "clam") return clam(seed, on, part);
+  if (what === "chrysalis") return hatched(seed, part, left);
   if (what === "acorn") return acorn();
   if (what === "snail") return snail(seed);
   if (what === "shell") return shell(seed);

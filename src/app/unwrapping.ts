@@ -82,6 +82,8 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, heard
   if (!calm()) heard.clothAhead();
   let since = 0;
   let shown = 0;
+  /** The cloth is gone and the light is the jar's own again. */
+  const over = () => since > WARMS.from + WARMS.over + WARMS.stays + WARMS.leaves;
   const open = () => {
     if (!wrapped) return;
     wrapped = false;
@@ -109,7 +111,7 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, heard
   return {
     step({ seconds }) {
       const moved = wrapping.step(seconds);
-      if (wrapped || since > WARMS.from + WARMS.over + WARMS.stays + WARMS.leaves) return moved ? NOW : RESTS;
+      if (wrapped || over()) return moved ? NOW : RESTS;
       since += seconds;
       const comes = climb((since - WARMS.from) / WARMS.over);
       const goes = climb((since - WARMS.from - WARMS.over - WARMS.stays) / WARMS.leaves);
@@ -120,6 +122,7 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, heard
       warm(vessel.water === undefined ? next : next / 2);
       return NOW;
     },
+    passing: () => !over(),
     cover: {
       shows: true,
       get open() {

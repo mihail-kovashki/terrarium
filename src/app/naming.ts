@@ -1,4 +1,5 @@
 import type { JarState } from "../sim/state";
+import { tookTurn } from "./doors";
 import { keptPerJar } from "./kept";
 import { nameOfJar, renameJar } from "./names";
 import { isQuiet } from "./quiet";
@@ -82,6 +83,7 @@ export function createNaming({ state, away, waits, menu, renamed }: Options) {
     if (before && quiet()) {
       menu.after(offer);
       offered.keep(state.seed, true);
+      tookTurn();
       window.setTimeout(() => offer.remove(), READ_MS);
       return;
     }

@@ -37,6 +37,16 @@ export function startsPlanted(seed: number): boolean {
   return wanted;
 }
 
+/** The seed of a jar that was begun just now, beside those that were there before. */
+const BEGUN = "terrarium.justBegun";
+
+/** Whether the player has just begun this jar in the chooser. It says so once. */
+export function justBegun(seed: number): boolean {
+  const begun = readKept(BEGUN, visit) === String(seed);
+  if (begun) keep(BEGUN, "", visit);
+  return begun;
+}
+
 /** Saving the jar to a file, opening one, and going back to the jar before. */
 export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLandscape: (name: string) => void, offersTank: () => boolean, seeShelf: () => boolean, withArt: () => boolean, startsYoung: () => boolean) {
   const panel = document.querySelector<HTMLDetailsElement>(".jar")!;
@@ -174,6 +184,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
     start(name, vessel, planted) {
       const seed = newSeed();
       const swap = jar.open(serialize(newJar(name, seed, Date.now(), vessel, withArt())), atHome(jar.state), Date.now());
+      if (swap === "opened") keep(BEGUN, String(seed), visit);
       if (swap === "opened" && planted) keep(TO_PLANT, String(seed), visit);
       finish(swap);
     },

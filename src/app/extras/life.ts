@@ -27,15 +27,15 @@ export interface Came {
 
 /** What may happen in each group of landscapes. */
 const CLIMATES: Record<string, Climate> = {
-  Woods: { mushrooms: 4, shoot: 3, leaves: 3, acorn: 1, snail: 1, ahead: { flower: 3 } },
-  "Meadows and gardens": { flower: 4, shoot: 3, leaves: 2, mushrooms: 1, snail: 2 },
+  Woods: { mushrooms: 4, shoot: 3, leaves: 3, acorn: 1, snail: 1, ahead: { flower: 3, chrysalis: 1.5 } },
+  "Meadows and gardens": { flower: 4, shoot: 3, leaves: 2, mushrooms: 1, snail: 2, ahead: { chrysalis: 2 } },
   "Dry places": { bloom: 5, shoot: 3, ahead: { flower: 2 }, flowers: ["poppy"] },
-  "Mountains and moors": { flower: 2, shoot: 3, leaves: 1, mushrooms: 1, snail: 1 },
+  "Mountains and moors": { flower: 2, shoot: 3, leaves: 1, mushrooms: 1, snail: 1, ahead: { chrysalis: 1 } },
   Coasts: { shell: 4, shoot: 3, flower: 1, feather: 1, flowers: ["thrift"] },
   Water: { shoot: 3, shell: 3, snail: 1, leaves: 1, ahead: { flower: 3, clam: 2 } },
   Winter: { shoot: 3, cone: 2, feather: 1, ahead: { flower: 3 }, flowers: ["crocus"], inSnow: true },
   Night: { mushrooms: 3, shoot: 3, snail: 1, ahead: { flower: 1 } },
-  Storybook: { mushrooms: 4, snail: 3, flower: 2, shoot: 2 },
+  Storybook: { mushrooms: 4, snail: 3, flower: 2, shoot: 2, ahead: { chrysalis: 2 } },
   Imagined: { shoot: 3, mushrooms: 2, snail: 2, flower: 1 },
 };
 const ELSEWHERE: Climate = { shoot: 1 };
