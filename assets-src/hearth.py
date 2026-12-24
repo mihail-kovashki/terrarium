@@ -8,17 +8,95 @@ Put together from parts in the way of garden.py, which has the parts' stuffs too
 import os
 import sys
 
+import bpy
 import numpy as np
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import kit  # noqa: E402
 from garden import BROWN, FIELD, X, Y, Z, Part, assemble, log, mix, pebble, rope  # noqa: E402
-from kit import fractal, linear, noise, run, smoothstep  # noqa: E402
+from kit import fractal, linear, noise, only, run, smoothstep  # noqa: E402
 from solids import ball, box, cut, join, tube, turned, turning  # noqa: E402
 
 FAMILIES = [
     {"kind": "ornament", "look": "campfire", "label": "Campfire", "shapes": ["burning", "kettle"], "triangles": 3400, "cage": 0.01},
-    {"kind": "ornament", "look": "tea", "label": "Tea things", "shapes": ["table", "cup"], "triangles": 3400, "cage": 0.01},
+    {"kind": "ornament", "look": "tea", "label": "Tea things", "shapes": ["table", "cup"], "triangles": 3490, "cage": 0.008, "shine": 512, "quality": 78},
 ]
+
+
+# Triangles and room on the texture go where they are seen most.
+
+
+def cared(care, *parts):
+    """Asks for more triangles (1) or fewer (0) on these parts."""
+    for part in parts:
+        part.care = care
+    return list(parts)
+
+
+simplified_evenly = kit.simplified
+
+
+def simplified(high, name, triangles):
+    """As in kit.py. A model whose parts have `care` keeps more of the shape of some, and paints those larger."""
+    if "fewer" not in high.vertex_groups:
+        return simplified_evenly(high, name, triangles)
+    low = high.copy()
+    low.data = high.data.copy()
+    low.name = low.data.name = name
+    bpy.context.collection.objects.link(low)
+    only(low)
+    modifier = low.modifiers.new("fewer", "DECIMATE")
+    low.data.calc_loop_triangles()
+    modifier.ratio = triangles / len(low.data.loop_triangles)
+    # Strong enough that a small cup keeps short edges beside a broad table.
+    modifier.vertex_group, modifier.vertex_group_factor = "fewer", 6.0
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+    mesh = low.data
+    mesh.color_attributes.remove(mesh.color_attributes["colour"])
+    weight = np.array([v.groups[0].weight if v.groups else 1.0 for v in mesh.vertices])
+    low.vertex_groups.clear()
+    mesh.shade_smooth()
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=np.radians(70), island_margin=0.012)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    places = np.empty(len(mesh.loops) * 2)
+    layer = mesh.uv_layers.active.data
+    layer.foreach_get("uv", places)
+    places = places.reshape(-1, 2)
+    for face in mesh.polygons:
+        if weight[list(face.vertices)].mean() < 0.36:
+            places[list(face.loop_indices)] *= 1.55
+    layer.foreach_set("uv", places.ravel())
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=0.004)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return low
+
+
+kit.simplified = simplified
+
+
+def curve(points, radii, count=26):
+    """A rod that bends smoothly through some points."""
+    points, radii = np.array(points, float), np.array(radii, float)
+    line = np.c_[points, radii]
+    line = np.vstack([2 * line[0] - line[1], line, 2 * line[-1] - line[-2]])
+    made = []
+    for t in np.linspace(0, len(points) - 1, count):
+        k = min(int(t), len(points) - 2)
+        f, (a, b, c, d) = t - k, line[k : k + 4]
+        made.append(0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f**2 + (3 * b - a - 3 * c + d) * f**3))
+    made = np.array(made)
+    return tube(made[:, :3], made[:, 3])
+
+
+def rounded(a, b, soft):
+    """What is inside both, with the edge between them rounded."""
+    h = np.maximum(soft - np.abs(a - b), 0) / soft
+    return np.maximum(a, b) + h * h * soft / 4
 
 
 # Stuffs
@@ -87,30 +165,44 @@ def enamel(dark, light, soot=None):
     return stuff
 
 
-def china(pattern=None, whole=None, crazing=60):
-    """Old cream glaze. `pattern(q, colour)` paints on it, and what is broken inside the solid `whole` shows bare clay."""
+def china(pattern=None, whole=None, crazing=60, rim=None):
+    """
+    Hand-painted pottery under a soft glaze. `pattern(q, colour)` paints on it, and what is broken inside the
+    solid `whole` shows bare clay. At `rim`, a radius and a height, the glaze has worn thin in a line.
+    """
 
     def stuff(c):
         q = c["q"]
         cloud, grain = fractal(q * 16, 121, 3), fractal(q * 130, 122, 2)
-        colour = mix(linear("#a99c82"), linear("#dcd3bd"), 0.68 + cloud * 0.45 + grain * 0.08 + c["edge"] * 0.15 - c["hollow"] * 0.6)
+        around = np.arctan2(q[:, 1], q[:, 0])
+        colour = mix(linear("#a99c82"), linear("#e0d7c2"), 0.70 + cloud * 0.40 + grain * 0.05 + c["edge"] * 0.12 - c["hollow"] * 0.55)
         if pattern is not None:
             colour = pattern(q, colour, cloud)
-        lines = smoothstep(0.93, 0.985, 1 - np.abs(noise(q * crazing + cloud[:, None] * 0.6, 123)))
-        colour = mix(colour, linear("#857257"), lines * smoothstep(-0.15, 0.3, cloud) * 0.55)
-        colour = mix(colour, linear("#8d7552"), smoothstep(0.15, 0.55, fractal(q * 11, 124, 3)) * 0.35)
+        lines = smoothstep(0.95, 0.99, 1 - np.abs(noise(q * crazing + cloud[:, None] * 0.6, 123)))
+        colour = mix(colour, linear("#857257"), lines * smoothstep(0.0, 0.4, cloud) * 0.32)
+        # Glaze runs together in the corners, where it is thicker and a little green.
+        colour = mix(colour, linear("#9d9c80"), c["hollow"] * 0.20)
+        rough = 0.19 + 0.07 * smoothstep(-0.4, 0.5, fractal(q * 38, 124, 2)) + lines * 0.08
+        if rim is not None:
+            away = np.hypot(np.hypot(q[:, 0], q[:, 1]) - rim[0], q[:, 2] - rim[1])
+            thin = smoothstep(0.0013, 0.0004, away + 0.0003 * np.sin(around * 5 + 2) + 0.0010 * fractal(q * 60, 125, 2))
+            colour = mix(colour, linear("#9c7350"), thin * 0.70)
+            rough = rough + thin * 0.28
         bare = np.zeros(len(q))
         if whole is not None:
             bare = smoothstep(-0.0012, -0.0032, whole(q))
             colour = mix(colour, mix(linear("#8d6f52"), linear("#c0a37e"), 0.5 + grain + cloud), bare)
-        return cloud * 0.0004 + grain * bare * 0.0012, colour
+        c["rough"] = rough + (0.92 - rough) * bare
+        return cloud * 0.0003 + grain * bare * 0.0012, colour
 
     stuff.mossy = 0.25
     return stuff
 
 
 def tea(c):
-    return np.zeros(len(c["p"])), mix(linear("#4c2c18"), linear("#8a552c"), 0.4 + fractal(c["p"] * 40, 125, 2))
+    r = np.hypot(c["q"][:, 0], c["q"][:, 1])
+    c["rough"] = np.full(len(r), 0.08)
+    return np.zeros(len(r)), mix(linear("#7d4a25"), linear("#4a2a17"), smoothstep(0.013, 0.021, r) * 0.7 + fractal(c["p"] * 40, 125, 2) * 0.25)
 
 
 tea.mossy = 0.0
@@ -118,6 +210,7 @@ tea.mossy = 0.0
 
 def cushion(c):
     tufts, lumps = fractal(c["p"] * 130, 126, 2) * 0.5 + 0.5, fractal(c["p"] * 34, 127, 2) * 0.5 + 0.5
+    c["rough"] = np.full(len(tufts), 0.90)
     return tufts * 0.004 + lumps * 0.007, mix(linear("#232f17"), linear("#6d7c48"), tufts * 0.75 + lumps * 0.6 - 0.2)
 
 
@@ -130,28 +223,58 @@ def flesh(c):
     a = np.arctan2(q[:, 1], q[:, 0])
     fibres = fractal(np.stack([np.cos(a) * 9, np.sin(a) * 9, q[:, 2] * 9], -1), 128, 3)
     colour = mix(linear("#8c7a60"), linear("#d2c5a8"), 0.62 + fibres * 0.6 + c["edge"] * 0.2 - c["hollow"] * 0.55)
+    c["rough"] = 0.68 + fibres * 0.1
     return fibres * 0.0018, mix(colour, linear("#6f5a41"), smoothstep(0.05, -0.02, c["p"][:, 2]) * 0.6)
 
 
 flesh.mossy = 0.6
 
 
-def cap(dark, light, radius, gills_below, spots=16.0, clear=0.0):
-    """The top of a mushroom with pale flecks. Below `gills_below` it is the underside."""
+def scattered(seed, count, near, far, small, large, keep_off=()):
+    """Places for warts on a cap: (x, y, size), larger toward the middle, never on one another nor on what stands there."""
+    random, found = np.random.default_rng(seed), []
+    for _ in range(4000):
+        r, a = np.sqrt(random.uniform((near / far) ** 2, 1)) * far, random.uniform(0, 2 * np.pi)
+        x, y = r * np.cos(a), r * np.sin(a)
+        size = (large + (small - large) * (r - near) / (far - near)) * random.uniform(0.70, 1.15)
+        if all(np.hypot(x - u, y - v) > s + size for u, v, s in keep_off) and all(np.hypot(x - u, y - v) > (s + size) * 1.35 for u, v, s in found):
+            found.append((x, y, size))
+            if len(found) == count:
+                break
+    return found
+
+
+def cap(dark, light, radius, gills_below, warts=(), high=0.30, size=1.0):
+    """The top of a mushroom with raised, soft warts, each `high` for its size. Below `gills_below` it is the underside."""
 
     def stuff(c):
         q = c["q"]
         a, r = np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1])
         streaks = fractal(np.stack([np.cos(a) * 12, np.sin(a) * 12, r * 10], -1), 129, 3)
         blotch = fractal(q * 13, 130, 3)
+        under = smoothstep(-0.25, -0.6, c["n"][:, 2]) * (q[:, 2] < gills_below)
         colour = mix(linear(dark), linear(light), 0.45 + streaks * 0.35 + blotch * 0.55 + c["edge"] * 0.2 - c["hollow"] * 0.3)
         colour = mix(colour, linear("#c3a583"), smoothstep(0.86, 1.0, r / radius) * 0.35)
-        fleck = smoothstep(0.30, 0.38, fractal(q * spots * np.array([1, 1, 0.6]), 131, 2)) * smoothstep(clear, clear + 0.012, r)
-        colour = mix(colour, linear("#d8cbb0"), fleck * 0.85)
-        under = smoothstep(-0.25, -0.6, c["n"][:, 2]) * (q[:, 2] < gills_below)
+        raised, pale, foot = np.zeros(len(r)), np.zeros(len(r)), np.zeros(len(r))
+        facing = smoothstep(0.05, 0.35, c["n"][:, 2])
+        for k, (x, y, s) in enumerate(warts):
+            u, v = q[:, 0] - x, q[:, 1] - y
+            near = np.hypot(u, v) < s * 1.8
+            if not near.any():
+                continue
+            b = np.arctan2(v[near], u[near])
+            d = np.hypot(u[near], v[near]) / (s * (1 + 0.10 * np.sin(2 * b + k) + 0.07 * np.sin(3 * b + k * 2.3)))
+            raised[near] = np.maximum(raised[near], smoothstep(1.12, 0.35, d) * s * high)
+            pale[near] = np.maximum(pale[near], smoothstep(1.06, 0.82, d))
+            foot[near] = np.maximum(foot[near], np.exp(-(((d - 1.12) / 0.16) ** 2)))
+        crumb = fractal(q * 120 / size, 131, 2)
+        colour = mix(colour, linear(dark) * 0.7, foot * (1 - pale) * facing * 0.45)
+        colour = mix(colour, mix(linear("#b9a583"), linear("#e2d6bb"), 0.62 + crumb * 0.5 + pale * 0.1), pale * facing * 0.94)
         gills = np.cos(a * 46) * 0.5 + 0.5
         colour = mix(colour, mix(linear("#6e5a43"), linear("#c8b796"), 0.15 + gills * 0.8), under)
-        return (streaks * 0.0010 + fleck * 0.0016) * (1 - under) + gills * 0.0028 * under, colour
+        # Satin skin, dry warts and gills.
+        c["rough"] = 0.40 + blotch * 0.10 + (0.78 - 0.40) * np.maximum(pale * facing, under)
+        return (streaks * 0.0008 + (raised + crumb * pale * 0.0003) * facing) * (1 - under) + gills * 0.0014 * under, colour
 
     stuff.mossy = 0.45
     return stuff
@@ -260,30 +383,45 @@ def band(z, low, high, ragged=0.0):
     return smoothstep(low - 0.0012, low + 0.0012, z + ragged) * smoothstep(high + 0.0012, high - 0.0012, z + ragged)
 
 
+def brush(q, seed, size=1.0):
+    """How much paint the brush left: more here, less there, and thin where it ran dry."""
+    a = np.arctan2(q[:, 1], q[:, 0])
+    along = fractal(np.stack([np.cos(a) * 2.2, np.sin(a) * 2.2, q[:, 2] * 260 / size], -1), seed, 3)
+    return np.clip(0.80 + along * 0.55, 0.35, 1)
+
+
 def dotted(low, high, dots, count):
     """A painted band with a row of dots under it."""
 
     def pattern(q, colour, cloud):
-        worn = smoothstep(0.55, 0.15, cloud)
-        colour = mix(colour, linear("#5d7480"), band(q[:, 2], low, high, cloud * 0.001) * worn * 0.9)
         a = np.arctan2(q[:, 1], q[:, 0])
+        wobble = 0.0005 * np.sin(a * 3 + 1) + 0.0004 * np.sin(a * 7)
+        colour = mix(colour, linear("#526b79"), band(q[:, 2], low, high, wobble) * brush(q, 141) * 0.92)
         step = 2 * np.pi / count
-        along = (a - step * np.round(a / step)) * np.hypot(q[:, 0], q[:, 1])
-        return mix(colour, linear("#a5655a"), smoothstep(0.0044, 0.0028, np.hypot(along, q[:, 2] - dots)) * worn * 0.95)
+        k = np.round(a / step)
+        along = (a - step * k) * np.hypot(q[:, 0], q[:, 1])
+        far = np.hypot(along - 0.0005 * np.sin(k * 2.1), q[:, 2] - dots - 0.0005 * np.sin(k * 3.7)) - 0.0003 * np.sin(k * 5.1)
+        return mix(colour, linear("#a5594e"), smoothstep(0.0042, 0.0030, far) * (0.78 + 0.16 * np.sin(k * 1.7)))
 
     return pattern
 
 
+CUP_RIM = (0.0268, 0.0345)
+
+
 def small_cup(by, turns, tint):
-    wall = cut(turned([(0.010, 0.0), (0.012, 0.003), (0.0225, 0.014), (0.0265, 0.033)], 0.0015), turned([(0.015, 0.016), (0.0210, 0.029), (0.0232, 0.047)]))
-    ear = lambda p: np.hypot(np.hypot(p[:, 0] - 0.029, p[:, 2] - 0.019) - 0.0090, p[:, 1]) - 0.0034
-    glaze = china(dotted(0.0280, 0.0320, 0.0205, 9))
-    saucer = turned([(0.019, 0.0), (0.032, 0.004), (0.038, 0.007)], 0.0018)
+    wall = cut(turned([(0.010, 0.0), (0.012, 0.003), (0.0225, 0.014), (0.0263, 0.033)], 0.0017), turned([(0.015, 0.016), (0.0210, 0.029), (0.0232, 0.047)]), soft=0.0026)
+    ear = lambda p: np.hypot(np.hypot(p[:, 0] - 0.0290, (p[:, 2] - 0.019) * 0.94) - 0.0092, p[:, 1]) - 0.0035
+    glaze = china(dotted(0.0268, 0.0308, 0.0200, 9), rim=CUP_RIM)
+    saucer = turned([(0.019, 0.0), (0.031, 0.0035), (0.0378, 0.0072)], 0.0021)
     return [
-        Part(join(wall, lambda p: np.maximum(ear(p), 0.017 - np.hypot(p[:, 0], p[:, 1])), soft=0.003), (0.040, 0.028, 0.020), glaze, np.array(by) + [0, 0, 0.007], turns, (0.006, 0, 0.016), tint=tint),
-        Part(turned([(0.0205, 0.016), (0.0218, 0.026)]), (0.022, 0.022, 0.006), tea, np.array(by) + [0, 0, 0.007], turns, (0, 0, 0.0205)),
-        Part(saucer, (0.042, 0.042, 0.008), china(), by, (), (0, 0, 0.004), tint=tint),
+        *cared(1.0, Part(join(wall, lambda p: np.maximum(ear(p), 0.0185 - np.hypot(p[:, 0], p[:, 1])), soft=0.004), (0.043, 0.030, 0.021), glaze, np.array(by) + [0, 0, 0.007], turns, (0.006, 0, 0.017), tint=tint)),
+        *cared(0.6, Part(turned([(0.0205, 0.016), (0.0218, 0.026)]), (0.022, 0.022, 0.006), tea, np.array(by) + [0, 0, 0.007], turns, (0, 0, 0.0205))),
+        *cared(0.7, Part(saucer, (0.042, 0.042, 0.008), china(rim=(0.0385, 0.0089)), by, [(Y, 2.0), (X, -1.5)], (0, 0, 0.004), tint=tint)),
     ]
+
+
+CUPS_AT = ((-0.088, -0.066), (0.092, -0.070))
 
 
 def table():
@@ -297,37 +435,42 @@ def table():
         s = np.clip(r / size, 0, 1.3)
         upper = p[:, 2] - 0.004 * np.cos(s * 3) + 0.030 * np.clip(s - 0.62, 0, 1) ** 1.6 * 2.6
         lower = -0.046 + 0.040 * np.clip(1 - s, 0, 1) ** 0.5 * -0.35 - p[:, 2] + 0.004
-        return np.maximum.reduce([(r - size) * 0.8, upper * 0.85, lower * 0.7])
+        side = (r - size) * 0.8
+        return np.maximum(rounded(side, upper * 0.85, 0.016), rounded(side, lower * 0.7, 0.012))
 
+    pot_at = np.array([0.012, 0.052, top + 0.003])
+    standing = [(x, y, 0.045) for x, y in CUPS_AT] + [(pot_at[0], pot_at[1], 0.058), (0.085, 0.022, 0.018), (-0.045, 0.076, 0.030)]
+    warts = scattered(5, 30, 0.018, 0.176, 0.0052, 0.0102, standing)
     parts = [
-        Part(lambda p: plate(p) - 0.004, (0.212, 0.212, 0.040), cap("#6f3a2c", "#a8664c", 0.195, -0.022, 26.0, 0.118), (0, 0, top), level, (0, 0, -0.026)),
-        Part(join(tube([(0.014, 0.008, -0.08), (0.004, 0.004, 0.02), (-0.004, 0.0, 0.065), (0.0, 0.0, 0.080)], [0.070, 0.054, 0.046, 0.050]), lambda p: np.hypot(np.hypot(p[:, 0], p[:, 1]) - 0.048, p[:, 2] - 0.066 - 0.004 * np.sin(np.arctan2(p[:, 1], p[:, 0]) * 5)) - 0.009, soft=0.012), (0.09, 0.09, 0.13), flesh, middle=(0, 0, 0.05)),
+        *cared(lambda q: np.where(np.hypot(q[:, 0], q[:, 1]) > 0.160, 0.4, 0.2), Part(lambda p: plate(p) - 0.004, (0.212, 0.212, 0.040), cap("#6f3a2c", "#a8664c", 0.195, -0.022, warts), (0, 0, top), level, (0, 0, -0.026))),
+        *cared(0.0, Part(join(tube([(0.014, 0.008, -0.08), (0.004, 0.004, 0.02), (-0.004, 0.0, 0.065), (0.0, 0.0, 0.080)], [0.070, 0.054, 0.046, 0.050]), lambda p: np.hypot(np.hypot(p[:, 0], p[:, 1]) - 0.048, p[:, 2] - 0.066 - 0.004 * np.sin(np.arctan2(p[:, 1], p[:, 0]) * 5)) - 0.009, soft=0.012), (0.09, 0.09, 0.13), flesh, middle=(0, 0, 0.05))),
     ]
     # The pot, whose lid has been put back crooked.
-    pot_at = np.array([0.012, 0.052, top + 0.003])
-    body = turned([(0.026, 0.0), (0.030, 0.004), (0.048, 0.022), (0.050, 0.038), (0.040, 0.056), (0.024, 0.064)], 0.003)
-    spout = tube([(0.040, 0, 0.022), (0.064, 0, 0.032), (0.073, 0, 0.052), (0.084, 0, 0.062)], [0.014, 0.0095, 0.0068, 0.0058])
-    ear = lambda p: np.hypot(np.hypot(p[:, 0] + 0.054, (p[:, 2] - 0.036) * 0.9) - 0.0205, p[:, 1]) - 0.0050
+    body = turned([(0.026, 0.0), (0.030, 0.004), (0.044, 0.015), (0.0495, 0.026), (0.0500, 0.036), (0.0465, 0.047), (0.038, 0.057), (0.024, 0.064)], 0.003)
+    spout = curve([(0.040, 0, 0.022), (0.064, 0, 0.031), (0.073, 0, 0.050), (0.084, 0, 0.062)], [0.0145, 0.0100, 0.0072, 0.0060], 16)
+    ear = curve([(-0.040, 0, 0.051), (-0.058, 0, 0.0585), (-0.0735, 0, 0.047), (-0.071, 0, 0.028), (-0.043, 0, 0.015)], [0.0056, 0.0050, 0.0050, 0.0050, 0.0058])
     turns = [(Y, -2), (Z, -22)]
-    parts.append(Part(join(body, spout, ear, soft=0.006), (0.098, 0.058, 0.040), china(dotted(0.049, 0.054, 0.0385, 14)), pot_at, turns, (0.004, 0, 0.034)))
-    parts.append(Part(join(turned([(0.026, 0.066), (0.021, 0.073), (0.007, 0.078)], 0.002), ball(0.0078, (0, 0, 0.085)), soft=0.003), (0.032, 0.032, 0.018), china(dotted(0.066, 0.069, 0.0, 6)), pot_at, [(X, 6), *turns], (0, 0, 0.078)))
-    parts += small_cup((-0.088, -0.066, top + 0.004), [(X, 2), (Z, 205)], -0.4)
-    parts += small_cup((0.092, -0.070, top + 0.004), [(Y, 3), (Z, -40)], 0.4)
-    # Two smaller ones to sit on.
+    parts += cared(lambda q: np.where(np.abs(q[:, 0]) > 0.050, 1.0, 0.6), Part(join(body, spout, ear, soft=0.007), (0.098, 0.058, 0.040), china(dotted(0.049, 0.054, 0.0385, 14)), pot_at, turns, (0.004, 0, 0.034)))
+    parts += cared(0.75, Part(join(turned([(0.026, 0.066), (0.0235, 0.070), (0.017, 0.0755), (0.007, 0.078)], 0.002), ball(0.0078, (0, 0, 0.085)), soft=0.004), (0.032, 0.032, 0.018), china(dotted(0.066, 0.069, 0.0, 6)), pot_at, [(X, 6), *turns], (0, 0, 0.078)))
+    parts += small_cup((*CUPS_AT[0], top + 0.0055), [(X, 2), (Z, 205)], -0.4)
+    parts += small_cup((*CUPS_AT[1], top + 0.004), [(Y, 3), (Z, -40)], 0.4)
+    # Two smaller ones to sit on. Their warts stay clear of the middle, where somebody may sit.
     for k, (x, y, z, size) in enumerate(((-0.215, -0.150, 0.040, 1.0), (0.205, -0.180, 0.032, 0.9))):
-        seat = lambda p, size=size: np.maximum(ball((0.060 * size, 0.060 * size, 0.036 * size))(p), -p[:, 2] - 0.010) * 0.9 - 0.002
-        parts.append(Part(seat, (0.066, 0.066, 0.042), cap("#7a5639", "#b28e63", 0.060 * size, -0.004, 48.0), (x, y, z), [(X, 5 - 9 * k), (Y, 6 * k)], tint=k - 0.5))
-        parts.append(Part(tube([(0.004, 0, -0.05), (0, 0, z)], [0.030, 0.021]), (0.036, 0.036, 0.075), flesh, (x, y, 0), middle=(0, 0, 0.02)))
-    return dict(parts=parts, moss=-0.16, soft=0.001, fine=0.0032, wet=0.02, stain=0.5)
+        seat = lambda p, size=size: rounded(ball((0.060 * size, 0.060 * size, 0.036 * size))(p) * 0.9, (-p[:, 2] - 0.010) * 0.9, 0.008) - 0.002
+        few = scattered(11 + k, 11, 0.032 * size, 0.054 * size, 0.0030, 0.0046)
+        parts += cared(0.30, Part(seat, (0.066, 0.066, 0.042), cap("#7a5639", "#b28e63", 0.060 * size, -0.004, few, 0.26), (x, y, z), [(X, 5 - 9 * k), (Y, 6 * k)], tint=k - 0.5))
+        parts += cared(0.0, Part(tube([(0.004, 0, -0.05), (0, 0, z)], [0.030, 0.021]), (0.036, 0.036, 0.075), flesh, (x, y, 0), middle=(0, 0, 0.02)))
+    return dict(parts=parts, moss=-0.16, soft=0.001, fine=0.0026, wet=0.02, stain=0.5)
 
 
 def painted(q, colour, cloud):
-    """Little flowers with leaves around the cup, and two lines under its rim. Rubbed away in places."""
+    """Little flowers with leaves around the cup, and two lines under its rim, by an unsteady hand."""
     a, z, r = np.arctan2(q[:, 1], q[:, 0]), q[:, 2], np.hypot(q[:, 0], q[:, 1])
-    worn = smoothstep(0.50, 0.12, cloud) * 0.92
+    left = brush(q, 142, 2.0) * smoothstep(0.62, 0.20, cloud)
+    wobble = 0.0011 * np.sin(a * 2 + 1) + 0.0007 * np.sin(a * 5)
     outside = smoothstep(-0.002, 0.001, r - 0.0925 - (z - 0.112) * 0.16) * (r < 0.113)
-    blue, rose, green = linear("#556f80"), linear("#a9665c"), linear("#6c7a58")
-    colour = mix(colour, blue, np.maximum(band(z, 0.176, 0.184, cloud * 0.002), band(z, 0.167, 0.1695, cloud * 0.002)) * worn)
+    blue, rose, green = linear("#526b7c"), linear("#a9665c"), linear("#6c7a58")
+    colour = mix(colour, blue, np.maximum(band(z, 0.176, 0.184, wobble), band(z, 0.167, 0.1695, wobble * 1.3)) * left * (r < 0.1105))
     count = 6
     step = 2 * np.pi / count
     a = a - step / 2
@@ -338,20 +481,21 @@ def painted(q, colour, cloud):
         x, y = u - side * 0.026, v + 0.012
         x, y = x * 0.88 + side * y * 0.47, y * 0.88 - side * x * 0.47
         leaf = smoothstep(1.12, 0.88, np.hypot(x / 0.015, y / 0.0062))
-        colour = mix(colour, green * (1 + 0.35 * np.sign(y))[:, None], leaf * worn * outside)
+        colour = mix(colour, green * (1 + 0.30 * np.tanh(y * 900))[:, None], leaf * left * outside)
     petals = 0.0160 * (0.72 + 0.28 * np.abs(np.cos(angle * 2.5 + k)))
-    colour = mix(colour, rose * (0.75 + 0.5 * np.clip(far / 0.016, 0, 1))[:, None], smoothstep(1.08, 0.92, far / petals) * worn * outside)
-    colour = mix(colour, linear("#c19a55"), smoothstep(0.0058, 0.0042, far) * worn * outside)
-    return mix(colour, blue, band(z, 0.034, 0.0385, cloud * 0.002) * worn)
+    colour = mix(colour, rose * (0.75 + 0.5 * np.clip(far / 0.016, 0, 1))[:, None], smoothstep(1.08, 0.92, far / petals) * left * outside)
+    colour = mix(colour, linear("#c19a55"), smoothstep(0.0058, 0.0042, far) * left * outside)
+    return mix(colour, blue, band(z, 0.034, 0.0385, wobble) * left)
 
 
 def cup():
-    outer = turned([(0.044, 0.0), (0.047, 0.003), (0.044, 0.011), (0.060, 0.024), (0.084, 0.055), (0.096, 0.100), (0.103, 0.160), (0.107, 0.197)], 0.0025)
-    inner = turned([(0.040, 0.022), (0.074, 0.054), (0.087, 0.100), (0.0945, 0.160), (0.099, 0.202), (0.0995, 0.25)])
-    bowl = cut(outer, inner, soft=0.004)
-    ear = tube([(0.094, 0, 0.158), (0.130, 0, 0.167), (0.155, 0, 0.143), (0.150, 0, 0.102), (0.122, 0, 0.074), (0.084, 0, 0.066)], [0.011, 0.0095, 0.0095, 0.009, 0.0092, 0.011])
+    # At half its size, and doubled at the end.
+    outer = turned([(0.0428, 0.0008), (0.0456, 0.0036), (0.0434, 0.011), (0.0596, 0.024), (0.0711, 0.038), (0.0836, 0.055), (0.0897, 0.076), (0.096, 0.100), (0.1000, 0.130), (0.103, 0.160), (0.107, 0.197)], 0.0025)
+    inner = turned([(0.040, 0.022), (0.060, 0.034), (0.074, 0.054), (0.082, 0.076), (0.087, 0.100), (0.0912, 0.130), (0.0945, 0.160), (0.0985, 0.202), (0.0995, 0.25)])
+    bowl = cut(outer, inner, soft=0.0065)
+    ear = curve([(0.092, 0, 0.158), (0.128, 0, 0.1665), (0.1532, 0, 0.145), (0.1492, 0, 0.104), (0.121, 0, 0.074), (0.082, 0, 0.066)], [0.0125, 0.0098, 0.0095, 0.0092, 0.0096, 0.0125], 34)
     ear = cut(ear, inner)
-    whole = join(bowl, ear, soft=0.007)
+    whole = join(bowl, ear, soft=0.010)
 
     def bites(p):
         far = 9.0
@@ -363,8 +507,10 @@ def cup():
     # It lies on its side with its mouth to the front, sunk in the soil, and the handle up.
     lie = [(Z, 62), (X, 72), (Z, -24)]
     by = np.array([0.010, 0.095, 0.036])
-    glaze = china(painted, whole, 24)
+    glaze = china(painted, whole, 24, (0.1050, 0.1993))
     main = Part(solid, (0.140, 0.112, 0.105), glaze, by, lie, (0.029, 0, 0.099))
+    # Most on the handle, then the rim, and least on the wall that the moss covers.
+    cared(lambda q: np.where(np.hypot(q[:, 0], q[:, 1]) > 0.109, 1.0, np.where(q[:, 2] > 0.186, 0.7, 0.4)), main)
     into = main.turn @ [0, 0, 1]
 
     def inside(p):
@@ -375,18 +521,19 @@ def cup():
         return np.maximum.reduce([inner(q) - 0.004, level * 0.85, q[:, 2] - 0.188])
 
     fill_at = by + into * 0.11
-    parts = [main, Part(inside, (0.115, 0.115, 0.10), cushion, fill_at)]
+    parts = [main, *cared(0.22, Part(inside, (0.115, 0.115, 0.10), cushion, fill_at))]
     # It has spread out over the rim.
     mouth = by + into * 0.19
-    for k, (x, y, size) in enumerate(((-0.008, -0.010, 0.042), (-0.056, 0.012, 0.030), (0.046, -0.014, 0.026))):
-        parts.append(Part(ball((size, size * 0.85, size * 0.50)), (size, size, size * 0.52), cushion, (mouth[0] + x, mouth[1] + y, 0.002)))
+    for x, y, size in ((-0.008, -0.010, 0.042), (-0.056, 0.012, 0.030), (0.046, -0.014, 0.026)):
+        parts += cared(0.25, Part(ball((size, size * 0.85, size * 0.50)), (size, size, size * 0.52), cushion, (mouth[0] + x, mouth[1] + y, 0.002)))
     # A family of mushrooms has moved in.
     for k, (x, y, z, high, size) in enumerate(((-0.018, 0.040, 0.030, 0.048, 0.021), (0.018, 0.030, 0.026, 0.031, 0.015), (-0.044, 0.026, 0.025, 0.022, 0.011))):
         at = np.array([mouth[0] + x, mouth[1] + y, z])
         tilt = [(X, 6 - 5 * k), (Y, -7 + 8 * k)]
-        parts.append(Part(tube([(0, 0, -0.02), (0.002, 0, high * 0.5), (0, 0, high)], [size * 0.27, size * 0.20, size * 0.18]), (0.012, 0.012, high), flesh, at, tilt, (0, 0, high * 0.4)))
-        bell = lambda p, size=size: np.maximum(ball((size, size, size * 0.82))(p), -p[:, 2] - size * 0.10) * 0.9
-        parts.append(Part(bell, (size, size, size), cap("#8a4a35", "#b97a57", size, -size * 0.02, 50.0), at + turning(X, 6 - 5 * k) @ [0, 0, high - size * 0.2], tilt))
+        parts += cared(1.0, Part(tube([(0, 0, -0.02), (0.002, 0, high * 0.5), (0, 0, high)], [size * 0.27, size * 0.20, size * 0.18]), (0.012, 0.012, high), flesh, at, tilt, (0, 0, high * 0.4)))
+        bell = lambda p, size=size: rounded(ball((size, size, size * 0.82))(p) * 0.9, (-p[:, 2] - size * 0.10) * 0.9, size * 0.12)
+        few = scattered(21 + k, 10 - 2 * k, size * 0.12, size * 0.82, size * 0.09, size * 0.16)
+        parts += cared(1.0, Part(bell, (size, size, size), cap("#94503a", "#c5835f", size, -size * 0.02, few, 0.26, 0.5), at + turning(X, 6 - 5 * k) @ [0, 0, high - size * 0.2], tilt))
     # The piece that broke off lies in front.
     centre = np.array([0.041, 0.094, 0.182])
     a = np.arctan2(centre[1], centre[0])
@@ -395,11 +542,17 @@ def cup():
         at = p + centre
         return np.maximum.reduce([bowl(at), bites(at) + 0.003, np.linalg.norm(p, axis=1) - 0.026])
 
-    lost = china(painted, None, 24)
-    glazed = lambda c: lost({**c, "q": c["q"] + centre})
+    lost = china(painted, None, 24, (0.1050, 0.1993))
+
+    def glazed(c):
+        there = {**c, "q": c["q"] + centre}
+        made = lost(there)
+        c["rough"] = there["rough"]
+        return made
+
     glazed.mossy = 0.25
-    parts.append(Part(piece, 0.028, glazed, (-0.118, -0.122, 0.006), [(Z, -np.degrees(a)), (Y, -82), (Z, 40)]))
-    return dict(parts=parts, moss=-0.12, soft=0.001, fine=0.0046, wet=0.05, stain=0.55, size=2.0)
+    parts += cared(0.8, Part(piece, 0.028, glazed, (-0.118, -0.122, 0.006), [(Z, -np.degrees(a)), (Y, -82), (Z, 40)]))
+    return dict(parts=parts, moss=-0.12, soft=0.001, fine=0.0040, wet=0.05, stain=0.55, size=2.0)
 
 
 SHAPES = {"campfire": dict(burning=burning, kettle=kettle), "tea": dict(table=table, cup=cup)}

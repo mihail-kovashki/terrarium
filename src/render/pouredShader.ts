@@ -154,6 +154,11 @@ export const POURED_FUNCTIONS = /* glsl */ `
     return texture2D(rakedSheet, clamp(soilPoint.xz / pouredHalf * 0.5 + 0.5, 0.0, 1.0));
   }
 
+  float thickIn(vec4 sheet, int i) {
+    int part = i - (i / 4) * 4;
+    return part == 0 ? sheet.x : part == 1 ? sheet.y : part == 2 ? sheet.z : sheet.w;
+  }
+
   /** Which layer is here, or -1 where the jar's own ground shows. */
   int pouredHere() {
     vec3 from = soilPoint;
@@ -166,18 +171,24 @@ export const POURED_FUNCTIONS = /* glsl */ `
     ${Array.from({ length: SHEETS }, (_, i) => `sheets[${i}] = texture2D(pouredSheets[${i}], at);`).join("\n    ")}
     float depth = max(soilTop - from.y, 0.0);
     // Grains of one layer lie among those of the next, so that the border is not a drawn line.
-    // Only near a border does it matter how they lie.
-    float mixed = 9.0;
+    // Only near a border does it matter how they lie, so the first round looks whether there is one.
+    float mixed = 0.0;
+    bool near = false;
+    float down = depth;
     for (int i = pouredCount - 1; i >= 0; i--) {
-      vec4 sheet = sheets[i / 4];
-      int part = i - (i / 4) * 4;
-      float thick = part == 0 ? sheet.x : part == 1 ? sheet.y : part == 2 ? sheet.z : sheet.w;
+      float thick = thickIn(sheets[i / 4], i);
+      float inside = thick - 0.008 - down;
+      float stray = 0.026 * pouredGrain[i].z;
+      if (thick > 0.0015 && inside >= 0.6 * stray) break;
+      if (thick > 0.0015 && inside > -0.6 * stray) near = true;
+      down -= thick;
+    }
+    if (near) mixed = (noise3(soilPoint * 46.0) - 0.5) * 0.7 + (noise3(soilPoint * 120.0) - 0.5) * 0.5;
+    for (int i = pouredCount - 1; i >= 0; i--) {
+      float thick = thickIn(sheets[i / 4], i);
       float inside = thick - 0.008 - depth;
       float stray = 0.026 * pouredGrain[i].z;
-      if (thick > 0.0015 && inside > -0.6 * stray) {
-        if (inside < 0.6 * stray && mixed > 8.0) mixed = (noise3(soilPoint * 46.0) - 0.5) * 0.7 + (noise3(soilPoint * 120.0) - 0.5) * 0.5;
-        if (inside >= 0.6 * stray || inside + mixed * stray > 0.0) return pouredGrain[i].x > 2.5 ? -1 : i;
-      }
+      if (thick > 0.0015 && inside > -0.6 * stray && (inside >= 0.6 * stray || inside + mixed * stray > 0.0)) return pouredGrain[i].x > 2.5 ? -1 : i;
       depth -= thick;
     }
     return -1;
@@ -188,22 +199,9 @@ export const POURED_FUNCTIONS = /* glsl */ `
     vec3 light = pouredLight[which];
     float kind = pouredGrain[which].x;
     float scale = pouredGrain[which].y;
-    float broad = noise3(soilPoint * 6.0);
     groundTilt = vec3(0.0);
     groundGlow = vec3(0.0);
-    if (kind < 0.5) {
-      if (pouredGrain[which].z < 0.5) {
-        // Sand is even from afar. Close up it is single grains, a few of them light or dark.
-        // Turned, or the grains would stand in rows like a weave.
-        vec3 turned = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * soilPoint;
-        float grain = noise3(turned * scale * 3.4) * 0.7 + noise3(turned.yzx * scale * 1.9 + 5.0) * 0.3;
-        float even = noise3(soilPoint * scale * 0.5);
-        return mix(dark, light, clamp(0.55 + (grain - 0.5) * 1.9 + (even - 0.5) * 0.3 + (broad - 0.5) * 0.25, 0.0, 1.15));
-      }
-      float fine = noise3(soilPoint * scale) * 0.65 + noise3(soilPoint * scale * 2.3) * 0.35;
-      return mix(dark, light, smoothstep(0.15, 0.85, fine * 0.75 + broad * 0.25));
-    }
-    if (kind < 1.5) {
+    if (kind > 0.5 && kind < 1.5) {
       bool side = soilUp < 0.2;
       float around = side ? floor(wayAround * scale) : 4096.0;
       vec2 p = side
@@ -218,10 +216,20 @@ export const POURED_FUNCTIONS = /* glsl */ `
         : vec3(cell.from.x, 0.0, cell.from.y));
       return color;
     }
-    float tuft = noise3(soilPoint * scale);
-    float fine = noise3(soilPoint * scale * 3.1);
-    groundTilt = (vec3(tuft, 0.5, noise3(soilPoint * scale + 9.7)) - 0.5) * 1.5;
-    return mix(dark, light, clamp(tuft * 0.55 + fine * 0.35 + (broad - 0.5) * 0.5, 0.0, 1.0));
+    // Which places the noise is asked for differs, and not how often, so that it is there only once.
+    // Sand is even from afar. Close up it is single grains, a few of them light or dark.
+    // Turned, or the grains would stand in rows like a weave.
+    bool sand = kind < 0.5 && pouredGrain[which].z < 0.5;
+    vec3 turned = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * soilPoint;
+    vec3 at = soilPoint * scale;
+    float broad = noise3(soilPoint * 6.0);
+    float one = noise3(sand ? turned * scale * 3.4 : at);
+    float two = noise3(sand ? turned.yzx * scale * 1.9 + 5.0 : at * (kind < 0.5 ? 2.3 : 3.1));
+    float three = sand || kind > 1.5 ? noise3(sand ? at * 0.5 : at + 9.7) : 0.0;
+    if (sand) return mix(dark, light, clamp(0.55 + (one * 0.7 + two * 0.3 - 0.5) * 1.9 + (three - 0.5) * 0.3 + (broad - 0.5) * 0.25, 0.0, 1.15));
+    if (kind < 0.5) return mix(dark, light, smoothstep(0.15, 0.85, (one * 0.65 + two * 0.35) * 0.75 + broad * 0.25));
+    groundTilt = (vec3(one, 0.5, three) - 0.5) * 1.5;
+    return mix(dark, light, clamp(one * 0.55 + two * 0.35 + (broad - 0.5) * 0.5, 0.0, 1.0));
   }
 `;
 

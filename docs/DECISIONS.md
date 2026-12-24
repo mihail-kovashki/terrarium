@@ -591,3 +591,11 @@ The first letter says how a parcel is packed. Links are kept for years, so a new
 It arrives tied in a cloth, alone on the page. While it is wrapped, the game runs with a stand-in for the browser's storage, so nothing is kept and nothing replaced. Opening it puts the jar that was there on the shelf. The link is then remembered as opened, so whoever comes back with it finds their own jar as it has grown.
 
 A server would make the link short and let messengers show a picture of this very jar. The packing would stay as it is.
+## A better model keeps the old shape to lie on
+
+On 2026-12-24 four storybook models got better looks, with outlines and heights within 0.003 of the old ones. That was not enough: in 61 jars laid out by a script with the old and the new files, 20 of 243 things tilted differently by more than a degree, one stone by 50, because which way a leaning thing tips can hang on a hair. So the new files also hold the old shape as a part named `lying` (`assets-src/lying.py`), about 40 KB before packing. Things rest on that, and the footprint is measured from it. In the same jars nothing moved at all.
+## The ground's shader is written for Windows' compiler
+
+On Windows a browser hands every shader to Direct3D's compiler, which pastes in each function wherever it is used and unrolls each loop it can count. The ground's took 25 to 34 seconds there, on a first visit and on a strong computer, and nothing showed until it was done. The Mac's compiler does neither, so nobody saw it. Later visits are quick, because the browser keeps what it made.
+
+The same look comes from less text now: the surface is called from one place, the noise works out four corners at once and is asked for once with a chosen place, and loops end at a uniform. A first visit takes 3.3 to 3.8 seconds. Pictures differ in single grains, where rounding tips the other way. `tests/shaderSize.test.ts` counts what is pasted in. To time it for real, use a browser profile that is new each time.
