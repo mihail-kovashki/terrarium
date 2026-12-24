@@ -428,6 +428,12 @@ After a night of experiments, `main.ts` held a part of each: a variable, a rule 
 
 Things that had been written twice, such as noise, easing and what the browser remembers, are kept once. `CLAUDE.md` lists them.
 
+## The bench moves the controls and makes none
+
+The redesigned interface (switch `bench`) has to live beside the old one until MiKo has chosen. A second set of buttons would have to be kept in step with the first, so `src/app/bench.ts` moves the buttons and sliders of the page into its drawers, where they go on working. What is in hand is still decided by `groundTools.ts` and `arrangeTool.ts`, and the drawers only follow. The bench measures how high it is and moves the jar up to match, so the bars' own numbers for that count only without it.
+
+The catalogue has so many groups that they fill three rows of words. On the bench they are gathered into a few families, and it opens with what suits the landscape.
+
 ## A place is mixed from shared layers
 
 With the switch `sounds` on, what a place sounds like is a mix of thirteen layers, all made in code, so there is nothing to download but a few kilobytes. `src/app/soundMix.ts` says how much there is of each. It works that out from what a landscape already says (its group, its named sounds, wind, rain, brook, snow and season) and from the hour, so a new landscape needs nothing extra. Only a cave or a room has to say so, with `indoors`. `src/app/soundscape.ts` plays the mix and glides from one to the next in a few seconds.

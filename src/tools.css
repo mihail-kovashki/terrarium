@@ -984,3 +984,10 @@ body:has(#catalogue:not([hidden])) #handles {
   color: #6b695c;
   font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
 }
+
+/* Where there is a finger and no keyboard, keys help nobody. */
+@media (hover: none) and (pointer: coarse) {
+  .with-keys {
+    display: none;
+  }
+}

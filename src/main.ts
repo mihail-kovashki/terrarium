@@ -3,6 +3,7 @@ import type { Bed } from "./sim/layers";
 import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
+import { createBench } from "./app/bench";
 import { createComeBack } from "./app/comeBack";
 import { createClipboard } from "./app/clipboard";
 import { createPrecise } from "./app/precise";
@@ -118,6 +119,9 @@ orbit.controls.addEventListener("change", () => {
 
 // Tools
 
+/** Only with the experiment "bench". It gathers the controls once all of them are there. */
+let bench: ReturnType<typeof createBench> | undefined;
+
 const soundButton = document.querySelector<HTMLButtonElement>("#sound")!;
 const hint = document.querySelector<HTMLElement>("#hint")!;
 /** While the jar is being planted as in its picture, there is nothing to offer. */
@@ -198,7 +202,10 @@ const onGround = {
 const soilTool = createSoilTool({ ...onGround, camera: orbit.camera });
 /** Room for the row of buttons on top of the bar, which shows when there is more than one way to work on the ground. */
 const KINDS_HIGH = tryouts.on("layers") || tryouts.on("dew") ? 36 : 0;
-const groundBar = createGroundBar(soilTool, (pixels) => orbit.raise(pixels > 0 ? pixels + KINDS_HIGH : pixels));
+/** The bench is as high as what lies on it, so it makes room by itself. */
+const benched = tryouts.on("bench");
+const makeRoom = (pixels: number) => void (benched || orbit.raise(pixels));
+const groundBar = createGroundBar(soilTool, (pixels) => makeRoom(pixels > 0 ? pixels + KINDS_HIGH : pixels));
 const layerTool = tryouts.on("layers") ? createLayerTool(onGround) : undefined;
 
 const help = createHelp();
@@ -248,6 +255,7 @@ const itemBar = createItemBar({
   letGo: () => ground.shape(false),
   drop: arrange.drop,
   fetch: ({ models }) => loadModels(models),
+  benched,
 });
 
 // What lives in the jar beside what the player placed. Each of these can be taken out by itself.
@@ -350,7 +358,7 @@ const ground = createGroundTools({
   soilBar: groundBar,
   layers: layerTool && {
     tool: layerTool,
-    bar: createLayerBar(layerTool, orbit.raise),
+    bar: createLayerBar(layerTool, makeRoom),
     opening() {
       // From above, there is little of them to see.
       if (orbit.view().polar < 1.25) orbit.travel({ polar: 1.38 });
@@ -369,6 +377,7 @@ function refreshBar() {
   steps.refresh();
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
   hint.hidden = planting || begun();
+  bench?.refresh();
 }
 
 /** Whether there is something in the jar, or on its way there. */
@@ -524,7 +533,10 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
-const time = createTimeControl(state, () => autosave.changed());
+const time = createTimeControl(state, () => {
+  autosave.changed();
+  bench?.refresh();
+});
 
 showTryouts(tryouts, () => {
   // The address would otherwise win over the switch.
@@ -543,6 +555,10 @@ const watchLife = createWatchLife({
   done: arrange.refresh,
 });
 if (tryouts.on("grow")) watchLife.show();
+if (benched) {
+  bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, raise: orbit.raise });
+  refreshBar();
+}
 
 const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.matches) : undefined;
 
