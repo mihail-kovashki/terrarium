@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { waterLook, type Landscape } from "../landscape";
 import { RIPPLES_OF_LIGHT } from "./groundShader";
 import { addModel } from "../sim/shapes";
@@ -9,6 +8,7 @@ import type { InSeason } from "./seasons";
 import type { Shape } from "../sim/shapes/shape";
 import type { Vessel } from "../sim/vessel";
 import { SHADER_NOISE } from "./noise";
+import { modelLoader, unpacked } from "./packed";
 
 export function shapeGeometry(shape: Shape): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
@@ -313,7 +313,6 @@ const modelled = new WeakMap<Shape, Materials>();
 
 export const materialsFor = (shape: Shape): Materials => modelled.get(shape) ?? MATERIALS;
 
-const loader = new GLTFLoader();
 const loading = new Map<string, Promise<void>>();
 
 /** Loads models by name, each only once. One that fails is left out, and its items are drawn as if made in code. */
@@ -330,12 +329,13 @@ export async function loadModels(names: readonly string[]): Promise<void> {
 }
 
 async function loadModel(name: string): Promise<Shape> {
-  const { scene } = await loader.loadAsync(`models/${name}.glb`);
+  const { scene } = await modelLoader.loadAsync(`models/${name}.glb`);
   const mesh = scene.getObjectByProperty("type", "Mesh") as THREE.Mesh<
     THREE.BufferGeometry,
     THREE.MeshStandardMaterial
   >;
-  const values = (name: string) => new Float32Array(mesh.geometry.getAttribute(name).array);
+  const geometry = unpacked(mesh);
+  const values = (name: string) => geometry.getAttribute(name).array as Float32Array;
   const positions = values("position");
   const hangs = clothOf(name, positions);
   const shape: Shape = {
@@ -343,7 +343,7 @@ async function loadModel(name: string): Promise<Shape> {
     normals: values("normal"),
     colors: new Float32Array(positions.length).fill(1),
     uvs: values("uv"),
-    indices: new Uint32Array(mesh.geometry.index!.array),
+    indices: new Uint32Array(geometry.index!.array),
     ...(hangs && { hangs }),
   };
   if (mesh.material.map) mesh.material.map.anisotropy = 8;

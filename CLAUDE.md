@@ -51,6 +51,6 @@ When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add 
 
 ## Assets
 
-- Plants are generated in code. Rocks, wood, ornaments and glass come from Blender as GLB files in `public/models/`, made by the scripts in `assets-src/`.
+- Plants are generated in code. Rocks, wood, ornaments and glass come from Blender as GLB files in `public/models/`, made by the scripts in `assets-src/`. They stay as Blender wrote them, and `npm run build` packs them for the finished game.
 - Blender work runs on the owner's Mac, never in a cloud thread. Follow the Blender method in the brief.
 - Third-party assets are CC0 only, with the source recorded in `docs/ASSETS.md`. The first one creates that file.
