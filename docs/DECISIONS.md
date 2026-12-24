@@ -929,3 +929,12 @@ With a brush, the spoon or the rake in hand, a press that misses the ground by u
 A browser keeps things for one address, and only a page at that address can read them. So the page at the old one opens the new one and hands everything over with `postMessage`. A frame inside the page would be simpler, but browsers give a frame from elsewhere a storage of its own. A link would have to carry millions of letters. A server or an account would do it too, but the game has neither.
 
 The old page sends every `terrarium.` key as it is, without reading it, so it works for whatever version a friend played last. All the judgement is at the new address (`src/moving/moveIn.ts`), which takes jars only from the addresses in `MOVED_FROM`, writes everything or nothing, and answers once it has read it back. Whatever the game keeps in the browser must therefore stay in `localStorage` under a name that begins with `terrarium.`, and a test looks for anything else.
+## Some parts of the game show themselves once
+
+Three visits played with nothing but what the screen shows never led to the shelf. A second jar opened, and nothing said where the first had gone. So a part that waits behind a menu may show itself once, when it fits (`src/app/doors.ts`):
+
+- It is the thing itself. No tour, no box and no arrow.
+- At most one on a visit, and never one that the player has already found. Whoever ignores it is not asked again. The offer of a name counts as one of them.
+- It ends by itself, and whatever the player does ends it sooner or lets them stay.
+
+The first is the shelf. When a second jar is begun, the first stands there and the new one is set down beside it, for four and a half seconds. Then the shelf goes into the jar's label, where it is found again. With less movement, it closes at once. Behind the switch `doors`.
