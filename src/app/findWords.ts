@@ -3,6 +3,7 @@ import type { Change, Grown } from "../sim/grown";
 import type { Item, ItemKind } from "../sim/items";
 import type { SeasonName } from "../sim/season";
 import { SPECIES } from "../sim/species";
+import { keptPerJar } from "./kept";
 
 /** Names that read oddly in the middle of a sentence. */
 const CALLED: Partial<Record<ItemKind, string>> = { cherry: "cherry tree", grass: "grass", flytrap: "Venus flytrap", maple: "Japanese maple" };
@@ -16,6 +17,8 @@ const LOW: ReadonlySet<ItemKind> = new Set(["baby-tears", "clover", "dry-grass",
 const labelOf = (kind: ItemKind): string => CALLED[kind] ?? (SPECIES.get(kind)?.label ?? "plant").toLowerCase();
 /** A label such as "Daisies" already speaks of several. */
 const isPlural = (kind: ItemKind): boolean => !UNCOUNTED.has(kind) && /[^su]s$/.test(labelOf(kind)) && kind !== "cypress";
+
+export const didOf = (kind: ItemKind): string => (isPlural(kind) ? "themselves" : "itself");
 
 /** Several of a kind that has a name for one. */
 export function pluralOf(kind: ItemKind): string {
@@ -46,7 +49,7 @@ function besideOf(item: Item | undefined, items: readonly Item[]): string {
 }
 
 /** `named` is the item that the sentence has just spoken of. */
-function wordsFor({ what, by, plant }: Find, items: readonly Item[], named?: number): Words {
+export function wordsFor({ what, by, plant }: Find, items: readonly Item[], named?: number): Words {
   const item = items.find(({ id }) => id === by);
   const beside = item && by === named ? " beside it" : besideOf(item, items);
   switch (what) {
@@ -73,7 +76,7 @@ const TOLD: readonly FindName[] = ["bloom", "mushrooms", "flower", "shoot", "sna
 export const asTold = (finds: readonly Find[]): Find[] => [...finds].sort((a, b) => TOLD.indexOf(a.what) - TOLD.indexOf(b.what));
 
 const COUNT = ["", "", "two ", "three ", "four "];
-const some = (many: number, what: string): string => (many === 1 ? `a new ${what}` : `${COUNT[many] ?? "many "}new ${what}s`);
+export const some = (many: number, what: string): string => (many === 1 ? `a new ${what}` : `${COUNT[many] ?? "many "}new ${what}s`);
 
 function wordsOf({ id, did, many = 1 }: Change, items: readonly Item[]): Words {
   const item = items.find((one) => one.id === id)!;
@@ -84,7 +87,7 @@ function wordsOf({ id, did, many = 1 }: Change, items: readonly Item[]): Words {
     case "unrolled":
       return [who, `unrolled ${some(many, "frond")}`];
     case "seeded":
-      return [who, `seeded ${isPlural(item.kind) ? "themselves" : "itself"}`];
+      return [who, `seeded ${didOf(item.kind)}`];
     case "cushioned":
       return [who, `started ${some(many, "cushion")}`];
     case "taller":
@@ -96,6 +99,9 @@ function wordsOf({ id, did, many = 1 }: Change, items: readonly Item[]): Words {
 
 /** Petals are dry in winter, so nobody would see that a flower opened. */
 export const fitsSeason = ({ did }: Change, season: SeasonName): boolean => did !== "flowered" || season !== "winter";
+
+/** What the last line spoke of, for each jar. */
+export const said = keptPerJar("terrarium.said");
 
 /** Knows a piece of news again, so that the same is not told twice running. */
 export const newsOf = (kind: ItemKind, { did }: Change): string => `${kind} ${did}`;

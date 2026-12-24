@@ -46,7 +46,7 @@ When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add 
 - Tasks are GitHub Issues. Changes arrive as small pull requests, each about one thing.
 - Any number of pull requests can be open at once. When one is ready, put the label `queued` on it and start the queue as `docs/QUEUE.md` says, and do nothing more: the queue merges it in its turn, checked together with everything that came before. If it takes the label off, its comment says why. `docs/QUEUE.md` has the rest. Changes to `.github` are merged by hand.
 - Visual changes include a screenshot or short clip in the pull request.
-- To compare speed, draw the builds turn by turn in one session with the same jar. One build alone swings between 5 and 10 ms, so numbers from different sessions say nothing.
+- To compare speed, draw the builds turn by turn in one session with the same jar: `npm run measure -- --builds=../other-checkout,.`, and `--parts` for what each part of the picture costs. `npm run compare -- ../other-checkout` says whether the pictures are still the same. One build alone swings between 5 and 10 ms, so numbers from different sessions say nothing.
 - To tidy without changing anything, take pictures of the saved jars, the switches and the landscapes before and after, with the clock and chance held still, and compare them.
 - Ask the owner about anything that changes feel, scope or art direction. Decide routine technical matters yourself and record notable ones in `docs/DECISIONS.md`.
 - Cloud machines have no GPU, so take frame rate measurements on the owner's Mac. Numbers from the PC can't be compared with them.

@@ -1,6 +1,8 @@
 /** Something that lies over the whole page, such as the shelf. */
 export interface Cover {
   readonly open: boolean;
+  /** The jar is still seen under it, and goes on being drawn. */
+  readonly shows?: boolean;
   /** A key was pressed while it is open, or while nothing is, because it may open with a key. Returns whether it was meant for this. */
   key(event: KeyboardEvent): boolean;
 }
