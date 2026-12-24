@@ -64,7 +64,10 @@
         <button id="pour-layers" type="button" aria-pressed="false" title="Pour layers that show through the glass, and draw in them with a stick (B)" hidden>Layers</button>
         <button id="mist" type="button" aria-pressed="false" title="Hold on the glass or on a plant to spray it. With Shift, wipe the glass with a finger (W)" hidden>Mist</button>
       </div>
-      <p>Hold to spray<span class="with-keys">. With ⇧, a finger wipes the glass</span></p>
+      <div id="mist-ways" role="group" aria-label="What the hand does">
+        <button id="spray" type="button" aria-pressed="true" title="Hold on the glass or on a plant to spray it">Spray</button>
+        <button id="wipe" type="button" aria-pressed="false" title="Stroke the glass with a finger to wipe it clear (or hold Shift while spraying)">Wipe</button>
+      </div>
     </div>
     <div id="ground" class="bar" role="toolbar" aria-label="Shaping the ground" hidden>
       <div id="materials" role="group" aria-label="What to pour or paint" hidden></div>

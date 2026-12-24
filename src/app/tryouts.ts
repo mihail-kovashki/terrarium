@@ -22,7 +22,7 @@ export const TRYOUTS: readonly Tryout[] = [
   { name: TOGETHER, label: "All as one game", where: "Everything is in its place, and nothing is called an experiment" },
   { name: "bench", label: "The new bench", where: "Everything lies at the bottom now, in drawers" },
   { name: "return", label: "See what grew", where: "Come back after an hour or more, and watch" },
-  { name: "grow", label: "Watch it grow", where: "It is in the Jar menu", onBench: "It is in the Time drawer" },
+  { name: "grow", label: "Watch it grow", where: "It is in the Jar menu", onBench: "Beside Save when you take a picture (P)" },
   { name: "water", label: "Still water", where: "Set its height under Ground", onBench: "Set its height in the Water drawer" },
   { name: "visitors", label: "Visitors", where: "They like a planted jar, and change by the day" },
   { name: "day", label: "Day and night", where: "Follows the clock, or the slider above", onBench: "Follows the clock, or the slider in the Time drawer" },

@@ -25,6 +25,9 @@ interface Options {
   startsYoung(): boolean;
 }
 
+/** On the bench this many moods show at once, and the others behind "More". */
+const FIRST_MOODS = 5;
+
 const BEGIN = "terrarium.begin";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -32,8 +35,8 @@ const SVG = "http://www.w3.org/2000/svg";
 const YOUNG = "It starts young, and grows into its picture in about a week.";
 
 const TEXT = {
-  new: { title: "Start a new jar", note: "Pick a glass, then a landscape. The jar you have now is kept, and keeps growing." },
-  change: { title: "Change the landscape", note: "Only the ground's look and the light change. Nothing moves." },
+  new: { title: "Start a new jar", note: "Pick a glass, then a landscape. The jar you have now is kept, and keeps growing.", short: "The jar you have now is kept, and keeps growing." },
+  change: { title: "Change the landscape", note: "Only the ground's look and the light change. Nothing moves.", short: "Only the ground's look and the light change. Nothing moves." },
 };
 
 /** Pictures of every landscape to choose from, and of the jars the player already has. */
@@ -49,17 +52,32 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
   const vessels = document.querySelector<HTMLElement>("#chooser-vessels")!;
   /** Undefined for the one each landscape is pictured in. */
   let vessel: Vessel | undefined;
+  // On the bench the glasses are folded away behind the one that is chosen, so that the pictures come first.
+  const glass = document.createElement("button");
+  glass.type = "button";
+  glass.id = "chooser-glass";
+  glass.title = "Which glass the new jar has";
+  const showGlasses = (shown: boolean) => {
+    glass.setAttribute("aria-expanded", String(shown));
+    dialog.classList.toggle("glasses", shown);
+  };
+  glass.addEventListener("click", () => showGlasses(!dialog.classList.contains("glasses")));
+  vessels.before(glass);
   const buttons = [undefined, ...VESSELS.values()].map((one) => {
     const button = document.createElement("button");
     button.type = "button";
     button.append(one ? drawVessel(one) : drawPicture(), one?.label ?? "As pictured");
-    button.addEventListener("click", () => pickVessel(one));
+    button.addEventListener("click", () => {
+      pickVessel(one);
+      showGlasses(false);
+    });
     vessels.append(button);
     return { one, button };
   });
   function pickVessel(next: Vessel | undefined) {
     vessel = next;
     for (const { one, button } of buttons) button.setAttribute("aria-pressed", String(one === vessel));
+    glass.replaceChildren(vessel ? drawVessel(vessel) : drawPicture(), vessel?.label ?? "As pictured");
   }
 
   const begin = document.querySelector<HTMLElement>("#chooser-begin")!;
@@ -98,72 +116,104 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
     return part;
   };
 
+  // On the bench, one window does both.
+  const what = document.createElement("div");
+  what.id = "chooser-what";
+  what.setAttribute("role", "group");
+  what.setAttribute("aria-label", "Which jar it is for");
+  const modes = (["new", "change"] as const).map((mode) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = mode === "new" ? "A new jar" : "This jar";
+    button.addEventListener("click", () => show(mode));
+    what.append(button);
+    return { mode, button };
+  });
+  title.after(what);
+
   const choose = (mode: "new" | "change", name: string) => {
     dialog.close();
     if (mode === "new") start(name, vessel ?? vesselOf(name), planted);
     else change(name);
   };
 
+  const show = (mode: "new" | "change") => {
+    for (const one of modes) one.button.setAttribute("aria-pressed", String(one.mode === mode));
+    title.textContent = TEXT[mode].title;
+    note.textContent = `${document.body.classList.contains("benched") ? TEXT[mode].short : TEXT[mode].note} `;
+    if (mode === "new") note.append(young);
+    vessels.hidden = begin.hidden = glass.hidden = mode !== "new";
+    showBegin();
+    for (const { one, button } of buttons) button.hidden = one === TANK && !offersTank();
+    pickVessel(undefined);
+    showGlasses(false);
+    const card = (name: string): HTMLElement => {
+      const { label, feel } = landscapeOf(name);
+      const made = createCard(name, label, feel, () => choose(mode, name));
+      if (mode === "change" && name === current()) made.setAttribute("aria-current", "true");
+      return made;
+    };
+    const kept = mode === "new" ? shelf() : [];
+    const jars = kept.map(({ at, state }) =>
+      createCard(state.landscape, landscapeOf(state.landscape).label, describe(state), () => {
+        dialog.close();
+        take(at);
+      }),
+    );
+    const all = () =>
+      LANDSCAPE_GROUPS.flatMap((group) => {
+        const names = [...LANDSCAPES].filter(([, landscape]) => landscape.group === group).map(([name]) => name);
+        return names.length ? [section(group, names.map(card))] : [];
+      });
+
+    const chips: HTMLButtonElement[] = [];
+    const chip = (label: string, parts: () => HTMLElement[], title = "") => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.title = title;
+      button.addEventListener("click", () => {
+        for (const one of chips) one.setAttribute("aria-pressed", String(one === button));
+        list.replaceChildren(...parts());
+        list.scrollTop = 0;
+      });
+      chips.push(button);
+    };
+    chip("Start here", () => [section("", START_HERE.map(card), true)], "Twelve that are nothing alike");
+    // The shelf shows them better. The list is for when that fails.
+    const others = () => {
+      dialog.close();
+      if (seeShelf()) return [];
+      dialog.showModal();
+      return [section("", jars, true)];
+    };
+    // The bench has the shelf in the menu of the jar.
+    if (jars.length && !document.body.classList.contains("benched")) chip("Your other jars", others, "All of them, on the shelf");
+    for (const mood of MOODS) chip(mood.label, () => [section("", inMood(mood).map(card), true)]);
+    chip(`All ${LANDSCAPES.size}`, all);
+
+    const surpriseMe = document.createElement("button");
+    surpriseMe.type = "button";
+    surpriseMe.id = "surprise";
+    surpriseMe.textContent = "Surprise me";
+    surpriseMe.addEventListener("click", () => choose(mode, surprise(current(), Math.random)));
+    const moreMoods = document.createElement("button");
+    moreMoods.type = "button";
+    moreMoods.id = "more-moods";
+    moreMoods.textContent = "More…";
+    moreMoods.addEventListener("click", () => {
+      moods.classList.add("all");
+      chips[FIRST_MOODS]?.focus();
+    });
+    for (const one of chips.slice(FIRST_MOODS, -1)) one.classList.add("later");
+    moods.classList.remove("all");
+    moods.replaceChildren(...chips, moreMoods, surpriseMe);
+    chips[0]!.click();
+  };
+
   return {
     open(mode: "new" | "change") {
-      title.textContent = TEXT[mode].title;
-      note.textContent = TEXT[mode].note;
-      if (mode === "new") note.append(young);
-      vessels.hidden = begin.hidden = mode !== "new";
-      showBegin();
-      for (const { one, button } of buttons) button.hidden = one === TANK && !offersTank();
-      pickVessel(undefined);
-      const card = (name: string): HTMLElement => {
-        const { label, feel } = landscapeOf(name);
-        const made = createCard(name, label, feel, () => choose(mode, name));
-        if (mode === "change" && name === current()) made.setAttribute("aria-current", "true");
-        return made;
-      };
-      const kept = mode === "new" ? shelf() : [];
-      const jars = kept.map(({ at, state }) =>
-        createCard(state.landscape, landscapeOf(state.landscape).label, describe(state), () => {
-          dialog.close();
-          take(at);
-        }),
-      );
-      const all = () =>
-        LANDSCAPE_GROUPS.flatMap((group) => {
-          const names = [...LANDSCAPES].filter(([, landscape]) => landscape.group === group).map(([name]) => name);
-          return names.length ? [section(group, names.map(card))] : [];
-        });
-
-      const chips: HTMLButtonElement[] = [];
-      const chip = (label: string, parts: () => HTMLElement[], title = "") => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = label;
-        button.title = title;
-        button.addEventListener("click", () => {
-          for (const one of chips) one.setAttribute("aria-pressed", String(one === button));
-          list.replaceChildren(...parts());
-          list.scrollTop = 0;
-        });
-        chips.push(button);
-      };
-      chip("Start here", () => [section("", START_HERE.map(card), true)], "Twelve that are nothing alike");
-      // The shelf shows them better. The list is for when that fails.
-      const others = () => {
-        dialog.close();
-        if (seeShelf()) return [];
-        dialog.showModal();
-        return [section("", jars, true)];
-      };
-      if (jars.length) chip("Your other jars", others, "All of them, on the shelf");
-      for (const mood of MOODS) chip(mood.label, () => [section("", inMood(mood).map(card), true)]);
-      chip(`All ${LANDSCAPES.size}`, all);
-
-      const surpriseMe = document.createElement("button");
-      surpriseMe.type = "button";
-      surpriseMe.id = "surprise";
-      surpriseMe.textContent = "Surprise me";
-      surpriseMe.addEventListener("click", () => choose(mode, surprise(current(), Math.random)));
-      moods.replaceChildren(...chips, surpriseMe);
-      chips[0]!.click();
+      show(mode);
       dialog.showModal();
       list.scrollTop = 0;
     },

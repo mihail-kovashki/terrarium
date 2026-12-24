@@ -450,6 +450,10 @@ The redesigned interface (switch `bench`) has to live beside the old one until M
 
 The catalogue has so many groups that they fill three rows of words. On the bench they are gathered into a few families, and it opens with what suits the landscape.
 
+Several brushes do nearly the same, such as Pull and Raise or Dig and Spoon, so the bench shows six and keeps the others behind More. When a new jar is started, the pictures come first: the glasses fold into one button, half of the moods wait behind More, and changing the landscape of this jar is a choice in the same window.
+
+The picture of the jar in the corner is copied from what the game has just drawn. Drawing the jar once more, as the shelf does, would cost a visible pause.
+
 ## A place is mixed from shared layers
 
 With the switch `sounds` on, what a place sounds like is a mix of thirteen layers, all made in code, so there is nothing to download but a few kilobytes. `src/app/soundMix.ts` says how much there is of each. It works that out from what a landscape already says (its group, its named sounds, wind, rain, brook, snow and season) and from the hour, so a new landscape needs nothing extra. Only a cave or a room has to say so, with `indoors`. `src/app/soundscape.ts` plays the mix and glides from one to the next in a few seconds.
