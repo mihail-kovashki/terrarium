@@ -22,6 +22,7 @@
   {"kind": "ornament", "look": "greenhouse", "label": "Greenhouse frame", "shapes": ["gable", "side"]},
   {"kind": "ornament", "look": "lantern", "label": "Stone lantern", "shapes": ["tall", "snow"]},
   {"kind": "ornament", "look": "lighthouse", "label": "Lighthouse", "shapes": ["standing", "ruined"]},
+  {"kind": "ornament", "look": "lights", "label": "String of lanterns", "shapes": ["posts", "jars"]},
   {"kind": "ornament", "look": "paperboat", "label": "Paper boat", "shapes": ["plain", "written"]},
   {"kind": "ornament", "look": "pot", "label": "Clay pot", "shapes": ["up", "tipped", "broken"]},
   {"kind": "ornament", "look": "rail", "label": "Old railway", "shapes": ["straight", "bent", "cart"]},
