@@ -220,5 +220,8 @@ function leanOf({ positions, own }: Plant): number {
   return lean;
 }
 
+/** A plant that was cut goes on standing as it did, although it is lower now. */
+export const standsLike = (cut: Plant, whole: Plant): void => void leans.set(cut.positions, leanOf(whole));
+
 /** How much something this far up its plant follows the ground, from 1 down to 0. */
 const hugAt = (height: number) => 1 - Math.min(Math.max((height - HUGS) / (FREE - HUGS), 0), 1);

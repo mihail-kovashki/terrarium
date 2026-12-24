@@ -248,7 +248,7 @@
 }
 
 /* What a tool needs to know stands above the tray. */
-.benched :is(#ground, #layers, #misting) {
+.benched :is(#ground, #layers, #misting, #snipping) {
   bottom: calc(var(--bench-top, 106px) + 8px);
   background: #f6f3eaf2;
 }
