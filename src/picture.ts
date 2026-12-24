@@ -34,7 +34,7 @@ import { createSeasonal } from "./render/seasonal";
 import { atSeason, seasonFelt, SEASONS } from "./render/seasons";
 import { createSoilView } from "./render/soil";
 import { createShade } from "./render/shade";
-import { createStage, isDark } from "./render/stage";
+import { createStage, isAlwaysNight } from "./render/stage";
 import { VisitorsView } from "./render/visitors";
 import { letAge } from "./sim/growth";
 import { plantsIn, rocksIn } from "./sim/items";
@@ -164,7 +164,7 @@ if (params.has("visitors")) {
   const visitors = new VisitorsView();
   const guests = visitorsOf(state, Number(params.get("visitors")), 0, seasonFelt(landscapeOf(name), SEASONS[Math.round(Number(params.get("season") ?? 1)) % 4]!), level, params.has("guests") ? { misted: params.get("guests") === "misted" } : undefined);
   const at = Number(params.get("at") ?? 600);
-  visitors.dark = isDark(landscape) ? 1 : (day?.night ?? 0);
+  visitors.dark = isAlwaysNight(landscape) ? 1 : (day?.night ?? 0);
   visitors.show(guests);
   stage.scene.add(visitors.group);
   visitors.step(state, items.lying, undefined, at, true, level);

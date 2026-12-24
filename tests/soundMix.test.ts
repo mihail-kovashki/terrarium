@@ -53,6 +53,13 @@ describe("the sound of a place", () => {
     expect(at("moss-temple", 13).owl).toBe(0);
   });
 
+  it("sounds like day by day under a sky that is only dark, and like night at night", () => {
+    const [noon, night] = [13, 23].map((hour) => at("before-rain", hour, true));
+    expect(noon!.birds).toBeGreaterThan(0.1);
+    expect([noon!.owl, noon!.crickets, noon!.frogs]).toEqual([0, 0, 0]);
+    expect(night!.owl).toBeGreaterThan(0.3);
+  });
+
   it("has frogs only where there is water", () => {
     expect(at("lily-pond", 23, true).frogs).toBeGreaterThan(0.5);
     expect(at("lily-pond", 23, false).frogs).toBe(0);
