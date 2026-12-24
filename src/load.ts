@@ -2,6 +2,7 @@ import { receive } from "./app/arrival";
 import { offers } from "./app/offers";
 import { modelsAtHome } from "./app/residents";
 import { peekJar } from "./app/storage";
+import { fetched } from "./app/trouble";
 import { FIRST_LANDSCAPE } from "./landscape";
 import { loadGlass } from "./render/glass";
 import { rehearseRoom } from "./render/rehearse";
@@ -20,6 +21,8 @@ export async function load(): Promise<void> {
     loadModels(inJar),
     rehearseRoom(document.querySelector<HTMLCanvasElement>("#scene")!),
   ]);
-  await (await import("./main")).shown;
+  await (await fetched(import("./main"))).shown;
+  // Small parts that are needed later. A page can stay open for days, and after an update they could no longer be fetched.
+  void Promise.allSettled([import("./app/gift"), import("./app/filmBar")]);
   void loadModels(offers(jar?.landscape ?? FIRST_LANDSCAPE).first.flatMap(({ models }) => models));
 }

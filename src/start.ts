@@ -1,5 +1,5 @@
 import { askHow, asksFirst, looksNew, questionShown } from "./app/beginning";
-import { showTrouble } from "./app/trouble";
+import { fetched, showTrouble, started } from "./app/trouble";
 
 // This file and what it imports are all that a first visit waits for, so nothing large may come in here.
 
@@ -8,10 +8,13 @@ const asks = window.location.hash.length <= 1 && asksFirst(window.location.searc
 if (asks) void askHow();
 
 void (asks ? questionShown() : Promise.resolve())
-  .then(() => import("./load"))
+  .then(() => fetched(import("./load")))
   .then(({ load }) => load())
   .then(
-    () => document.querySelector("#coming")!.remove(),
+    () => {
+      started();
+      document.querySelector("#coming")!.remove();
+    },
     (error: unknown) => {
       console.error(error);
       document.querySelector<HTMLDialogElement>("#welcome")?.close();

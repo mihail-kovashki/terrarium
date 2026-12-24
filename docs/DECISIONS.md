@@ -309,6 +309,12 @@ Jars keep their places on the shelf. That order and their names are in this brow
 
 It was switched on for everyone on 2026-12-23, before the owner had seen it, and took the place of the list of other jars in the chooser. A jar that cannot be drawn stands there as the picture of its landscape and opens like any other. If the shelf itself fails, the chooser shows the old list.
 
+## The shelf in the evening is a second picture
+
+With the switch `evening`, the shelf follows the hour of the jars. Each jar and tree has a second picture for it, taken in the light of 22:00 with its lamps lit, and the browser mixes the two by how dark it is. There are no lights on the shelf itself. What a lamp throws on the wall and its shine are soft spots laid over the page (`src/app/evening.ts`), and fireflies are five small spots at most for each jar. Where they belong is kept with the picture. So a shelf at night costs one more picture of each jar, taken once a day as by day, and about as many bytes again.
+
+When it is fully night, only the night pictures are drawn, and by day only those of the day. Coming from a dark jar, one finds the shelf in the last light, which then falls for three seconds. Whoever wants less movement finds it dark at once. Names stay dark ink on paper, which only gets dimmer, because ink that turned light would be lost halfway.
+
 ## An empty jar offers to start planted
 
 The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.
@@ -438,7 +444,7 @@ In winter still water has a skin of ice, drawn by the water's own material in `s
 
 ## A film is made picture by picture
 
-`src/app/film.ts` draws each picture of a film at a fixed size, however long it takes, and hands it to the browser's own video encoder (WebCodecs). So the film is as smooth from a slow computer as from a quick one. Recording the screen with MediaRecorder was left out, because it films every stutter, and every current desktop browser has WebCodecs. Where there is none, Film doesn't show. The browser gives coded pictures without a file around them, and `src/app/mp4.ts` writes that file, which spares a library. All of it loads only when somebody takes a picture with the switch on.
+`src/app/film.ts` draws each picture of a film at a fixed size, however long it takes, and hands it to the browser's own video encoder (WebCodecs). So the film is as smooth from a slow computer as from a quick one. Recording the screen with MediaRecorder was left out, because it films every stutter, and every current desktop browser has WebCodecs. Where there is none, Film doesn't show. The browser gives coded pictures without a file around them, and `src/app/mp4.ts` writes that file, which spares a library. It is no part of the first download.
 
 A turn, a day and a year end where they began, but snow, leaves and wind do not. The last half second therefore melts into the half second before the beginning. While it is filmed, the jar is only drawn differently: `filming` in `main.ts` stands in for the hour and the season, a copy of the camera goes round, and nothing is saved.
 
