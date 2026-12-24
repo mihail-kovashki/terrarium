@@ -4,6 +4,8 @@ import { SHADER_NOISE } from "./noise";
 
 const SHAPES = { none: 0, hills: 1, peaks: 2, trees: 3, dunes: 4, sea: 5 } as const;
 
+const WHOLE = new THREE.Vector4(0, 0, 1, 1);
+
 export interface Sky {
   mesh: THREE.Mesh;
   /** Only changes numbers, so it is quick enough for every frame. */
@@ -22,6 +24,8 @@ export function createSky(): Sky {
     bottom: { value: new THREE.Color() },
     /** Width over height of the screen, the camera's turn, and how far down it looks. */
     view: { value: new THREE.Vector3(1, 0, 0) },
+    /** The part of the screen that is drawn: its left and lower edge, its width and its height. */
+    part: { value: new THREE.Vector4(0, 0, 1, 1) },
     horizonColor: { value: new THREE.Color() },
     /** Shape, height, how much it shows, and where it starts from the bottom. */
     horizon: { value: new THREE.Vector4() },
@@ -41,8 +45,9 @@ export function createSky(): Sky {
     depthWrite: false,
     vertexShader: /* glsl */ `
       varying vec2 place;
+      uniform vec4 part;
       void main() {
-        place = position.xy * 0.5 + 0.5;
+        place = part.xy + (position.xy * 0.5 + 0.5) * part.zw;
         gl_Position = vec4(position.xy, 1.0, 1.0);
       }`,
     fragmentShader: /* glsl */ `
@@ -164,6 +169,8 @@ export function createSky(): Sky {
     const { x, y, z } = camera.position;
     const down = Math.atan2(y - 1.15, Math.hypot(x, z));
     uniforms.view.value.set(size.x / size.y, Math.atan2(x, z) / -(Math.PI * 2), (down - 0.35) * 0.9);
+    // A picture shows only what is inside its frame, and that has to be what was there on the screen.
+    uniforms.part.value.copy((camera.userData.part as THREE.Vector4 | undefined) ?? WHOLE);
   };
 
   return {
