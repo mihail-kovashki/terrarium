@@ -2,6 +2,8 @@ import { DAY_MS } from "../growth";
 import { createRandom, deriveSeed } from "../random";
 import { add, along, between, clamp, cross, ease, lerp, scale, sideOf, unit } from "../shapes/kit";
 import { noise, type Vec3 } from "../shapes/shape";
+import type { SeasonName } from "../season";
+import { HABITS, type Habit, type TreeKind } from "./kinds";
 
 /**
  * A tree made of limbs that a player can cut and bend. What is kept is its seed,
@@ -21,6 +23,8 @@ export interface Cut {
   limb: string;
   /** How far along the limb. */
   from: number;
+  /** The season it was made in, on a tree that has seasons. The tree answers by it. */
+  in?: SeasonName;
 }
 
 /** A limb was wrapped in wire and bent near its foot. Angles are in radians, and those of several wires add up. */
@@ -70,6 +74,8 @@ export interface Limb {
   heft: number;
   /** How much of its leaves it has lost in the shade of the others, from 0 to 1. They come back with the light. */
   thin: number;
+  /** How large its leaves are, compared to others, and from where on. */
+  small: { by: number; from: number };
   /** When it was last wired, while the wire is still on it. */
   wiredAt?: number;
 }
@@ -89,6 +95,29 @@ const MOST_BENT = 1.3;
 export const STARTS_AT = 45 * DAY_MS;
 const UP: Vec3 = [0, 1, 0];
 
+/** How a tree answers a cut in each season, compared to spring. No season is wrong: each gives something of its own. */
+interface Answer {
+  /** How long the new shoots get. */
+  long: number;
+  /** How large the leaves on them are, which then also stand closer. */
+  leaf: number;
+  /** How many days longer it takes. */
+  waits: number;
+  /** What part of a branch has to go before all that is left of it wakes. */
+  hard: readonly [number, number];
+}
+const USUAL: Answer = { long: 1, leaf: 1, waits: 0, hard: [0.15, 0.55] };
+export const ANSWERS: Record<SeasonName, Answer> = {
+  spring: USUAL,
+  // Short shoots with small leaves, which is how a crown gets fine.
+  summer: { ...USUAL, long: 0.72, leaf: 0.8 },
+  // It is about to sleep.
+  autumn: { ...USUAL, waits: 6 },
+  // All its strength is saved up for what is left.
+  winter: { ...USUAL, long: 1.18, hard: [0.05, 0.35] },
+};
+const answerTo = (cut: Cut | undefined): Answer => (cut?.in ? ANSWERS[cut.in] : USUAL);
+
 interface Plan {
   name: string;
   parent: number;
@@ -105,6 +134,8 @@ interface Plan {
   runs: number;
   /** How dark it gets here when the tree is left alone, from 0 to 1: darkest low down and close to the trunk. */
   shaded: number;
+  /** How large its leaves are, compared to others. */
+  leaf: number;
 }
 
 /** By order: how long its growing takes in days, the space between buds, and where the first one is. */
@@ -204,7 +235,9 @@ const standsOn = (name: string, on: string): boolean => name.startsWith(on) && /
  * All limbs of the tree at this age, each after the one it grows on, and all that stand on one limb right after it.
  * With `only`, just that one, what stands on it and what it stands on.
  */
-export function growLimbs(seed: number, deeds: readonly Deed[], now: number, only?: string): Limb[] {
+export function growLimbs(seed: number, deeds: readonly Deed[], now: number, only?: string, tree: TreeKind = "elm"): Limb[] {
+  const habit = HABITS[tree];
+  const longs = (part: number) => (habit.uneven === 1 ? part : 1 + (part - 1) * habit.uneven);
   const done = new Map<string, Deed[]>();
   for (const deed of deeds) {
     if (deed.at > now) continue;
@@ -249,16 +282,18 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
       full,
       born: plan.born,
       takes: kind.days * DAY_MS * (finer > 0 ? 0.55 : 1) * between(random, 0.85, 1.15),
-      stout: Math.min(kind.stout(full), plan.most),
+      stout: Math.min(kind.stout(full) * (order > 1 ? habit.twigs[order - 2]! : 1), plan.most),
       regrows: finer >= FORKS[order]!,
       runs: finer >= FORKS[order]! ? 0 : plan.runs,
       heft: 1,
+      small: { by: plan.leaf, from: 0 },
       thin: order < 2 ? 0 : Math.min(shadeOf(branchIn(name)), clamp((now - plan.born) / DAY_MS / SHADE.takes)) * plan.shaded,
     };
     /** What was done to it since its bud opened. One that grew again may have had buds here before. */
     const deedsHere = (done.get(name) ?? []).filter(({ at }) => at > plan.born);
 
     let [turn, rise, cuts, went] = [0, 0, 0, 0];
+    let ended: Cut | undefined;
     for (const deed of deedsHere) {
       if (deed.do === "wire") {
         turn += deed.turn;
@@ -270,10 +305,15 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
         if (limb.runs > 0) limb.heft = 1 + HEFT * ranAt(limb, limb.cutAt ?? deed.at);
         if (deed.from >= long) continue;
         went = long - deed.from;
-        if (limb.regrows && deed.from >= collarOf(limb)) limb.again = { from: deed.from, at: deed.at + RESTS };
+        if (limb.regrows && deed.from >= collarOf(limb)) {
+          const { waits, leaf } = answerTo(deed);
+          limb.again = { from: deed.from, at: deed.at + RESTS + waits * DAY_MS };
+          limb.small = { by: Math.min(plan.leaf, leaf), from: leaf < plan.leaf ? deed.from : 0 };
+        }
         else {
           limb.length = deed.from;
           limb.cutAt = deed.at;
+          ended = deed;
         }
       }
     }
@@ -281,18 +321,20 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
       limb.length = lengthAt(limb, now);
       if (limb.runs > 0) limb.heft = 1 + HEFT * ranAt(limb, now);
     }
-    limb.path = pathOf(plan, own, limb.length, clamp(turn, -MOST_BENT, MOST_BENT), clamp(rise, -MOST_BENT, MOST_BENT));
+    limb.path = pathOf(plan, own, limb.length, clamp(turn, -MOST_BENT, MOST_BENT), clamp(rise, -MOST_BENT, MOST_BENT), habit);
     const index = limbs.push(limb) - 1;
 
     // Buds along it. One that the tip has not reached yet waits. The finest twigs have none, nor do small ones that owe their place to cuts, or a tree that is clipped for years would get too dense to draw.
     const side = random() < 0.5 ? 1 : -1;
     const phase = random() * Math.PI * 2;
-    const last = order === 3 || (order === 2 && finer >= 2) ? 0 : full * 0.97;
-    for (let bud = 0, s = Math.min(kind.first, full * 0.28); s < last; bud++, s += kind.apart) {
-      const [far, bias, lean] = [between(random, 0.75, 1.2), between(random, -0.3, 0.3), between(random, -0.12, 0.12)];
+    const last = order === 3 || (order === 2 && finer >= 2) ? 0 : full * (order === 0 && habit.sheds ? 0.995 : 0.97);
+    const pairs = habit.pairs && order > 0;
+    for (let bud = 0, s = Math.min(kind.first, full * 0.28); s < last; bud++, s += pairs ? (bud % 2 === 1 ? 0 : kind.apart * 2) : kind.apart) {
+      const [far, bias, lean] = [longs(between(random, 0.75, 1.2)), between(random, -0.3, 0.3), between(random, -0.12, 0.12)];
       if (s >= limb.length) continue;
       const u = s / full;
-      const next = sizeOf(order, full, s, u) * far;
+      // The top of a tree that shows its wood in winter branches up to its very tip.
+      const next = Math.max(sizeOf(order, full, s, u) * far, order === 0 && habit.sheds ? 0.07 : 0);
       if (next < 0.035) continue;
       const forward = forwardAt(limb, s);
       const level = sideOf(forward);
@@ -317,6 +359,7 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
         full: next,
         born: passed(limb, s) + (order === 0 ? 2 : 1) * DAY_MS,
         most: stoutAt(limb, s) * 0.72,
+        leaf: plan.leaf,
         ...placeOf(plan, order + 1, u),
       });
     }
@@ -341,6 +384,7 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
           full: (order === 0 ? 0.17 : 0.075) * far,
           born: passed(limb, s) + 2 * DAY_MS,
           most: stoutAt(limb, s) * 0.72,
+        leaf: plan.leaf,
           ...placeOf(plan, order + 1, 1),
         });
       }
@@ -351,9 +395,10 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
     const woken = deedsHere.find((deed): deed is Cut => deed.do === "cut");
     if (woken && finer < 2 && (order === 1 || order === 2) && limb.length >= collarOf(limb)) {
       const hard = 1 - limb.length / lengthAt(limb, woken.at);
-      const reach = lerp(WAKES, Math.max(limb.length, WAKES), ease(0.15, 0.55, hard));
+      const answer = answerTo(woken);
+      const reach = lerp(WAKES, Math.max(limb.length, WAKES), ease(...answer.hard, hard));
       for (let k = 0, s = Math.min(kind.first, full * 0.28) - kind.apart / 2; s < limb.length; k++, s += kind.apart / (order === 1 ? 2 : 1)) {
-        const [far, late] = [between(random, 0.75, 1.2), between(random, 0, 24)];
+        const [far, late] = [longs(between(random, 0.75, 1.2)), between(random, 0, 24)];
         const behind = (limb.length - s) / reach;
         if (s < collarOf(limb) / 2 || behind > 1 || passed(limb, s) > woken.at) continue;
         const forward = forwardAt(limb, s);
@@ -365,10 +410,11 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
           order: order + 1,
           finer: finer + 1,
           at: pointAt(limb, s),
-          towards: unit(add(add(scale(forward, 0.6), scale(sideOf(forward), hand * 0.7)), scale(UP, 0.45))),
-          full: (order === 1 ? 0.115 : 0.068) * far * lerp(1.1, 0.7, behind),
-          born: woken.at + (20 + late + behind * 96) * HOUR,
+          towards: unit(add(add(scale(forward, 0.6), scale(sideOf(forward), hand * 0.7)), scale(UP, habit.wakes))),
+          full: (order === 1 ? 0.115 : 0.068) * far * lerp(1.1, 0.7, behind) * answer.long,
+          born: woken.at + (20 + late + behind * 96) * HOUR + answer.waits * DAY_MS,
           most: stoutAt(limb, s) * 0.6,
+          leaf: Math.min(plan.leaf, answer.leaf),
           ...placeOf(plan, order + 1, s / full),
         });
       }
@@ -379,6 +425,7 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
     const forward = forwardAt(limb, limb.length);
     const level = sideOf(forward);
     const across = cross(level, forward);
+    const answer = answerTo(ended);
     const count = order === 0 ? 4 : 2;
     const [spin, back] = [random() * Math.PI * 2, order === 0 ? 0.035 : 0.004];
     for (let i = 0; i < count; i++) {
@@ -398,15 +445,16 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
         finer: finer + 1,
         at: pointAt(limb, s),
         towards: unit(along(along(forward, out, leads ? 0.25 : 0.62), UP, 0.12)),
-        full: Math.max(wanted, 0.05),
-        born: limb.cutAt + (10 + late + i * 14) * HOUR,
+        full: Math.max(answer.long > 1 ? Math.min(wanted * answer.long, Math.max(wanted, went * 0.9)) : wanted * answer.long, 0.05),
+        born: limb.cutAt + (10 + late + i * 14) * HOUR + answer.waits * DAY_MS,
+        leaf: Math.min(plan.leaf, answer.leaf),
         most: stoutAt(limb, s) * 0.85,
         ...(order === 0 && !leads ? placeOf(plan, 1, clamp(s / full)) : { runs: plan.runs * 0.8, shaded: plan.shaded }),
       });
     }
   };
 
-  grow({ name: "0", parent: -1, foot: 0, order: 0, finer: 0, at: [0, -0.03, 0], towards: UP, full: 1.18, born: 0, most: Infinity, runs: 0.3, shaded: 0 });
+  grow({ name: "0", parent: -1, foot: 0, order: 0, finer: 0, at: [0, -0.03, 0], towards: UP, full: 1.18, born: 0, most: Infinity, runs: 0.3, shaded: 0, leaf: 1 });
   return limbs;
 }
 
@@ -424,7 +472,7 @@ function sizeOf(order: number, full: number, s: number, u: number): number {
 }
 
 /** It winds as it goes, and never depends on how far it has come. */
-function pathOf({ at, towards, order, full }: Plan, seed: number, length: number, turn: number, rise: number): Vec3[] {
+function pathOf({ at, towards, order, full }: Plan, seed: number, length: number, turn: number, rise: number, { rises }: Habit): Vec3[] {
   const path: Vec3[] = [at];
   const phase = noise(seed, 0.5, 0, 0) * Math.PI * 2;
   let now = at;
@@ -440,9 +488,9 @@ function pathOf({ at, towards, order, full }: Plan, seed: number, length: number
     } else {
       heading += wander(1, 9) * (order === 1 ? 1 : 0.7);
       // Branches level out on their way, and lift their tips to the light.
-      if (order < 2) pitch = lerp(pitch, order === 0 ? 1.35 : 0.12, ease(0, 0.6, u) * 0.7) + wander(2, 11) * 0.8 + 0.35 * ease(0.6, 1, u);
+      if (order < 2) pitch = lerp(pitch, order === 0 ? 1.35 : rises.branch, ease(0, 0.6, u) * 0.7) + wander(2, 11) * 0.8 + 0.35 * ease(0.6, 1, u);
       // Twigs spread out flat, so that each branch carries a pad with air above and below it.
-      else pitch = lerp(pitch, 0.06, 0.45 + 0.5 * ease(0, 0.4, u)) + wander(2, 11) * 0.35;
+      else pitch = lerp(pitch, rises.twig, 0.45 + 0.5 * ease(0, 0.4, u)) + wander(2, 11) * 0.35;
     }
     // What runs on beyond its length reaches up.
     if (s > full) pitch = lerp(pitch, 1.1, ease(full, full + 0.2, s) * 0.55);
