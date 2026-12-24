@@ -47,7 +47,7 @@ export async function loadGlass({ glass: file }: Vessel): Promise<void> {
  * that bends nothing shows up as a stray line across the soil.
  */
 export function createGlass(vessel: Vessel): THREE.Object3D {
-  const { glass: geometry, trim } = made.get(vessel.glass ?? "") ?? { glass: swept(vessel), trim: undefined };
+  const { glass: geometry, trim } = made.get(vessel.glass ?? "") ?? { glass: swept(vessel, 128), trim: undefined };
   const glass = new THREE.Group();
   // The far wall first, then the near one, so that both blend over the contents.
   for (const [order, side] of [THREE.BackSide, THREE.FrontSide].entries()) {
@@ -64,9 +64,17 @@ export function createGlass(vessel: Vessel): THREE.Object3D {
   return glass;
 }
 
-/** The outside of a vessel, all the way around. */
-function swept(vessel: Vessel): THREE.BufferGeometry {
-  const steps = goAround(vessel, 128);
+/**
+ * A plain shape in the place of the glass, to find where the pointer meets it.
+ * Never seen. The glass from Blender has so many triangles that asking it in
+ * every picture halves the frame rate of a slow computer.
+ */
+export const createGlassShape = (vessel: Vessel): THREE.Mesh =>
+  new THREE.Mesh(swept(vessel, 48), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+
+/** The outside of a vessel, all the way around. `detail` is how many steps a round one gets. */
+function swept(vessel: Vessel, detail: number): THREE.BufferGeometry {
+  const steps = goAround(vessel, detail);
   const rows = outline(vessel);
   const positions: number[] = [0, 0, 0];
   const indices: number[] = [];

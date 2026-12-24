@@ -269,7 +269,6 @@ const dew = tryouts.on("dew") && vessel.water === undefined
       canvas,
       camera: orbit.camera,
       scene,
-      glass,
       items: itemsView,
       state,
       pick,

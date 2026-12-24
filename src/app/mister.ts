@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createGlassShape } from "../render/glass";
 import type { ItemsView } from "../render/items";
 import { createSpray } from "../render/spray";
 import type { Dew } from "../sim/dew";
@@ -10,7 +11,6 @@ interface Options {
   canvas: HTMLCanvasElement;
   camera: THREE.PerspectiveCamera;
   vessel: Vessel;
-  glass: THREE.Object3D;
   items: ItemsView;
   dew: Dew;
   pick: Picker;
@@ -27,7 +27,7 @@ const FINGER = 0.055;
  * Sprays the leaves where the pointer is on something that stands in the jar,
  * and the glass anywhere else. With Shift, a finger wipes the glass clear.
  */
-export function createMister({ canvas, camera, vessel, glass, items, dew, pick, wet, sprays }: Options) {
+export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sprays }: Options) {
   const button = document.querySelector<HTMLButtonElement>("#mist")!;
   const spray = createSpray();
   const nozzle = new THREE.Vector3();
@@ -38,10 +38,14 @@ export function createMister({ canvas, camera, vessel, glass, items, dew, pick, 
   let over: PointerEvent | undefined;
   let held: { pointer: number; event: PointerEvent; wipes: boolean; last?: { along: number; y: number } } | undefined;
 
+  const glass = createGlassShape(vessel);
+  let found: { event: PointerEvent; from: THREE.Matrix4; wall: THREE.Vector3 | undefined; item: THREE.Vector3 | undefined } | undefined;
+  /** What is under the pointer. Worked out again only once the pointer or the camera has moved. */
   const find = (event: PointerEvent) => {
+    if (found?.event === event && found.from.equals(camera.matrixWorld)) return found;
     const ray = pick(event);
-    const wall = ray.intersectObject(glass, true).find(({ point: { x, y, z } }) => isWall(vessel, x, y, z))?.point;
-    return { wall, item: items.pick(ray)?.point };
+    const wall = ray.intersectObject(glass).find(({ point: { x, y, z } }) => isWall(vessel, x, y, z))?.point;
+    return (found = { event, from: camera.matrixWorld.clone(), wall, item: items.pick(ray)?.point });
   };
 
   const wipe = (event: PointerEvent) => {
