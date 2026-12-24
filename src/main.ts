@@ -60,6 +60,7 @@ import { createWaterControl } from "./app/waterControl";
 import { landscapeOf, waterOf } from "./landscape";
 import { seasonFelt } from "./render/seasons";
 import { isComplete, isCovered, lift } from "./app/waiting";
+import { treeInTray } from "./app/trees";
 import { createWelcome } from "./app/welcome";
 import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
@@ -321,6 +322,7 @@ const found = makeExtras(tryouts, {
   state,
   items: itemsView,
   sounds,
+  whole: tryouts.whole || tryouts.on("together"),
   lately,
   pick,
   look: () => look.now,
@@ -484,6 +486,10 @@ const steps = createSteps(history, (position) => {
   arrange.refresh();
 });
 
+/** The way back from a tree leads to the shelf. */
+const fromTree = window.location.hash === "#shelf";
+if (fromTree) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+
 /** All the jars side by side. */
 const shelf = createShelf({
   renderer,
@@ -493,6 +499,8 @@ const shelf = createShelf({
   startNew: jarMenu.choose,
   opening: () => ground.shape(false),
   closed: showLandscape,
+  // Whoever comes from tending a tree sees where it stands, whatever is switched on.
+  hasTrees: tryouts.on("bonsai") || fromTree,
 });
 document.querySelector("#see-shelf")!.addEventListener("click", () => {
   document.querySelector<HTMLDetailsElement>(".jar")!.open = false;
@@ -647,11 +655,6 @@ const watchLife = createWatchLife({
 });
 if (tryouts.on("grow")) watchLife.show();
 if (tryouts.on("copies")) createCopyHint(state, jar.hasBefore);
-if (tryouts.on("bonsai")) {
-  const door = document.querySelector<HTMLButtonElement>("#bonsai")!;
-  door.hidden = false;
-  door.addEventListener("click", () => window.location.assign("bonsai.html"));
-}
 if (benched) {
   bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise, planting: () => planting });
   refreshBar();
@@ -742,6 +745,8 @@ if (gift?.cover) covers.add(gift.cover);
 const fullSize = tryouts.on("fullsize") ? createFullSize({ scene, items: itemsView, arrange }) : undefined;
 
 const extras: readonly Extra[] = [gift, fullSize, seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
+
+if (fromTree) shelf.see(treeInTray()?.id);
 
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
