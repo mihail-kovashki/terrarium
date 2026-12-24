@@ -29,6 +29,7 @@ export default {
     ],
   },
   sounds: ["drips"],
+  seasons: "tropics",
   first: ["tree-fern", "fern", "moss", "baby-tears", "vine", "rock-river", "wood-forest"],
   sample: [
     ["tree-fern", -0.42, -0.3, 1.7],

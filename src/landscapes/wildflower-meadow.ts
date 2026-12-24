@@ -30,6 +30,7 @@ export default {
     ],
   },
   sounds: ["birds"],
+  seasons: "meadow",
   first: ["meadow-daisy", "cornflower", "poppy", "clover", "grass", "lavender", "rock-river"],
   sample: [
     ["rock-river", 0.52, 0.12, 0.95],

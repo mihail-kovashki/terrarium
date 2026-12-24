@@ -16,6 +16,8 @@ interface Bit {
   turn: number;
   size: number;
   color: THREE.Color;
+  /** Which of the colours of a place a flower has, and how light it is. */
+  tone: { pick: number; light: number };
   /** Where a leaf comes from as it falls. */
   drift: { x: number; z: number; spin: number };
 }
@@ -39,6 +41,7 @@ export function createSeasonal(vessel: Vessel, seed: number) {
   const kinds: Record<Laid, Kind> = {
     leaves: createKind(leafShape(), leaves(vessel, createRandom(deriveSeed(seed, 71)))),
     flowers: createKind(flowerShape(), flowers(vessel, createRandom(deriveSeed(seed, 72)))),
+    carpet: createKind(flowerShape(0.055), carpet(vessel, createRandom(deriveSeed(seed, 75)))),
     mushrooms: createKind(mushroomShape(), mushrooms(vessel, createRandom(deriveSeed(seed, 73)))),
   };
   const falling = createKind(leafShape(), leaves(vessel, createRandom(deriveSeed(seed, 74)), FALLING));
@@ -56,6 +59,7 @@ export function createSeasonal(vessel: Vessel, seed: number) {
     show(strewn: Strewn | undefined, ground: Ground, water?: number): void {
       const now = strewn ?? NOTHING;
       if (shown?.ground === ground && shown.water === water && same(shown.strewn, now)) return;
+      if (now.petals !== shown?.strewn.petals && now.petals.length > 0) for (const name of ["flowers", "carpet"] as const) kinds[name].paint(now.petals);
       shown = { strewn: now, ground, water };
       for (const name of Object.keys(kinds) as Laid[]) {
         kinds[name].lay(ground, water, now[name], name === "leaves" ? (now.falls ? fallen : lying) : standing);
@@ -87,11 +91,11 @@ export function createSeasonal(vessel: Vessel, seed: number) {
   };
 }
 
-type Laid = Exclude<keyof Strewn, "falls">;
-const NOTHING: Strewn = { leaves: 0, falls: true, flowers: 0, mushrooms: 0 };
+type Laid = Exclude<keyof Strewn, "falls" | "petals">;
+const NOTHING: Strewn = { leaves: 0, falls: true, flowers: 0, mushrooms: 0, carpet: 0, petals: [] };
 
 const tumble = new THREE.Vector3();
-const same = (a: Strewn, b: Strewn) => a.leaves === b.leaves && a.falls === b.falls && a.flowers === b.flowers && a.mushrooms === b.mushrooms;
+const same = (a: Strewn, b: Strewn) => a.leaves === b.leaves && a.falls === b.falls && a.flowers === b.flowers && a.mushrooms === b.mushrooms && a.carpet === b.carpet && a.petals === b.petals;
 
 interface Lies {
   x: number;
@@ -147,6 +151,11 @@ function createKind(geometry: THREE.BufferGeometry, bits: readonly Bit[]) {
   const STEP = 0.02;
   return {
     mesh,
+    /** Gives each flower one of these colours. */
+    paint(petals: readonly string[]) {
+      bits.forEach(({ tone: { pick, light } }, i) => mesh.setColorAt(i, new THREE.Color(petals[Math.floor(pick * petals.length)]).multiplyScalar(light)));
+      mesh.instanceColor!.needsUpdate = true;
+    },
     lay(ground: Ground, water: number | undefined, amount: number, pose: Pose) {
       mesh.visible = amount > 0;
       if (!mesh.visible) return;
@@ -181,7 +190,7 @@ function createKind(geometry: THREE.BufferGeometry, bits: readonly Bit[]) {
 const pick = <T>(random: Random, from: readonly T[]): T => from[Math.floor(random() * from.length)]!;
 const shade = (random: Random, colors: readonly string[]) => new THREE.Color(pick(random, colors)).multiplyScalar(0.85 + random() * 0.3);
 
-function bit(vessel: Vessel, random: Random, x: number, z: number, size: number, color: THREE.Color): Bit {
+function bit(vessel: Vessel, random: Random, x: number, z: number, size: number, color: THREE.Color, tone = { pick: 0, light: 1 }): Bit {
   const [px, pz] = pullIn(vessel, x, z, vessel.innerRadius - EDGE);
   return {
     x: px,
@@ -190,6 +199,7 @@ function bit(vessel: Vessel, random: Random, x: number, z: number, size: number,
     turn: random() * Math.PI * 2,
     size,
     color,
+    tone,
     // Towards the middle, where there is room to fall.
     drift: { x: -px * 0.3 * random(), z: -pz * 0.3 * random(), spin: (random() - 0.5) * 9 },
   };
@@ -217,8 +227,14 @@ function inDrifts(vessel: Vessel, random: Random, drifts: number, each: number, 
   }).flat();
 }
 
+/** What it looks like is up to the place. */
+const bloom = (vessel: Vessel, random: Random, x: number, z: number, size: number) =>
+  bit(vessel, random, x, z, size, new THREE.Color(), { pick: random(), light: 0.85 + random() * 0.3 });
+
 const flowers = (vessel: Vessel, random: Random) =>
-  inDrifts(vessel, random, 6, 11, 0.24, (x, z) => bit(vessel, random, x, z, 0.75 + 0.45 * random(), shade(random, ["#ffffff", "#ffffff", "#f6e9f4", "#e7dcf6"])));
+  inDrifts(vessel, random, 6, 11, 0.24, (x, z) => bloom(vessel, random, x, z, 0.75 + 0.45 * random()));
+const carpet = (vessel: Vessel, random: Random) =>
+  inDrifts(vessel, random, 11, 20, 0.34, (x, z) => bloom(vessel, random, x, z, 0.6 + 0.35 * random()));
 const mushrooms = (vessel: Vessel, random: Random) =>
   inDrifts(vessel, random, 4, 4, 0.07, (x, z) => bit(vessel, random, x, z, 0.5 + 0.7 * random(), shade(random, ["#c98f58", "#b5743f", "#d3a878"])));
 
@@ -237,8 +253,8 @@ function build({ points, colors, index }: Mold): THREE.BufferGeometry {
   return geometry;
 }
 
-/** A wood anemone, one unit to ten centimetres: a thin stalk, a ruff of three leaves and six petals. */
-function flowerShape(): THREE.BufferGeometry {
+/** A wood anemone, one unit to ten centimetres and this high: a thin stalk, a ruff of three leaves and six petals. */
+function flowerShape(high = 0.13): THREE.BufferGeometry {
   const mold: Mold = { points: [], colors: [], index: [] };
   const put = (color: THREE.Color, ...at: number[][]) => {
     const first = mold.points.length / 3;
@@ -249,10 +265,9 @@ function flowerShape(): THREE.BufferGeometry {
     for (let i = 1; i < at.length - 1; i++) mold.index.push(first, first + i, first + i + 1);
   };
   const [stalk, leaf, petal, heart] = ["#7c9a55", "#6f9a4c", "#ffffff", "#e8c23c"].map((color) => new THREE.Color(color)) as [THREE.Color, THREE.Color, THREE.Color, THREE.Color];
-  const HIGH = 0.13;
   for (const turn of [0, Math.PI / 2]) {
     const [x, z] = [Math.cos(turn) * 0.0028, Math.sin(turn) * 0.0028];
-    put(stalk, [-x, 0, -z], [x, 0, z], [x, HIGH, z], [-x, HIGH, -z]);
+    put(stalk, [-x, 0, -z], [x, 0, z], [x, high, z], [-x, high, -z]);
   }
   /** A kite from the middle outwards. */
   const kite = (color: THREE.Color, turn: number, y: number, from: number, long: number, wide: number, rise: number) => {
@@ -262,10 +277,10 @@ function flowerShape(): THREE.BufferGeometry {
   };
   for (let i = 0; i < 6; i++) {
     const turn = (i / 6) * Math.PI * 2;
-    kite(petal, turn, HIGH, 0.002, 0.04, 0.0125, 0.012);
-    if (i % 2 === 0) for (const beside of [-0.42, 0, 0.42]) kite(leaf, turn + 0.3 + beside, HIGH * 0.55, 0, beside ? 0.036 : 0.046, 0.009, 0.004);
+    kite(petal, turn, high, 0.002, 0.04, 0.0125, 0.012);
+    if (i % 2 === 0) for (const beside of [-0.42, 0, 0.42]) kite(leaf, turn + 0.3 + beside, high * 0.55, 0, beside ? 0.036 : 0.046, 0.009, 0.004);
   }
-  put(heart, ...Array.from({ length: 6 }, (_, i) => [Math.cos(-(i / 6) * Math.PI * 2) * 0.0095, HIGH + 0.0075, Math.sin(-(i / 6) * Math.PI * 2) * 0.0095]));
+  put(heart, ...Array.from({ length: 6 }, (_, i) => [Math.cos(-(i / 6) * Math.PI * 2) * 0.0095, high + 0.0075, Math.sin(-(i / 6) * Math.PI * 2) * 0.0095]));
   return build(mold);
 }
 

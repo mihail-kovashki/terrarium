@@ -2,7 +2,7 @@ import type * as THREE from "three";
 import type { Landscape } from "../../landscape";
 import type { ItemsView } from "../../render/items";
 import { createSeasonal } from "../../render/seasonal";
-import { atSeason, hasSeasons } from "../../render/seasons";
+import { atSeason } from "../../render/seasons";
 import type { JarState } from "../../sim/state";
 import { createSeasonControl } from "../seasonControl";
 import { NOW, RESTS, type Extra } from "./extra";
@@ -33,7 +33,7 @@ export function createSeasons(state: JarState, items: ItemsView, scene: THREE.Sc
   };
   return {
     bend(look) {
-      control?.offer(hasSeasons(look));
+      control?.offer(look);
       const year = held ?? control?.year;
       return (shown = year === undefined ? look : atSeason(look, year));
     },

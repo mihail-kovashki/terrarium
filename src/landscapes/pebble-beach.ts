@@ -31,6 +31,7 @@ export default {
   },
   water: { level: 0.37, shallow: "#8fc3c2", deep: "#2f6a78", clear: 0.24, ripples: 0.4 },
   sounds: ["waves"],
+  seasons: "coast",
   first: ["rock-pebbles", "rock-river", "ornament-boat", "feather-grass", "dry-grass", "thrift"],
   sample: [
     ["rock-crag-ridge", -0.5, -0.52, 1.35],

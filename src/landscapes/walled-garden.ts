@@ -24,6 +24,7 @@ export default {
       { to: 0.34, color: "#3b2a20", streaks: "#523c2d", wavy: 0.02 },
     ],
   },
+  seasons: "meadow",
   first: ["rose", "lavender", "box-ball", "tulip", "meadow-daisy", "ornament-wall", "ornament-pot"],
   sample: [
     ["ornament-wall-long", -0.14, -0.6, 1.7, 0.1],

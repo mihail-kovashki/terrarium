@@ -32,8 +32,9 @@ export default {
       { to: 0.28, color: "#f0eadc", streaks: "#d8c9ab" },
     ],
   },
-  water: { level: 0.42, shallow: "#6fd0b4", deep: "#0f7fb0", clear: 0.13 },
+  water: { warm: true, level: 0.42, shallow: "#6fd0b4", deep: "#0f7fb0", clear: 0.13 },
   sounds: ["stream"],
+  seasons: "heights",
   first: ["pine", "dry-grass", "lichen", "moss", "rock-layered", "rock-pebbles"],
   sample: [
     ["pine", -0.7, -0.6, 1.35],

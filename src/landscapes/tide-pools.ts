@@ -29,6 +29,7 @@ export default {
   },
   water: { level: 0.375, shallow: "#6fd0c4", deep: "#0f6f86", clear: 0.34, ripples: 0.6 },
   sounds: ["waves"],
+  seasons: "coast",
   first: ["anemone", "brain-coral", "thrift", "coral", "ornament-starfish", "ornament-urchin"],
   sample: [
     ["anemone", -0.34, 0.14, 0.85],

@@ -26,6 +26,7 @@ export default {
       { to: 0.26, color: "#6a4a35", streaks: "#8a6448", wavy: 0.03 },
     ],
   },
+  seasons: "tropics",
   first: ["orchid", "bromeliad", "vine", "baby-tears", "fern", "wood-root", "wood-driftwood"],
   sample: [
     ["wood-root-long", -0.02, -0.2, 1.7, 0.5],

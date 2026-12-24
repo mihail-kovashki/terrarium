@@ -29,6 +29,7 @@ export default {
       { to: 0.6, color: "#96938b", streaks: "#6e6c66", wavy: 0.05 },
     ],
   },
+  seasons: "woodland",
   first: ["pine", "bamboo", "maple", "moss", "rock-craggy", "wood-root"],
   sample: [
     ["pine", -0.34, -0.44, 1.35],
