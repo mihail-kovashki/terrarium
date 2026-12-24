@@ -415,3 +415,9 @@ Each new jar used to shift its hills a little, and its stones leaned and turned 
 ## Ferns and roses stand on the ground
 
 Climbing plants follow a filled-in slope at the side of everything tall, because no plant clings to a wall. Beside a tall column that slope is mostly air, and a fern stood on it with its foot far above the soil. Ferns, roses and pumpkins (`clings: "rooted"`) now stand on what is really under their foot and lean up the slope from there. Moss and vines still cover the slope itself. In jars from before, only such plants come down, by as much as they hung, and their place stays the same. No plant stands halfway up an edge any more: it is on top or beside it (`standsAt` in `src/sim/ground.ts`).
+
+## What lives in the jar beside the plants has one shape
+
+After a night of experiments, `main.ts` held a part of each: a variable, a rule for when to draw, a few lines in the loop. Each is now an `Extra` in `src/app/extras/`. It moves on in `step` and returns after how many milliseconds it needs a new picture, and the loop draws when the most impatient of them is due. An experiment can so be added or taken out without reading the others. The tools behind Ground, the keys and the way a landscape shows moved to files of their own.
+
+Things that had been written twice, such as noise, easing and what the browser remembers, are kept once. `CLAUDE.md` lists them.

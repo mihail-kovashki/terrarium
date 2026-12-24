@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { View } from "../sim/state";
 import { pullIn, type Vessel } from "../sim/vessel";
+import { askCalm } from "./calm";
+import { lerp, smooth } from "../sim/math";
 
 /** How long it takes to move to another view, in seconds. */
 const TRAVEL = 0.9;
@@ -77,7 +79,7 @@ export function createOrbitCamera(
   });
 
   let trip: { from: View; to: View; part: number } | undefined;
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const calm = askCalm();
   // The player's own hand always comes first.
   controls.addEventListener("start", () => void (trip = undefined));
 
@@ -153,16 +155,15 @@ export function createOrbitCamera(
       }
       const { from, to } = trip;
       trip.part = Math.min(trip.part + seconds / TRAVEL, 1);
-      const t = trip.part * trip.part * (3 - 2 * trip.part);
-      const between = (a: number, b: number) => a + (b - a) * t;
+      const t = smooth(trip.part);
       show({
-        azimuth: between(from.azimuth, to.azimuth),
-        polar: between(from.polar, to.polar),
-        distance: between(from.distance, to.distance),
+        azimuth: lerp(from.azimuth, to.azimuth, t),
+        polar: lerp(from.polar, to.polar, t),
+        distance: lerp(from.distance, to.distance, t),
         at: {
-          x: between(from.at.x, to.at.x),
-          y: between(from.at.y, to.at.y),
-          z: between(from.at.z, to.at.z),
+          x: lerp(from.at.x, to.at.x, t),
+          y: lerp(from.at.y, to.at.y, t),
+          z: lerp(from.at.z, to.at.z, t),
         },
       });
       if (trip.part === 1) trip = undefined;

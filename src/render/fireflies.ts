@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createRandom, type Random } from "../sim/random";
 import { innerRadiusAt, pullIn, type Vessel } from "../sim/vessel";
+import { climb } from "../sim/math";
 
 export const MOST_FIREFLIES = 12;
 /** Between two flights it stays dark for a while. */
@@ -46,12 +47,8 @@ interface Firefly {
  */
 export function flight(part: number): { glow: number; away: number } {
   if (part <= 0 || part >= 1) return { glow: 0, away: 1 };
-  const smooth = (t: number) => {
-    const c = Math.min(Math.max(t, 0), 1);
-    return c * c * (3 - 2 * c);
-  };
-  const near = smooth(part / 0.4) * smooth((1 - part) / 0.4);
-  return { glow: smooth(part / 0.18) * smooth((1 - part) / 0.25), away: 1 - near };
+  const near = climb(part / 0.4) * climb((1 - part) / 0.4);
+  return { glow: climb(part / 0.18) * climb((1 - part) / 0.25), away: 1 - near };
 }
 
 /**

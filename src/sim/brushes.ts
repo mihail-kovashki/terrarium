@@ -1,4 +1,5 @@
 import { easeSoil, shapeSoil, soilHeight, STEEPEST_CUT, type Soil } from "./soil";
+import { climb } from "./math";
 
 /** Brushes that work for as long as they are held, and not by how far they are dragged. */
 export type HeldBrush = "raise" | "lower" | "smooth" | "level" | "terrace";
@@ -19,14 +20,9 @@ export interface Dab {
 /** Terraces are this far apart in height. */
 export const TERRACE = 0.13;
 
-const smoothstep = (t: number) => {
-  const inside = Math.min(Math.max(t, 0), 1);
-  return inside * inside * (3 - 2 * inside);
-};
-
 /** 1 in the middle of a brush and 0 at its edge, with a flat middle for brushes that make things flat. */
 const softly = (away: number) => (away >= 1 ? 0 : (1 - away * away) ** 2);
-const broadly = (away: number) => smoothstep((1 - away) / 0.55);
+const broadly = (away: number) => climb((1 - away) / 0.55);
 
 /** Works on the ground around a point. */
 export function dabSoil(soil: Soil, brush: HeldBrush, dab: Dab): Soil {
@@ -94,5 +90,5 @@ function around(soil: Soil, x: number, z: number): number {
 function nearestStep(height: number): number {
   const steps = height / TERRACE;
   const step = Math.floor(steps);
-  return (step + smoothstep((steps - step - 0.36) / 0.28)) * TERRACE;
+  return (step + climb((steps - step - 0.36) / 0.28)) * TERRACE;
 }

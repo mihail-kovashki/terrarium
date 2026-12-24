@@ -1,3 +1,5 @@
+import { lerp, smooth } from "../math";
+
 /**
  * A shape as plain numbers, ready for any renderer. It stands at
  * the origin, y is up, and its base is at y = 0.
@@ -115,14 +117,12 @@ export function noise(seed: number, x: number, y: number, z: number): number {
     return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
   };
   const [ix, iy, iz] = [Math.floor(x), Math.floor(y), Math.floor(z)];
-  const ease = (t: number) => t * t * (3 - 2 * t);
-  const [u, v, w] = [ease(x - ix), ease(y - iy), ease(z - iz)];
-  const blend = (a: number, b: number, t: number) => a + (b - a) * t;
+  const [u, v, w] = [smooth(x - ix), smooth(y - iy), smooth(z - iz)];
   const slice = (cz: number) =>
-    blend(
-      blend(corner(ix, iy, cz), corner(ix + 1, iy, cz), u),
-      blend(corner(ix, iy + 1, cz), corner(ix + 1, iy + 1, cz), u),
+    lerp(
+      lerp(corner(ix, iy, cz), corner(ix + 1, iy, cz), u),
+      lerp(corner(ix, iy + 1, cz), corner(ix + 1, iy + 1, cz), u),
       v,
     );
-  return blend(slice(iz), slice(iz + 1), w);
+  return lerp(slice(iz), slice(iz + 1), w);
 }

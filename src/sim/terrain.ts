@@ -2,6 +2,7 @@ import { createRandom, deriveSeed, type Random } from "./random";
 import { JAR } from "./jar";
 import { createSoil, shapeSoil, type Soil } from "./soil";
 import type { Vessel } from "./vessel";
+import { climb } from "./math";
 
 /**
  * One part of the shape of a new jar's ground. Places are as the player first
@@ -47,10 +48,6 @@ export function placeIn(vessel: Vessel, x: number, z: number): { x: number; z: n
 }
 
 const TURN = Math.PI / 180;
-const smooth = (t: number) => {
-  const c = Math.min(Math.max(t, 0), 1);
-  return c * c * (3 - 2 * c);
-};
 
 /** The ground of a new jar. Each seed shifts the features a little, so that no two jars start alike. */
 export function layTerrain(seed: number, features: readonly Feature[], vessel: Vessel = JAR): Soil {
@@ -88,7 +85,7 @@ function rise(feature: Feature, random: Random): (x: number, z: number, height: 
     case "slope": {
       const angle = about(feature.towards, 8) * TURN;
       return (x, z, height) =>
-        height + feature.height * (smooth((x * Math.cos(angle) - z * Math.sin(angle)) / 2.2 + 0.5) - 0.5);
+        height + feature.height * (climb((x * Math.cos(angle) - z * Math.sin(angle)) / 2.2 + 0.5) - 0.5);
     }
     case "dunes": {
       const angle = about(feature.towards, 10) * TURN;
@@ -99,7 +96,7 @@ function rise(feature: Feature, random: Random): (x: number, z: number, height: 
         const across = x * Math.sin(angle) + z * Math.cos(angle);
         const t = (((along + 0.12 * Math.sin(across * 2.6 + bend)) / feature.length + phase) % 1 + 1) % 1;
         // A long climb and a short fall.
-        const crest = t < 0.68 ? smooth(t / 0.68) : 1 - smooth((t - 0.68) / 0.32);
+        const crest = t < 0.68 ? climb(t / 0.68) : 1 - climb((t - 0.68) / 0.32);
         return height + feature.height * (crest - 0.4) * (0.75 + 0.25 * Math.sin(across * 1.7 + bend * 2));
       };
     }
@@ -109,11 +106,11 @@ function rise(feature: Feature, random: Random): (x: number, z: number, height: 
       return (x, z, height) => {
         const along = (x * Math.cos(angle) - z * Math.sin(angle) + 0.1 * Math.sin(x * 2.4 + z * 1.9 + bend)) / 2.1 + 0.5;
         const step = Math.min(Math.max(along, 0), 0.999) * feature.steps;
-        return height + feature.height * ((Math.floor(step) + smooth((step % 1) / 0.3)) / feature.steps - 0.5);
+        return height + feature.height * ((Math.floor(step) + climb((step % 1) / 0.3)) / feature.steps - 0.5);
       };
     }
     case "bowl":
-      return (x, z, height) => height + feature.height * smooth((Math.hypot(x, z) - 1.1 + feature.width) / feature.width);
+      return (x, z, height) => height + feature.height * climb((Math.hypot(x, z) - 1.1 + feature.width) / feature.width);
     case "peak": {
       const [cx, cz] = [about(feature.x, 0.05), about(feature.z, 0.05)];
       const spur = random() * Math.PI * 2;
@@ -132,7 +129,7 @@ function rise(feature: Feature, random: Random): (x: number, z: number, height: 
         const shift = row % 2 === 0 ? 0 : feature.apart / 2;
         const across = x + ox - shift - Math.round((x + ox - shift) / feature.apart) * feature.apart;
         const away = Math.hypot(across, z + oz - row * feature.apart * 0.87);
-        return height + feature.height * (1 - smooth((away - feature.width * 0.35) / (feature.width * 0.65)));
+        return height + feature.height * (1 - climb((away - feature.width * 0.35) / (feature.width * 0.65)));
       };
     }
     case "furrows": {
@@ -145,7 +142,7 @@ function rise(feature: Feature, random: Random): (x: number, z: number, height: 
       const [cx, cz] = [about(feature.x, 0.05), about(feature.z, 0.05)];
       return (x, z, height) => {
         const away = Math.hypot(x - cx, z - cz) / feature.width;
-        return height + feature.height * (1 - smooth((away - 0.72) / 0.5));
+        return height + feature.height * (1 - climb((away - 0.72) / 0.5));
       };
     }
     case "rough": {
