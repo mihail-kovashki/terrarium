@@ -14,7 +14,7 @@ const SIDE = 20;
 const SPREAD = 1.03;
 const MIST_SHEETS = 15;
 /** A sheet of mist may be this dense at most before it shows as a line where it meets a stem. Denser mist takes every sheet there is. */
-const UNSEEN = 0.1;
+const UNSEEN = 0.07;
 /** The densest a sheet can be for mist of this amount, if all of them are laid. */
 const densest = (amount: number) => Math.min(amount * 0.36, 0.95);
 /** How many sheets mist of this amount needs. */
