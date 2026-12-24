@@ -20,6 +20,8 @@ import { answersBetween, answerWords, ASKED, askWords } from "./words";
 import { createWork, type Tool } from "./work";
 
 const KEY = "terrarium.bonsai";
+/** Kept once the player has met the first tree. Whoever began before there was one gets it as their next. */
+const MET = "terrarium.bonsai.met";
 /** What grew while the player was away is shown in this many seconds, and a whole life in these. */
 const CATCH_UP_S = 3.5;
 const LIFE_S = 14;
@@ -50,7 +52,11 @@ const WORDS: Record<Tool, string> = finger
 const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
 const canvas = element<HTMLCanvasElement>("scene");
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
-let bonsai = readBonsai(readKept(KEY) ?? "") ?? firstBonsai(Date.now());
+const meetFirst = () => {
+  keep(MET, "yes");
+  return firstBonsai(Date.now());
+};
+let bonsai = readBonsai(readKept(KEY) ?? "") ?? meetFirst();
 let undone: Deed[][] = [];
 const save = () => keep(KEY, writeBonsai(bonsai));
 
@@ -232,13 +238,13 @@ element("again").addEventListener("click", () => {
   if (hasOwn(bonsai) && !window.confirm("Start with another tree? This one is not kept.")) return;
   work.finish();
   play = answers = undefined;
-  bonsai = newBonsai(randomSeed(), Date.now());
+  bonsai = readKept(MET) ? newBonsai(randomSeed(), Date.now()) : meetFirst();
   undone = [];
   shown = bonsai.age;
   scene.remove(tree.group);
   tree = createTreeView(bonsai.seed, foot);
   scene.add(tree.group);
-  setDeeds([]);
+  setDeeds(bonsai.deeds);
   say(hint());
 });
 window.addEventListener("keydown", (event) => {
