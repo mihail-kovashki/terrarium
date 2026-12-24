@@ -476,6 +476,8 @@ With the switch `return` the plants are drawn as they were when the jar was last
 
 After two weeks nothing in a jar changed any more. With `year` switched on, moss, ferns, vines, eight kinds of trees and three desert plants go on, far more slowly, until they are a year old. `stageAt` counts on from 1 to 2, and a plant gets the second part as `elder`. A fern stands on a short trunk with its first fronds dry around it, moss swells, turns golden and sends up stalks, a vine turns woody and runs on, a tree gets a stout trunk with moss at its foot, and a cactus grows tall and corky. Up to two weeks every plant is exactly what it was, and a plant that takes no `elder` stays as it is.
 
+At first the ageing was spread so evenly that a forest looked the same at two weeks and at two months. So the first months now show most of it: at two months a plant is a bit over a third of the way, at half a year most of it. Old moss also starts up to seven small cushions on the ground around it, one after the other from the third week on. They belong to the moss that started them and are worked out from its seed and age, so there is nothing to save.
+
 Old moss also creeps onto the stones and logs near it. That is worked out from where things lie and how old the moss is, for each point of a stone, so it is in no save and goes when the two are moved apart. Ornaments stay clean. Trimming makes a plant young again. Wood that turns silver was left out, because wood and stones have no age in a save.
 
 ## Small things come by themselves

@@ -24,12 +24,12 @@ export function letAge(on: boolean): void {
 
 /**
  * How far along a plant is: from 0 to 1 as it grows up, and on to 2 as it grows
- * old over the rest of its first year. After that it stays as it is.
+ * old over the rest of its first year, the first months showing most. After that it stays as it is.
  */
 export function stageAt(ageMs: number): number {
   if (!ageing || ageMs <= MATURE_MS) return growthAt(ageMs);
   const t = Math.min((ageMs - MATURE_MS) / (YEAR_MS - MATURE_MS), 1);
-  return 2 - (1 - t) ** 1.8;
+  return 2 - (1 - t) ** 3.4;
 }
 
 /** How old a mature plant has become, from 0 at two weeks to 1 after a year. */

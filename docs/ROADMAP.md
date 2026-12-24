@@ -38,7 +38,8 @@ On 2026-12-24 a planted forest was played from the first opening, then opened ag
 
 **Missing:**
 
-- Between two weeks and two months little looks different, although the year goes on. The line on return speaks of mushrooms every time and never of the plants, which are what the player put there.
+- Between two weeks and two months little looked different. Since then the first months of the year show more, but flowers still stand still.
+- The line on return speaks of mushrooms every time and never of the plants, which are what the player put there.
 - A jar has no name unless one goes looking for it. On the shelf two forests read the same.
 
 ## What makes a jar worth coming back to
@@ -93,7 +94,7 @@ Then "Still being tried" and the speed buttons leave the normal game. Speeding u
 
 1. **See what grew.** Built. The jar opens as you left it, and in a few seconds grows to today.
 2. **Planted, but young.** Built. A planted jar starts five days old, and its picture shows what it becomes.
-3. **A year in a jar.** Built for ferns, moss, vines, trees and cacti. Left out: wood turning silver, because wood has no age in a save. To do: the months between two weeks and a year need more to look at.
+3. **A year in a jar.** Built for ferns, moss, vines, trees and cacti. Left out: wood turning silver, because wood has no age in a save. The first months now show most of it, and old moss starts small cushions around it.
 4. **A jar that remembers.** In a pull request. A page behind the label shows the jar as it was, with room for a few own words.
 
 **Done when** someone can open a jar after two days, two weeks and two months, and each time say what is different without being told.
