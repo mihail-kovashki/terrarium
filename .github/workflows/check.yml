@@ -8,8 +8,34 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request makes the older checks pointless. On main each one finishes.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
+  # Looks at which files change, compared to main. Documents need no tests, and a landscape is only a list of settings, so one browser is enough for it.
+  what:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+      engines: ${{ steps.files.outputs.engines }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # For a pull request this commit is GitHub's trial merge, so its files are the ones that would change on main. When in doubt, everything is checked.
+        run: |
+          files=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.files[].filename') || files=unknown
+          [ -n "$files" ] && [ "$(wc -l <<< "$files")" -lt 300 ] || files=unknown
+          echo "$files"
+          grep -qvE '^(docs/|[^/]+\.md$)' <<< "$files" && echo "code=true" >> "$GITHUB_OUTPUT"
+          grep -qvE '^(docs/|[^/]+\.md$|tests/|src/landscapes/|public/landscapes/)' <<< "$files" && echo "engines=true" >> "$GITHUB_OUTPUT"
+          exit 0
+
   check:
+    needs: what
+    if: needs.what.outputs.code
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -26,16 +52,43 @@ jobs:
           cache: npm
       - run: npm install
       - run: npm run types
-      - run: npm test
+      - run: npm test -- --exclude 'tests/plants*'
       - run: npm run build
-      # Plays the built game for a moment, in the Chrome that is already on this machine.
+
+  # Growing every plant many times takes as long as all other tests together.
+  plants:
+    needs: what
+    if: needs.what.outputs.code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm install
+      - run: npm test -- tests/plants
+
+  # Plays the built game for a moment, in the Chrome that is already on this machine.
+  smoke:
+    needs: what
+    if: needs.what.outputs.code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm install
+      - run: npm run build
       - run: npm install --no-save --no-package-lock playwright-core@1
-        if: matrix.node == '24'
       - run: npm run smoke
-        if: matrix.node == '24'
 
   # The same moment of play in the engines of Firefox and Safari. Real Safari on a Mac can still differ.
   engines:
+    needs: what
+    if: needs.what.outputs.engines
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

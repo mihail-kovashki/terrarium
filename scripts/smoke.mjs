@@ -94,7 +94,8 @@ async function fingers() {
   await phone.close();
 }
 
-try {
+/** On a computer: the first moments, a reload, and then the bench with everything there is. */
+async function mouse() {
   await open();
   const kilobytes = await page.evaluate(() => {
     const files = performance.getEntriesByType("resource");
@@ -143,9 +144,11 @@ try {
   await page.locator("#tiles button").first().click({ timeout: 5_000 });
   check("the bench shows everything there is, and something can be taken from it", await page.evaluate(() => document.querySelector("#catalogue").hidden));
   await arrived();
+}
 
-  // Only Chromium lets a test move a finger, or two of them.
-  if (engine === "chromium") await fingers();
+try {
+  // Only Chromium lets a test move a finger, or two of them. Most of the time goes to waiting, so both play at once.
+  await Promise.all([mouse(), engine === "chromium" && fingers()]);
 } catch (error) {
   problems.push(String(error));
   problems.push(`The page says: ${await page.evaluate(() => document.querySelector("#trouble")?.innerText || document.body.innerText).catch(() => "nothing")}`);
