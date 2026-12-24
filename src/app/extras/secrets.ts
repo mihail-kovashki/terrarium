@@ -4,7 +4,7 @@ import { createGlow } from "../../render/glow";
 import { MATERIALS, setShape } from "../../render/shape";
 import { isDark } from "../../render/stage";
 import { createRandom } from "../../sim/random";
-import { deepVisitor, farLight, ringClosed, spawning } from "../../sim/secrets";
+import { deepVisitor, farLight, inBed, isShower, ringClosed, shootingStar, smoking, spawning, tentLight } from "../../sim/secrets";
 import { soilHeight } from "../../sim/soil";
 import { SPECIES } from "../../sim/species";
 import { placeIn } from "../../sim/terrain";
@@ -26,7 +26,18 @@ export const SECRETS: ReadonlyMap<string, (game: Game) => Extra> = new Map([
   ["lighthouse-dusk", theOtherLight],
   ["fairy-ring", theRingCloses],
   ["blue-reef", nightOfTheCorals],
+  ["island-above", someoneLivesThere],
+  ["aurora-camp", awakeInTheTent],
 ]);
+
+/** Where a place in the sky is on the screen now: around the jar, as a part of a whole turn, and up the screen, as `render/sky.ts` counts them. */
+function onSky(target: THREE.Vector2, { position: { x, y, z } }: THREE.Camera, wideness: number, turn: number, up: number): void {
+  const lifted = (Math.atan2(y - 1.15, Math.hypot(x, z)) - 0.35) * 0.9;
+  let across = turn - turnOf(x, z);
+  across -= Math.round(across);
+  target.set((across / 0.16 / wideness) * 2, (up + lifted) * 2 - 1);
+}
+const turnOf = (x: number, z: number): number => Math.atan2(x, z) / -(Math.PI * 2);
 
 /** Something wide and flat that glows faintly comes up in the deep hole, turns once, and sinks. */
 function fromTheDeep({ state, scene, items, hour }: Game): Extra {
@@ -128,12 +139,7 @@ function theOtherLight({ state, scene, hour }: Game): Extra {
     const target = renderer.getRenderTarget();
     if (target) size.set(target.width, target.height);
     else renderer.getDrawingBufferSize(size);
-    const { x, y, z } = camera.position;
-    const turn = Math.atan2(x, z) / -(Math.PI * 2);
-    const lifted = (Math.atan2(y - 1.15, Math.hypot(x, z)) - 0.35) * 0.9;
-    let across = ACROSS * 0.16 - 0.45 / (Math.PI * 2) - turn;
-    across -= Math.round(across);
-    uniforms.place.value.set((across / 0.16 / (size.x / size.y)) * 2, (UP + lifted) * 2 - 1);
+    onSky(uniforms.place.value, camera, size.x / size.y, ACROSS * 0.16 - 0.45 / (Math.PI * 2), UP);
     uniforms.size.value = size.y * 0.05;
   };
   scene.add(point);
@@ -237,6 +243,212 @@ function nightOfTheCorals({ state, scene, items, hour }: Game): Extra {
       });
       positions.needsUpdate = glows.needsUpdate = true;
       return still.matches || quiet > ASLEEP_MS ? RESTS : SLOWLY_MS;
+    },
+  };
+}
+
+/** The top of the chimney, from the foot of the house. */
+const CHIMNEY = [0.054, 0.612, -0.045] as const;
+const PUFFS = 22;
+/** A puff is gone after so many seconds, and has risen so far. */
+const PUFF = { lasts: 6.5, rises: 0.5 };
+
+/** Someone has a home on the small island. In the morning the chimney smokes, and at night the window goes dark. */
+function someoneLivesThere({ state, scene, items, hour }: Game): Extra {
+  const still = askCalm();
+  const places = new THREE.BufferAttribute(new Float32Array(PUFFS * 3), 3);
+  const ages = new THREE.BufferAttribute(new Float32Array(PUFFS), 1);
+  const geometry = new THREE.BufferGeometry().setAttribute("position", places).setAttribute("age", ages);
+  const uniforms = { height: { value: 1 }, size: { value: 1 }, amount: { value: 0 } };
+  const smoke = new THREE.Points(
+    geometry,
+    new THREE.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        attribute float age;
+        uniform float height;
+        uniform float size;
+        uniform float amount;
+        varying float shown;
+        void main() {
+          vec4 seen = modelViewMatrix * vec4(position, 1.0);
+          shown = smoothstep(0.0, 0.1, age) * pow(1.0 - age, 1.4) * amount;
+          gl_Position = projectionMatrix * seen;
+          gl_PointSize = size * (0.06 + 0.2 * age) * height * 0.5 * projectionMatrix[1][1] / -seen.z;
+        }`,
+      fragmentShader: /* glsl */ `
+        varying float shown;
+        void main() {
+          float away = length(gl_PointCoord - 0.5) * 2.0;
+          float soft = 1.0 - smoothstep(0.0, 1.0, away);
+          // A little darker than the pale morning sky behind it.
+          gl_FragColor = vec4(vec3(0.66, 0.65, 0.69), soft * shown * 0.6);
+        }`,
+    }),
+  );
+  smoke.frustumCulled = false;
+  smoke.renderOrder = 9;
+  smoke.visible = false;
+  smoke.onBeforeRender = (renderer) => void (uniforms.height.value = renderer.getRenderTarget()?.height ?? renderer.domElement.height);
+  scene.add(smoke);
+  const top = new THREE.Vector3();
+  let time = 0;
+  let dark = false;
+  return {
+    step({ seconds, quiet, watching }) {
+      const amount = watching ? 0 : smoking(hour());
+      const sleeps = !watching && inBed(hour());
+      const was = smoke.visible;
+      const wasDark = dark;
+      dark = sleeps;
+      smoke.visible = false;
+      // Most of the day there is nothing to look for.
+      if (amount === 0 && !sleeps && !was && !wasDark) return RESTS;
+      const houses = new Set(state.items.filter(({ model }) => model?.startsWith("ornament-cottage")).map(({ id }) => id));
+      const smokes = state.items.find(({ model }) => model === "ornament-cottage-thatched")?.id;
+      for (const mesh of items.group.children) {
+        const id = mesh.userData.id as number;
+        if (!houses.has(id)) continue;
+        // `render/lamps.ts` leaves these out.
+        mesh.userData.asleep = sleeps;
+        if (id !== smokes || amount === 0) continue;
+        top.set(...CHIMNEY).applyMatrix4(mesh.matrixWorld);
+        uniforms.size.value = mesh.scale.y;
+        smoke.visible = true;
+      }
+      if (!smoke.visible) return was || sleeps !== wasDark ? NOW : RESTS;
+      if (!still.matches) time += seconds;
+      uniforms.amount.value = amount;
+      const size = uniforms.size.value;
+      for (let i = 0; i < PUFFS; i++) {
+        const age = (time / PUFF.lasts + i / PUFFS) % 1;
+        // It leans more the higher it is, where the wind can reach it, and wavers a little.
+        const lean = 0.3 * age * age;
+        const waver = 0.05 * age * Math.sin(age * 7 - time * 0.5 + i * 0.4);
+        places.setXYZ(i, top.x + (lean + waver) * size, top.y + PUFF.rises * age * (1 - 0.25 * age) * size, top.z + (0.4 * lean - waver) * size);
+        ages.setX(i, age);
+      }
+      places.needsUpdate = ages.needsUpdate = true;
+      return still.matches || quiet > ASLEEP_MS ? RESTS : SLOWLY_MS;
+    },
+  };
+}
+
+/** Now and then a star falls, and long after midnight somebody in the tent still has a light on. */
+function awakeInTheTent({ state, scene, camera, items, hour }: Game): Extra {
+  const still = askCalm();
+  const uniforms = { head: { value: new THREE.Vector2() }, tail: { value: new THREE.Vector2() }, wideness: { value: 1 }, bright: { value: 0 } };
+  const star = new THREE.Mesh(
+    new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, -1, 0, 1, 1, 0, 0, 1, 0]), 3)),
+    new THREE.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      vertexShader: /* glsl */ `
+        uniform vec2 head;
+        uniform vec2 tail;
+        uniform float wideness;
+        varying vec2 at;
+        void main() {
+          at = position.xy;
+          vec2 along = normalize((head - tail) * vec2(wideness, 1.0));
+          vec2 aside = vec2(-along.y / wideness, along.x) * 0.007;
+          gl_Position = vec4(mix(tail, head, at.x) + aside * at.y, 0.999, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform float bright;
+        varying vec2 at;
+        void main() {
+          // Thin and faint behind, and brightest just before its head.
+          float thin = mix(0.12, 0.42, at.x);
+          float light = exp(-at.y * at.y / (thin * thin)) * at.x * at.x * smoothstep(1.0, 0.985, at.x);
+          gl_FragColor = vec4(vec3(0.88, 0.95, 1.0) * light * bright, 1.0);
+        }`,
+    }),
+  );
+  star.frustumCulled = false;
+  // Right after the sky, and behind everything else.
+  star.renderOrder = -9;
+  star.visible = false;
+  let falls: ReturnType<typeof shootingStar>;
+  /** Which way the player looked when it began to fall. */
+  let facing = 0;
+  const size = new THREE.Vector2();
+  star.onBeforeRender = (renderer, _scene, seenBy) => {
+    const target = renderer.getRenderTarget();
+    if (target) size.set(target.width, target.height);
+    else renderer.getDrawingBufferSize(size);
+    const wideness = size.x / size.y;
+    const { part, where: [side, high, slant] } = falls!;
+    // Always somewhere in view, and never behind the mountains.
+    const [x, y] = [(side - 0.5) * 0.7 * Math.min(wideness, 1.6), 0.8 + 0.14 * high];
+    const way = side < 0.5 ? 1 : -1;
+    const place = (put: THREE.Vector2, along: number) => onSky(put, seenBy, wideness, facing + (x + way * along * 0.34) * 0.16, y - along * (0.1 + 0.1 * slant));
+    place(uniforms.head.value, part);
+    place(uniforms.tail.value, Math.max(part - 0.5, 0) - 0.02);
+    uniforms.wideness.value = wideness;
+    uniforms.bright.value = Math.min(part / 0.2, (1 - part) / 0.45, 1) * 0.9;
+  };
+
+  const warmth = { value: 0 };
+  const glow = new THREE.Mesh(
+    new THREE.BufferGeometry(),
+    new THREE.ShaderMaterial({
+      uniforms: { warmth },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -8,
+      vertexShader: /* glsl */ `
+        varying vec3 at;
+        void main() {
+          at = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        varying vec3 at;
+        uniform float warmth;
+        void main() {
+          // A small lamp stands on the floor inside. The poles and pegs outside get nothing of it.
+          vec3 from = at - vec3(0.0, 0.09, 0.0);
+          float light = exp(-dot(from, from) * 13.0) * smoothstep(0.24, 0.15, abs(at.x));
+          gl_FragColor = vec4(vec3(1.0, 0.44, 0.13) * light * warmth, 1.0);
+        }`,
+    }),
+  );
+  glow.visible = false;
+  glow.matrixAutoUpdate = false;
+  glow.renderOrder = 1;
+  scene.add(star, glow);
+  return {
+    step({ quiet, watching }) {
+      const wasFalling = star.visible;
+      const date = new Date();
+      falls = watching || still.matches ? undefined : shootingStar(date.getTime(), isShower(date.getMonth() + 1, date.getDate()));
+      star.visible = falls !== undefined;
+      if (star.visible && !wasFalling) facing = turnOf(camera.position.x, camera.position.z);
+
+      const before = glow.visible ? warmth.value : 0;
+      const warm = watching ? 0 : tentLight(hour());
+      const tent = warm > 0 ? state.items.find(({ model }) => model?.startsWith("ornament-tent"))?.id : undefined;
+      const mesh = tent === undefined ? undefined : (items.group.children.find((child) => child.userData.id === tent) as THREE.Mesh | undefined);
+      glow.visible = mesh !== undefined;
+      warmth.value = warm * 0.65;
+      if (mesh) {
+        glow.geometry = mesh.geometry;
+        glow.matrix.copy(mesh.matrixWorld);
+        glow.matrixWorldNeedsUpdate = true;
+      }
+      if (star.visible || wasFalling) return NOW;
+      return (glow.visible ? warmth.value : 0) === before ? RESTS : quiet > ASLEEP_MS ? RESTS : SLOWLY_MS;
     },
   };
 }

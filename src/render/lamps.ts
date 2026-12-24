@@ -215,7 +215,8 @@ export function createLamps(): Lamps {
       let shining = 0;
       for (const mesh of lit.size > 0 ? items.children : []) {
         const lamp = LIT.get(lit.get(mesh.userData.id as number) ?? "");
-        if (!lamp) continue;
+        // Where everybody has gone to bed, the lamp is out.
+        if (!lamp || mesh.userData.asleep) continue;
         for (const { shape, at, size = [1, 1], turn = 0, paper: colour, pane } of lamp.shines) {
           const shine = (shines[shining++] ??= new THREE.Mesh(shapes[shape], material));
           group.add(shine);
