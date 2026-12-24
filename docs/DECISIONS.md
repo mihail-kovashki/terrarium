@@ -483,3 +483,11 @@ Old moss also creeps onto the stones and logs near it. That is worked out from w
 ## Small things come by themselves
 
 With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence names the best of them, and leads to it.
+
+## A jar keeps a page of itself at certain ages
+
+After a day, a week, a month and every year, `grow` in `sim/growth.ts` puts the jar as it then is on a page (`sim/pages.ts`). That is the one place where time passes, so a jar left alone for a year has the same pages as one that was watched. The page holds the arrangement and never a picture, and is drawn when somebody looks at it, so later improvements to plants show on it too.
+
+In the save, a page says only how it differs from the one after it, and the last how it differs from the jar. Four pages of a jar where little was moved take less than a kilobyte. Pages that can't be read are left out, because a jar without its past is better than no jar.
+
+Older jars get their pages from the plants that are still there. They say "Drawn from what still stands here", because what was moved or taken out is not known. Missing pages and those still to come are not mentioned anywhere, so there is nothing to collect.
