@@ -64,7 +64,7 @@ One tree generator fills the empty upper half of the jar and unlocks most of thi
 | 6 | [Snowy pines](#6-snowy-pines) | `snowy-pines` | Built |
 | 7 | [Wildflower meadow](#7-wildflower-meadow) | `wildflower-meadow` | Built |
 | 8 | [Red canyon](#8-red-canyon) | `red-canyon` | Built |
-| 9 | [Blossom hill](#9-blossom-hill) | `blossom-hill` | Built |
+| 9 | [Blossom hill](#9-blossom-hill) | `blossom-cloud` | Built |
 | 10 | [Black shore](#10-black-shore) | `black-shore` | Built |
 | 11 | [Mushroom hollow](#11-mushroom-hollow) | `mushroom-hollow` | Built |
 | 12 | [Moonlit dunes](#12-moonlit-dunes) | `moonlit-dunes` | Built |
@@ -138,7 +138,7 @@ Starts with the still pool experiment. Water is a level the ground can rise abov
 | 53 | [Mangrove edge](#53-mangrove-edge) | `mangrove-edge` | Built |
 | 54 | [Frozen lake](#54-frozen-lake) | `frozen-lake` | Built |
 | 55 | [Hot spring](#55-hot-spring) | `hot-spring` | Built |
-| 56 | [Waterfall gorge](#56-waterfall-gorge) | `waterfall-gorge` | Built |
+| 56 | [Waterfall gorge](#56-waterfall-gorge) | `maple-falls` | Built |
 | 57 | [Sunken reef](#57-sunken-reef) | `sunken-reef` | Built |
 | 58 | [Kelp forest](#58-kelp-forest) | `kelp-forest` | Built |
 | 59 | [Planted river](#59-planted-river) | `river-aquarium` | Built |
@@ -327,6 +327,8 @@ Built anew on 2026-12-24 as `mossy-forest`: an old root arch with the morning su
 - **Reuses:** Sand bands, layered rock, cactus.
 
 ### 9. Blossom hill
+
+Built anew on 2026-12-24 as `blossom-cloud`: three cherries grown into one pink cloud, a large pale moon behind it, petals all over the ground, and an empty bench. The first one keeps its name `blossom-hill` and is retired, so jars that have it look as before.
 
 *Tender and brief.* Known by one cherry tree alone on a round hill, petals below.
 
@@ -891,6 +893,8 @@ Built anew on 2026-12-24 as `mossy-forest`: an old root arch with the morning su
 - **Reuses:** Mist, still water, ash cone.
 
 ### 56. Waterfall gorge
+
+Built anew on 2026-12-24 as `maple-falls`: a higher fall between dark, wet rocks, a clear pool, and one red maple that leans over it. The first one keeps its name `waterfall-gorge` and is retired, so jars that have it look as before.
 
 *Loud place heard from far away.* Known by one thin white fall down a dark wall.
 
