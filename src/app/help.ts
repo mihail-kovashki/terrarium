@@ -84,6 +84,7 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
 /** A card with every key and gesture. Nothing in it is needed to play. It says which of them are only being `tried`. */
 export function createHelp(tried: boolean): HTMLDialogElement {
   const dialog = document.querySelector<HTMLDialogElement>("#help")!;
+  const groups = document.createElement("div");
   for (const [title, keys] of KEYS) {
     const group = document.createElement("section");
     const heading = document.createElement("h2");
@@ -96,8 +97,9 @@ export function createHelp(tried: boolean): HTMLDialogElement {
       list.append(term, detail);
     }
     group.append(heading, list);
-    dialog.append(group);
+    groups.append(group);
   }
+  dialog.append(groups);
   for (const button of document.querySelectorAll<HTMLElement>("button[title]")) button.title = keyNames(button.title);
   // A click anywhere puts it away.
   dialog.addEventListener("click", () => dialog.close());

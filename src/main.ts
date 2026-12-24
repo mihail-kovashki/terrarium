@@ -55,6 +55,7 @@ import { makeExtras, readTryouts, showTryouts } from "./app/tryouts";
 import { createWaterControl } from "./app/waterControl";
 import { landscapeOf, waterOf } from "./landscape";
 import { seasonFelt } from "./render/seasons";
+import { createWelcome } from "./app/welcome";
 import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
@@ -138,6 +139,8 @@ orbit.controls.addEventListener("change", () => {
 
 /** Only with the experiment "bench". It gathers the controls once all of them are there. */
 let bench: ReturnType<typeof createBench> | undefined;
+/** Only with the experiment "welcome". */
+let welcome: ReturnType<typeof createWelcome> | undefined;
 
 const soundButton = document.querySelector<HTMLButtonElement>("#sound")!;
 const hint = document.querySelector<HTMLElement>("#hint")!;
@@ -414,6 +417,7 @@ function refreshBar() {
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
   hint.hidden = planting || begun();
   bench?.refresh();
+  welcome?.refresh();
 }
 
 /** Whether there is something in the jar, or on its way there. */
@@ -493,7 +497,8 @@ if (startsPlanted(state.seed)) void startPlanted();
 canvas.addEventListener(
   "pointerdown",
   (event) => {
-    if (event.button !== 0 || gestures.active) return;
+    // There a drag only turns the jar, or looking for a good view would move what stands in it.
+    if (event.button !== 0 || gestures.active || photoMode.open) return;
     const taken = precise.press(event) || mister?.press(event) || (ground.held ?? arrange).press(event);
     if (!taken) return;
     orbit.controls.enabled = false;
@@ -617,6 +622,16 @@ const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.mat
 const waits = () => comeBack?.on ?? false;
 const notice = createNotice(orbit);
 sayKeptAside((line) => notice.say(line, []));
+if (tryouts.on("welcome")) {
+  welcome = createWelcome({
+    state,
+    others: jar.hasBefore(),
+    plant: () => void startPlanted(),
+    chooseLandscape: jarMenu.choose,
+    notice,
+    busy: () => planting || arrange.carrying !== undefined || waits(),
+  });
+}
 /** What the player has built decides who and what turns up. */
 const invites = tryouts.on("guests");
 
@@ -654,6 +669,8 @@ const hand = createHand(() => ground.inHand() || arrange.carrying !== undefined,
 /** What was lit up in the last picture. */
 let attention = itemsView.attention;
 let drawn = -Infinity;
+/** When the shadows were last worked out. */
+let shadowed = -Infinity;
 /** Whether the jar may look different from its picture in the corner of the bench. */
 let changedLook = true;
 /** The picture waits until the player has paused for this long. */
@@ -705,6 +722,8 @@ renderer.setAnimationLoop((now) => {
   const spreading = ripple.step(seconds);
   const stirred = look.blows && state.items.some(({ model }) => stirs(model));
   const lively = air.lively || seasons?.lively || look.rains || fish?.out || stirred || (look.blows && plantsIn(state).length > 0);
+  // Shadows stay as they are while only the camera turns or the wind blows. Whatever else moves may throw one.
+  const casting = falling || frame.busy || spreading || acting || noticed || !!fish?.out || !!seasons?.lively || stirred || wanted.some((after) => after < STILL_MS);
   if (lively && awake > 0) wanted.push(fish?.out || stirred ? QUICK_FRAME_MS : look.every);
   if (turning || falling || frame.busy || spreading || acting || noticed) wanted.push(NOW);
   if (now - drawn < Math.min(STILL_MS, ...wanted)) return;
@@ -719,7 +738,11 @@ renderer.setAnimationLoop((now) => {
   handles.follow();
   exactPanel.refresh();
   precise.follow();
+  // Once a second they are worked out anyway, for what nobody announced.
+  renderer.shadowMap.autoUpdate = casting || now - shadowed >= STILL_MS;
+  if (renderer.shadowMap.autoUpdate) shadowed = now;
   renderer.render(scene, orbit.camera);
+  renderer.shadowMap.autoUpdate = true;
   if (acting || frame.busy || turning) changedLook = true;
   else if (bench && changedLook && quiet > PORTRAIT_AFTER_MS && !ground.inHand()) {
     bench.portray(canvas, orbit.camera);
