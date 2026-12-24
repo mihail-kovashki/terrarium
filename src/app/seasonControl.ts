@@ -1,4 +1,5 @@
-import { middleOf, SEASONS, type SeasonName } from "../render/seasons";
+import type { Landscape } from "../landscape";
+import { hasSeasons, middleOf, seasonSays, SEASONS, type SeasonName } from "../render/seasons";
 import { smooth } from "../sim/math";
 import { keep, readKeptJson, type GetStore } from "./kept";
 
@@ -7,8 +8,8 @@ export interface SeasonControl {
   readonly year: number;
   /** Moves on towards the chosen season. Returns whether it is on its way. */
   step(seconds: number): boolean;
-  /** Shows the buttons only for a landscape where the year passes. */
-  offer(there: boolean): void;
+  /** Shows the buttons only for a landscape where the year passes, and says what each season brings there. */
+  offer(look: Landscape): void;
 }
 
 const KEY = "terrarium.seasons";
@@ -33,6 +34,11 @@ export function createSeasonControl(getStore: GetStore, seed: number, still: () 
     group.append(button);
     return button;
   });
+  const line = document.createElement("small");
+  line.setAttribute("role", "status");
+  group.append(line);
+  let offered: Landscape["seasons"] | "unknown" = "unknown";
+  let says = [] as string[];
   let year = middleOf(rememberedSeason(getStore, seed));
   let from = year;
   let way = 0;
@@ -48,6 +54,8 @@ export function createSeasonControl(getStore: GetStore, seed: number, still: () 
   }
   function show(chosen: number) {
     buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === chosen)));
+    line.textContent = says[chosen] ?? "";
+    line.hidden = !line.textContent;
   }
 
   return {
@@ -62,8 +70,14 @@ export function createSeasonControl(getStore: GetStore, seed: number, still: () 
       if (gone === 1) year = Math.round(year) % 4;
       return true;
     },
-    offer(there) {
-      group.hidden = !there;
+    offer(look) {
+      // It is asked for every picture while one season turns into another.
+      if (look.seasons === offered) return;
+      offered = look.seasons;
+      group.hidden = !hasSeasons(look);
+      says = SEASONS.map((season) => seasonSays(look, season));
+      buttons.forEach((button, i) => (button.title = says[i]!));
+      show(buttons.findIndex((button) => button.getAttribute("aria-pressed") === "true"));
     },
   };
 }

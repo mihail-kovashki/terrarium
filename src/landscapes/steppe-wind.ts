@@ -22,6 +22,7 @@ export default {
     layers: [{ to: 0.36, color: "#1f1916", streaks: "#352b25", wavy: 0.03 }],
   },
   sounds: ["wind"],
+  seasons: "meadow",
   first: ["feather-grass", "poppy", "dry-grass", "cornflower", "rock-slate"],
   sample: [
     ["rock-slate-standing", -0.4, -0.5, 0.8, 0.5],

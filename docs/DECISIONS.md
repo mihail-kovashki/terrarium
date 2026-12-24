@@ -186,11 +186,13 @@ A landscape that is dark by design, such as moonlit dunes, keeps its own light a
 
 ## A season bends the look, and lays only what it can take away
 
-This is the experiment `seasons`. `atSeason` in `src/render/seasons.ts` takes a landscape and a moment of the year and gives back the same landscape with its light, backdrop, ground, dusting and specks changed. Summer gives back the landscape itself. The hour is applied after it, so an autumn night works without either knowing of the other. A landscape has seasons only when its file says `seasons: true`. Those that are dark, dry, tropical, under water or already one season stay as they are.
+This is the experiment `seasons`. `atSeason` in `src/render/seasons.ts` takes a landscape and a moment of the year and gives back the same landscape with its light, backdrop, ground, dusting and specks changed. Summer gives back the landscape itself. The hour is applied after it, so an autumn night works without either knowing of the other. A landscape has seasons only when its file names a kind of year. Caves, rooms, places under water and those that are already one season stay as they are, and the buttons don't show there.
 
 Leaves turn in the shader. Each plant carries one number for what it turns to (`turns` on a species, or what its group usually does), and only green is changed, so bark, petals and shapes stay. Fallen leaves, spring flowers and small mushrooms are drawn apart from the jar's own things, in a place that follows from the jar's seed. They can't be picked up, are in nobody's way and are never saved. The chosen season is kept in the browser and not in the jar, for each jar by its seed. It used to hold for all of them, and then a jar nobody had touched was found under snow.
 
-Flowers the player planted keep their petals in winter. That looks odd in a meadow, so the wildflower meadow has no seasons yet.
+Since 2026-12-24 there are seven kinds of year in `src/render/years.ts`, and 80 landscapes name one: woodland, meadow, heights, mild (olives and lavender), desert, tropics and coast. Only the first three have snow. A desert blooms after rain, the tropics have a great rain and dry months, and the sea has storms and a low white winter light. A small line under the buttons says what the chosen season brings. Places made dim keep their dusk: what a season mixes in is darkened to their own brightness. On the owner's Mac this costs 0.3 to 1 ms more than before; the heaviest view, the hot spring in winter close up, takes 11.2 ms.
+
+Planted flowers dry in winter: their petals fade to straw in the shader (`withers`), and a cherry turns red as a whole (`blossoms`). Nothing is removed.
 
 Measured on 2026-12-23 on the owner's Mac at 3024 × 1964 with a forest jar of 30 grown items, turn by turn with main, medians in ms. Something else used the graphics card for part of the run.
 

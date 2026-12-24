@@ -30,6 +30,7 @@ export default {
   },
   water: { level: 0.42, shallow: "#4fd8cf", deep: "#0c84b6", clear: 0.42, ripples: 0.6 },
   sounds: ["waves"],
+  seasons: "tropics",
   first: ["palm", "coral", "grass", "sea-fan", "wood-driftwood", "rock-pebbles"],
   sample: [
     ["palm", -0.5, -0.4, 1.7],

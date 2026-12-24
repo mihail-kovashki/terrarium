@@ -33,6 +33,7 @@ export default {
       { to: 0.38, color: "#f2c9a4", wavy: 0.022 },
     ],
   },
+  seasons: "meadow",
   first: ["maple", "tulip", "monstera", "agave", "poppy", "rock-river"],
   sample: [
     ["maple", -0.42, -0.48, 1.4],
