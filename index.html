@@ -64,7 +64,10 @@
         <button id="pour-layers" type="button" aria-pressed="false" title="Pour layers that show through the glass, and draw in them with a stick (B)" hidden>Layers</button>
         <button id="mist" type="button" aria-pressed="false" title="Hold on the glass or on a plant to spray it. With Shift, wipe the glass with a finger (W)" hidden>Mist</button>
       </div>
-      <p>Hold to spray<span class="with-keys">. With ⇧, a finger wipes the glass</span></p>
+      <div id="mist-ways" role="group" aria-label="What the hand does">
+        <button id="spray" type="button" aria-pressed="true" title="Hold on the glass or on a plant to spray it">Spray</button>
+        <button id="wipe" type="button" aria-pressed="false" title="Stroke the glass with a finger to wipe it clear (or hold Shift while spraying)">Wipe</button>
+      </div>
     </div>
     <div id="ground" class="bar" role="toolbar" aria-label="Shaping the ground" hidden>
       <div id="materials" role="group" aria-label="What to pour or paint" hidden></div>
@@ -255,6 +258,11 @@
           <button id="save-copy" type="button" title="Keep this jar as a file">Save a copy</button>
           <button id="open-copy" type="button" title="Open a jar from a file. This one is kept.">Open a copy</button>
           <button id="go-back" type="button" title="Swap this jar with the one it replaced. This one is kept." hidden>Go back to the jar before</button>
+          <button id="older" type="button" aria-expanded="false" title="The game kept this jar as it was, before an update changed how jars are written" hidden></button>
+          <div id="older-choices" role="group" aria-label="The copy from before the update" hidden>
+            <button id="older-open" type="button" title="Open it in place of this jar, which goes to your shelf">Open it</button>
+            <button id="older-save" type="button" title="Keep it as a file, which earlier versions of the game can read">Save it as a file</button>
+          </div>
         </div>
         <div role="group" aria-label="Tools">
           <button id="precise" type="button" aria-pressed="false" title="Numbers, a centimetre grid, flat views, measuring and planning (E)">Precise tools</button>
