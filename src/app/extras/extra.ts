@@ -43,6 +43,8 @@ export interface Extra {
   cover?: Cover;
   /** Whether it changes for a moment how the jar looks. The little picture of the jar is only taken again afterwards. */
   passing?(): boolean;
+  /** How the jar looked on its first day, and the way to that page. */
+  firstDay?: { picture(): Promise<HTMLCanvasElement | undefined>; open(): void };
   /** A tool to spray with, for the Ground tools. */
   mister?: Mister;
 }

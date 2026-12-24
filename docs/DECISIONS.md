@@ -948,3 +948,13 @@ The first is the shelf. When a second jar is begun, the first stands there and t
 Looking through the landscapes and the catalogue asked for well over a hundred small files. `npm run build` now puts those that show side by side one behind the other into one file (`scripts/join-pictures.mjs`), and the game takes them apart again (`src/app/smallPictures.ts`). A real sheet would have to be packed as a picture once more, which loses quality and needs another package. This way every byte stays, and in `public` each picture is still a file that can be redrawn alone.
 
 Which go together follows from the moods, groups and offers (`src/app/sheets.ts`), so a new landscape or plant finds its place by itself. Parts of the chooser with many landscapes have a file for every twelve, and some landscapes are in several: that costs room on the host, and saves friends from loading what they never look at. The dev server, and a game whose joined file doesn't come, use the single pictures.
+The first is the shelf. When a second jar is begun, the first stands there and the new one is set down beside it, for four and a half seconds. Then the shelf goes into the jar's label, where it is found again. With less movement, it closes at once.
+
+The other two are small pictures on white paper, laid down beside the jar on a return (`src/app/prints.ts`):
+
+- **Take a picture**, from the first day on: the jar as it stands, in the last light of the day whatever hour it is. It leads to the camera, which opens in that light.
+- **Its first day**, once a week has passed. It leads to that page of what the jar remembers.
+
+They come when nothing else speaks and the hand is still, only to a jar with six things in it, and go after half a minute. While the first day is drawn, the jar stands still for a moment, because both share their light. All of it is behind the switch `doors`.
+
+Films, the spoon, the path and precise tools are left to be found. The surprises of a landscape are never hinted at.
