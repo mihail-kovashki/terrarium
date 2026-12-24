@@ -94,36 +94,38 @@ export function* layingSurface({ ground, tops }: Layout, items: readonly Item[])
   return { soil: tops.soil, lift, cushions };
 }
 
+export type Openness = (x: number, z: number, towards?: number) => number;
+
 /**
  * How well a walker can be seen at each point of the same grid, from 0 to 1:
  * nothing if leaves hang over it, and less for every side on which something
- * taller stands close by.
+ * taller stands close by. With `towards`, only that side counts, as an angle
+ * from x to z.
  */
 export function* findingOpenness(
   { ground }: Layout,
   surface: Surface,
   items: readonly Item[],
-): Generator<void, (x: number, z: number) => number> {
+): Generator<void, Openness> {
   const { vessel } = surface.soil;
   const walked = surface.lift ?? emptyLift(vessel);
   const crown = walked.slice();
   yield* raisePlants(crown, ground, items.filter((item) => isPlant(item.kind) && !isCover(item)));
   const at = (x: number, z: number) => fineAt(vessel, x, z);
-  return (x, z) => {
+  return (x, z, towards) => {
     const here = at(x, z);
     if (crown[here]! > walked[here]! + 0.03) return 0;
     const height = groundHeight(surface, x, z) + 0.03;
-    let open = 0;
-    for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2;
-      const clear = [0.08, 0.16, 0.26, 0.38].every((far) => {
+    const isClear = (angle: number) =>
+      [0.08, 0.16, 0.26, 0.38].every((far) => {
         const [px, pz] = [x + Math.cos(angle) * far, z + Math.sin(angle) * far];
         if (fromCore(vessel, px, pz) > vessel.innerRadius) return true;
         // The player looks down at about this slope.
         return crown[at(px, pz)]! + soilHeight(surface.soil, px, pz) < height + far * 0.45;
       });
-      if (clear) open += 1 / 8;
-    }
+    if (towards !== undefined) return isClear(towards) ? 1 : 0;
+    let open = 0;
+    for (let i = 0; i < 8; i++) if (isClear((i / 8) * Math.PI * 2)) open += 1 / 8;
     return open;
   };
 }

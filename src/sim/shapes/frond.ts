@@ -58,7 +58,7 @@ export function growFern(seed: number, growth: number, elder: number, palette: F
   const shape = new ShapeBuilder();
   const random = createRandom(deriveSeed(seed, 0));
   const habit: Habit = {
-    fronds: 13 + Math.floor(random() * 3),
+    fronds: frondsOf(random),
     turn: random() * Math.PI * 2,
     size: lerp(0.92, 1.08, random()) * lerp(0.72, 1, growth) * lerp(1, 1.07, elder),
     upright: lerp(-0.03, 0.14, random()),
@@ -77,8 +77,23 @@ export function growFern(seed: number, growth: number, elder: number, palette: F
   return shape.build();
 }
 
+const frondsOf = (random: () => number): number => 13 + Math.floor(random() * 3);
+
+/** How grown the fern is when a frond begins to unroll. The first are there from the start. */
+const comesAt = (index: number, rank: number, random: () => number): number =>
+  (index < FIRST_FRONDS ? -0.42 + index * 0.05 : lerp(0.02, 0.76, rank)) + 0.05 * random();
+/** From here on a frond is long enough to be noticed. */
+const SEEN = 0.08;
+
+/** How many fronds can be seen on a fern that is still growing up. */
+export function countFronds(seed: number, growth: number): number {
+  const fronds = frondsOf(createRandom(deriveSeed(seed, 0)));
+  const all = Array.from({ length: fronds }, (_, i) => comesAt(i, newness(i, { fronds }), createRandom(deriveSeed(seed, i + 1))));
+  return all.filter((born) => growth > born + SEEN).length;
+}
+
 /** 0 for the first fronds and the oldest of the later ones, 1 for the newest. */
-const newness = (index: number, { fronds }: Habit) => clamp((index - FIRST_FRONDS) / (fronds - FIRST_FRONDS - 1));
+const newness = (index: number, { fronds }: Pick<Habit, "fronds">) => clamp((index - FIRST_FRONDS) / (fronds - FIRST_FRONDS - 1));
 
 /** The low brown mound that the fronds come out of. */
 function addCrown(shape: ShapeBuilder, size: number, earthy: Vec3, height: number): void {
@@ -146,7 +161,7 @@ function addFrond(
   const dry = first ? ease(index * 0.1, 0.45 + index * 0.1, elder) : 0;
   const colors = dry > 0 ? { deep: mix(green.deep, DRY.deep, dry), leaf: mix(green.leaf, DRY.leaf, dry), fresh: mix(green.fresh, DRY.fresh, dry) } : green;
 
-  const born = first ? -0.42 + index * 0.05 + vary(0, 0.05) : lerp(0.02, 0.76, rank) + vary(0, 0.05);
+  const born = comesAt(index, rank, random);
   const unfolding = vary(0.5, 0.62);
   // At a year the last of the late ones is still a rolled-up tip.
   const age = late < 0 ? clamp((growth - born) / unfolding) : clamp((elder - late * 0.115) / 0.42);

@@ -2,15 +2,16 @@ import * as THREE from "three";
 import { looksAge } from "../sim/growth";
 import { groundHeight, type Layout } from "../sim/ground";
 import { isPlant, placementOf, reachOf, type Item } from "../sim/items";
-import { beetle, butterfly, damselfly, ladybird, moth, snail } from "../sim/shapes/creatures";
+import { beetle, butterfly, damselfly, glowWorm, ladybird, moth, snail } from "../sim/shapes/creatures";
 import type { Shape, Vec3 } from "../sim/shapes/shape";
 import type { JarState } from "../sim/state";
 import { isCover, layingSurface, surfaceOf, type Surface } from "../sim/surface";
 import { feetOf, LENGTH, perchOn, restAt, type Perch, type Visitor } from "../sim/visitors";
 import { detour, insideAt, lay, standOn, stepAside, walkAt, type Foot, type Stand } from "../sim/walk";
 import { pullIn } from "../sim/vessel";
+import { createGlow } from "./glow";
 import { shapeGeometry } from "./shape";
-import { smooth } from "../sim/math";
+import { ease, smooth } from "../sim/math";
 
 /**
  * How often each is drawn while it moves, in times a second. A snail is too slow
@@ -22,6 +23,11 @@ const FOLLOW = 5;
 /** A moth opens and closes its wings this often, in seconds, and takes this long for it. */
 const BREATH = 45;
 const OPENING = 4;
+/** A glow-worm shines steadily, and every so often dims for a moment. In seconds. */
+const SHINES = 34;
+const DIMS = 5;
+/** How dark it has to be for it to begin, and to shine as brightly as it can. */
+const DUSK = { from: 0.35, to: 0.85 };
 /** Time each frame for working out a new surface, in milliseconds. */
 const SURVEY_BUDGET = 3;
 
@@ -53,6 +59,8 @@ interface Place {
   feet: Foot[];
   /** How high water stands, if there is any. */
   water: number | undefined;
+  /** How dark it is, from 0 by day to 1 at night. */
+  dark: number;
   /** What the player is holding over the jar. */
   hand?: Foot | undefined;
   /** The id of what is in hand. */
@@ -187,7 +195,7 @@ function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): C
       const key = [...Object.values(placementOf(item)), Math.round(looksAge(item) / 3_600_000)].join();
       let known = perches.get(id);
       if (known?.key !== key || known.layout !== layout || known.water !== water) {
-        known = { key, layout, water, perch: perchOn(item, layout.ground, seed, water) };
+        known = { key, layout, water, perch: perchOn(item, layout.ground, seed, water, rests.drinks) };
         perches.set(id, known);
       }
       if (known.perch) return known.perch;
@@ -272,6 +280,37 @@ function resting({ kind, seed, rests }: Extract<Visitor, { rests: unknown }>): C
   };
 }
 
+/** Sits in the moss. By day there is little of it to see. */
+function glowing({ seed, spot: [x, z] }: Extract<Visitor, { spot: unknown }>): Creature {
+  const group = new THREE.Group();
+  const light = createGlow(1, { halo: [0.5, 1, 0.36], heart: [0.86, 1, 0.62], size: 0.42 });
+  // The light is at its tail.
+  light.positions.setXYZ(0, -0.05, 0.02, 0);
+  group.add(part(glowWorm(seed), DULL), light.points);
+  group.rotation.y = (seed % 628) / 100;
+  let foot = 0;
+  return {
+    group,
+    rate: RATE.snail,
+    arrange({ surface }) {
+      foot = lay(surface, [[x, z]])[0]![1];
+    },
+    step(time, _, { dark, hand, water, shift }) {
+      const y = foot + shift(x, z);
+      group.position.set(x, y, z);
+      const covered = (water !== undefined && y < water) || (hand && Math.hypot(hand.x - x, hand.z - z) < hand.radius);
+      const beat = ((time + (seed % 89)) % SHINES) / DIMS;
+      const glow = covered ? 0 : ease(DUSK.from, DUSK.to, dark) * (beat < 1 ? 1 - 0.55 * Math.sin(beat * Math.PI) ** 2 : 1);
+      group.visible = !covered;
+      light.points.visible = glow > 0;
+      const before = light.glows.getX(0);
+      light.glows.setX(0, glow);
+      light.glows.needsUpdate = true;
+      return Math.abs(before - glow) > 0.002 ? "moving" : "still";
+    },
+  };
+}
+
 /** Changes when a plant does in a way that matters to a walker. */
 const keyOf = (items: readonly Item[]): string =>
   items
@@ -282,6 +321,8 @@ const keyOf = (items: readonly Item[]): string =>
 /** Draws today's visitors. They are kept apart from the items, so nothing the player does can touch them. */
 export class VisitorsView {
   readonly group = new THREE.Group();
+  /** How dark it is, from 0 by day to 1 at night. */
+  dark = 0;
   private creatures: { creature: Creature; next: number; since: number }[] = [];
   private place: Place | undefined;
   private key = "";
@@ -297,14 +338,24 @@ export class VisitorsView {
     this.ready = { key, layout, surface: yield* layingSurface(layout, items) };
   }
 
+  /** Where one of those shown is, or undefined when it is not to be seen. */
+  placeOf(at: number): THREE.Vector3 | undefined {
+    const group = this.creatures[at]?.creature.group;
+    return group?.visible ? group.position : undefined;
+  }
+
   /** Shows these visitors, already in their places. */
   show(visitors: readonly Visitor[]): void {
     for (const { creature } of this.creatures) {
-      creature.group.traverse((one) => one instanceof THREE.Mesh && (one.geometry as THREE.BufferGeometry).dispose());
+      creature.group.traverse((one) => {
+        if (one instanceof THREE.Mesh || one instanceof THREE.Points) (one.geometry as THREE.BufferGeometry).dispose();
+        // Every light has a material of its own.
+        if (one instanceof THREE.Points) (one.material as THREE.Material).dispose();
+      });
       this.group.remove(creature.group);
     }
     this.creatures = visitors.map((visitor) => ({
-      creature: "rests" in visitor ? resting(visitor) : walker(visitor),
+      creature: "rests" in visitor ? resting(visitor) : "walk" in visitor ? walker(visitor) : glowing(visitor),
       next: 0,
       since: -1,
     }));
@@ -324,6 +375,7 @@ export class VisitorsView {
     if (stirred || this.work || !this.place) changed = this.survey(state, layout, held) || changed;
     const place = this.place!;
     place.water = water;
+    place.dark = this.dark;
     let draw = false;
     for (const one of this.creatures) {
       if (time < one.next && !changed) continue;
@@ -351,7 +403,7 @@ export class VisitorsView {
     const done = (surface: Surface) => {
       this.key = key;
       this.work = this.ready = undefined;
-      this.place = { surface, layout, items, feet: feetOf(items), water: place?.water, hand, away: held?.id, shift: () => 0 };
+      this.place = { surface, layout, items, feet: feetOf(items), water: place?.water, dark: this.dark, hand, away: held?.id, shift: () => 0 };
       for (const { creature } of this.creatures) creature.arrange(this.place);
       return true;
     };

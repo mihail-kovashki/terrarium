@@ -42,7 +42,7 @@ When the save format changes, raise `SAVE_VERSION` in `src/sim/save.ts` and add 
 ## How to work
 
 - Tasks are GitHub Issues. Changes arrive as small pull requests, each about one thing.
-- Any number of pull requests can be open at once. Files for one plant, landscape or model can merge whenever their checks pass. The shared files (`main.ts`, `index.html`, `save.ts`, `items.ts`, `ground.ts`, `fit.ts`, `render/items.ts`, `picture.ts`) take turns: put the label `queued` on a pull request that touches them once it is ready. When none has the label `next`, the one queued longest takes it, brings itself up to date with main and merges. If main moves after the checks passed, merge main in and let them pass again. Both labels come off after merging.
+- Any number of pull requests can be open at once. When one is ready, put the label `queued` on it and do nothing more: the queue merges it in its turn, checked together with everything that came before. If it takes the label off, its comment says why. `docs/QUEUE.md` has the rest. Changes to `.github` are merged by hand.
 - Visual changes include a screenshot or short clip in the pull request.
 - To compare speed, draw the builds turn by turn in one session with the same jar. One build alone swings between 5 and 10 ms, so numbers from different sessions say nothing.
 - To tidy without changing anything, take pictures of the saved jars, the switches and the landscapes before and after, with the clock and chance held still, and compare them.

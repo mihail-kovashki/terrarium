@@ -24,10 +24,13 @@ import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
 import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
+import { createLately } from "./app/lately";
 import { createLook } from "./app/look";
 import { createHelp } from "./app/help";
+import { createCopyHint } from "./app/copyHint";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed, startsPlanted } from "./app/jarMenu";
+import { createNotice } from "./app/notice";
 import { offerNamed, offers } from "./app/offers";
 import { followOtherTabs } from "./app/otherTabs";
 import { createKeptViews } from "./app/keptViews";
@@ -60,7 +63,7 @@ import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
 import { blow, loadModels, setItemsWater } from "./render/shape";
 import { createShade } from "./render/shade";
-import { createStage } from "./render/stage";
+import { createStage, isDark } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
 import { letAge } from "./sim/growth";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
@@ -267,6 +270,9 @@ const itemBar = createItemBar({
 
 // What lives in the jar beside what the player placed. Each of these can be taken out by itself.
 
+/** What the player did to this jar of late that brings somebody. */
+const lately = createLately(state.seed);
+
 /** An aquarium is under water, so it has neither. */
 const dew = tryouts.on("dew") && vessel.water === undefined
   ? createDewAndMist({
@@ -276,7 +282,10 @@ const dew = tryouts.on("dew") && vessel.water === undefined
       items: itemsView,
       state,
       pick,
-      sprays: sounds.spray,
+      sprays() {
+        sounds.spray();
+        lately.mist();
+      },
       look: () => look.now,
       hour: () => day?.hour() ?? hourOf(new Date()),
     })
@@ -575,6 +584,7 @@ const watchLife = createWatchLife({
   done: arrange.refresh,
 });
 if (tryouts.on("grow")) watchLife.show();
+if (tryouts.on("copies")) createCopyHint(state);
 if (benched) {
   bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise: orbit.raise });
   refreshBar();
@@ -582,10 +592,19 @@ if (benched) {
 
 const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.matches) : undefined;
 
-// None of them can swim.
-const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, scene, time.skipped) : undefined;
+const waits = () => comeBack?.on ?? false;
+const notice = createNotice(orbit);
+/** What the player has built decides who and what turns up. */
+const invites = tryouts.on("guests");
 
-const life = tryouts.on("life") ? createLife({ state, items: itemsView, scene, orbit, waits: () => comeBack?.on ?? false, changed: autosave.changed }) : undefined;
+// None of them can swim.
+const visitors = (tryouts.on("visitors") || invites) && vessel.water === undefined
+  ? createVisitors(state, itemsView, scene, time.skipped, invites ? { lately: lately.now, dark: () => (isDark(look.now) ? 1 : (day?.night() ?? 0)), notice, waits } : undefined)
+  : undefined;
+
+const life = tryouts.on("life")
+  ? createLife({ state, items: itemsView, scene, notice, waits, lately: invites ? lately.now : undefined, changed: autosave.changed })
+  : undefined;
 
 /** Tools that can be seen at work. */
 const hands = tryouts.on("hands")

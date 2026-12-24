@@ -85,12 +85,17 @@ export function createOrbitCamera(
 
   /** Moves what the camera circles back into the jar, and the camera with it. */
   const shift = new THREE.Vector3();
+  const usual = vessel.rim - BELOW_RIM;
+  /** A trip may lead higher than the player's hand goes, to a flower that stands out of a low bowl. */
+  let highest = Math.max(usual, view.at.y);
   const stayInside = () => {
     const { target } = controls;
+    // From up there the way leads only down.
+    if (!trip) highest = Math.max(usual, Math.min(highest, target.y));
     const [x, z] = pullIn(vessel, target.x, target.z, vessel.innerRadius - MARGIN);
     shift.set(
       x - target.x,
-      THREE.MathUtils.clamp(target.y, LOWEST, vessel.rim - BELOW_RIM) - target.y,
+      THREE.MathUtils.clamp(target.y, LOWEST, highest) - target.y,
       z - target.z,
     );
     if (shift.lengthSq() < 1e-12) return;
@@ -115,6 +120,7 @@ export function createOrbitCamera(
     view: current,
     travel(to) {
       const from = current();
+      highest = Math.max(usual, to.at?.y ?? usual);
       // The short way round.
       const turn = (to.azimuth ?? from.azimuth) - from.azimuth;
       const azimuth = from.azimuth + Math.atan2(Math.sin(turn), Math.cos(turn));
