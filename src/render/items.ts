@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { FOLDED, settledAt, SETTLES_S } from "../sim/arrival";
 import { ageBetween, looksAge, MATURE_MS, stageAt } from "../sim/growth";
 import {
   findRoom,
@@ -130,6 +131,8 @@ export class ItemsView {
   water: number | undefined;
   /** While the player watches what grew while they were away: how each plant was when they left, and how far it is on its way from there, from 0 to 1. */
   private back: { ages: ReadonlyMap<number, number>; part: number } | undefined;
+  /** Plants that were just put in and are still opening, with the seconds since. Undoing and redoing gives back the same item, so it goes on from there. */
+  private readonly settling = new WeakMap<Item, number>();
   /** Things that are shown as another model than they are. */
   private poses: ReadonlyMap<number, string> = new Map();
   /** Where the next round of reshaping starts. */
@@ -201,6 +204,18 @@ export class ItemsView {
     if (part === undefined) this.back = undefined;
     else if (this.back) this.back.part = part;
     else this.back = { part, ages: new Map([...this.nodes].flatMap(([id, { plant }]) => (plant ? [[id, plant.shownAge]] : []))) };
+  }
+
+  /** Shows a plant that is taken in hand a little folded. Once it stands, it opens to its real age by itself. */
+  arrive(item: Item): void {
+    this.settling.set(item, 0);
+  }
+
+  /** The age a plant is drawn at first. */
+  private firstAge(item: Item): number {
+    const seconds = this.settling.get(item);
+    const age = looksAge(item);
+    return seconds === undefined ? age : ageBetween(age * FOLDED, age, settledAt(seconds));
   }
 
   /** Lets something that was put down without being carried be heard as well. */
@@ -302,6 +317,14 @@ export class ItemsView {
       if (left !== undefined && left < age) {
         plant.shownAge = ageBetween(left, age, this.back!.part);
         continue;
+      }
+      const settled = this.settling.get(item);
+      if (settled !== undefined) {
+        // Shaping it anew asks for a picture by itself. In between nothing has to be drawn, so the jar can rest.
+        if (item.id !== held) this.settling.set(item, settled + seconds);
+        plant.shownAge = this.firstAge(item);
+        if (settled < SETTLES_S) continue;
+        this.settling.delete(item);
       }
       const behind = age - plant.shownAge;
       // Ordinary growth is far slower than this, so it is simply followed.
@@ -552,7 +575,8 @@ export class ItemsView {
   }
 
   private add(item: Item): void {
-    const shape = itemShape(item.kind, item.seed, looksAge(item), item.model);
+    const age = this.firstAge(item);
+    const shape = itemShape(item.kind, item.seed, age, item.model);
     const geometry = shapeGeometry(shape);
     const { plain, shadow } = materialsFor(shape);
     const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(geometry, plain);
@@ -570,7 +594,7 @@ export class ItemsView {
       aloft: false,
       shape,
       moss: 0,
-      ...(isPlant(item.kind) && { plant: { geometry, shape, stage: stageAt(looksAge(item)), shownAge: looksAge(item) } }),
+      ...(isPlant(item.kind) && { plant: { geometry, shape, stage: stageAt(age), shownAge: age } }),
     });
   }
 

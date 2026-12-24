@@ -47,6 +47,10 @@ interface Options {
   plan(offer: Offer, item: Item, model?: string): boolean;
   /** Fetches models that may not be here yet. */
   fetch(models: readonly string[]): Promise<void>;
+  /** How old a new plant is when it comes, or nothing for one that starts from the seed. */
+  arrives?: ((kind: string) => number) | undefined;
+  /** Whether a new plant opens a little once it stands. */
+  unfolds?: (() => boolean) | undefined;
   /** Whether a press plants what is in hand and goes on holding it, instead of a click. */
   byHand: boolean;
   /** Called with how far something is pressed into the ground, and where. */
@@ -127,8 +131,15 @@ export function createArrangeTool(options: Options) {
   const frameBox = document.querySelector<HTMLElement>("#frame")!;
   /** A new item on its way into the jar, and whether it is over a place it can go. */
   let carried: { offer: Offer; item: Item; over: boolean; /** The shape somebody asked for, instead of any. */ model?: string | undefined } | undefined;
-  const takeUp = (offer: Offer, model?: string) =>
-    void (carried = { offer, item: nextItem(state, offer.kind, {}, model ? [model] : offer.models), over: false, model });
+  /** Something new, for the hand or straight for the jar. */
+  const fresh = (offer: Offer, wanted: Partial<Placement> = {}, model?: string): Item => {
+    const item = nextItem(state, offer.kind, wanted, model ? [model] : offer.models);
+    if (!options.arrives || !isPlant(item.kind)) return item;
+    item.age = options.arrives(item.kind);
+    if (options.unfolds?.()) view.arrive(item);
+    return item;
+  };
+  const takeUp = (offer: Offer, model?: string) => void (carried = { offer, item: fresh(offer, {}, model), over: false, model });
   let press: { x: number; y: number } | undefined;
   let planting: Planting | undefined;
   /** The finger that is looking for a place with what is in hand. It has no way to hover, so lifting it plants. */
@@ -402,7 +413,7 @@ export function createArrangeTool(options: Options) {
       settle();
       const added: Item[] = [];
       for (const { offer, x, z, model } of wanted) {
-        const item = nextItem(state, offer.kind, { x, z }, model ? [model] : offer.models);
+        const item = fresh(offer, { x, z }, model);
         const place = view.placeInHand(item, item);
         if (!place) continue;
         Object.assign(item, place);
@@ -417,7 +428,7 @@ export function createArrangeTool(options: Options) {
     },
     /** Puts a new item straight into the middle, for when there is no pointer to carry it with. */
     drop(offer: Offer) {
-      const item = nextItem(state, offer.kind, {}, offer.models);
+      const item = fresh(offer);
       Object.assign(item, view.placeAnywhere(item));
       carried = { offer, item, over: true };
       putDown();
