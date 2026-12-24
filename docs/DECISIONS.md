@@ -566,7 +566,18 @@ Something is told once in twenty hours at most and the same news again after thr
 
 With the switch `residents`, `src/sim/residents.ts` says what a small figure does at which hour. The hedgehog sleeps by day and has its lantern lit from dusk, the mouse is out with its stick by day and reads in the evening, and the frog fishes in the morning and late afternoon. The tortoise is out while it is warm and rests in its shell at noon and at night. Only a figure that the player chose with "Lives here" changes, and only after an hour or more away.
 
-It keeps its spot, turn and size. The save has it as the player put it, and what it was last found doing is kept beside the save, in the browser. In the hand it is as the player put it again. Where another pose has no room, it stays as it is. A mouse at its tea belongs on a chair and a frog under its leaf may have no water before it, so those two always stay as they are.
+Nobody walks while the player watches. They are found somewhere after an hour or more away. Three things make somebody you know out of them, and the coordinator agreed to each on 2026-12-24:
+
+- **A place of its own at dusk.** The hedgehog takes its lantern to a door, the mouse reads where there is light, and each keeps that place from then on. The hedgehog's lantern is a light too, so the two end up together. The place is only picked anew when what it is beside was moved or the place is no longer free.
+- **A look at what is new.** From some hours until three days after something was planted, one of them stands before it, once for each plant and not more often than every day and a half.
+- **Tracks** in snow and sand, from home to where it stands. They are thin shapes on the ground (`src/render/tracks.ts`), not part of it, and are gone when it is home again.
+
+This changes a promise, for figures with "Lives here" and only for them: such a figure may be seen elsewhere than where it was put, and the button says so. The save still has its home, turn and size as the player left them, so an old jar opens the same everywhere. What it was last found doing and where is kept beside the save, in the browser. Nobody stands in a plant, on another thing, in water or on a steep slope (`Room` in `src/sim/whereabouts.ts`), and where there is no good place it stays at home. In a jar with water nobody goes anywhere.
+
+Whoever takes such a figure in hand takes it from where it is seen. If it is only chosen and let go again, its home stays. If it is moved, that is its home now. Undo brings it back to where it was picked up. In the hand it is as the player put it again. Where another pose has no room, it stays as it is. A mouse at its tea belongs on a chair and a frog under its leaf may have no water before it, so those two always stay as they are.
+
+Coming back may tell of a new place once, and of a look at a plant. The last picture of a jar's story shows them where they like to be at dusk. They never want anything and are never sad.
+
 Who and what comes also keeps to the season that the player picked. Damselflies, butterflies and glow-worms come in spring and summer, and in winter only a moth is about. Mushrooms, wild flowers, fallen leaves and snails do not turn up in winter either, and no line says that a flower opened. When the player turns to another season, the visitors are chosen again halfway there. What had come by itself before stays. `seasonFelt` in `src/render/seasons.ts` says what a season means in a landscape: the tropics are warm all year, and a winter without snow or frost counts as autumn.
 
 ## A jar from before an update is kept as it was

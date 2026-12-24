@@ -318,6 +318,7 @@ const found = makeExtras(tryouts, {
   hour: () => day?.hour() ?? hourOf(new Date()),
   covers,
   dragging: () => arrange.dragging || ground.dragging,
+  atDusk: () => residents?.atDusk() ?? state,
   putDown() {
     settle();
     ground.shape(false);
@@ -664,6 +665,7 @@ comeBack = tryouts.on("return")
           }
         : undefined,
       heard: tryouts.on("sounds") ? moments : undefined,
+      folk: () => residents?.news() ?? [],
       picture() {
         renderer.render(scene, orbit.camera);
         const copy = document.createElement("canvas");
@@ -704,7 +706,7 @@ const life = tryouts.on("life")
   : undefined;
 
 const residents = tryouts.on("residents")
-  ? createResidents({ state, items: itemsView, away, hour: () => day?.hour() ?? hourOf(new Date()), fetch: loadModels })
+  ? createResidents({ state, items: itemsView, away, hour: () => day?.hour() ?? hourOf(new Date()), fetch: loadModels, look: () => look.now, scene, notice, pick })
   : undefined;
 
 /** Tools that can be seen at work. */
