@@ -3,12 +3,12 @@ name: Queue
 # Merges pull requests that carry the label `queued`, one at a time, the one that got it first before the others.
 # Each is checked as it will be on main, and only merged when that passes. docs/QUEUE.md says how to use and stop it.
 on:
-  # This runs what is on main, never what a pull request changes about it.
-  pull_request_target:
-    types: [labeled]
   # Something merged by hand may have opened the way.
   push:
     branches: [main]
+  # A new label can't start it: that would need `pull_request_target`, which GitHub blocks in public repositories to protect them. So it looks by itself.
+  schedule:
+    - cron: "*/10 * * * *"
   # After each merge it starts itself again.
   workflow_dispatch:
 
@@ -20,7 +20,6 @@ concurrency:
 
 jobs:
   pick:
-    if: github.event_name != 'pull_request_target' || github.event.label.name == 'queued'
     runs-on: ubuntu-latest
     permissions:
       # For the branch `queue/trial`, and the label and the comment when there is a conflict.
