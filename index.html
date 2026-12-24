@@ -165,6 +165,7 @@
         <h2 id="pages-title" aria-live="polite"></h2>
         <p id="pages-note"></p>
         <textarea id="pages-words" aria-label="Your words" placeholder="A few words…"></textarea>
+        <button id="pages-save" type="button" hidden>Save its story as a picture</button>
       </div>
       <div id="pages-strip" role="group" aria-label="Pages"></div>
       <button id="pages-close" type="button" aria-label="Back to the jar" title="Back to the jar (Esc)">
@@ -199,18 +200,25 @@
     <dialog id="help" aria-label="Keys"></dialog>
     <div id="photo-frame" hidden><p id="photo-caption" hidden></p></div>
     <div id="photo" class="bar" role="toolbar" aria-label="Taking a picture" hidden>
-      <label title="How soft everything is that is nearer or further than the focus. Click in the jar to set the focus">Soft <input id="photo-blur" type="range" min="0" max="1" step="0.01" value="0.35" /></label>
-      <span class="divider"></span>
-      <button type="button" data-frame="free">Free</button>
-      <button type="button" data-frame="square">Square</button>
-      <button type="button" data-frame="portrait">Portrait</button>
-      <button type="button" data-frame="card" title="With a paper border, and the jar's name and age">Postcard</button>
+      <label id="photo-light-label" title="The hour of the day in the picture. The jar itself keeps its own" hidden>Light <input id="photo-light" type="range" min="0" max="24" step="0.1" aria-label="Hour of the day" /></label>
+      <span class="shapes">
+        <button type="button" data-frame="square">Square</button>
+        <button type="button" data-frame="portrait">Portrait</button>
+        <button type="button" data-frame="card" title="With a paper border, and the jar's name and age">Postcard</button>
+      </span>
       <input id="photo-name" type="text" maxlength="40" placeholder="Name this jar" aria-label="Name of the jar" hidden />
-      <span class="divider"></span>
-      <button id="photo-save" type="button" title="Save a large picture (Enter)">Save</button>
-      <button id="photo-film" type="button" title="A few seconds of this jar, to keep or send" hidden>Film</button>
-      <button id="photo-copy" type="button" title="Copy the picture, to paste it somewhere">Copy</button>
-      <button id="photo-done" type="button" title="Back to the jar (Esc)">Done</button>
+      <span class="ends">
+        <button id="photo-send" type="button" title="Send the picture to someone" hidden>Send</button>
+        <button id="photo-save" type="button" title="Save a large picture (Enter)">Save</button>
+        <button id="photo-more" type="button" aria-expanded="false" aria-controls="photo-rest">More</button>
+        <button id="photo-done" type="button" title="Back to the jar (Esc)">Done</button>
+      </span>
+      <div id="photo-rest" hidden>
+        <label title="How soft everything is that is nearer or further than the focus. Click in the jar to set the focus">Soft <input id="photo-blur" type="range" min="0" max="1" step="0.01" value="0.35" /></label>
+        <button type="button" data-frame="free" title="All of the window">No frame</button>
+        <button id="photo-film" type="button" title="A few seconds of this jar, to keep or send" hidden>Film</button>
+        <button id="photo-copy" type="button" title="Copy the picture, to paste it somewhere">Copy</button>
+      </div>
       <p id="photo-message" role="status"></p>
     </div>
     <div id="film-screen" hidden></div>
@@ -258,6 +266,9 @@
         <summary title="Keep a copy of this jar, or open one">Jar</summary>
         <div role="group" aria-label="This jar" hidden>
           <button id="remember" type="button" title="How it looked after a day, a week, a month and a year, with room for your own words">What it remembers</button>
+        </div>
+        <div role="group" aria-label="Show it to somebody">
+          <button id="take-picture" type="button" title="A picture or a postcard of this jar, to keep or send (P)">Take a picture to send</button>
         </div>
         <div role="group" aria-label="Jars">
           <button id="new-jar" type="button" title="Choose a landscape and start with fresh ground. This jar is kept.">New jar</button>

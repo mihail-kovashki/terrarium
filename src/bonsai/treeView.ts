@@ -1,9 +1,12 @@
 import * as THREE from "three";
-import { MATERIALS } from "../render/shape";
-import { bonsaiShape, type BonsaiShape } from "../sim/bonsai/shape";
+import { bonsaiShape, putBack, type BonsaiShape } from "../sim/bonsai/shape";
+import type { Bonsai } from "../sim/bonsai/keep";
+import { HABITS } from "../sim/bonsai/kinds";
 import { beyond, collarOf, growLimbs, LEAST_TRUNK, radiusAt, STEP, type Deed, type Limb } from "../sim/bonsai/tree";
 import { lerp } from "../sim/math";
+import { createLitter, type Place } from "./litter";
 import { createWood } from "./wood";
+import { hangs, yearShadow } from "./year";
 
 /** A place on the tree that the pointer is on. */
 export interface Spot {
@@ -53,11 +56,22 @@ function upload(geometry: THREE.BufferGeometry, name: "position" | "normal" | "c
 export type TreeView = ReturnType<typeof createTreeView>;
 
 /** Draws the tree, finds what the pointer is on, and lets fall what was cut. */
-export function createTreeView(seed: number, foot: THREE.Vector3) {
+export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, stands: Place) {
+  const { foot } = stands;
   const group = new THREE.Group();
   group.position.copy(foot);
-  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), createWood());
+  /** Of the leaves, from 0 for spring to 4, with summer for a tree that is the same all year. */
+  const year = { value: 1 };
+  const wood = createWood(year);
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), wood);
   mesh.castShadow = mesh.receiveShadow = true;
+  const shadow = HABITS[kind].sheds ? yearShadow(year) : undefined;
+  if (shadow) mesh.customDepthMaterial = shadow;
+  const litter = HABITS[kind].sheds ? createLitter(seed, stands) : undefined;
+  if (litter) {
+    litter.show(year.value);
+    group.add(litter.mesh);
+  }
   group.add(mesh);
   // Large enough for any tree, so that nobody has to measure it again and again.
   const bounds = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 2.2);
@@ -120,7 +134,11 @@ export function createTreeView(seed: number, foot: THREE.Vector3) {
   /** What is seen at this place on the screen. */
   const seen = (x: number, y: number, camera: THREE.Camera, width: number, height: number) => {
     raycaster.setFromCamera(pointer.set((x / width) * 2 - 1, 1 - (y / height) * 2), camera);
-    const hit = raycaster.intersectObject(mesh, false)[0];
+    // Leaves that have fallen are still in the shape, but nobody sees them.
+    const hit = raycaster.intersectObject(mesh, false).find(({ face }) => {
+      const late = shape ? -shape.grain[face!.a * 4 + 3]! : 0;
+      return late <= 0 || hangs(late, year.value);
+    });
     if (!hit || !shape) return undefined;
     return { limb: shape.owner[hit.face!.a]!, from: shape.along[hit.face!.a]!, distance: hit.distance };
   };
@@ -145,32 +163,29 @@ export function createTreeView(seed: number, foot: THREE.Vector3) {
     },
     show(deeds: readonly Deed[], age: number) {
       now = age;
-      limbs = growLimbs(seed, deeds, age);
-      shape = bonsaiShape(limbs, seed, age);
+      limbs = growLimbs(seed, deeds, age, undefined, kind);
+      shape = bonsaiShape(limbs, seed, age, 0, undefined, kind);
       draw();
     },
     /** Shows only one limb anew, with all that stands on it, after it was bent. Nothing else may have changed. */
     showBent(deeds: readonly Deed[], name: string, age: number) {
       now = age;
-      const part = growLimbs(seed, deeds, now, name);
+      const part = growLimbs(seed, deeds, now, name, kind);
       const [first, from] = [limbs.findIndex((limb) => limb.name === name), part.findIndex((limb) => limb.name === name)];
       if (!shape || first < 0 || from < 0) return;
-      const moved = bonsaiShape(part, seed, now, from, shape.crown);
-      const [vertex, corner] = [shape.starts[first * 2]!, shape.starts[first * 2 + 1]!];
-      const count = part.length - from;
-      // Wire that was just put on makes it larger, and then everything has to be laid out anew.
-      const fits = shape.starts[(first + count) * 2] === vertex + moved.owner.length && shape.starts[(first + count) * 2 + 1] === corner + moved.indices.length;
-      if (!fits) {
-        limbs = growLimbs(seed, deeds, now);
-        shape = bonsaiShape(limbs, seed, now, 0, shape.crown);
-      } else {
-        shape.positions.set(moved.positions, vertex * 3);
-        shape.normals.set(moved.normals, vertex * 3);
-        shape.colors.set(moved.colors, vertex * 3);
-        shape.indices.set(moved.indices.map((i) => i + vertex), corner);
-        for (let i = 0; i < count; i++) limbs[first + i]!.path = part[from + i]!.path;
+      const moved = bonsaiShape(part, seed, now, from, shape.crown, kind);
+      shape = putBack(shape, moved, first);
+      for (let i = 0; i < part.length - from; i++) {
+        const { path, wiredAt } = part[from + i]!;
+        Object.assign(limbs[first + i]!, { path, wiredAt });
       }
       draw();
+    },
+    /** Where in the year its leaves are, from 0 for spring to 4. */
+    set year(value: number) {
+      if (!litter || value === year.value) return;
+      year.value = value;
+      litter.show(value);
     },
     mark,
     /** Lights up some limbs, or all beyond a place, from 0 for not at all to 1. */
@@ -181,6 +196,9 @@ export function createTreeView(seed: number, foot: THREE.Vector3) {
     dispose() {
       this.sweep();
       mesh.geometry.dispose();
+      wood.dispose();
+      shadow?.dispose();
+      litter?.dispose();
     },
 
     /** The place on the tree that is meant by the pointer. Leaves mean the twig that carries them, or what that stands on. */
@@ -249,11 +267,13 @@ export function createTreeView(seed: number, foot: THREE.Vector3) {
       const positions: number[] = [];
       const normals: number[] = [];
       const colors: number[] = [];
+      const grain: number[] = [];
       const own = kept.map((v) => {
         let name = names.get(v);
         if (name === undefined) {
           names.set(v, (name = names.size));
           for (const [to, of] of [[positions, shape!.positions], [normals, shape!.normals], [colors, shape!.colors]] as const) to.push(of[v * 3]!, of[v * 3 + 1]!, of[v * 3 + 2]!);
+          grain.push(...shape!.grain.subarray(v * 4, v * 4 + 4));
         }
         return name;
       });
@@ -261,12 +281,17 @@ export function createTreeView(seed: number, foot: THREE.Vector3) {
       geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
       geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
       geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+      geometry.setAttribute("grain", new THREE.Float32BufferAttribute(grain, 4));
       geometry.setIndex(own);
       geometry.computeBoundingBox();
       const middle = geometry.boundingBox!.getCenter(new THREE.Vector3());
       const size = geometry.boundingBox!.getSize(new THREE.Vector3());
       geometry.translate(-middle.x, -middle.y, -middle.z);
-      const piece = new THREE.Mesh(geometry, MATERIALS.plain);
+      // The foot of a leaf goes with it.
+      const feet = geometry.getAttribute("grain");
+      for (let v = 0; v < feet.count; v++) if (feet.getW(v) < 0) feet.setXYZ(v, feet.getX(v) - middle.x, feet.getY(v) - middle.y, feet.getZ(v) - middle.z);
+      const piece = new THREE.Mesh(geometry, wood);
+      if (shadow) piece.customDepthMaterial = shadow;
       piece.castShadow = true;
       piece.position.copy(middle);
       group.add(piece);

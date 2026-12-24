@@ -88,7 +88,7 @@ describe("names in a sentence", () => {
       return nameOf(items[0]!, items);
     };
     expect(["fern", "poppy", "cactus", "meadow-daisy", "moss", "cherry", "saguaro"].map(names)).toEqual([
-      "one of the ferns", "one of the poppies", "one of the barrel cacti", "some of the daisies", "some of the moss", "one of the cherry trees", "one of the column cacti",
+      "a fern", "a poppy", "a barrel cactus", "some daisies", "the moss", "a cherry tree", "a column cactus",
     ]);
   });
 

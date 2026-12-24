@@ -57,6 +57,16 @@ export function createViews(options: Options) {
     column.classList.toggle("open", open);
     fold.setAttribute("aria-expanded", String(open));
   });
+  // Like any menu, it closes when the player turns to something else.
+  window.addEventListener(
+    "pointerdown",
+    ({ target }) => {
+      if (column.contains(target as Node)) return;
+      column.classList.remove("open");
+      fold.setAttribute("aria-expanded", "false");
+    },
+    { capture: true },
+  );
 
   canvas.addEventListener("dblclick", (event) => {
     if (!options.free()) return;

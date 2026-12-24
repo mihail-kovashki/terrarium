@@ -8,6 +8,39 @@
   font: 400 14px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
 }
 
+/* The season of a tree that has any, at the edge and in the middle of the height, out of the way of the crown. */
+#season:not([hidden]) {
+  position: fixed;
+  top: 56px;
+  right: 16px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px;
+}
+
+#season button {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #5d5b4f;
+  font: 400 14px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  text-align: right;
+  cursor: pointer;
+}
+
+#season button:hover {
+  background: #f6f2e880;
+}
+
+#season button[aria-pressed="true"] {
+  background: #f6f2e8c8;
+}
+
+#season button:focus-visible {
+  outline: 2px solid #6c7f58;
+}
+
 #words {
   bottom: 88px;
   left: 50%;
@@ -62,7 +95,7 @@
 }
 
 .pictures[hidden],
-body:has(.pictures:not([hidden])) :is(.bar, #words, #again) {
+body:has(.pictures:not([hidden])) :is(.bar, #words, #again, #season) {
   display: none;
 }
 
@@ -142,6 +175,17 @@ body:has(.pictures:not([hidden])) :is(.bar, #words, #again) {
 
 /* All of it shows on a phone too, in two rows. */
 @media (max-width: 720px) {
+  #season:not([hidden]) {
+    top: 52px;
+    right: 50%;
+    translate: 50% 0;
+    grid-template-columns: repeat(4, auto);
+  }
+
+  #season button {
+    padding: 8px 12px;
+  }
+
   .bar {
     flex-wrap: wrap;
     justify-content: center;
@@ -161,6 +205,28 @@ body:has(.pictures:not([hidden])) :is(.bar, #words, #again) {
   }
 
   #words {
-    bottom: 130px;
+    bottom: 146px;
+  }
+}
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  :is(.bar, #season, .pictures .does) button,
+  #again {
+    min-height: 44px;
+  }
+
+  /* The place that was tapped last counts as pointed at, and would hide which tool is chosen. */
+  .bar button[aria-pressed="true"]:hover:not(:disabled) {
+    background: #6c7f58;
+  }
+
+  #back {
+    top: 8px;
+    padding: 12px 0;
+  }
+
+  #again {
+    top: 8px;
   }
 }

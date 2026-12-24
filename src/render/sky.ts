@@ -6,6 +6,9 @@ const SHAPES = { none: 0, hills: 1, peaks: 2, trees: 3, dunes: 4, sea: 5 } as co
 
 const WHOLE = new THREE.Vector4(0, 0, 1, 1);
 
+/** How far down the camera looks at first, for which every horizon was drawn. */
+const USUAL_TILT = 0.35;
+
 export interface Sky {
   mesh: THREE.Mesh;
   /** Only changes numbers, so it is quick enough for every frame. */
@@ -164,12 +167,16 @@ export function createSky(): Sky {
   mesh.frustumCulled = false;
   mesh.renderOrder = 100;
   const size = new THREE.Vector2();
+  const back = new THREE.Vector3();
   mesh.onBeforeRender = (renderer, _scene, camera) => {
     renderer.getDrawingBufferSize(size);
-    const { x, y, z } = camera.position;
-    const down = Math.atan2(y - 1.15, Math.hypot(x, z));
+    // Back along the way it looks, so that moving the view aside or up takes the horizon along with the jar.
+    back.setFromMatrixColumn(camera.matrixWorld, 2);
+    const down = Math.asin(THREE.MathUtils.clamp(back.y, -1, 1)) - USUAL_TILT;
+    // From low down it would sink below the jar, as if it were in front of the table.
     // A camera that draws a small picture in a corner of the canvas says itself how wide that is for its height.
-    uniforms.view.value.set((camera.userData.wide as number | undefined) ?? size.x / size.y, Math.atan2(x, z) / -(Math.PI * 2), (down - 0.35) * 0.9);
+    const wide = (camera.userData.wide as number | undefined) ?? size.x / size.y;
+    uniforms.view.value.set(wide, Math.atan2(back.x, back.z) / -(Math.PI * 2), down * (down > 0 ? 0.9 : 0.12));
     // A picture shows only what is inside its frame, and that has to be what was there on the screen.
     uniforms.part.value.copy((camera.userData.part as THREE.Vector4 | undefined) ?? WHOLE);
   };

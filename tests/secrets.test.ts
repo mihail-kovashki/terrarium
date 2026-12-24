@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SECRETS } from "../src/app/extras/secrets";
 import { LANDSCAPES, landscapeOf } from "../src/landscape";
 import { DAY_MS } from "../src/sim/growth";
-import { deepVisitor, farLight, inBed, isShower, ringClosed, shootingStar, sinceFullMoon, smoking, spawning, tentLight } from "../src/sim/secrets";
+import { deepVisitor, farLight, footprints, inBed, isShower, ringClosed, shootingStar, sinceFullMoon, smoking, spawning, tentLight } from "../src/sim/secrets";
 
 const MINUTE = 60_000;
 /** A quarter of an hour in steps of a tenth of a second. */
@@ -65,6 +65,12 @@ describe("secrets (see docs/SECRETS.md)", () => {
     expect(falls(60, false)).toBe(12);
     expect(falls(60, true)).toBe(90);
     expect([isShower(12, 13), isShower(8, 12), isShower(12, 24)]).toEqual([true, true, false]);
+  });
+
+  it("leave footprints on one morning in three, until the snow covers them", () => {
+    expect([0, 1, 2, 3].map((day) => footprints(20_000 * 3 + day, 7))).toEqual([1, 0, 0, 1]);
+    expect([5, 9, 12, 20].map((hour) => footprints(3, hour))).toEqual([0, 1, 0, 0]);
+    expect(footprints(3, 10.5)).toBeLessThan(0.4);
   });
 
   it("belong only to landscapes that are new, so that no older jar has one", () => {

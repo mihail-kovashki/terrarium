@@ -20,10 +20,13 @@ import { FLOOR, fromCore, pullIn } from "../sim/vessel";
 import { createEdit } from "./edit";
 import type { Clipboard } from "./clipboard";
 import type { Offer } from "./offers";
-import { heldAbove, type Picker } from "./pointer";
+import { heldAbove, slopOf, type Picker } from "./pointer";
 
 /** Movement smaller than this, in pixels, is a click and not a drag. */
-const CLICK_SLOP = 4;
+/** A frame smaller than this, in pixels, does not show yet. */
+const LEAST_FRAME = 4;
+/** A finger that lifts within so many milliseconds pointed at a spot and did not look first where the thing in hand is. */
+const TAP_MS = 250;
 
 /** How long the pointer rests on a thing that was just put down before its bar comes, in milliseconds. */
 const LINGER = 450;
@@ -141,7 +144,7 @@ export function createArrangeTool(options: Options) {
     return item;
   };
   const takeUp = (offer: Offer, model?: string) => void (carried = { offer, item: fresh(offer, {}, model), over: false, model });
-  let press: { x: number; y: number } | undefined;
+  let press: { x: number; y: number; at: number } | undefined;
   let planting: Planting | undefined;
   /** The finger that is looking for a place with what is in hand. It has no way to hover, so lifting it plants. */
   let aiming: number | undefined;
@@ -239,7 +242,7 @@ export function createArrangeTool(options: Options) {
       width: `${right - left}px`,
       height: `${bottom - top}px`,
     });
-    frameBox.hidden = right - left + bottom - top < CLICK_SLOP;
+    frameBox.hidden = right - left + bottom - top < LEAST_FRAME;
     const box = canvas.getBoundingClientRect();
     return state.items.flatMap((item) => {
       point.set(item.x, view.footOf(item) + 0.08, item.z).project(options.camera);
@@ -276,10 +279,10 @@ export function createArrangeTool(options: Options) {
   /** The side of the jar that is seen, as an angle around it. */
   const sideSeen = () => Math.atan2(options.camera.position.x - vessel.view.at.x, options.camera.position.z - vessel.view.at.z);
 
-  const carry = (event: PointerEvent) => {
+  const carry = (event: PointerEvent, offset = heldAbove(event)) => {
     if (!carried) return;
     const { item } = carried;
-    const spot = event.target === canvas ? ground(event, item, 0, heldAbove(event)) : undefined;
+    const spot = event.target === canvas ? ground(event, item, 0, offset) : undefined;
     const near = !!spot && fromCore(vessel, spot.x, spot.z) < vessel.innerRadius + 0.8;
     // What has a face looks at whoever puts it down, also after the jar was turned.
     const turn = turnTowards(item, sideSeen()) ?? item.turn;
@@ -473,7 +476,7 @@ export function createArrangeTool(options: Options) {
 
     /** Returns whether the press landed on an item and is now ours. */
     press(event: PointerEvent): boolean {
-      press = { x: event.clientX, y: event.clientY };
+      press = { x: event.clientX, y: event.clientY, at: event.timeStamp };
       if (carried) {
         // A finger has not moved over the jar before it lands there.
         if (!planting) carry(event);
@@ -553,7 +556,7 @@ export function createArrangeTool(options: Options) {
       // The release happened somewhere we could not see it.
       if (event.buttons === 0) return settle();
       const travel = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
-      if (!drag.moving && travel < CLICK_SLOP) return;
+      if (!drag.moving && travel < slopOf(event)) return;
       if (!drag.moving) {
         edit.finish();
         // What is dragged is what was chosen, or else what was grabbed.
@@ -595,7 +598,7 @@ export function createArrangeTool(options: Options) {
       const cancelled = event.type === "pointercancel";
       if (event.button !== 0 && !cancelled) return;
       const still =
-        press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < CLICK_SLOP;
+        press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < slopOf(event);
       if (planting) {
         if (event.pointerId !== planting.pointer) return;
         if (cancelled) {
@@ -610,6 +613,7 @@ export function createArrangeTool(options: Options) {
         carried = undefined;
         show();
       } else if (carried) {
+        if (still && press && event.pointerType === "touch" && event.timeStamp - press.at < TAP_MS) carry(event, [0, 0]);
         // Either dragged here from the bar, or clicked. A drag on the canvas turned the camera.
         if (!cancelled && event.target === canvas && carried.over && (still || !press || event.pointerId === aiming)) putDown(event.shiftKey);
       } else if (frame && event.pointerId === frame.pointer) settle();
