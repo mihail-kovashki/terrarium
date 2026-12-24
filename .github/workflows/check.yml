@@ -4,6 +4,12 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The queue checks what main would become.
+  workflow_call:
+    inputs:
+      commit:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -17,6 +23,8 @@ jobs:
         node: ["20.11.1", "24"]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
       # A link to the installed packages was committed once, and broke every clone that pulled it.
       - name: Installed packages stay out of git
         run: test -z "$(git ls-files node_modules)"
@@ -43,6 +51,8 @@ jobs:
         engine: [firefox, webkit]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
