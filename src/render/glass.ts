@@ -197,6 +197,90 @@ const RAIN = /* glsl */ `
 #endif
 `;
 
+/**
+ * Glass is black, so all there is to see of it is what it mirrors: the room and the lamps. That is the part of
+ * three.js's own material that is left here, by the same formulas. The whole of it is several times as long, and
+ * the two walls cover most of the screen.
+ */
+const GLASS = /* glsl */ `
+  varying vec3 vViewPosition;
+  uniform float roughness;
+  uniform sampler2D dfgLUT;
+  #include <common>
+  #include <envmap_common_pars_fragment>
+  #include <envmap_physical_pars_fragment>
+  #include <lights_pars_begin>
+  #include <normal_pars_fragment>
+  #ifdef NEAR
+    ${DROPS}
+    ${DEW_FUNCTIONS}
+  #endif
+  /** What a surface that mirrors 4 % of the light from straight ahead shows of one lamp. */
+  vec3 shineOf(IncidentLight light, vec3 normal, vec3 eye, float dotNV, float rough) {
+    vec3 middle = normalize(light.direction + eye);
+    float dotNL = saturate(dot(normal, light.direction));
+    float dotNH = saturate(dot(normal, middle));
+    float a2 = pow4(rough);
+    float gv = dotNL * sqrt(a2 + (1.0 - a2) * pow2(dotNV));
+    float gl = dotNV * sqrt(a2 + (1.0 - a2) * pow2(dotNL));
+    float spread = RECIPROCAL_PI * a2 / pow2(pow2(dotNH) * (a2 - 1.0) + 1.0);
+    return dotNL * light.color * F_Schlick(vec3(0.04), 1.0, saturate(dot(eye, middle))) * (0.5 / max(gv + gl, EPSILON) * spread);
+  }
+  void main() {
+    vec3 normal = normalize(vNormal);
+    vec3 eye = normalize(vViewPosition);
+    vec3 bend = max(abs(dFdx(normal)), abs(dFdy(normal)));
+    float rough = min(max(roughness, 0.045) + max(max(bend.x, bend.y), bend.z), 1.0);
+    float dotNV = saturate(dot(normal, eye));
+    vec2 dfg = textureLod(dfgLUT, vec2(rough, dotNV), 0.0).rg;
+    float whole = dfg.x + dfg.y;
+
+    vec3 totalSpecular = vec3(0.0);
+    IncidentLight directLight;
+    #if NUM_DIR_LIGHTS > 0
+      #pragma unroll_loop_start
+      for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
+        getDirectionalLightInfo( directionalLights[ i ], directLight );
+        totalSpecular += shineOf( directLight, normal, eye, dotNV, rough );
+      }
+      #pragma unroll_loop_end
+    #endif
+    #if NUM_POINT_LIGHTS > 0
+      #pragma unroll_loop_start
+      for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+        if ( pointLights[ i ].color != vec3( 0.0 ) ) {
+          getPointLightInfo( pointLights[ i ], - vViewPosition, directLight );
+          totalSpecular += shineOf( directLight, normal, eye, dotNV, rough );
+        }
+      }
+      #pragma unroll_loop_end
+    #endif
+    totalSpecular *= 1.0 + 0.04 * (1.0 / whole - 1.0);
+    #ifdef USE_ENVMAP
+      float once = 0.04 * dfg.x + dfg.y;
+      float again = 0.04 + 0.96 * 0.047619;
+      // The light of the sky is mirrored as well, as far as a landscape gives it a colour.
+      vec3 mirrored = getIBLRadiance(eye, normal, rough) + getIndirectLightRadiance(reflect(-eye, normal), normal, rough);
+      totalSpecular += mirrored * once * (1.0 + again * (1.0 - whole) / (1.0 - (1.0 - whole) * again));
+    #endif
+
+    float density = 0.05 + 0.6 * pow(1.0 - abs(dot(normal, eye)), 3.5);
+    // Blending happens after colours are encoded for the screen, so a
+    // reflection covers what is behind it instead of being added to it.
+    float strength = max(max(totalSpecular.r, totalSpecular.g), totalSpecular.b);
+    float shine = 1.0 - exp(-2.6 * strength);
+    float cover = density + shine * (1.0 - density);
+    vec3 glint = totalSpecular / max(strength, 1e-4);
+    gl_FragColor = vec4(mix(tint, glint, shine / cover), cover);
+    #ifdef NEAR
+      ${DEW_ON_GLASS}
+      ${RAIN}
+    #endif
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
 function createMaterial(side: THREE.Side): THREE.Material {
   const material = new THREE.MeshStandardMaterial({
     color: "#000000",
@@ -211,25 +295,7 @@ function createMaterial(side: THREE.Side): THREE.Material {
     shader.uniforms.rain = rain;
     Object.assign(shader.uniforms, dewUniforms);
     shader.vertexShader = shader.vertexShader.replace("void main() {", "varying vec3 onGlass;\nvoid main() {\n  onGlass = position;");
-    shader.fragmentShader = shader.fragmentShader
-      // Black glass scatters no light, so what the room sheds on it from all around is not worth looking up.
-      .replace("#include <lights_fragment_maps>", THREE.ShaderChunk.lights_fragment_maps.replace("irradiance += getIBLIrradiance( geometryNormal );", ""))
-      .replace("void main() {", `uniform vec3 tint;\n${DROPS}\n${side === THREE.FrontSide ? DEW_FUNCTIONS : ""}\nvoid main() {`)
-      .replace(
-        "#include <opaque_fragment>",
-        /* glsl */ `
-        float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));
-        float density = 0.05 + 0.6 * pow(1.0 - facing, 3.5);
-        // Blending happens after colours are encoded for the screen, so a
-        // reflection covers what is behind it instead of being added to it.
-        float strength = max(max(totalSpecular.r, totalSpecular.g), totalSpecular.b);
-        float shine = 1.0 - exp(-2.6 * strength);
-        float cover = density + shine * (1.0 - density);
-        vec3 glint = totalSpecular / max(strength, 1e-4);
-        gl_FragColor = vec4(mix(tint, glint, shine / cover), cover);
-        ${side === THREE.FrontSide ? DEW_ON_GLASS + RAIN : ""}
-        `,
-      );
+    shader.fragmentShader = `uniform vec3 tint;\n${side === THREE.FrontSide ? "#define NEAR\n" : ""}${GLASS}`;
   };
   // Neither shows on the far wall.
   return side === THREE.FrontSide ? leanly(material, { RAINY: when(() => rain.value.x > 0), DEWY: when(() => dewUniforms.dewShown.value > 0) }) : material;
