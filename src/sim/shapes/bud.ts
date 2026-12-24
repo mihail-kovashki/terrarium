@@ -3,6 +3,7 @@ import type { ItemKind } from "../items";
 import { createRandom } from "../random";
 import { SPECIES } from "../species";
 import { youngCaps } from "./caps";
+import { FLOWER_BUDS } from "./flowerBuds";
 import { bend, between, blade, ease, GOLDEN, lathe, lerp, tube } from "./kit";
 import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "./shape";
 
@@ -30,7 +31,12 @@ export function budShape({ what, plant, seed }: Find, part: number): Shape {
   const random = createRandom(seed);
   const form = formOf(plant);
   if (what === "mushrooms" || form === "caps") youngCaps(shape, random, plant === "toadstool", part);
-  else if (what === "flower") bud(shape, random, petalsOf(plant, seed), part);
+  else if (what === "flower") {
+    const own = plant === null ? undefined : FLOWER_BUDS[plant];
+    const petals = petalsOf(plant, seed);
+    if (own) own(shape, { random, petals, part, young: (growth) => SPECIES.get(plant!)!.grow(seed, growth, 0) });
+    else bud(shape, random, petals, part);
+  }
   else if (form === "rolled") rolled(shape, random, part);
   else if (form === "knob") knob(shape, random, part);
   else folded(shape, random, part);
