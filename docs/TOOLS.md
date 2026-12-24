@@ -73,7 +73,7 @@ With a finger, everything held stands a little above it, or the hand would cover
 
 ## Pictures
 
-`P` or the camera hides everything but the jar. A click in the jar sets what is sharp, and the slider how soft the rest is. It opens as a postcard with the jar's name and age, and can also be a square, a portrait or the shape of the window. The whole jar is fitted into the frame, Move shifts the picture and Light sets the hour. It is saved 3,840 pixels long (2,880 on a phone), whatever the size of the window, copied for pasting, or sent where the browser can share files.
+`P` or the camera hides everything but the jar. A click in the jar sets what is sharp, and the slider how soft the rest is. It opens as a postcard with the jar's name and age, and can also be a square or a portrait. The whole jar is fitted into the frame. A drag on the jar turns it, a drag beside it moves the picture, and Light sets the hour. How soft the rest is, no frame, films and copying are behind More. It is saved 3,840 pixels long (2,880 on a phone), whatever the size of the window, copied for pasting, or sent where the browser can share files.
 
 With the switch `film` on, Film stands beside Save. It makes a silent clip that loops: one slow turn, a day, or a year where the landscape has seasons. The clip has the shape of the chosen frame and is saved as an MP4, 1,080 pixels across. `Esc` stops it.
 

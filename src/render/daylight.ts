@@ -140,13 +140,19 @@ const MOODS: readonly Mood[] = [
 /** How strong the light of a landscape usually is. */
 const USUAL = 2.1;
 
+/** A place made for dusk has an evening of its own, which is better there than the one for everybody. */
+function moodFor(look: Landscape, mood: Mood): Mood {
+  if (!look.dusk || mood.hour < 16 || mood.night >= HANDOVER) return mood;
+  const { light, backdrop } = mood;
+  return { ...mood, light: { ...light, share: light.share * 0.3 }, backdrop: { ...backdrop, share: backdrop.share * 0.2 } };
+}
 
 /** Bends a landscape's light to an hour of the day. The landscape itself is not changed. */
 export function atHour(look: Landscape, hour: number): Daylight {
   const now = ((hour % 24) + 24) % 24;
   const next = MOODS.findIndex((mood) => mood.hour > now);
-  const to = MOODS[next === -1 ? 0 : next]!;
-  const from = MOODS.at(next === -1 ? -1 : next - 1)!;
+  const to = moodFor(look, MOODS[next === -1 ? 0 : next]!);
+  const from = moodFor(look, MOODS.at(next === -1 ? -1 : next - 1)!);
   const gap = (to.hour - from.hour + 24) % 24;
   const part = ((now - from.hour + 24) % 24) / gap;
   const t = smooth(part);

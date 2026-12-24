@@ -637,6 +637,8 @@ Photo mode opens as a postcard with the jar and everything in it fitted into the
 
 While a picture is taken, the camera may leave its usual bounds, and the hour can be set with Light. Both are lent: afterwards the view and the hour are as they were, and the save knows nothing of it.
 
+The bar shows only what somebody needs who wants to send a picture: the hour, the shape, the name, and Send. Everything else is behind More. Moving needs no button: a drag that begins on the jar turns it, and one that begins beside it moves the picture.
+
 Pictures are JPEG at 0.93 instead of PNG, about a tenth of the size, because they go into chats. Where the browser can share files there is Send. A browser only opens that sheet right after a press, so when the picture took too long it waits, and a second press sends it.
 
-The horizon follows the direction the camera looks in, and less so from high above. It stood at a fixed height of the window before and sank below the jar in low views. Evenings have a gold sun and a cool sky now. Both used to be warm, which made everything brown.
+The horizon follows the direction the camera looks in, and less so from high above. It stood at a fixed height of the window before and sank below the jar in low views. Evenings have a gold sun and a cool sky now. Both used to be warm, which made everything brown. A landscape made for dusk keeps most of its own colours then.

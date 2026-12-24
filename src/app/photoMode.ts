@@ -68,7 +68,8 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
   const message = document.querySelector<HTMLElement>("#photo-message")!;
   const hour = document.querySelector<HTMLInputElement>("#photo-light")!;
   const lightLabel = document.querySelector<HTMLElement>("#photo-light-label")!;
-  const moveButton = document.querySelector<HTMLButtonElement>("#photo-move")!;
+  const moreButton = document.querySelector<HTMLButtonElement>("#photo-more")!;
+  const rest = document.querySelector<HTMLElement>("#photo-rest")!;
   const saveButton = document.querySelector<HTMLButtonElement>("#photo-save")!;
   const sendButton = document.querySelector<HTMLButtonElement>("#photo-send")!;
   const copyButton = document.querySelector<HTMLButtonElement>("#photo-copy")!;
@@ -85,6 +86,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
   /** Begins the picture on the screen again, because something about it changed. */
   const restart = () => {
     ready = undefined;
+    covered = undefined;
     photo?.restart();
   };
 
@@ -171,11 +173,21 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     const { top, bottom } = everything();
     orbit.raise((top + bottom) / 2 - (part.y + part.height / 2));
   };
-  /** Whether a drag moves the picture, instead of turning the jar. */
-  const move = (on: boolean) => {
-    orbit.controls.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
-    orbit.controls.touches.ONE = on ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
-    moveButton.setAttribute("aria-pressed", String(on));
+  /** What the jar covers on the page, until the picture changes. */
+  let covered: ReturnType<typeof outline> | undefined;
+  /** A drag that begins on the jar turns it, and one that begins beside it moves the picture. */
+  const isOnJar = ({ clientX: x, clientY: y }: PointerEvent) => {
+    const { left, right, top, bottom } = (covered ??= everything());
+    const raised = orbit.camera.view?.offsetY ?? 0;
+    return x >= left && x <= right && y >= top - raised && y <= bottom - raised;
+  };
+  const dragTurns = (turns: boolean) => {
+    orbit.controls.mouseButtons.LEFT = turns ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+    orbit.controls.touches.ONE = turns ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
+  };
+  const showRest = (shown: boolean) => {
+    rest.hidden = !shown;
+    moreButton.setAttribute("aria-expanded", String(shown));
   };
   const layOut = () => {
     name.hidden = caption.hidden = chosen !== "card";
@@ -196,7 +208,9 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     bar.hidden = !open;
     frame.hidden = true;
     message.textContent = "";
-    move(false);
+    dragTurns(true);
+    showRest(false);
+    canvas.style.cursor = "";
     if (!open) {
       photo?.rest();
       ready = undefined;
@@ -382,11 +396,17 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     light?.pose(Number(hour.value) % 24);
     restart();
   });
-  moveButton.addEventListener("click", () => move(moveButton.getAttribute("aria-pressed") !== "true"));
+  moreButton.addEventListener("click", () => showRest(rest.hidden !== false));
+  // Whatever is chosen there, its answer appears in the same place.
+  rest.addEventListener("click", ({ target }) => {
+    if (target instanceof Element && target.closest("button")) showRest(false);
+  });
   const example = new File([], `jar.${PHOTOGRAPH.ending}`, { type: PHOTOGRAPH.type });
   // An iPhone keeps pictures through the same sheet that sends them, so one button is enough there.
   if (sharesPictures(example)) saveButton.textContent = "Save or send";
   else sendButton.hidden = !(navigator.canShare?.({ files: [example] }) ?? false);
+  // Beside Send, saving can wait on a phone.
+  if (byFinger && !sendButton.hidden) rest.append(saveButton);
   // From that sheet a phone copies as well.
   copyButton.hidden = byFinger && (navigator.canShare?.({ files: [example] }) ?? false);
   sendButton.addEventListener("click", () => void send());
@@ -426,7 +446,21 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     layOut();
     fit();
   });
-  canvas.addEventListener("pointerdown", ({ clientX: x, clientY: y }) => void (press = { x, y }));
+  // Before the camera hears of it.
+  canvas.addEventListener(
+    "pointerdown",
+    (event) => {
+      press = { x: event.clientX, y: event.clientY };
+      if (!open) return;
+      showRest(false);
+      // A second finger belongs to the drag that has begun.
+      if (event.isPrimary) dragTurns(isOnJar(event));
+    },
+    { capture: true },
+  );
+  canvas.addEventListener("pointermove", (event) => {
+    if (open && event.buttons === 0 && event.pointerType === "mouse") canvas.style.cursor = isOnJar(event) ? "grab" : "move";
+  });
   canvas.addEventListener("click", (event) => {
     if (!open || !press || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) return;
     const point = under(event);
@@ -458,7 +492,8 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
         if (event.key === "Escape") film.escape();
         return true;
       }
-      if (event.key === "p" || (open && event.key === "Escape")) show(!open);
+      if (open && event.key === "Escape" && !rest.hidden) showRest(false);
+      else if (event.key === "p" || (open && event.key === "Escape")) show(!open);
       else if (open && event.key === "Enter") void save();
       return open || event.key === "p";
     },
