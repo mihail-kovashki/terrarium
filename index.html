@@ -37,10 +37,57 @@
     <link rel="stylesheet" href="/src/tools.css" />
     <link rel="stylesheet" href="/src/bench.css" />
     <link rel="stylesheet" href="/src/pages.css" />
+    <link rel="stylesheet" href="/src/contrast.css" />
   </head>
   <body>
     <canvas id="scene" tabindex="0" role="application" aria-label="Your jar. N goes from thing to thing, the arrow keys turn the jar or move what is chosen, and question mark lists all keys."></canvas>
     <p id="spoken" role="status"></p>
+    <!-- First after the jar, because Tab leads from a chosen plant to what can be done with it. -->
+    <div id="handles" class="bar" role="toolbar" aria-label="Chosen item" hidden>
+      <div id="amounts" hidden></div>
+      <div id="forms" role="group" aria-label="Shape of the plant" hidden></div>
+      <button id="turn" type="button" aria-label="Turn" title="Turn: click for a slider, or drag sideways">
+        <svg viewBox="0 0 20 20"><path d="M4 11a6 6 0 1 0 2-5.2M6 2.5v3.6h3.6" /></svg>
+      </button>
+      <button id="size" type="button" aria-label="Resize" title="Resize: click for a slider, or drag sideways">
+        <svg viewBox="0 0 20 20"><path d="M11.5 4H16v4.500M16 4l-5 5M8.500 16H4v-4.500M4 16l5-5" /></svg>
+      </button>
+      <button id="trim" type="button" aria-label="Trim" title="Trim: click for a slider and shapes to cut it to, or drag left to cut and right to let it grow back">
+        <svg viewBox="0 0 20 20"><circle cx="5.500" cy="14.500" r="2" /><circle cx="14.500" cy="14.500" r="2" /><path d="M6.700 12.900L14 3.500M13.300 12.900L6 3.500" /></svg>
+      </button>
+      <button id="remove" type="button" aria-label="Remove" title="Remove (Delete)">
+        <svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M5.500 6l.7 10h7.600l.7-10" /></svg>
+      </button>
+      <button id="more-handles" type="button" aria-label="More tools" title="More: tilt or bury, another shape, copy and others">
+        <svg viewBox="0 0 20 20"><path d="M5 10h.01M10 10h.01M15 10h.01" stroke-width="2.600" /></svg>
+      </button>
+      <div id="further" role="group" aria-label="More tools">
+        <button id="tilt" type="button" title="Tilt or bury: click for sliders, or drag any way to tip it over">
+          <svg viewBox="0 0 20 20"><rect x="7.500" y="3" width="6" height="11" rx="1.500" transform="rotate(24 10 9)" /><path d="M3.500 17h13" /></svg>
+          <span>Tilt or bury</span>
+        </button>
+        <button id="mossy" type="button" title="Moss: click for a slider, or drag right to let it grow over">
+          <svg viewBox="0 0 20 20"><path d="M3.500 15.500c0-5 2.800-8.500 6.500-8.500s6.500 3.500 6.500 8.500zM6 8.500V6M10 7V4M14 8.500V6M4 12c2 1.500 3.500-1 5.500 0s4 1 6.500-.5" /></svg>
+          <span>Moss</span>
+        </button>
+        <button id="another" type="button" title="Another shape of the same kind (R)">
+          <svg viewBox="0 0 20 20"><rect x="3.500" y="3.500" width="13" height="13" rx="3" /><path d="M7 7h.01M13 7h.01M10 10h.01M7 13h.01M13 13h.01" stroke-width="2.200" /></svg>
+          <span>Another shape</span>
+        </button>
+        <button id="copy" type="button" title="Copy (⌘D, or drag it with Alt)">
+          <svg viewBox="0 0 20 20"><rect x="7" y="7" width="9" height="9" rx="2" /><path d="M13 7V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1" /></svg>
+          <span>Copy</span>
+        </button>
+        <button id="group" type="button" title="Keep together as a group, or take the group apart (G)">
+          <svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3" stroke-dasharray="3 2.500" /><circle cx="8" cy="11.500" r="2" /><circle cx="12.500" cy="8" r="2" /></svg>
+          <span>Keep together</span>
+        </button>
+        <button id="lives" type="button" title="Let it live here: when you come back, it may be somewhere else" hidden>
+          <svg viewBox="0 0 20 20"><path d="M3.500 9.500L10 4l6.500 5.500M5.500 8.500V16h9V8.500M8.500 16v-4h3v4" /></svg>
+          <span>Lives here</span>
+        </button>
+      </div>
+    </div>
     <!-- Shows only when the jar takes a while, and goes when it is there. -->
     <div id="coming" role="img" aria-label="The jar is on its way" style="opacity: 0">
       <svg viewBox="0 0 80 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M19 8h42M22 8v7c0 5-13 9-13 23v46c0 7 4 11 11 11h40c7 0 11-4 11-11V38c0-14-13-18-13-23V8M9 66c12-7 22-5 32-1s20 2 30-3" /></svg>
@@ -127,51 +174,6 @@
       <div id="layer-row">
         <div id="layer-ways" role="group" aria-label="How to pour"></div>
         <label id="pour-size-label" title="How far it spreads">Width <input id="pour-size" type="range" min="0.15" max="0.8" step="0.01" /></label>
-      </div>
-    </div>
-    <div id="handles" class="bar" role="toolbar" aria-label="Chosen item" hidden>
-      <div id="amounts" hidden></div>
-      <div id="forms" role="group" aria-label="Shape of the plant" hidden></div>
-      <button id="turn" type="button" aria-label="Turn" title="Turn: click for a slider, or drag sideways">
-        <svg viewBox="0 0 20 20"><path d="M4 11a6 6 0 1 0 2-5.2M6 2.5v3.6h3.6" /></svg>
-      </button>
-      <button id="size" type="button" aria-label="Resize" title="Resize: click for a slider, or drag sideways">
-        <svg viewBox="0 0 20 20"><path d="M11.5 4H16v4.500M16 4l-5 5M8.500 16H4v-4.500M4 16l5-5" /></svg>
-      </button>
-      <button id="trim" type="button" aria-label="Trim" title="Trim: click for a slider and shapes to cut it to, or drag left to cut and right to let it grow back">
-        <svg viewBox="0 0 20 20"><circle cx="5.500" cy="14.500" r="2" /><circle cx="14.500" cy="14.500" r="2" /><path d="M6.700 12.900L14 3.500M13.300 12.900L6 3.500" /></svg>
-      </button>
-      <button id="remove" type="button" aria-label="Remove" title="Remove (Delete)">
-        <svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M5.500 6l.7 10h7.600l.7-10" /></svg>
-      </button>
-      <button id="more-handles" type="button" aria-label="More tools" title="More: tilt or bury, another shape, copy and others">
-        <svg viewBox="0 0 20 20"><path d="M5 10h.01M10 10h.01M15 10h.01" stroke-width="2.600" /></svg>
-      </button>
-      <div id="further" role="group" aria-label="More tools">
-        <button id="tilt" type="button" title="Tilt or bury: click for sliders, or drag any way to tip it over">
-          <svg viewBox="0 0 20 20"><rect x="7.500" y="3" width="6" height="11" rx="1.500" transform="rotate(24 10 9)" /><path d="M3.500 17h13" /></svg>
-          <span>Tilt or bury</span>
-        </button>
-        <button id="mossy" type="button" title="Moss: click for a slider, or drag right to let it grow over">
-          <svg viewBox="0 0 20 20"><path d="M3.500 15.500c0-5 2.800-8.500 6.500-8.500s6.500 3.500 6.500 8.500zM6 8.500V6M10 7V4M14 8.500V6M4 12c2 1.500 3.500-1 5.500 0s4 1 6.500-.5" /></svg>
-          <span>Moss</span>
-        </button>
-        <button id="another" type="button" title="Another shape of the same kind (R)">
-          <svg viewBox="0 0 20 20"><rect x="3.500" y="3.500" width="13" height="13" rx="3" /><path d="M7 7h.01M13 7h.01M10 10h.01M7 13h.01M13 13h.01" stroke-width="2.200" /></svg>
-          <span>Another shape</span>
-        </button>
-        <button id="copy" type="button" title="Copy (⌘D, or drag it with Alt)">
-          <svg viewBox="0 0 20 20"><rect x="7" y="7" width="9" height="9" rx="2" /><path d="M13 7V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1" /></svg>
-          <span>Copy</span>
-        </button>
-        <button id="group" type="button" title="Keep together as a group, or take the group apart (G)">
-          <svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3" stroke-dasharray="3 2.500" /><circle cx="8" cy="11.500" r="2" /><circle cx="12.500" cy="8" r="2" /></svg>
-          <span>Keep together</span>
-        </button>
-        <button id="lives" type="button" title="Let it live here: when you come back, it may be somewhere else" hidden>
-          <svg viewBox="0 0 20 20"><path d="M3.500 9.500L10 4l6.500 5.500M5.500 8.500V16h9V8.500M8.500 16v-4h3v4" /></svg>
-          <span>Lives here</span>
-        </button>
       </div>
     </div>
     <section id="shelf" aria-label="Your jars" hidden>

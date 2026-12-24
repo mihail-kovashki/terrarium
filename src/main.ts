@@ -26,6 +26,7 @@ import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
 import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
+import { keepFocusTrail } from "./app/focusTrail";
 import { createLately } from "./app/lately";
 import { createLook } from "./app/look";
 import { createHand } from "./app/hand";
@@ -772,8 +773,7 @@ for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", 
 }
 
 // The frame around the jar is for who goes from place to place with Tab, and not for a key pressed after a click.
-window.addEventListener("keydown", ({ key }) => void (key === "Tab" && (document.body.dataset.tabbing = "")), { capture: true });
-window.addEventListener("pointerdown", () => void delete document.body.dataset.tabbing, { capture: true });
+keepFocusTrail();
 
 // All at once, before the first picture asks for them one after the other. The browser then makes them side by side.
 // What is still to be put in the jar comes along, because one shader takes longer than all the others.

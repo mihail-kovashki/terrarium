@@ -5,6 +5,7 @@ import type { createGroundBar } from "./groundBar";
 import type { GroundTools } from "./groundTools";
 import type { Mister } from "./mister";
 import type { SoilTool } from "./soilTool";
+import { isTabbing } from "./focusTrail";
 
 /** Returns whether the key was for this one. */
 type TakesKey = (event: KeyboardEvent) => boolean;
@@ -46,6 +47,8 @@ export function createKeys(options: Options): void {
     const arrow = ARROWS[event.key];
     // On a button, Space presses that button.
     const onJar = event.target === canvas || event.target === document.body;
+    // With a tool in hand the arrows lead from its button to the jar, so that Space then uses the tool.
+    if (arrow && !onJar && isTabbing() && (soil.active || mister?.active)) canvas.focus({ preventScroll: true });
     if (mister?.active && event.key === " " && onJar) {
       mister.puff();
       return true;

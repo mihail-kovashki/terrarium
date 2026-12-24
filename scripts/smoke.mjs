@@ -230,6 +230,23 @@ async function mouse() {
   await page.keyboard.press("Escape");
   check("the jar behind the shelf is out of reach", (await saved()).items.length === 1);
 
+  // Who plays with the keyboard comes back to where they were.
+  await page.keyboard.press("Tab");
+  await page.focus(".jar summary");
+  await page.keyboard.press("Enter");
+  await page.focus("#new-jar");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#chooser[open]");
+  await page.keyboard.press("Escape");
+  let where = "";
+  for (let tries = 0; tries < 20 && where !== "SUMMARY"; tries++) {
+    where = await page.evaluate(() => {
+      window.frames(3);
+      return document.activeElement.tagName;
+    });
+  }
+  check("closing a window leads back to the menu it came from", where === "SUMMARY");
+
   // Turning the jar while the shelf opens once broke the camera, and the save with it.
   await page.mouse.move(120, 200);
   await page.mouse.down();

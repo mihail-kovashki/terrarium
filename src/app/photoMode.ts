@@ -8,6 +8,7 @@ import type { FilmBar, Filmed } from "./filmBar";
 import { keep, readKept } from "./kept";
 import { nameOfJar, renameJar } from "./names";
 import { tint } from "./tint";
+import { isTabbing } from "./focusTrail";
 
 interface Options {
   renderer: THREE.WebGLRenderer;
@@ -236,6 +237,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     orbit.loosen(true);
     layOut();
     fit();
+    if (isTabbing()) frameButtons.find((button) => button.dataset.frame === chosen)?.focus();
   };
 
   /** The picture as a canvas. A postcard gets a paper border with the jar's name and age. */
