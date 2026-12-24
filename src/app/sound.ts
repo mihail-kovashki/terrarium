@@ -2,6 +2,8 @@ import type { GroundSound, PlaceSound } from "../landscape";
 import type { ItemKind } from "../sim/items";
 import { SPECIES } from "../sim/species";
 import { createAmbience, type Ambience } from "./ambience";
+import { createSoundscape, type Soundscape } from "./soundscape";
+import type { Mix } from "./soundMix";
 import type { Store } from "./storage";
 import { keep, readKept } from "./kept";
 
@@ -32,7 +34,9 @@ export function createSounds(getStore: () => Store) {
   let soilBed: SoilBed | undefined;
   let ground: GroundSound = "soil";
   let places: readonly PlaceSound[] = [];
-  let ambience: Ambience | undefined;
+  /** With the experiment "sounds": how much of everything is heard, instead of `places`. */
+  let mix: Mix | undefined;
+  let ambience: Ambience | Soundscape | undefined;
   let voices = 0;
   let nextSpray = 0;
   let resting = false;
@@ -43,10 +47,13 @@ export function createSounds(getStore: () => Store) {
     ambience = undefined;
   };
 
+  const isSilent = () => !mix && places.length === 0;
+
   /** Lets the place be heard, once the audio is awake and while somebody is looking. */
   const listen = () => {
-    if (ambience || muted || !touched || !audio || places.length === 0 || document.hidden) return;
-    ambience = createAmbience(audio.context, audio.master.input, places);
+    if (ambience || muted || !touched || !audio || isSilent() || document.hidden) return;
+    const { context, master } = audio;
+    ambience = mix ? createSoundscape(context, master.input, mix) : createAmbience(context, master.input, places);
   };
 
   const restLater = () => {
@@ -60,7 +67,7 @@ export function createSounds(getStore: () => Store) {
           audio?.context.suspend().catch(() => {});
         }, REST_MS / 4);
       },
-      places.length > 0 ? LINGER_MS : REST_MS,
+      isSilent() ? REST_MS : LINGER_MS,
     );
   };
 
@@ -173,6 +180,13 @@ export function createSounds(getStore: () => Store) {
       places = sounds;
       hush();
       if (!resting) listen();
+    },
+    /** Glides over to another mix. From then on, the mix is what the place sounds like. */
+    setMix(to: Mix) {
+      const first = !mix;
+      mix = to;
+      if (ambience && "glide" in ambience) ambience.glide(to);
+      else if (first && !resting) listen();
     },
     get muted() {
       return muted;

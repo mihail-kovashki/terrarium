@@ -29,6 +29,7 @@ export default {
   },
   water: { level: 0.355, shallow: "#6f7a6c", deep: "#28332c", clear: 0.14 },
   sounds: ["rain"],
+  indoors: "room",
   first: ["fern", "moss", "toadstool", "pine", "ornament-cottage", "ornament-lantern"],
   sample: [
     ["ornament-cottage-thatched", 0, -0.22, 1.5, 0.35],

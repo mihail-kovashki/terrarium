@@ -27,6 +27,7 @@ const LEAF = linear("#62906a");
 const NEW_LEAF = linear("#a9c47c");
 const VEIN = linear("#b5cc98");
 const WOOD = linear("#7d6c50");
+const OLD_WOOD = linear("#5f4c39");
 const NEW_STEM = linear("#92a566");
 
 /** Half of a heart, from the notch at the stalk to the tip: across, then along. */
@@ -61,14 +62,17 @@ interface Stem {
   start: number;
   thickness: number;
   arch: number;
+  /** How far it goes on once it is mature. */
+  onward: number;
 }
 
 /**
  * A creeping vine. Every stem follows a path fixed by its seed, and growing only
  * moves its tip along that path. The parts still to come wait at the tip with no
  * size, so nothing ever pops in and the vertices always match between ages.
+ * An old vine runs on, turns woody at its foot and sends out more side shoots.
  */
-function vine(seed: number, growth: number): Shape {
+function vine(seed: number, growth: number, elder: number): Shape {
   const shape = new ShapeBuilder();
   const random = createRandom(deriveSeed(seed, 0));
   const count = 3 + Math.floor(random() * 3);
@@ -81,7 +85,7 @@ function vine(seed: number, growth: number): Shape {
     // Neighbours in age should not be neighbours on the ground.
     const slot = (i * 2) % count + (count % 2 === 0 && i * 2 >= count ? 1 : 0);
     const reach = between(chance, 0.64, 0.9) - count * 0.015;
-    addStem(shape, growth, count === 3 ? 2 : 1, {
+    addStem(shape, growth, elder, count === 3 ? 2 : 1, {
       seed: own,
       origin: [0, 0, 0],
       heading: facing + (slot / (count - 1)) * spread + between(chance, -0.18, 0.18),
@@ -90,16 +94,17 @@ function vine(seed: number, growth: number): Shape {
       start: i < 2 ? 0 : 0.04 + (i - 2) * 0.12 + chance() * 0.08,
       thickness: between(chance, 0.01, 0.013),
       arch: between(chance, 0.035, 0.1),
+      onward: elder > 0 ? between(chance, 0.2, 0.42) : 0,
     });
   }
   return shape.build();
 }
 
-function addStem(shape: ShapeBuilder, growth: number, maxShoots: number, stem: Stem): void {
-  const { seed, reach, planted, start } = stem;
+function addStem(shape: ShapeBuilder, growth: number, elder: number, maxShoots: number, stem: Stem): void {
+  const { seed, reach, planted, start, onward } = stem;
   const age = clamp((growth - start) / (1 - start));
   // Quicker at first, so a young plant fills out early.
-  const length = planted + (reach - planted) * age * (1.6 - 0.6 * age);
+  const length = planted + (reach - planted) * age * (1.6 - 0.6 * age) + onward * elder;
   const path = layPath(stem);
 
   const at = (along: number): Vec3 => {
@@ -108,25 +113,25 @@ function addStem(shape: ShapeBuilder, growth: number, maxShoots: number, stem: S
     return [x, y + lift * (1 - clamp((length - along) / LIFT_LENGTH)) ** 2, z];
   };
 
-  addTube(shape, stem, length, at);
+  addTube(shape, stem, length, elder, at);
 
   const random = createRandom(deriveSeed(seed, 100));
   let side = random() < 0.5 ? -1 : 1;
   let shoots = 0;
   let node = maxShoots > 0 ? 0.015 : 0.05;
-  for (let i = 0; node < reach - 0.01; i++) {
+  for (let i = 0; node < reach + onward - 0.01; i++) {
     const own = createRandom(deriveSeed(seed, 200 + i));
     const along = Math.min(node, length);
     const heading = headingOn(path, along);
     const joint = at(along);
     shape.leaf(joint, () =>
-      addLeaf(shape, own, joint, heading, side, clamp((length - node) / OPENING)),
+      addLeaf(shape, own, joint, heading, side, clamp((length - node) / OPENING), elder),
     );
 
     const setsOff = start + ((node + LIFT_LENGTH + 0.1 - planted) / (reach - planted)) * (1 - start);
     if (shoots < maxShoots && node > 0.13 && setsOff < 0.75 && own() < 0.45) {
       shoots++;
-      addStem(shape, growth, 0, {
+      addStem(shape, growth, elder, 0, {
         seed: deriveSeed(seed, 300 + i),
         origin: pointOn(path, node),
         heading: headingOn(path, node) - side * between(own, 0.7, 1.1),
@@ -135,6 +140,21 @@ function addStem(shape: ShapeBuilder, growth: number, maxShoots: number, stem: S
         start: Math.max(setsOff, 0.35),
         thickness: stem.thickness * 0.65,
         arch: between(own, 0.01, 0.05),
+        onward: 0,
+      });
+    } else if (elder > 0 && maxShoots > 0 && i % 6 === 3 && node < reach) {
+      // It sets off once the vine is mature, so it grows with that second age alone.
+      const late = createRandom(deriveSeed(seed, 400 + i));
+      addStem(shape, elder, 0, 0, {
+        seed: deriveSeed(seed, 500 + i),
+        origin: pointOn(path, node),
+        heading: headingOn(path, node) + side * between(late, 0.7, 1.1),
+        reach: between(late, 0.2, 0.38),
+        planted: 0,
+        start: between(late, 0, 0.4),
+        thickness: stem.thickness * 0.6,
+        arch: between(late, 0.01, 0.05),
+        onward: 0,
       });
     }
     side = -side;
@@ -143,7 +163,7 @@ function addStem(shape: ShapeBuilder, growth: number, maxShoots: number, stem: S
 }
 
 /** Points along the ground, STEP apart. */
-function layPath({ seed, origin, heading, reach, arch }: Stem): Vec3[] {
+function layPath({ seed, origin, heading, reach, onward, arch }: Stem): Vec3[] {
   const random = createRandom(deriveSeed(seed, 1));
   const winding = between(random, 0.65, 1.05) * (random() < 0.5 ? -1 : 1);
   const wave = (Math.PI * 2) / between(random, 0.38, 0.6);
@@ -155,7 +175,7 @@ function layPath({ seed, origin, heading, reach, arch }: Stem): Vec3[] {
 
   const path: Vec3[] = [];
   let [x, , z] = origin;
-  for (let i = 0; i <= Math.ceil(reach / STEP) + 1; i++) {
+  for (let i = 0; i <= Math.ceil((reach + onward) / STEP) + 1; i++) {
     const along = i * STEP;
     const first = clamp(along / landing);
     const second = clamp((along - landing * 0.8) / secondLength);
@@ -186,21 +206,22 @@ function headingOn(path: Vec3[], along: number): number {
 
 function addTube(
   shape: ShapeBuilder,
-  { reach, thickness }: Stem,
+  { reach, onward, thickness }: Stem,
   length: number,
+  elder: number,
   at: (along: number) => Vec3,
 ): void {
-  const rings = Math.ceil(reach / STEP);
+  const rings = Math.ceil((reach + onward) / STEP);
   let previous = 0;
   for (let i = 0; i <= rings; i++) {
     const along = Math.min(i * STEP, length);
     const behind = length - along;
-    const radius = (thickness * behind) / (behind + 0.12);
+    const radius = ((thickness * behind) / (behind + 0.12)) * (1 + 0.9 * elder * clamp(behind / 0.8));
     const centre = at(along);
     const forward = unit(subtract(at(along + 0.01), at(Math.max(along - 0.01, 0))));
     const across = unit([-forward[2], 0, forward[0]]);
     const up = cross(across, forward);
-    const color = mix(NEW_STEM, WOOD, clamp(behind / 0.5));
+    const color = mix(mix(NEW_STEM, WOOD, clamp(behind / 0.5)), OLD_WOOD, elder * clamp(behind / 0.7));
     const ring = shape.vertex(add(centre, scale(across, radius)), across, color);
     for (let s = 1; s < SIDES; s++) {
       const angle = (s / SIDES) * Math.PI * 2;
@@ -226,8 +247,9 @@ function addLeaf(
   stemHeading: number,
   side: number,
   open: number,
+  elder: number,
 ): void {
-  const size = between(random, 0.078, 0.112) * open * (2 - open);
+  const size = between(random, 0.078, 0.112) * open * (2 - open) * (1 + 0.14 * elder);
   const stalk = between(random, 0.35, 0.65) * size;
   const heading = stemHeading + side * between(random, 0.75, 1.35);
   // Young leaves stand up, then lie back as they open.

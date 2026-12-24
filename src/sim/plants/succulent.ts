@@ -25,7 +25,8 @@ const ROUND = [0, 0.9, Math.PI / 2, Math.PI - 0.9, Math.PI, Math.PI * 1.5];
 /** Around an offset's leaf, which is too small to need more. */
 const PLAIN = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
 
-function echeveria(seed: number, growth: number): Shape {
+/** An old one has a second ring of offsets around the first. */
+function echeveria(seed: number, growth: number, elder: number): Shape {
   const shape = new ShapeBuilder();
   const random = createRandom(deriveSeed(seed, 0));
   const hue = random() * 2;
@@ -45,20 +46,23 @@ function echeveria(seed: number, growth: number): Shape {
   // Offsets come up around the foot, one after another, and lean away from their parent.
   const offsets = 3 + Math.floor(random() * 3);
   const turn = random() * Math.PI * 2;
-  for (let i = 0; i < offsets; i++) {
+  for (let i = 0; i < offsets + (elder > 0 ? LATE_OFFSETS : 0); i++) {
     const own = createRandom(deriveSeed(seed, i + 10));
     const born = 0.12 + i * 0.12;
     const around = turn + i * GOLDEN + between(own, -0.2, 0.2);
     const full = between(own, 0.085, 0.125);
-    const age = ease(born - 0.1, born + 0.75, growth);
+    const late = i - offsets;
+    const age = late < 0 ? ease(born - 0.1, born + 0.75, growth) : ease(late * 0.1, late * 0.1 + 0.5, elder);
     if (age <= 0) continue;
     // It starts under the outer leaves, and is pushed out as the parent widens.
-    const out = reach * grown ** 0.75 * 0.9 + full * age * 0.5;
+    const out = reach * grown ** 0.75 * 0.9 + full * age * (late < 0 ? 0.5 : 1.15);
     const [c, s] = [Math.cos(around), Math.sin(around)];
     addRosette(shape, deriveSeed(seed, i + 30), [c * out, 0, s * out], [c * 0.45, 1, s * 0.45], 17, lerp(0.4, 1, age), full * age, look, PLAIN);
   }
   return shape.build();
 }
+
+const LATE_OFFSETS = 5;
 
 interface Look {
   leaf: Vec3;
