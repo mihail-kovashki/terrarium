@@ -128,9 +128,10 @@ try {
     await each(names, (name) => small(`/picture.html?landscape=${name}&zoom=1.14&whole`, 300, `public/landscapes/${name}.webp`));
   } else if (flag("welcome")) {
     mkdirSync("public/welcome", { recursive: true });
+    const { FIRST_LANDSCAPE } = await server.ssrLoadModule("/src/landscape.ts");
     // As young as a planted jar begins: YOUNG in src/app/planting.ts.
-    await small("/picture.html?landscape=forest&zoom=1.14&whole&age=0.357", 480, "public/welcome/planted.webp");
-    await small("/picture.html?landscape=forest&zoom=1.14&whole&empty", 480, "public/welcome/empty.webp");
+    await small(`/picture.html?landscape=${FIRST_LANDSCAPE}&zoom=1.14&whole&age=0.357`, 480, "public/welcome/planted.webp");
+    await small(`/picture.html?landscape=${FIRST_LANDSCAPE}&zoom=1.14&whole&empty`, 480, "public/welcome/empty.webp");
   } else {
     mkdirSync(out, { recursive: true });
     const options = ["close", "empty"].filter(flag).map((name) => `&${name}`).join("") + (value("view") ? `&${value("view")}` : "");

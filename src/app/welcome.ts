@@ -1,3 +1,4 @@
+import { FIRST_LANDSCAPE } from "../landscape";
 import { isPlant } from "../sim/items";
 import type { JarState } from "../sim/state";
 import { keep, readKept } from "./kept";
@@ -7,8 +8,6 @@ import { isQuiet } from "./quiet";
 const BEGUN = "terrarium.begun";
 const TOLD = "terrarium.toldAboutGrowing";
 
-/** The landscape that a first jar has, and that the two pictures show. */
-const FIRST = "forest";
 /** With this many things in it, a jar is worth coming back to. */
 const FEW = 3;
 const LOOK_MS = 2_000;
@@ -23,7 +22,7 @@ type Jar = Pick<JarState, "items" | "landscape">;
 
 /** Whether nobody has done anything in this browser yet. */
 export const isNewcomer = ({ items, landscape }: Jar, { others, begun }: { others: boolean; begun: boolean }): boolean =>
-  items.length === 0 && landscape === FIRST && !others && !begun;
+  items.length === 0 && landscape === FIRST_LANDSCAPE && !others && !begun;
 
 /** Whether the jar holds something that will have grown by the next visit. */
 export const isWorthReturning = (state: Pick<JarState, "items">): boolean => state.items.length >= FEW && state.items.some(({ kind }) => isPlant(kind));
