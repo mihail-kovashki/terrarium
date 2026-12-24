@@ -29,6 +29,7 @@ const USUAL: Record<LandscapeGroup, Partial<Record<Layer, number>>> = {
   "Night": { wind: 0.2, crickets: 0.4, owl: 0.7 },
   "Far places": { wind: 0.5 },
   "Imagined": { wind: 0.25 },
+  "Storybook": { wind: 0.2, birds: 0.4, crickets: 0.4, frogs: 1, owl: 0.5 },
 };
 
 /** From 0 to 1 and back during a part of the day, which may go past midnight. Coming and going take an hour and a half. */
