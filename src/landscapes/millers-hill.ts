@@ -16,6 +16,7 @@ export default {
   fill: 0.66,
   tint: { sky: "#cfe6f7", ground: "#c2b06a", strength: 0.45 },
   wind: { strength: 1, pace: 1.1 },
+  seasons: "meadow",
   ground: {
     color: "#7a5c3e",
     crumbs: "#a98a62",
@@ -30,8 +31,7 @@ export default {
     ],
   },
   sounds: ["wind", "birds"],
-  seasons: "meadow",
-  first: ["ornament-windmill", "ornament-washing", "wheat", "poppy", "wood-fence", "apple"],
+  first: ["ornament-windmill", "ornament-washing", "wheat", "poppy", "wood-fence", "ornament-beehive"],
   sample: [
     ["ornament-windmill-wooden", -0.3, -0.34, 1.75, 0.3],
     ["ornament-washing-line", 0.34, 0.3, 1.2, -0.2],
@@ -46,5 +46,6 @@ export default {
     ["wood-fence-pickets", -0.68, 0.32, 0.6, 0.7],
     ["ornament-step-a", -0.12, 0.12, 0.7],
     ["ornament-step-c", -0.16, 0.36, 0.7],
+    ["ornament-beehive-straw", 0.68, 0.56, 0.85, -0.3],
   ],
 } satisfies Landscape;
