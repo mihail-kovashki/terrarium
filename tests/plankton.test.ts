@@ -43,9 +43,9 @@ describe("plankton", () => {
   });
 
   it("waits for the night, and stays away where it is never dark", () => {
-    const [atoll, storm, forest] = ["blue-hole", "storm-coast", "mossy-forest"].map(landscapeOf);
+    const [atoll, stars, forest] = ["blue-hole", "star-desert", "mossy-forest"].map(landscapeOf);
     expect([12, 23].map((hour) => nightAt(atoll!, hour))).toEqual([0, 1]);
-    expect(nightAt(storm!, 23)).toBe(0);
+    expect(nightAt({ ...stars!, sea: true }, 23)).toBe(0);
     expect(nightAt(forest!, 23)).toBe(0);
   });
 });

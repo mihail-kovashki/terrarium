@@ -11,6 +11,7 @@ export default {
     { kind: "mound", x: 0.1, z: 0.5, height: -0.12, width: 0.36 },
     { kind: "rough", height: 0.02, size: 0.45 },
   ],
+  daylit: true,
   backdrop: { top: "#2f3e50", bottom: "#71808a" },
   sky: { horizon: { shape: "trees", color: "#33444f", height: 0.22, shows: 0.6, from: 0.4 } },
   light: { color: "#b9cbe0", strength: 1.3, from: [-2.6, 5.6, 2] },
