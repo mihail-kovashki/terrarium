@@ -15,6 +15,8 @@ That is the same as **Run workflow** on the page of the workflow `Queue`, and do
 
 While it is busy it goes from one to the next without a pause. When it was idle and nobody started it, a timer should notice a new label. GitHub runs timers when it has time for them, which can take long.
 
+No check can hold the queue for ever: tests and the smoke test fail after 8 minutes, and every job ends after 15. A job that is ended like that counts as stopped by hand, and then the queue waits until it is started again.
+
 There is no need to bring a branch up to date with main while it waits.
 
 ## When it can't merge
