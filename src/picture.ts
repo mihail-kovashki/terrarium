@@ -98,7 +98,7 @@ if ("strewn" in landscape) {
   stage.scene.add(seasonal.group);
 }
 const lamps = createLamps();
-lamps.dress(landscape);
+lamps.dress(day?.look ?? landscape, day && day.look !== landscape ? day.night : 0);
 items.group.updateMatrixWorld(true);
 lamps.follow(items.group, state);
 stage.scene.add(lamps.group);

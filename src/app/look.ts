@@ -60,10 +60,11 @@ export function createLook({ canvas, state, stage, soil, air, lamps, sounds, ben
     else stage.dress(now);
     const look = day?.look ?? now;
     // A landscape that is dark at any hour was made to look right as it is.
-    setMoonlight(day && look !== now ? day.night : 0);
+    const night = day && look !== now ? day.night : 0;
+    setMoonlight(night);
     air.dress(look);
     dressItems(look, vessel);
-    lamps.dress(look);
+    lamps.dress(look, night);
     specks = day && now.specks?.glow ? Math.max(day.night, 0.2) : 1;
     document.body.dataset.tone = needsLightWords(look) ? "dark" : "light";
     lit();
