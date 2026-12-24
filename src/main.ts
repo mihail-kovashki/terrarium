@@ -20,6 +20,7 @@ import { createHands } from "./app/extras/hands";
 import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
 import { createPlaceSounds } from "./app/extras/sounds";
+import { createMomentSounds } from "./app/momentSounds";
 import { createVisitors } from "./app/extras/visitors";
 import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
@@ -332,7 +333,8 @@ const day = tryouts.on("day") || films ? createDay(state, itemsView, scene, tryo
 const seasons = tryouts.on("seasons") || films
   ? createSeasons(state, itemsView, scene, tryouts.on("seasons"), () => calm.matches, () => look.show())
   : undefined;
-const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, itemsView, () => day?.hour()) : undefined;
+const moments = createMomentSounds(sounds);
+const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, state, itemsView, () => day?.hour()) : undefined;
 const fish = hasWater ? createFishInJar(state, itemsView, scene) : undefined;
 
 /** From 0 to 1, while a gift is being opened. */
@@ -663,6 +665,7 @@ comeBack = tryouts.on("return")
           }
         : undefined,
       folk: () => residents?.news() ?? [],
+      heard: tryouts.on("sounds") ? moments : undefined,
       picture() {
         renderer.render(scene, orbit.camera);
         const copy = document.createElement("canvas");
@@ -716,6 +719,7 @@ const gift = arrival?.lay({
   orbit,
   vessel,
   calm: () => calm.matches,
+  heard: moments,
   warm(amount) {
     warmth = amount;
     look.showLight();

@@ -14,6 +14,7 @@ import { lessFor, tidings, type Tiding } from "../sim/tidings";
 import type { Came } from "./extras/life";
 import { findNewsOf, isNews } from "./findWords";
 import { hourOf } from "./hourControl";
+import type { MomentSounds } from "./momentSounds";
 import { keptPerJar } from "./kept";
 import type { Notice, Sight } from "./notice";
 import { hourAt, passesFor } from "./passing";
@@ -92,6 +93,8 @@ interface Options {
   light?: ((hour: number | undefined) => void) | undefined;
   /** What those who live in the jar are up to. */
   folk?(): readonly Hearsay[];
+  /** What the nights sound like as they pass. */
+  heard?: Pick<MomentSounds, "nightsAhead" | "nightsPass"> | undefined;
   /** Draws the jar as it stands and gives back a picture of it. */
   picture(): HTMLCanvasElement;
 }
@@ -137,6 +140,8 @@ interface Run {
   story: Story | undefined;
   leans: boolean;
   arrived: boolean;
+  /** Ends what is heard of the nights. */
+  hush: (() => void) | undefined;
 }
 
 /**
@@ -145,7 +150,7 @@ interface Run {
  * and one sentence tells what is seen there. Then it goes back. Only the drawing
  * waits. Whatever the player does ends it at once.
  */
-export function createComeBack({ state, items, orbit, notice, away, calm, season, light, folk, picture }: Options) {
+export function createComeBack({ state, items, orbit, notice, away, calm, season, light, folk, heard, picture }: Options) {
   let run: Run | undefined;
   /** The jar as it was, on its way out. */
   let then: HTMLCanvasElement | undefined;
@@ -155,9 +160,11 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     if (run || gone < AWAY_MS || (still && !long) || state.items.length === 0) return;
     const quiet = isWithin(toldOf(state.seed).at, TELLS_MS);
     const passes = still ? FADE_S : long ? passesFor(gone) : GROWS_S;
-    run = { still, quiet, long, left: Date.now() - gone, away: gone, age: state.age, passes, seconds: 0, last: undefined, came: undefined, picking: undefined, story: undefined, leans: false, arrived: false };
+    run = { still, quiet, long, left: Date.now() - gone, away: gone, age: state.age, passes, seconds: 0, last: undefined, came: undefined, picking: undefined, story: undefined, leans: false, arrived: false, hush: undefined };
     items.comeBack(0);
-    if (long && !still && !quiet) document.body.classList.add("returning");
+    if (!long || still || quiet) return;
+    document.body.classList.add("returning");
+    heard?.nightsAhead();
   };
 
   const lightAt = ({ left, away: gone }: Run, part: number) => light?.(hourAt(hourOf(new Date(left)), gone, part));
@@ -165,6 +172,7 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
   const arrive = (one: Run) => {
     if (one.arrived) return;
     one.arrived = true;
+    one.hush?.();
     items.comeBack();
     for (const { show } of one.came?.splice(0) ?? []) show();
     if (one.long) light?.(undefined);
@@ -377,6 +385,7 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
         // After longer than it takes to grow up, all of that would be over in the first moment.
         items.comeBack(t, one.long && one.away <= MATURE_MS);
         if (one.long && part > 0) {
+          if (!one.quiet) one.hush ??= heard?.nightsPass(one.passes);
           lightAt(one, t);
           const age = lerp(one.age, state.age, t);
           while (one.came?.[0] && one.came[0].find.born <= age) one.came.shift()!.show();
