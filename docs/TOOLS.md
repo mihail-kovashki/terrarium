@@ -108,6 +108,10 @@ They are off until someone chooses "Precise tools" under Jar or presses `E`, and
 
 `L`, "Your other jars" among the buttons of "Start a new jar", or "Your shelf" under Jar, shows all jars side by side as they look today. A click opens one, its paper label can be written on, and the empty place at the end starts a new jar.
 
+## What a jar remembers
+
+Behind the switch `remember` (Time, "Still being tried"). "What it remembers" under Jar shows the jar as it was after its first day, a week, a month and each year, and today, always from the same side. Every page has room for a few words. The arrow keys turn the pages and Escape closes them. What is written today moves to the next page when the jar gets there.
+
 ## By touch and by keyboard
 
 - **One finger** drags things, works with a brush and turns the jar from an empty spot. A thing out of the bar hangs a little above the finger. Swiping along the bar scrolls it, and pulling upwards takes something out
@@ -115,4 +119,4 @@ They are off until someone chooses "Precise tools" under Jar or presses `E`, and
 - **Wiping the glass:** the mister has two buttons, Spray and Wipe. With a keyboard, Shift wipes too
 - **A long press** adds a thing to what is chosen, as Shift does. On the number of a kept view it forgets the view
 - **Keyboard:** `N` and Shift with `N` go from thing to thing, and the arrows then move it. With nothing chosen they turn the jar, and `-` and `=` zoom. Among the brushes, the arrows move the brush and Space works with it. What was done or chosen is said to a screen reader
-- A phone or tablet that can't keep up draws less sharply after about a second. A computer never does
+- Where drawing can't keep up, it becomes a little less sharp: after about a second on a phone or tablet, and after three on a computer

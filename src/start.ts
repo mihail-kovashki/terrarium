@@ -1,5 +1,6 @@
 import { offers } from "./app/offers";
 import { peekJar } from "./app/storage";
+import { showTrouble } from "./app/trouble";
 import { FIRST_LANDSCAPE } from "./landscape";
 import { loadGlass } from "./render/glass";
 import { loadModels } from "./render/shape";
@@ -12,4 +13,10 @@ const onOffer = offers(jar?.landscape ?? FIRST_LANDSCAPE).first.flatMap(({ model
 // What is in the jar has to be there before it is drawn. What is on offer is fetched once the jar is showing, or as soon as it is wanted.
 void Promise.all([loadGlass(jar?.soil.vessel ?? JAR), loadModels(inJar)])
   .then(() => import("./main"))
-  .then(() => loadModels(onOffer));
+  .then(
+    () => loadModels(onOffer),
+    (error: unknown) => {
+      console.error(error);
+      showTrouble();
+    },
+  );

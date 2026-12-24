@@ -1,7 +1,9 @@
+import type { Find } from "./finds";
 import type { Item } from "./items";
 import type { Layer } from "./layers";
 import type { Line } from "./lines";
 import type { Furrow } from "./rake";
+import type { Page } from "./pages";
 import type { Piece } from "./scatter";
 import { createSoil, type Soil } from "./soil";
 import type { WaterLevel } from "./water";
@@ -29,6 +31,14 @@ export interface JarState {
   nextId: number;
   /** How long the jar has been growing, in milliseconds. Plants can be older, when they were put in half grown. */
   age: number;
+  /** What came by itself, oldest first. */
+  finds: readonly Find[];
+  /** The age up to which such things have happened, in milliseconds. */
+  livedTo: number;
+  /** What the jar remembers of itself, oldest first. */
+  pages: readonly Page[];
+  /** What the player writes about it now. It goes on the next page. */
+  words: string;
   /** The time up to which everything has grown, in milliseconds since 1970. */
   lastSeen: number;
   /** Where the player was last looking from. */
@@ -64,6 +74,10 @@ export function createJar(
     items: [],
     nextId: 1,
     age: 0,
+    finds: [],
+    livedTo: 0,
+    pages: [],
+    words: "",
     lastSeen: now,
     view: { ...soil.vessel.view },
   };

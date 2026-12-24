@@ -178,11 +178,13 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
 
 /** Whether a jar is still exactly as it started, apart from its age and where it is looked at from. */
 function isUntouched(state: JarState): boolean {
+  // A page without words says nothing that the jar itself doesn't.
+  const pages = state.pages.some(({ words }) => words !== "") ? state.pages : [];
   // Jars used to have a ground of their own, made from their own seed.
   return [PICTURE_SEED, state.seed].some((groundSeed) =>
     [false, true].some((withArt) => {
       const fresh = newJar(state.landscape, state.seed, state.lastSeen, state.soil.vessel, withArt, groundSeed);
-      return serialize({ ...state, view: fresh.view, age: fresh.age }) === serialize(fresh);
+      return serialize({ ...state, pages, view: fresh.view, age: fresh.age }) === serialize(fresh);
     }),
   );
 }
