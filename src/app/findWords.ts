@@ -29,14 +29,22 @@ export function pluralOf(kind: ItemKind): string {
   return label + (/(s|sh|ch|x)$/.test(label) ? "es" : "s");
 }
 
+/** One or several of a kind, as in a list: "moss", "a fern", "poppies". */
+export function someOf(kind: ItemKind, many: number): string {
+  const label = labelOf(kind);
+  if (many > 1 || UNCOUNTED.has(kind) || isPlural(kind)) return pluralOf(kind);
+  return `${/^[aeiou]/i.test(label) ? "an" : "a"} ${label}`;
+}
+
 /** Says what something is called in the middle of a sentence. */
 export function nameOf(item: Item, items: readonly Item[]): string {
   const { kind } = item;
   if (kind === "rock") return "a stone";
   if (kind === "wood") return "the wood";
   if (!SPECIES.has(kind)) return "it";
-  if (items.filter((other) => other.kind === kind).length < 2) return `the ${labelOf(kind)}`;
-  return `${UNCOUNTED.has(kind) || isPlural(kind) ? "some" : "one"} of the ${pluralOf(kind)}`;
+  // "One of the ferns" would sound like counting.
+  if (UNCOUNTED.has(kind) || items.filter((other) => other.kind === kind).length < 2) return `the ${labelOf(kind)}`;
+  return isPlural(kind) ? `some ${labelOf(kind)}` : someOf(kind, 1);
 }
 
 /** A part of a sentence: who, and what they did. */
