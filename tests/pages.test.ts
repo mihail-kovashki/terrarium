@@ -3,7 +3,7 @@ import { catchUp, DAY_MS, grow } from "../src/sim/growth";
 import { nextItem, placeItem } from "../src/sim/items";
 import { pour } from "../src/sim/layers";
 import { guessPages, jarOn, pagesBetween } from "../src/sim/pages";
-import { deserialize, SAVE_VERSION, serialize } from "../src/sim/save";
+import { deserialize, serialize } from "../src/sim/save";
 import { pullSoil } from "../src/sim/soil";
 import { createJar, type JarState } from "../src/sim/state";
 
@@ -108,7 +108,7 @@ describe("what a jar remembers", () => {
     grow(state, 5 * DAY_MS);
     placeItem(state, nextItem(state, "fern", { x: 0.5, z: 0.5 }));
     grow(state, 5 * DAY_MS);
-    const { pages: _, words: __, ...old } = { ...JSON.parse(serialize(state)), version: SAVE_VERSION - 1 };
+    const { pages: _, words: __, ...old } = { ...JSON.parse(serialize(state)), version: 20 };
     const loaded = deserialize(JSON.stringify(old), state.lastSeen);
     if (!loaded.ok) throw new Error(loaded.reason);
     expect(loaded.state.pages).toEqual(guessPages(state));

@@ -21,7 +21,7 @@ const FALLS_FROM = 0.5;
 const RIPE = 1.5 * DAY_MS;
 /** How grown it is as soon as it is there. */
 const AT_ONCE = 0.45;
-const SIZE: Record<FindName, number> = { mushrooms: 0.62, shoot: 1, flower: 0.62, bloom: 1, leaves: 1, acorn: 1, snail: 1 };
+const SIZE: Record<FindName, number> = { mushrooms: 0.62, shoot: 1, flower: 0.62, bloom: 1, leaves: 1, acorn: 1, snail: 1, shell: 1, cone: 1, feather: 1 };
 
 interface Shown {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;

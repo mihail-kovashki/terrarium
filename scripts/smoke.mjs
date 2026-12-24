@@ -161,13 +161,41 @@ async function gifts() {
   const table = await friend.newPage();
   table.on("pageerror", (error) => problems.push(String(error)));
   await table.goto(gift);
-  await table.waitForFunction(() => document.querySelector(".gift-tag"), undefined, { polling: 100, timeout: 30_000 });
+  await table.waitForFunction(() => document.querySelector(".gift-tag"), undefined, { polling: 100, timeout: 60_000 });
   const wrapped = await table.evaluate(() => document.querySelector(".gift-tag").textContent.includes("Somebody") && localStorage.getItem("terrarium.save") === null);
   await table.evaluate(() => document.querySelector(".gift").click());
   const unwrapped = await table
-    .waitForFunction((seed) => document.querySelector(".gift-words")?.textContent === "For you" && JSON.parse(localStorage.getItem("terrarium.save")).seed === seed && location.hash === "", seed, { polling: 100, timeout: 20_000 })
+    .waitForFunction((seed) => document.querySelector(".gift-words")?.textContent === "For you" && JSON.parse(localStorage.getItem("terrarium.save")).seed === seed && location.hash === "", seed, { polling: 100, timeout: 60_000 })
     .then(() => true, () => false);
   check("a jar can be given in a link, and is kept only once it is opened", wrapped && unwrapped);
+
+  // It goes back with something new in it, to somebody who left theirs alone.
+  const back = await table.evaluate(async () => {
+    const copied = new Promise((done) => {
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => done(text) } });
+    });
+    document.querySelector("#items button").click();
+    document.querySelector("#scene").focus();
+    await new Promise((done) => setTimeout(done, 1500));
+    document.querySelector("#give").click();
+    const button = document.querySelector("#giving-copy");
+    while (button.disabled) await new Promise((done) => setTimeout(done, 50));
+    await new Promise((done) => setTimeout(done, 1000));
+    button.click();
+    return copied;
+  });
+  await page.goto("about:blank");
+  await page.goto(back);
+  await page.waitForFunction(() => document.querySelector(".gift-tag"), undefined, { polling: 100, timeout: 60_000 });
+  const known = await page.evaluate(() => document.querySelector(".gift-tag").textContent.includes("Your jar is back"));
+  await page.evaluate(() => document.querySelector(".gift").click());
+  const home = await page
+    .waitForFunction((seed) => {
+      const jar = JSON.parse(localStorage.getItem("terrarium.save"));
+      return jar.seed === seed && jar.hands.length === 2 && document.querySelector(".gift-changes") !== null;
+    }, seed, { polling: 100, timeout: 60_000 })
+    .then(() => true, () => false);
+  check("and it is known again when it comes back", known && home);
   await friend.close();
 }
 

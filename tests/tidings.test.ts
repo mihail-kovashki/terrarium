@@ -128,9 +128,12 @@ describe("the sentence", () => {
 });
 
 describe("what fits a landscape", () => {
-  it("lets nothing sprout where snow always lies", () => {
+  it("lets only crocuses come through where snow always lies", () => {
     const snowy = [...LANDSCAPES.values()].filter(({ seasons, ground }) => !seasons && ground.sound === "snow");
     expect(snowy.length).toBeGreaterThan(0);
-    for (const landscape of snowy) expect(Object.keys(climateOf(landscape))).toEqual(["acorn"]);
+    for (const landscape of snowy) {
+      const { shoot, mushrooms, acorn, flowers } = climateOf(landscape);
+      expect([shoot, mushrooms, acorn, flowers], landscape.label).toEqual([undefined, undefined, undefined, ["crocus"]]);
+    }
   });
 });

@@ -1,5 +1,6 @@
 import { FINDS, type Find } from "./finds";
 import { isItemKind, type Item } from "./items";
+import { MOST_HANDS, MOST_LINE, MOST_NAME, plain, type Hand } from "./hands";
 import { guessPages } from "./pages";
 import { readPages, writePages, type Parts } from "./savePages";
 import type { Layer } from "./layers";
@@ -15,7 +16,7 @@ import { VESSELS } from "./vessels";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 
 type Json = Record<string, unknown>;
 
@@ -64,6 +65,7 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
   19: (save) => ({ ...save, finds: [], livedTo: 0 }),
   // Without pages, they are guessed once the rest has been read.
   20: (save) => ({ ...save, pages: null, words: "" }),
+  21: (save) => ({ ...save, hands: [], aside: false }),
 };
 
 export type LoadResult =
@@ -75,7 +77,7 @@ export type LoadResult =
 class Unknown extends Error {}
 
 export function serialize(state: JarState): string {
-  const { seed, landscape, soil, layers, scatter, lines, furrows, water, items, nextId, age, finds, livedTo, words, lastSeen, view } = state;
+  const { seed, landscape, soil, layers, scatter, lines, furrows, water, items, nextId, age, finds, livedTo, words, hands, aside, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
@@ -94,6 +96,8 @@ export function serialize(state: JarState): string {
     livedTo,
     pages: writePages(state, PARTS),
     words,
+    hands,
+    aside,
     lastSeen,
     view,
   });
@@ -129,6 +133,8 @@ export function deserialize(json: string, now: number): LoadResult {
       livedTo: number(save.livedTo, "livedTo"),
       pages: [],
       words: text(save.words, "words"),
+      hands: list(save.hands, "hands").map(readHand).slice(-MOST_HANDS),
+      aside: save.aside === true,
       lastSeen: number(save.lastSeen, "lastSeen"),
       view: readView(save.view) ?? { ...soil.vessel.view },
     };
@@ -256,6 +262,12 @@ function readItem(value: unknown): Item {
     tilt: readTilt(item.tilt),
     lift: number(item.lift, "item.lift"),
   };
+}
+
+/** A file can come from anybody, so the words are made plain. */
+function readHand(value: unknown): Hand {
+  const hand = object(value, "hand");
+  return { mark: number(hand.mark, "hand.mark"), name: plain(text(hand.name, "hand.name"), MOST_NAME), words: plain(text(hand.words, "hand.words"), MOST_LINE) };
 }
 
 /** One that this version doesn't know, from a newer one, is left out. It came by itself, so nothing of the player's is lost. */

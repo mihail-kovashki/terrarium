@@ -61,7 +61,7 @@ With the switch `hands` on, tweezers hold whatever plant is in hand. A click pla
 
 The spoon is the first of the brushes. Dragging carries a spoonful from one place to another, a click adds one of the chosen material, and letting go beside the ground takes it out of the jar. Each is one step to undo. For whole hills the other brushes are quicker.
 
-The rake follows the pointer as if on a short string, which rounds off its way, and slides around stones, so that lines run around them in rings. Working on the ground wipes the lines away there. Moss and gravel don't take them.
+The rake follows the pointer as if on a short string, which rounds off its way, and slides around stones, so that lines run around them in rings. Working on the ground wipes the lines away there. Moss and gravel don't take them. A press that misses the ground by a few pixels, with the rake or any brush, still begins there instead of turning the jar.
 
 With `dew` on as well, a glass spray bottle stands beside the pointer while Mist is chosen. Its trigger goes in and the cloud leaves its spout while one presses. It stays to the right of what it wets, so that it never covers it. With Shift, for the finger that wipes, it is put away.
 
@@ -113,6 +113,10 @@ They are off until someone chooses "Precise tools" under Jar or presses `E`, and
 `L`, "Your other jars" among the buttons of "Start a new jar", or "Your shelf" under Jar, shows all jars side by side as they look today. A click opens one, its paper label can be written on, and the empty place at the end starts a new jar.
 
 "Save all jars" under Jar puts every jar in one file, and "Open a copy" brings them to the shelf in another browser or on another computer. No jar that is there already is ever replaced.
+
+## Giving a jar
+
+Behind the switch `gift`. "Give this jar to somebody" under Jar makes a link that opens the jar for somebody else, wrapped in a cloth, with a name and a line if you like. Whoever has it can change it and choose "Send it back". It comes back as the same jar and says what was done to it. It takes the place of yours only if you left yours alone, and "Keep mine as well" gets yours back. If both were changed, you have both.
 
 ## What a jar remembers
 

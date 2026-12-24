@@ -95,6 +95,41 @@
   resize: none;
 }
 
+#pages-hands[hidden] {
+  display: none;
+}
+
+#pages-hands {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #8b867440;
+}
+
+#pages-hands h3 {
+  margin: 0 0 4px;
+  color: #6b695c;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+#pages-hands ol {
+  display: grid;
+  gap: 5px;
+  max-height: 11em;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+#pages-hands li {
+  overflow-wrap: anywhere;
+}
+
+#pages-hands strong {
+  font-weight: 600;
+}
+
 #pages-words:read-only {
   background: none;
 }
@@ -220,6 +255,10 @@
 
   #pages-words {
     height: 4.5em;
+  }
+
+  #pages-hands ol {
+    max-height: 4.4em;
   }
 }
 
