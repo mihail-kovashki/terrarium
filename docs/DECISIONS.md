@@ -622,3 +622,7 @@ On 2026-12-24 four storybook models got better looks, with outlines and heights 
 On Windows a browser hands every shader to Direct3D's compiler, which pastes in each function wherever it is used and unrolls each loop it can count. The ground's took 25 to 34 seconds there, on a first visit and on a strong computer, and nothing showed until it was done. The Mac's compiler does neither, so nobody saw it. Later visits are quick, because the browser keeps what it made.
 
 The same look comes from less text now: the surface is called from one place, the noise works out four corners at once and is asked for once with a chosen place, and loops end at a uniform. A first visit takes 3.3 to 3.8 seconds. Pictures differ in single grains, where rounding tips the other way. `tests/shaderSize.test.ts` counts what is pasted in. To time it for real, use a browser profile that is new each time.
+
+## The glass has a short program of its own
+
+Black glass scatters no light, so all there is to see of it is what it mirrors. `src/render/glass.ts` keeps only that part of three.js's material, by the same formulas, and no picture changes. The text a computer has to prepare falls from about 71,000 letters to 32,000 for the near wall, and from 48,000 to 32,000 for the far one. On the owner's Mac a picture gets only a few percent quicker, so it is worth having mainly where programs take long to prepare. When three.js changes its formulas, these don't follow by themselves.
