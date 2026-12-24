@@ -10,13 +10,15 @@ export interface GlowLook {
   disc?: number;
   /** Lies on water, which would hide its lower half, so it counts as this much nearer. It is flat there, and ripples run through it. */
   nearer?: number;
+  /** Hangs over the ground instead. It counts as nearer as well, and stays round. */
+  overGround?: true;
 }
 
 /**
  * Small lights that light nothing around them: points with a bright heart in a
  * soft halo. Each has a `glow` from 0 to 1.
  */
-export function createGlow(count: number, { halo, heart, size, disc = 0, nearer = 0 }: GlowLook) {
+export function createGlow(count: number, { halo, heart, size, disc = 0, nearer = 0, overGround }: GlowLook) {
   const positions = new THREE.BufferAttribute(new Float32Array(count * 3), 3);
   const glows = new THREE.BufferAttribute(new Float32Array(count), 1);
   const geometry = new THREE.BufferGeometry();
@@ -30,6 +32,7 @@ export function createGlow(count: number, { halo, heart, size, disc = 0, nearer 
       heart: { value: new THREE.Vector3(...heart) },
       disc: { value: disc },
       nearer: { value: nearer },
+      wet: { value: nearer > 0 && !overGround ? 1 : 0 },
     },
     transparent: true,
     depthWrite: false,
@@ -57,11 +60,11 @@ export function createGlow(count: number, { halo, heart, size, disc = 0, nearer 
       uniform vec3 halo;
       uniform vec3 heart;
       uniform float disc;
-      uniform float nearer;
+      uniform float wet;
       varying float bright;
       void main() {
         vec2 at = gl_PointCoord - 0.5;
-        if (nearer > 0.0) at = vec2(at.x + 0.022 * sin(at.y * 95.0 + 1.0), at.y * 1.75);
+        if (wet > 0.0) at = vec2(at.x + 0.022 * sin(at.y * 95.0 + 1.0), at.y * 1.75);
         float away = length(at) * 2.0;
         if (away > 1.0 || bright <= 0.0) discard;
         // A small heart in a wide, faint halo.
