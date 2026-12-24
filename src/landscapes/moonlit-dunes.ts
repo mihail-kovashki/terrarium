@@ -3,7 +3,7 @@ import type { Landscape } from "../landscape";
 export default {
   label: "Moonlit dunes",
   group: "Night",
-  feel: "Cool, wide and awake",
+  feel: "A ship, a long way from the sea",
   terrain: [
     { kind: "level", height: -0.02 },
     { kind: "dunes", towards: 48, height: 0.44, length: 1.05 },
@@ -17,6 +17,7 @@ export default {
   light: { color: "#dce6ff", strength: 4.2, from: [3.4, 2.3, -3.4] },
   fill: 0.2,
   tint: { sky: "#5e78b5", ground: "#2b3350", strength: 0.75 },
+  seasons: "desert",
   ground: {
     sound: "sand",
     color: "#c9c6c4",
@@ -32,13 +33,14 @@ export default {
     ],
   },
   sounds: ["crickets"],
-  first: ["saguaro", "agave", "cactus", "dry-grass", "rock-layered", "wood-driftwood"],
+  first: ["ornament-boat", "agave", "cactus", "dry-grass", "rock-layered", "wood-driftwood"],
   sample: [
-    ["saguaro", -0.38, -0.3, 1.7],
-    ["agave", 0.3, 0.12, 1],
-    ["agave", 0.62, -0.32, 0.75],
-    ["cactus", -0.66, 0.32, 0.75],
-    ["wood-driftwood", -0.08, 0.5, 0.8, 0.5],
-    ["dry-grass", 0.74, 0.3, 0.7],
+    ["ornament-boat-wreck", -0.04, -0.06, 2.1, 0.5],
+    ["dry-grass", -0.62, -0.46, 1],
+    ["dry-grass", 0.66, -0.36, 0.9],
+    ["dry-grass", 0.5, 0.46, 0.75],
+    ["agave", -0.7, 0.22, 0.8],
+    ["cactus", 0.78, 0.14, 0.7],
+    ["wood-driftwood-short", -0.22, 0.62, 0.8, 0.8],
   ],
 } satisfies Landscape;

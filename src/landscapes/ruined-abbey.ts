@@ -30,6 +30,7 @@ export default {
       { to: 0.34, color: "#4a3a2a", wavy: 0.02 },
     ],
   },
+  seasons: "meadow",
   first: ["vine", "rose", "fern", "meadow-daisy", "grass", "ornament-arch", "ornament-wall"],
   sample: [
     ["ornament-arch-broken", 0, -0.24, 1.7],

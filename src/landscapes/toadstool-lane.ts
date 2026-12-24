@@ -17,6 +17,7 @@ export default {
   tint: { sky: "#b9b27c", ground: "#7c6a3a", strength: 0.5 },
   mist: { color: "#ffdf9f", amount: 0.14, from: 0.4, to: 0.9 },
   wind: { strength: 0.2 },
+  seasons: "woodland",
   ground: {
     sound: "leaves",
     color: "#5b4330",

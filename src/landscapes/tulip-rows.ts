@@ -25,6 +25,7 @@ export default {
     ],
   },
   sounds: ["birds"],
+  seasons: "meadow",
   first: ["tulip", "crocus", "grass", "meadow-daisy", "clover"],
   sample: [
     ["tulip", -0.44, -0.68, 1.1],

@@ -30,6 +30,7 @@ export default {
     ],
   },
   sounds: ["drips"],
+  seasons: "woodland",
   first: ["toadstool", "brown-mushroom", "glowcap", "moss", "fern", "wood-stump", "rock-river"],
   sample: [
     ["wood-stump-broken", 0.02, -0.42, 1.7, 0.2],

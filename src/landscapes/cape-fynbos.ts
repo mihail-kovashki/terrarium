@@ -31,6 +31,7 @@ export default {
     ],
   },
   sounds: ["birds"],
+  seasons: "mild",
   first: ["protea", "heather", "feather-grass", "succulent", "rock-layered", "wood-root"],
   sample: [
     ["rock-layered", 0.56, -0.5, 1.2],

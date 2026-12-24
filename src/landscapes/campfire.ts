@@ -16,6 +16,7 @@ export default {
   fill: 0.15,
   tint: { sky: "#5260a4", ground: "#4a3a3a", strength: 0.6 },
   wind: { strength: 0.2 },
+  seasons: "woodland",
   ground: {
     color: "#4b3a2c",
     crumbs: "#7a614a",

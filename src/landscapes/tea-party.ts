@@ -27,6 +27,7 @@ export default {
     ],
   },
   sounds: ["birds"],
+  seasons: "woodland",
   first: ["ornament-tea", "cherry", "meadow-daisy", "clover", "ornament-pot", "toadstool"],
   sample: [
     ["cherry", -0.42, -0.4, 1.6],

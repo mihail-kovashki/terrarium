@@ -29,6 +29,9 @@ export type LandscapeGroup = (typeof LANDSCAPE_GROUPS)[number];
  * and its file name is the name a jar saves. A landscape decides how a jar
  * starts and how it looks, and never what can be placed in it.
  */
+/** Kinds of year, each with four seasons of its own, in `render/years.ts`. */
+export type Climate = "woodland" | "meadow" | "heights" | "mild" | "desert" | "tropics" | "coast";
+
 export interface Landscape {
   /** Its name for the player. */
   label: string;
@@ -73,8 +76,8 @@ export interface Landscape {
   brook?: { path: readonly (readonly [x: number, z: number])[]; width: number };
   /** A filter over the whole picture, as in CSS, for places that are drawn rather than seen. */
   filter?: string;
-  /** Whether spring, autumn and winter come there. As it was made, it is summer. */
-  seasons?: boolean;
+  /** What kind of year passes there. Left out where a season would be wrong, as in a cave, under water or where it is always winter. As it was made, it is summer. */
+  seasons?: Climate;
   /** How plants move, from 0 for still. A light breeze when left out. Under water it is slower and wider. */
   wind?: { strength: number; pace?: number };
   /** Everything looks folded from paper: flat faces, plain colours and no shine. */
@@ -169,6 +172,8 @@ export interface Layer {
 }
 
 export interface Water {
+  /** It is too warm to freeze in winter. */
+  warm?: boolean;
   /** Its height above the jar's floor. The level ground of a new jar is at about 0.42, and the shoulder of the jar at 1.8. */
   level: number;
   shallow: string;
