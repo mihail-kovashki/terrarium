@@ -429,3 +429,7 @@ Things that had been written twice, such as noise, easing and what the browser r
 Working by hand (the switch `hands`) is only worth keeping if it is still pleasant at the tenth plant. So tweezers add no step: one press plants, turns and presses in, which otherwise takes a click, a second click and two buttons, and a plain click plants as before. Nothing can be dropped, spilled or missed. The tweezers and the spoon are drawn in code while they are being tried.
 
 A spoonful keeps its size wherever it goes. While it fills and while it tips out, the ground is always worked out from how it was before, so nothing adds up from picture to picture. One pull with the usual brush raises as much ground as about eight spoonfuls, which is why the spoon stands beside the brushes and does not replace them.
+
+## Raked lines are kept as the way of the rake
+
+The soil's grid is far too coarse for the lines of a rake, so they are not part of its height. A jar keeps the way each pull took (`furrows`, save version 19), and `src/sim/rake.ts` works out from it, on a grid of a millimetre, how the sand leans. The ground's shader reads that as one picture, only in jars where something was raked. A later pull lies over an earlier one, and pulls that nothing is left of are dropped when one ends. Any brush cuts the lines out where it works, except pulling, which carries the ground along as it is. Where the player raked, a landscape's own ripples and lines don't show.

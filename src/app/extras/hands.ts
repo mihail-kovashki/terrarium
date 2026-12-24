@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Landscape } from "../../landscape";
 import { materialOf } from "../../materials";
-import { createGrains, createSpoonView, createTweezers } from "../../render/handTools";
+import { createGrains, createRakeView, createSpoonView, createTweezers } from "../../render/handTools";
 import type { ItemsView } from "../../render/items";
 import { isPlant } from "../../sim/items";
 import { OWN_GROUND } from "../../sim/layers";
@@ -18,6 +18,9 @@ const LETS_GO = 0.16;
 const LEAVES = 0.45;
 /** How high the spoon is held over the ground. */
 const HOVERS = 0.13;
+/** The same for the rake, and how quickly it turns into its way. Per second. */
+const LIFTED = 0.05;
+const TURNS = 14;
 
 export interface Hands extends Extra {
   /** Puts the tools away at once, before a picture is taken. */
@@ -36,13 +39,14 @@ interface Options {
   calm(): boolean;
 }
 
-/** The experiment "hands": the tweezers and the spoon, as they are seen. What they do is in `arrangeTool.ts` and `spoon.ts`. */
+/** The experiment "hands": the tweezers, the spoon and the rake, as they are seen. What they do is in `arrangeTool.ts` and `spoon.ts` and `rake.ts`. */
 export function createHands({ scene, camera, items, state, arrange, soil, look, calm }: Options): Hands {
   const { vessel } = state.soil;
   const tweezers = createTweezers(vessel);
   const spoon = createSpoonView(vessel);
+  const rake = createRakeView(vessel);
   const grains = createGrains();
-  scene.add(tweezers.group, spoon.group, grains.points);
+  scene.add(tweezers.group, spoon.group, rake.group, grains.points);
 
   const grip = new THREE.Vector3();
   /** Seconds since the tweezers let go, once they have. */
@@ -97,12 +101,31 @@ export function createHands({ scene, camera, items, state, arrange, soil, look, 
     return tips || digs || place.distanceTo(wanted) > 1e-3 || Math.abs((tips ? 1 : 0) - tipped) > 1e-3;
   };
 
+  const rakeAt = new THREE.Vector3();
+  let heading = 0;
+  const stepRake = (seconds: number): boolean => {
+    const held = soil.rake;
+    const was = rake.group.visible;
+    rake.group.visible = held !== undefined;
+    if (!held) return was;
+    const { at, drawn } = held;
+    wanted.set(at.x, soilHeight(state.soil, at.x, at.z) + (drawn ? -0.012 : LIFTED), at.z);
+    // While it draws it is exactly at the end of its lines.
+    const part = was && !drawn ? 1 - Math.exp(-FOLLOWS * seconds) : 1;
+    rakeAt.lerp(wanted, part);
+    const towards = held.heading ?? (was ? heading : rake.towards(camera));
+    const turn = Math.atan2(Math.sin(towards - heading), Math.cos(towards - heading));
+    heading += was ? turn * (1 - Math.exp(-TURNS * seconds)) : turn;
+    rake.pose(rakeAt, heading, camera);
+    return drawn || Math.abs(turn) > 0.01 || rakeAt.distanceTo(wanted) > 1e-3;
+  };
+
   return {
     hide() {
-      for (const tool of [tweezers.group, spoon.group, grains.points]) tool.visible = false;
+      for (const tool of [tweezers.group, spoon.group, rake.group, grains.points]) tool.visible = false;
     },
     step({ seconds }) {
-      const moves = [stepTweezers(seconds), stepSpoon(seconds), grains.step(seconds)];
+      const moves = [stepTweezers(seconds), stepSpoon(seconds), stepRake(seconds), grains.step(seconds)];
       return moves.includes(true) ? NOW : RESTS;
     },
   };

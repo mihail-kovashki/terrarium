@@ -64,7 +64,7 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       for (const part of stage.around) part.visible = false;
 
       const soil = createSoilView(state.soil);
-      soil.lay(state.layers, state.lines);
+      soil.lay(state.layers, state.lines, state.furrows);
       soil.dress(look);
       soil.rakeAround(rocksIn(state));
       const items = new ItemsView(state);

@@ -58,7 +58,7 @@ This was tried on 2026-12-24 by deleting each experiment's own files and looking
 | `layers` | `app/layerTool.ts`, `app/layerBar.ts`, `sim/patterns.ts`, `sim/sandArt.ts` | `layers` in `app/groundTools.ts`, `art` in `landscape.ts` and in the landscapes that have it, and `#layers` and `#pour-layers`. Layers and lines that are in a save go on being drawn, so `sim/lines.ts` stays |
 | `tank` | `sim/tank.ts` | Only the choice in `app/chooser.ts`. Keep the file and its line in `sim/vessels.ts`, or saved aquariums no longer open |
 | `water` | `app/waterControl.ts` | `hasWater` in `main.ts` and `#water-label`. The water itself stays, because landscapes with a pond and the aquarium use it. The aquarium has no level to set without this control |
-| `hands` | `app/extras/hands.ts`, `app/spoon.ts`, `render/handTools.ts`, `sim/spoon.ts` | `byHand` and `planting` in `app/arrangeTool.ts`, the spoon in `app/soilTool.ts` and `app/groundBar.ts`, and `gripOf` in `render/items.ts` |
+| `hands` | `app/extras/hands.ts`, `app/spoon.ts`, `app/rake.ts`, `render/handTools.ts`, `sim/spoon.ts` | `byHand` and `planting` in `app/arrangeTool.ts`, the spoon and the rake in `app/soilTool.ts` and `app/groundBar.ts`, and `gripOf` in `render/items.ts`. Raked lines that are in a save go on being drawn, so `sim/rake.ts` stays |
 | `film` | `app/extras/film.ts`, `app/film.ts`, `app/filmBar.ts`, `app/mp4.ts` | `filmed` in `app/photoMode.ts`, `hold` in the day and the seasons, `hushed` in `app/look.ts`, and `#photo-film` with its bar. A film needs the files of `day` and `seasons` |
 | Fish, with `water` or `tank` | `app/extras/fish.ts`, `render/fish.ts`, `sim/shoal.ts` | `fish` in `landscape.ts` and in the landscapes that have it |
 
