@@ -4,6 +4,7 @@ export default {
   label: "Slate steps",
   group: "Mountains and moors",
   feel: "Cool, clean and architectural",
+  retired: true,
   vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.12 },

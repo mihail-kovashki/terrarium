@@ -4,6 +4,7 @@ export default {
   label: "Copper heath",
   group: "Mountains and moors",
   feel: "Back before the light goes",
+  retired: true,
   vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.05 },

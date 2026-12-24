@@ -33,6 +33,8 @@ export type Feature =
   | { kind: "furrows"; towards: number; height: number; apart: number }
   /** A flat top with sloping sides. */
   | { kind: "table"; x: number; z: number; height: number; width: number }
+  /** The print of a bare left foot that walks towards this direction. `length` is from heel to toe. */
+  | { kind: "foot"; x: number; z: number; towards: number; length: number; depth: number }
   /** Unevenness of about this size across. */
   | { kind: "rough"; height: number; size: number };
 
@@ -48,6 +50,18 @@ export function placeIn(vessel: Vessel, x: number, z: number): { x: number; z: n
 }
 
 const TURN = Math.PI / 180;
+
+/** Heel, arch, ball and five toes: where each is, and half of its width and length, for a foot that is 1 long. */
+const FOOT = [
+  [0.02, 0.36, 0.15, 0.16],
+  [0.07, 0.1, 0.12, 0.3],
+  [0.01, -0.16, 0.23, 0.17],
+  [-0.165, -0.5, 0.094, 0.115],
+  [0, -0.52, 0.056, 0.08],
+  [0.115, -0.475, 0.051, 0.074],
+  [0.22, -0.395, 0.048, 0.068],
+  [0.312, -0.29, 0.046, 0.062],
+] as const;
 
 /** The ground of a new jar. Each seed shifts the features a little, so that no two jars start alike. */
 export function layTerrain(seed: number, features: readonly Feature[], vessel: Vessel = JAR): Soil {
@@ -143,6 +157,16 @@ function rise(feature: Feature, random: Random): (x: number, z: number, height: 
       return (x, z, height) => {
         const away = Math.hypot(x - cx, z - cz) / feature.width;
         return height + feature.height * (1 - climb((away - 0.72) / 0.5));
+      };
+    }
+    case "foot": {
+      const angle = (feature.towards - 90 + about(0, 3)) * TURN;
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+      return (x, z, height) => {
+        const [ox, oz] = [(x - feature.x) / feature.length, (z - feature.z) / feature.length];
+        const [across, along] = [ox * cos - oz * sin, oz * cos + ox * sin];
+        const pressed = Math.max(...FOOT.map(([cx, cz, wide, long]) => climb((1 - Math.hypot((across - cx) / wide, (along - cz) / long)) / 0.4)));
+        return height - feature.depth * pressed;
       };
     }
     case "rough": {

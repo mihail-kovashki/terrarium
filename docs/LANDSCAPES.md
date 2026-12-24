@@ -79,7 +79,7 @@ Four new rock families from Blender and three plant generators.
 
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
-| 15 | [Slate steps](#15-slate-steps) | `slate-steps` | Built |
+| 15 | [Slate steps](#15-slate-steps) | `slate-falls` | Built |
 | 16 | [Basalt coast](#16-basalt-coast) | `basalt-coast` | Built |
 | 17 | [White karst](#17-white-karst) | `white-karst` | Built |
 | 18 | [Jungle floor](#18-jungle-floor) | `jungle-floor` | Built |
@@ -90,8 +90,8 @@ Four new rock families from Blender and three plant generators.
 | 23 | [Cracked basin](#23-cracked-basin) | `cracked-basin` | Built |
 | 24 | [Alpine cushions](#24-alpine-cushions) | `alpine-cushions` | Built |
 | 25 | [Fern gully](#25-fern-gully) | `fern-gully` | Built |
-| 26 | [Copper heath](#26-copper-heath) | `copper-heath` | Built |
-| 27 | [Giant's table](#27-giants-table) | `giants-table` | Built |
+| 26 | [Copper heath](#26-copper-heath) | `heather-moor` | Built |
+| 27 | [Giant's table](#27-giants-table) | `giants-step` | Built |
 | 28 | [Lichen tundra](#28-lichen-tundra) | `lichen-tundra` | Built |
 | 29 | [Pebble beach](#29-pebble-beach) | `pebble-beach` | Built |
 | 30 | [Root arch](#30-root-arch) | `root-arch` | Built |
@@ -180,7 +180,7 @@ Plants with shapes seen nowhere else in the list. Each needs one new generator, 
 | 77 | [Agave ridge](#77-agave-ridge) | `agave-ridge` | Built |
 | 78 | [Fynbos hill](#78-fynbos-hill) | `cape-fynbos` | Built |
 | 79 | [Pitcher bog](#79-pitcher-bog) | `pitcher-bog` | Built |
-| 80 | [Orchid branch](#80-orchid-branch) | `orchid-branch` | Built |
+| 80 | [Orchid branch](#80-orchid-branch) | `orchid-bough` | Built |
 | 81 | [Tree fern valley](#81-tree-fern-valley) | `tree-fern-valley` | Retired |
 | 82 | [Petrified plain](#82-petrified-plain) | `petrified-plain` | Built |
 | 83 | [Iceberg bay](#83-iceberg-bay) | `iceberg-bay` | Built |
@@ -408,6 +408,8 @@ Built anew on 2026-12-24 as `stranded-ship`: at night a low mist fills the valle
 
 ### 15. Slate steps
 
+Built anew on 2026-12-24 as `slate-falls`: a brook falls from step to step into a clear pool. The first one keeps its name `slate-steps` and is retired, so jars that have it look as before.
+
 *Cool, clean and architectural.* Known by flat slabs stacked into a stair.
 
 - **Ground:** Straight slope from high back to low front. Slate chips. Thin blue-black plates in layers.
@@ -540,6 +542,8 @@ Built anew on 2026-12-24 as `stranded-ship`: at night a low mist fills the valle
 
 ### 26. Copper heath
 
+Built anew on 2026-12-24 as `heather-moor`: the hill is purple with heather, and a sandy path runs up through it. It is called Purple heath. The first one keeps its name `copper-heath` and is retired, so jars that have it look as before.
+
 *Wide and glowing.* Known by whole ground copper and purple at sunset.
 
 - **Ground:** Two long low waves. Sandy peat with paths. Pale sand under black peat.
@@ -551,6 +555,8 @@ Built anew on 2026-12-24 as `stranded-ship`: at night a low mist fills the valle
 - **Reuses:** Heather, grass, birch.
 
 ### 27. Giant's table
+
+Built anew on 2026-12-24 as `giants-step`: whoever set the table left a footprint, and it is full of water. The first one keeps its name `giants-table` and is retired, so jars that have it look as before.
 
 *Strange and balanced.* Known by a huge flat rock resting on two small ones.
 
@@ -1197,6 +1203,8 @@ Built anew on 2026-12-24 as `aurora-camp`: a still lake, snow that takes on the 
 - **Reuses:** Marsh, moss, still water.
 
 ### 80. Orchid branch
+
+Built anew on 2026-12-24 as `orchid-bough`: orchids bloom all along a mossy branch that rises out of the mist. The first one keeps its name `orchid-branch` and is retired, so jars that have it look as before.
 
 *Suspended and precious.* Known by flowers hanging from a branch above empty ground.
 

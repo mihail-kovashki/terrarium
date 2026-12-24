@@ -4,6 +4,7 @@ export default {
   label: "Orchid branch",
   group: "Woods",
   feel: "Suspended and precious",
+  retired: true,
   vessel: "bell",
   terrain: [
     { kind: "level", height: -0.08 },
