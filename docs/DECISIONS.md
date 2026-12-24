@@ -938,3 +938,9 @@ Three visits played with nothing but what the screen shows never led to the shel
 - It ends by itself, and whatever the player does ends it sooner or lets them stay.
 
 The first is the shelf. When a second jar is begun, the first stands there and the new one is set down beside it, for four and a half seconds. Then the shelf goes into the jar's label, where it is found again. With less movement, it closes at once. Behind the switch `doors`.
+
+## Small pictures travel together, each as it is
+
+Looking through the landscapes and the catalogue asked for well over a hundred small files. `npm run build` now puts those that show side by side one behind the other into one file (`scripts/join-pictures.mjs`), and the game takes them apart again (`src/app/smallPictures.ts`). A real sheet would have to be packed as a picture once more, which loses quality and needs another package. This way every byte stays, and in `public` each picture is still a file that can be redrawn alone.
+
+Which go together follows from the moods, groups and offers (`src/app/sheets.ts`), so a new landscape or plant finds its place by itself. Parts of the chooser with many landscapes have a file for every twelve, and some landscapes are in several: that costs room on the host, and saves friends from loading what they never look at. The dev server, and a game whose joined file doesn't come, use the single pictures.

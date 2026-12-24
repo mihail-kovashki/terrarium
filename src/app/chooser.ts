@@ -5,6 +5,8 @@ import type { Vessel } from "../sim/vessel";
 import { VESSELS } from "../sim/vessels";
 import { keep, readKept } from "./kept";
 import { inMood, MOODS, OFFERED, START_HERE, surprise } from "./moods";
+import { groupSheet, landscapeSheet, moodSheet, START } from "./sheets";
+import { showSmall } from "./smallPictures";
 import type { Shelved } from "./storage";
 
 interface Options {
@@ -147,9 +149,10 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
     for (const { one, button } of buttons) button.hidden = one === TANK && !offersTank();
     pickVessel(undefined);
     showGlasses(false);
-    const card = (name: string): HTMLElement => {
+    /** `part` is where in this window it shows. */
+    const card = (part: string) => (name: string): HTMLElement => {
       const { label, feel } = landscapeOf(name);
-      const made = createCard(name, label, feel, () => choose(mode, name));
+      const made = createCard(name, label, feel, () => choose(mode, name), landscapeSheet(part, name));
       if (mode === "change" && name === current()) made.setAttribute("aria-current", "true");
       return made;
     };
@@ -163,7 +166,7 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
     const all = () =>
       LANDSCAPE_GROUPS.flatMap((group) => {
         const names = [...OFFERED].filter(([, landscape]) => landscape.group === group).map(([name]) => name);
-        return names.length ? [section(group, names.map(card))] : [];
+        return names.length ? [section(group, names.map(card(groupSheet(group))))] : [];
       });
 
     const chips: HTMLButtonElement[] = [];
@@ -179,7 +182,7 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
       });
       chips.push(button);
     };
-    chip("Start here", () => [section("", START_HERE.map(card), true)], "Twelve that are nothing alike");
+    chip("Start here", () => [section("", START_HERE.map(card(START)), true)], "Twelve that are nothing alike");
     // The shelf shows them better. The list is for when that fails.
     const others = () => {
       dialog.close();
@@ -189,7 +192,7 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
     };
     // The bench has the shelf in the menu of the jar.
     if (jars.length && !document.body.classList.contains("benched")) chip("Your other jars", others, "All of them, on the shelf");
-    for (const mood of MOODS) chip(mood.label, () => [section("", inMood(mood).map(card), true)]);
+    for (const mood of MOODS) chip(mood.label, () => [section("", inMood(mood).map(card(moodSheet(mood.label))), true)]);
     chip(`All ${OFFERED.size}`, all);
 
     const surpriseMe = document.createElement("button");
@@ -220,15 +223,16 @@ export function createChooser({ shelf, seeShelf, start, take, change, current, o
   };
 }
 
-function createCard(landscape: string, label: string, detail: string, choose: () => void): HTMLButtonElement {
+function createCard(landscape: string, label: string, detail: string, choose: () => void, sheet?: string): HTMLButtonElement {
   const card = document.createElement("button");
   card.type = "button";
   card.className = "card";
   const picture = document.createElement("img");
-  picture.src = `landscapes/${LANDSCAPES.has(landscape) ? landscape : "forest"}.webp`;
   picture.alt = "";
   picture.loading = "lazy";
   picture.width = picture.height = 300;
+  if (sheet) showSmall(picture, "landscapes", landscape, sheet);
+  else picture.src = `landscapes/${LANDSCAPES.has(landscape) ? landscape : "forest"}.webp`;
   const name = document.createElement("strong");
   name.textContent = label;
   const text = document.createElement("span");

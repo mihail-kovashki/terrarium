@@ -1,4 +1,6 @@
 import { familiesOf, FOR_THIS_PLACE, groupsOf, inFamily, inGroup, matching } from "./catalogue";
+import { groupSheet } from "./sheets";
+import { showSmall } from "./smallPictures";
 import type { Offer, Offers } from "./offers";
 import { createSweepOut } from "./sweepOut";
 import { isTabbing } from "./focusTrail";
@@ -112,12 +114,14 @@ export function createItemBar({ carrying, take, letGo, drop, fetch, benched }: O
     return button;
   };
 
-  const addPictured = (offer: Offer) => {
+  /** In the catalogue its picture comes with those beside it. On the bench there are only a few, and they come alone. */
+  const addPictured = (offer: Offer, sheet?: string) => {
     const button = add(offer);
     const picture = document.createElement("img");
-    picture.src = `thumbs/${offer.name}.webp`;
     picture.alt = "";
     picture.loading = "lazy";
+    if (sheet) showSmall(picture, "thumbs", offer.name, sheet);
+    else picture.src = `thumbs/${offer.name}.webp`;
     picture.draggable = false;
     picture.addEventListener("error", () => picture.classList.add("missing"));
     button.prepend(picture);
@@ -184,12 +188,12 @@ export function createItemBar({ carrying, take, letGo, drop, fetch, benched }: O
       tileOf.clear();
       ({ first: inBar, nearest } = offers);
       everything = [...offers.first, ...offers.more];
-      first.replaceChildren(...offers.first.map(benched ? addPictured : add));
+      first.replaceChildren(...offers.first.map((offer) => (benched ? addPictured(offer) : add(offer))));
       // Another landscape has offers of its own for the same things.
       latest = latest.flatMap(({ name }) => everything.find((offer) => offer.name === name && !inBar.includes(offer)) ?? []);
       inFront.clear();
       fillBar();
-      for (const offer of everything) tileOf.set(offer, addPictured(offer));
+      for (const offer of everything) tileOf.set(offer, addPictured(offer, groupSheet(offer.group)));
       const names = benched ? familiesOf(everything) : groupsOf(everything, nearest);
       if (group !== undefined && !names.includes(group)) group = undefined;
       groups.replaceChildren(
