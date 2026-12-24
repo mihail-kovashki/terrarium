@@ -37,6 +37,7 @@ const PLAIN = 1.15;
 /** So many plants are looked at closely, since that means growing each of them twice. */
 const MOST = 4;
 
+/** How grown a plant is when it flowers, or nothing for one that is grown for its leaves. */
 export const opensAt = (kind: ItemKind): number | undefined =>
   SPECIES.get(kind)!.group === "flowers" || FLOWERS_IN_WATER.has(kind) ? (EARLY.get(kind) ?? IN_FLOWER) : undefined;
 

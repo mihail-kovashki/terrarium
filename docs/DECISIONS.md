@@ -319,6 +319,14 @@ Since 2026-12-24 the owner lets the player choose this along with the landscape:
 
 The plants in a landscape's picture are ten and a half days old, which is 97% of their size, so a jar that starts like that has little left to come back for. Behind the switch `young` they start at five days, or about two thirds, and the chooser says that the jar grows into its picture. Three days was tried first and disappointed: the tulips were green buds and the cherry had no blossom, so the colours that the picture promises were missing. At five days the tulips are open and half the blossom is still to come.
 
+## A plant put in by hand is young, and not a sprout
+
+A plant started from nothing and stayed a sprout for all of its first day, so ten minutes of planting looked bare. Behind the switch `nursery` a new plant comes three days old. That is about two thirds of its height, and less than half of its growing. A flower comes in bud, a day and a half before it opens, because the green tufts of younger ones can't be told apart, and because something then opens for whoever comes back on the second or third day.
+
+In the hand it is still a little folded, and it opens over the first minute and a half, quickest at first. This is only drawn. The jar has the real age from the start, so closing the page in the middle loses nothing, and nobody gains by waiting. Players who asked for less movement see it open at once.
+
+Nothing is new in the save, because every plant always had its own age, and plants that are already in a jar stay as they are. A jar with nothing in it no longer gets older, or its first plant would make it look three days old at once. One thing is left: if somebody takes out every plant from a jar that remembers earlier days and plants it anew, its label can say up to five days too many.
+
 ## Landscapes are found by mood
 
 With over seventy landscapes, one long list hides most of them. The chooser begins with a few that are as different as can be, and other ones each time, and has a button for each mood in `src/app/moods.ts`. A mood reads what a landscape already says about itself, such as its group, its water or how dark it is, so a new landscape needs nothing extra. Storybook is the first mood, because the owner likes it most and wants to add to it. The catalogue likewise begins with the groups of plants that the landscape offers first.
