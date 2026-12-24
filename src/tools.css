@@ -720,7 +720,8 @@
     bottom: 100px;
   }
 
-  #hint {
+  #hint,
+  #noticed {
     bottom: 106px;
   }
 
@@ -987,11 +988,15 @@ body:has(#catalogue:not([hidden])) #handles {
   bottom: 86px;
 }
 
-#misting p {
-  margin: 0;
-  padding: 0 12px 0 6px;
-  color: #6b695c;
-  font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+#mist-ways {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+#mist-ways button {
+  padding: 8px 16px;
+  font-size: 13px;
 }
 
 /* Nothing comes after the brushes. */
@@ -1006,15 +1011,16 @@ body:has(#catalogue:not([hidden])) #handles {
 
 #ground.spooning #materials::before {
   content: "A click adds";
+  flex: none;
+  white-space: nowrap;
   align-self: center;
   padding: 0 6px;
   color: #6b695c;
   font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
 }
 
-/* Where there is a finger and no keyboard, keys help nobody. */
 @media (hover: none) and (pointer: coarse) {
-  .with-keys {
-    display: none;
+  #ground.spooning #materials::before {
+    content: "A tap adds";
   }
 }

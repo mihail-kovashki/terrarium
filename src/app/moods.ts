@@ -33,8 +33,11 @@ export const MOODS: readonly Mood[] = [
   { label: "Dreamt up", suits: ({ group }) => group === "Imagined" || group === "Far places" },
 ];
 
+/** Every landscape that can be chosen. Those that were retired are only for the jars that have them. */
+export const OFFERED: ReadonlyMap<string, Landscape> = new Map([...LANDSCAPES].filter(([, { retired }]) => !retired));
+
 export const inMood = ({ suits }: Mood): string[] =>
-  [...LANDSCAPES].filter(([, landscape]) => suits(landscape)).map(([name]) => name);
+  [...OFFERED].filter(([, landscape]) => suits(landscape)).map(([name]) => name);
 
 /** The twelve to begin with: each shows something the others don't, and between them they fill every round vessel. */
 export const START_HERE: readonly string[] = [
@@ -54,6 +57,6 @@ export const START_HERE: readonly string[] = [
 
 /** Any landscape but the present one. */
 export function surprise(current: string, random: () => number): string {
-  const others = [...LANDSCAPES.keys()].filter((name) => name !== current);
+  const others = [...OFFERED.keys()].filter((name) => name !== current);
   return others[Math.floor(random() * others.length)] ?? current;
 }

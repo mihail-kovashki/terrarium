@@ -1,13 +1,14 @@
 import * as THREE from "three";
 import type { Landscape } from "../../landscape";
 import { materialOf } from "../../materials";
-import { createGrains, createRakeView, createSpoonView, createTweezers } from "../../render/handTools";
+import { createGrains, createMisterView, createRakeView, createSpoonView, createTweezers } from "../../render/handTools";
 import type { ItemsView } from "../../render/items";
 import { isPlant } from "../../sim/items";
 import { OWN_GROUND } from "../../sim/layers";
 import { soilHeight } from "../../sim/soil";
 import type { JarState } from "../../sim/state";
 import type { ArrangeTool } from "../arrangeTool";
+import type { createMister } from "../mister";
 import type { SoilTool } from "../soilTool";
 import { NOW, RESTS, type Extra } from "./extra";
 
@@ -21,6 +22,8 @@ const HOVERS = 0.13;
 /** The same for the rake, and how quickly it turns into its way. Per second. */
 const LIFTED = 0.05;
 const TURNS = 14;
+/** The mister is held in front of the glass, beside what it is pointed at. All of it is measured in how far the glass is away, so it looks as big from close up. */
+const MIST = { before: 0.06, right: 0.1, down: -0.012, size: 0.085 } as const;
 
 export interface Hands extends Extra {
   /** Puts the tools away at once, before a picture is taken. */
@@ -34,19 +37,21 @@ interface Options {
   state: JarState;
   arrange: ArrangeTool;
   soil: SoilTool;
+  mister: ReturnType<typeof createMister> | undefined;
   look(): Landscape;
   /** Whether the player asked for less movement. */
   calm(): boolean;
 }
 
-/** The experiment "hands": the tweezers, the spoon and the rake, as they are seen. What they do is in `arrangeTool.ts` and `spoon.ts` and `rake.ts`. */
-export function createHands({ scene, camera, items, state, arrange, soil, look, calm }: Options): Hands {
+/** The experiment "hands": the tweezers, the spoon, the rake and the mister, as they are seen. What they do is in `arrangeTool.ts`, `spoon.ts`, `rake.ts` and `mister.ts`. */
+export function createHands({ scene, camera, items, state, arrange, soil, mister, look, calm }: Options): Hands {
   const { vessel } = state.soil;
   const tweezers = createTweezers(vessel);
   const spoon = createSpoonView(vessel);
   const rake = createRakeView(vessel);
   const grains = createGrains();
-  scene.add(tweezers.group, spoon.group, rake.group, grains.points);
+  const bottle = createMisterView();
+  scene.add(tweezers.group, spoon.group, rake.group, grains.points, bottle.group);
 
   const grip = new THREE.Vector3();
   /** Seconds since the tweezers let go, once they have. */
@@ -120,7 +125,31 @@ export function createHands({ scene, camera, items, state, arrange, soil, look, 
     return drawn || Math.abs(turn) > 0.01 || rakeAt.distanceTo(wanted) > 1e-3;
   };
 
-  const tools = [tweezers.group, spoon.group, rake.group, grains.points];
+  const spout = new THREE.Vector3();
+  const shift = new THREE.Vector3();
+  let squeezed = 0;
+  if (mister) mister.spout = spout;
+  const stepBottle = (seconds: number): boolean => {
+    const aim = mister?.aim;
+    const was = bottle.group.visible;
+    bottle.group.visible = aim !== undefined;
+    if (!aim) {
+      squeezed = 0;
+      return was;
+    }
+    const glass = aim.wall ?? aim.place;
+    const far = glass.distanceTo(camera.position);
+    wanted.copy(glass).lerp(camera.position, MIST.before);
+    wanted.addScaledVector(shift.setFromMatrixColumn(camera.matrixWorld, 0), far * MIST.right);
+    wanted.addScaledVector(shift.setFromMatrixColumn(camera.matrixWorld, 1), -far * MIST.down);
+    const part = was ? 1 - Math.exp(-FOLLOWS * seconds) : 1;
+    spout.lerp(wanted, part);
+    squeezed += ((aim.sprays ? 1 : 0) - squeezed) * part;
+    bottle.pose(spout, far * MIST.size, glass, squeezed);
+    return aim.sprays || squeezed > 0.01 || spout.distanceTo(wanted) > 1e-3;
+  };
+
+  const tools = [tweezers.group, spoon.group, rake.group, grains.points, ...(mister ? [bottle.group] : [])];
   const show = (visible: boolean, scale: number) => {
     for (const tool of tools) {
       tool.visible = visible;
@@ -144,7 +173,7 @@ export function createHands({ scene, camera, items, state, arrange, soil, look, 
         prepared = "done";
         show(false, 1);
       }
-      const moves = [stepTweezers(seconds), stepSpoon(seconds), stepRake(seconds), grains.step(seconds)];
+      const moves = [stepTweezers(seconds), stepSpoon(seconds), stepRake(seconds), stepBottle(seconds), grains.step(seconds)];
       return moves.includes(true) ? NOW : RESTS;
     },
   };

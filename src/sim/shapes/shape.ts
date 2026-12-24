@@ -1,3 +1,4 @@
+import type { Turning } from "../species";
 import { lerp, smooth } from "../math";
 
 /**
@@ -17,7 +18,7 @@ export interface Shape {
   /** How far each vertex hangs below what it is pegged to. Left out when nothing in it is cloth. */
   hangs?: Float32Array;
   /** What its leaves turn to in autumn. Left out for what never changes. */
-  turns?: "evergreen" | "gold" | "russet" | "crimson";
+  turns?: Exclude<Turning, "never">;
   /** How much of its own colour each vertex gives off as light, from 0. Left out when nothing glows. */
   glow?: Float32Array;
   /**
@@ -31,6 +32,8 @@ export interface Shape {
    * anchor above the ground is where a stalk starts, which grows straight up.
    */
   drapes?: boolean;
+  /** How many of the vertices, from the first, are the plant itself. The others are seedlings beside it. Left out when it has none. */
+  own?: number;
 }
 
 export type Vec3 = readonly [x: number, y: number, z: number];

@@ -24,7 +24,7 @@ const REACHES = 1.3;
 const WIDENS = 0.45;
 
 type Fitted = Pick<Shape, "positions" | "normals">;
-type Plant = Fitted & Pick<Shape, "anchors" | "drapes">;
+type Plant = Fitted & Pick<Shape, "anchors" | "drapes" | "own">;
 
 /**
  * Bends a plant to where it stands: its low parts follow the soil and climb
@@ -48,7 +48,7 @@ export function fitPlant(
 
   const under = heightsOf(ground);
   const foot = under(x, z);
-  const lean = leanOf(plant.positions);
+  const lean = leanOf(plant);
   const { core } = vessel;
   /** Closer to the core than this, no leaf comes near the glass. Squared, and a little less, to spare working out the distance. */
   const free = Math.max(narrowestRadius(vessel) - GAP - BEND - 1e-6, 0) ** 2;
@@ -207,11 +207,11 @@ function leaned(
 const leans = new WeakMap<Float32Array, number>();
 
 /** Low, wide plants lie on a slope as it is. The taller a plant is for its width, the straighter it stands. */
-function leanOf(positions: Float32Array): number {
+function leanOf({ positions, own }: Plant): number {
   const known = leans.get(positions);
   if (known !== undefined) return known;
   let [high, wide] = [0, 0];
-  for (let i = 0; i < positions.length; i += 3) {
+  for (let i = 0; i < (own === undefined ? positions.length : own * 3); i += 3) {
     high = Math.max(high, positions[i + 1]!);
     wide = Math.max(wide, Math.hypot(positions[i]!, positions[i + 2]!));
   }

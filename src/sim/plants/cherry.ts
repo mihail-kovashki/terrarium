@@ -7,7 +7,7 @@ import type { Species } from "../species";
 export default {
   label: "Cherry blossom",
   group: "trees",
-  turns: "crimson",
+  turns: "blossoms",
   foot: 0.065,
   rustle: { brushes: 7, spread: 0.3, frequency: 3300, fade: 0.036, level: 0.09 },
   grow: (seed, growth, elder) => growTree(seed, growth, elder, CHERRY),

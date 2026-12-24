@@ -35,6 +35,7 @@ export default {
     ],
   },
   sounds: ["crickets"],
+  seasons: "heights",
   first: ["heather", "dry-grass", "birch", "lavender", "ornament-skull", "wood-root"],
   sample: [
     ["birch", 0.46, -0.56, 1.05],

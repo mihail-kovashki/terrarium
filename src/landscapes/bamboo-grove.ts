@@ -27,6 +27,7 @@ export default {
     ],
   },
   sounds: ["leaves"],
+  seasons: "woodland",
   first: ["bamboo", "moss", "fern", "baby-tears", "rock-river", "ornament-lantern"],
   sample: [
     ["rock-river-round", 0.34, 0.12, 1.35, 0.6],

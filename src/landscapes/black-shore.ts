@@ -33,6 +33,7 @@ export default {
   },
   water: { level: 0.3, shallow: "#7d8f94", deep: "#273338", clear: 0.16, mirror: 0.3 },
   sounds: ["waves"],
+  seasons: "coast",
   first: ["dry-grass", "thrift", "lichen", "wood-driftwood", "rock-pebbles", "ornament-shell"],
   sample: [
     ["wood-driftwood-long", -0.08, -0.06, 2.1, 0.35],

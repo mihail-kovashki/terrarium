@@ -29,6 +29,7 @@ export default {
     ],
   },
   sounds: ["wind"],
+  seasons: "heights",
   first: ["heather", "grass", "moss", "rock-crag", "rock-craggy", "wood-root"],
   sample: [
     ["rock-crag", -0.36, -0.46, 1.5, 0.6],

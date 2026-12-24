@@ -43,9 +43,9 @@ def turf(c):
     """A bank grown over with moss, with earth showing here and there."""
     p = c["p"]
     cushion, tufts = fractal(p * 26, 11, 3) * 0.5 + 0.5, fractal(p * 120, 12, 2) * 0.5 + 0.5
-    earth = smoothstep(0.24, 0.44, fractal(p * 11, 13, 3) - c["up"] * 0.18 + 0.05)
-    green = mix(linear("#232d18"), linear("#64723f"), cushion * 0.7 + tufts * 0.6 - 0.25)
-    green = mix(green, linear("#7f7a48"), smoothstep(0.15, 0.5, fractal(p * 8, 14, 2)) * 0.4)
+    earth = smoothstep(0.16, 0.36, fractal(p * 12, 13, 4) - c["up"] * 0.22 + 0.10)
+    green = mix(linear("#212817"), linear("#5b6440"), cushion * 0.7 + tufts * 0.6 - 0.25)
+    green = mix(green, linear("#7d7550"), smoothstep(0.05, 0.45, fractal(p * 10, 14, 3)) * 0.55)
     ground = mix(linear("#2c211a"), linear("#66503c"), 0.4 + fractal(p * 60, 15, 3) * 0.7)
     return (cushion * 0.007 + tufts * 0.003) * (1 - earth) + earth * 0.001, mix(green, ground, earth)
 
@@ -89,7 +89,16 @@ def paper(c):
 
 
 def wax(c):
-    return np.zeros(len(c["p"])), mix(linear("#6b2f2a"), linear("#93483d"), 0.5 + fractal(c["p"] * 80, 32, 2) * 0.6)
+    return np.zeros(len(c["p"])), mix(linear("#55302b"), linear("#774339"), 0.5 + fractal(c["p"] * 80, 32, 2) * 0.6)
+
+
+def old_clay(c):
+    """Terracotta that smoke has darkened."""
+    relief, colour = clay(c)
+    return relief, colour * 0.52
+
+
+old_clay.mossy = 0.6
 
 
 def leather(c):
@@ -100,7 +109,7 @@ def leather(c):
 def toadstool(c):
     """A dull red cap with pale spots, and a pale stem."""
     spots = smoothstep(0.30, 0.42, fractal(c["q"] * 95 + 3, 34, 1))
-    cap = mix(linear("#6b352c"), linear("#9a5746"), 0.5 + fractal(c["p"] * 40, 35, 3) * 0.6)
+    cap = mix(linear("#552d27"), linear("#7d493d"), 0.5 + fractal(c["p"] * 40, 35, 3) * 0.6)
     return spots * 0.0008, mix(cap, linear("#cfc4ac"), spots)
 
 
@@ -173,7 +182,7 @@ def mushroom(x, y, size, lean, turn):
     return together(parts, (x, y, 0.0), (X, lean), (Z, turn))
 
 
-WINDOW_AT = (0.096, -0.108, 0.142)
+WINDOW_AT = (0.102, -0.104, 0.142)
 
 
 def door_round():
@@ -186,25 +195,32 @@ def door_round():
         # Its face is cut back for the door, and it swells a little round the window.
         face = front + 0.004 - p[:, 1] - 0.10 * np.maximum(p[:, 2] - 0.17, 0)
         h = np.maximum(0.045 - np.abs(egg - face), 0) / 0.045
-        return np.maximum(egg, face) + h * h * 0.011
+        body = np.maximum(egg, face) + h * h * 0.011
+        brow = ball((0.052, 0.062, 0.052), (WINDOW_AT[0], WINDOW_AT[1] + 0.055, WINDOW_AT[2] + 0.002))(p) + lumps * 0.3
+        h = np.maximum(0.05 - np.abs(body - brow), 0) / 0.05
+        return np.minimum(body, brow) - h * h * 0.0125
 
     parts = [Part(bank, (0.235, 0.21, 0.29), turf, middle=(0.012, 0.035, 0.0))]
     x0, z0, r = -0.036, 0.090, 0.070
     parts += round_door(x0, z0, front - 0.008, r)
     # Stones set round the hoop.
-    for k in range(10):
-        a = np.radians(-22 + 224 * k / 9)
-        far = r + 0.036 + random.uniform(-0.002, 0.003)
-        half = np.array([0.0175, 0.022, 0.0215]) * random.uniform(0.88, 1.12, 3)
-        parts.append(Part(pebble(half, 60 + k, 12, 18, 0.72), half * 1.05, GRIT, (x0 + far * np.cos(a), front + 0.002, z0 + far * np.sin(a)), [(Y, -np.degrees(a))], tint=random.uniform(-0.9, 0.9)))
+    for k in range(13):
+        a = np.radians(-24 + 228 * k / 12)
+        far = r + 0.034 + random.uniform(-0.001, 0.003)
+        half = np.array([0.0185, 0.024, 0.0225]) * random.uniform(0.92, 1.12, 3)
+        parts.append(Part(pebble(half, 60 + k, 14, 26, 0.74), half * 1.05, GRIT, (x0 + far * np.cos(a), front + 0.006, z0 + far * np.sin(a)), [(Y, -np.degrees(a))], tint=random.uniform(-0.9, 0.9)))
+    # A few stones show through the bank.
+    for k, (x, y, z, size) in enumerate([(0.175, -0.050, 0.030, 0.040), (0.130, -0.090, 0.012, 0.030), (-0.165, 0.020, 0.060, 0.038), (0.120, 0.120, 0.105, 0.044), (-0.080, 0.150, 0.090, 0.040), (-0.100, -0.010, 0.185, 0.030)]):
+        half = np.array([size, size * 0.85, size * 0.75])
+        parts.append(Part(pebble(half, 90 + k, 13, 20, 0.7), half * 1.05, GRIT, (x, y, z), [(Z, k * 70)], tint=np.sin(k * 2.1)))
     x, y, z = WINDOW_AT
     parts += round_window(x, y, z, 0.0245)
     parts.append(Part(slab((0.076, 0.044, 0.024), 15, 7, 12), (0.09, 0.05, 0.028), GRIT, (x0, front - 0.050, 0.000)))
     parts.append(Part(slab((0.045, 0.033, 0.016), 17, 6, 12), (0.054, 0.04, 0.02), GRIT, (x0 + 0.028, front - 0.108, -0.006), tint=0.7))
     # A crooked chimney pot out of the top.
     pot = cut(turned([(0.022, -0.04), (0.0185, 0.040), (0.0235, 0.042), (0.0235, 0.052)], 0.0015), turned([(0.0135, 0.0), (0.0145, 0.06)]))
-    parts.append(Part(pot, (0.026, 0.026, 0.05), clay, (0.052, 0.062, 0.240), [(Y, 9), (X, -4)], (0, 0, 0.006)))
-    parts += mushroom(0.128, -0.128, 1.15, 7, 30) + mushroom(0.158, -0.108, 0.8, -9, 70)
+    parts.append(Part(pot, (0.026, 0.026, 0.05), old_clay, (0.052, 0.062, 0.240), [(Y, 9), (X, -4)], (0, 0, 0.006)))
+    parts += mushroom(0.118, -0.140, 1.15, 7, 30) + mushroom(0.152, -0.122, 0.8, -9, 70)
     return dict(parts=parts, moss=0.02, soft=0.002, fine=0.0036, wet=0.0, stain=0.35)
 
 
@@ -301,7 +317,7 @@ def signpost_arrows():
     return dict(parts=parts, moss=0.02, soft=0.002, fine=0.0034, wet=0.03, shift=leaning)
 
 
-FADED_BLUE = wood("#4a443d", "#9a8d7c", "#5a6b72", 0.04)
+FADED_BLUE = wood("#4a443d", "#9a8d7c", "#596469", 0.08)
 
 
 def signpost_postbox():

@@ -1,6 +1,7 @@
 import { DAY_MS } from "../sim/growth";
 import type { JarState } from "../sim/state";
 import { keep, readKept } from "./kept";
+import { isQuiet } from "./quiet";
 
 const TOLD = "terrarium.toldAboutCopies";
 /** A jar of this age is one that somebody came back to. */
@@ -35,9 +36,7 @@ export function createCopyHint(state: JarState): void {
   document.querySelector("#copy-hint-close")!.addEventListener("click", close);
 
   const speak = () => {
-    // One thing at a time: what has changed in the jar comes first, and so does a jar that isn't being kept at all.
-    const others = [...document.querySelectorAll<HTMLElement>("#noticed, #unsaved")];
-    if (document.hidden || others.some((other) => !other.hidden && other.textContent!.trim() !== "")) {
+    if (!isQuiet()) {
       window.setTimeout(speak, AGAIN_MS);
       return;
     }

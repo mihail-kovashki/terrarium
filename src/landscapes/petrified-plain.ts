@@ -36,6 +36,7 @@ export default {
       { to: 0.36, color: "#e9e2de", wavy: 0.01 },
     ],
   },
+  seasons: "desert",
   first: ["dry-grass", "living-stones", "lichen", "wood-petrified", "rock-layered", "rock-sandstone"],
   sample: [
     ["wood-petrified-whole", -0.3, 0.12, 1.25, 0.5],

@@ -28,6 +28,7 @@ export default {
     ],
   },
   sounds: ["crickets"],
+  seasons: "mild",
   first: ["lavender", "cypress", "olive", "dry-grass", "rock-layered", "rock-pebbles"],
   sample: [
     ["cypress", -0.62, -0.52, 1.5],
