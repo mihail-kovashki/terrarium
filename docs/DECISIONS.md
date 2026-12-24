@@ -944,6 +944,7 @@ A filter over a photograph of the jar looks like one: it treats a leaf and a sha
 
 - **Lines** come from the shapes themselves. `render/measure.ts` renders which leaf, thing and depth each point belongs to, `trace.ts` follows the borders between them, and leaves out what stands too close to a line that is there already. Nobody draws every leaflet. The pencil then strays, presses unevenly, lifts at the ends and draws long outlines twice.
 - **The wash** is the picture of the jar turned into thickness of paint, run together into a few tones, moved a little off the lines and left out where it is light.
+- **Water** that covers the ground is left out of that picture, because its even light looked printed. It is one graded wash, with the line of its surface and a few ripples in pencil. Ponds stay in the picture.
 - **The glass** is never in the picture. Its outline, rim and highlights are drawn from the vessel's silhouette.
 - **Writing** is an alphabet of single strokes in `lettering.ts`, drawn with the same pencil, for Latin and Cyrillic. Other alphabets get a font.
 
