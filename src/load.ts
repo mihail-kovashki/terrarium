@@ -1,3 +1,4 @@
+import { receive } from "./app/arrival";
 import { offers } from "./app/offers";
 import { modelsAtHome } from "./app/residents";
 import { peekJar } from "./app/storage";
@@ -8,7 +9,9 @@ import { JAR } from "./sim/jar";
 
 /** Gets the game, and resolves once the jar can be seen. */
 export async function load(): Promise<void> {
-  const jar = peekJar(() => window.localStorage, Date.now());
+  // Somebody may have sent a jar with the link. Otherwise it is the one that was here last.
+  const gift = await receive();
+  const jar = gift?.gift.state ?? peekJar(() => window.localStorage, Date.now());
   const inJar = jar?.items.flatMap(({ model }) => model ?? []).concat(modelsAtHome(jar)) ?? [];
   // What is in the jar has to be there before it is drawn. What is on offer is fetched once the jar is showing, or as soon as it is wanted.
   await Promise.all([loadGlass(jar?.soil.vessel ?? JAR), loadModels(inJar)]);

@@ -1,0 +1,195 @@
+/* Until it is opened, a gift is alone on the page. */
+body.unwrapped > :not(#scene, .gift, .gift-note, #trouble) {
+  transition: opacity 1.2s;
+}
+
+body.wrapped > :not(#scene, .gift, .gift-note, #trouble) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.gift {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 400 16px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.gift:focus {
+  outline: none;
+}
+
+.gift-tag {
+  position: absolute;
+  bottom: max(7vh, 28px);
+  left: 50%;
+  display: grid;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 220px;
+  max-width: calc(100vw - 48px);
+  padding: 16px 28px 14px;
+  border-radius: 6px 6px 14px 14px;
+  background: #fbf7ec;
+  color: #4b4a3f;
+  box-shadow: 0 10px 30px #3a32241f, 0 1px 2px #3a322433;
+  overflow-wrap: anywhere;
+  transform: translateX(-50%) rotate(-1.2deg);
+  transition: opacity 0.7s, transform 0.7s;
+}
+
+.gift-tag strong {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.gift-tag small {
+  margin-top: 6px;
+  color: #6f6c5e;
+  font-size: 13px;
+}
+
+[data-tabbing] .gift:focus-visible .gift-tag {
+  outline: 2px solid #6c7f58;
+  outline-offset: 3px;
+}
+
+.gift:hover .gift-tag {
+  transform: translateX(-50%) rotate(0deg) translateY(-3px);
+}
+
+.gift.opened {
+  pointer-events: none;
+}
+
+.gift.opened .gift-tag {
+  opacity: 0;
+  transform: translateX(-50%) translateY(24px);
+}
+
+.gift-note {
+  position: fixed;
+  top: max(24px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 3;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(400px, calc(100vw - 40px));
+  padding: 18px 24px 14px;
+  border-radius: 16px;
+  background: #fbf7ecf5;
+  color: #4b4a3f;
+  box-shadow: 0 10px 30px #3a32241f;
+  font: 400 14px/1.5 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform: translateX(-50%);
+  animation: gift-note 0.9s ease-out;
+}
+
+.gift-note p {
+  margin: 0 0 8px;
+}
+
+.gift-note .gift-words {
+  font-size: 18px;
+}
+
+.gift-note .gift-from {
+  margin-top: -4px;
+  color: #6f6c5e;
+}
+
+@keyframes gift-note {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-10px);
+  }
+}
+
+.gift-note button,
+#giving button {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #e4e8d6;
+  color: inherit;
+  font: 500 14px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#giving {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px 24px;
+  border: 0;
+  border-radius: 20px;
+  background: #fbf7ec;
+  color: #4b4a3f;
+  font: 400 14px/1.5 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+
+#giving::backdrop {
+  background: #3a322433;
+}
+
+#giving h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+#giving p {
+  margin: 0 0 12px;
+}
+
+#giving label {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+
+#giving :is(input, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #d8d3c2;
+  border-radius: 10px;
+  background: #fffdf6;
+  color: inherit;
+  /* A phone zooms into anything smaller. */
+  font: 400 16px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  resize: none;
+}
+
+#giving div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#giving button[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+#giving-says:empty {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.unwrapped > *,
+  .gift-tag,
+  .gift-note {
+    transition: none !important;
+    animation: none !important;
+  }
+}

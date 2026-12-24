@@ -31,12 +31,13 @@ function into<T>(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget 
 }
 
 /**
- * Has every program for a scene made before anything is drawn with one, for the screen or for a picture. On a
+ * Has every program for a scene, or for things that are to come into it, made before anything is drawn with one,
+ * for the screen or for a picture. On a
  * first visit that takes seconds, and whatever needs a program waits for it with the whole page. Here the
  * browser makes them side by side, and the page can be used meanwhile.
  */
-export async function prepare(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, target: THREE.WebGLRenderTarget | null = null): Promise<void> {
-  const made = into(renderer, target, () => renderer.compileAsync(scene, camera));
+export async function prepare(renderer: THREE.WebGLRenderer, things: THREE.Object3D, camera: THREE.Camera, target: THREE.WebGLRenderTarget | null = null, scene = things as THREE.Scene): Promise<void> {
+  const made = into(renderer, target, () => renderer.compileAsync(things, camera, scene));
   // Otherwise the browser would only begin with them once it is asked for something else.
   renderer.getContext().flush();
   await Promise.race([made, pause(LONGEST_MS)]);

@@ -32,7 +32,7 @@ interface Options {
 /** The first minute of somebody to whom nobody explains anything. */
 export function createWelcome({ state, plant, chooseLandscape, notice, busy }: Options) {
   // Usually it was asked long before there was a jar.
-  const answer = askedHow() ?? (looksNew() ? askHow() : undefined);
+  const answer = askedHow() ?? (state.items.length === 0 && looksNew() ? askHow() : undefined);
   void answer?.then((way) => {
     if (way === "planted") plant();
     else if (way === "landscape") chooseLandscape();

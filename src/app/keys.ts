@@ -86,9 +86,12 @@ export function createKeys(options: Options): void {
     if (lookKey(event) || (!ground.held && arrangeKey(event))) {
       event.preventDefault();
     } else if (event.metaKey || event.ctrlKey) {
-      if (event.key.toLowerCase() !== "z") return;
+      const key = event.key.toLowerCase();
+      // On Windows, Ctrl+Y does again what was undone.
+      const again = key === "y" && event.ctrlKey;
+      if (key !== "z" && !again) return;
       event.preventDefault();
-      undo(event.shiftKey ? 1 : -1);
+      undo(again || event.shiftKey ? 1 : -1);
     } else if (event.key === "Escape") {
       close();
       // Something half done with the spoon or the rake was not meant.

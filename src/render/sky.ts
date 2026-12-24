@@ -168,7 +168,8 @@ export function createSky(): Sky {
     renderer.getDrawingBufferSize(size);
     const { x, y, z } = camera.position;
     const down = Math.atan2(y - 1.15, Math.hypot(x, z));
-    uniforms.view.value.set(size.x / size.y, Math.atan2(x, z) / -(Math.PI * 2), (down - 0.35) * 0.9);
+    // A camera that draws a small picture in a corner of the canvas says itself how wide that is for its height.
+    uniforms.view.value.set((camera.userData.wide as number | undefined) ?? size.x / size.y, Math.atan2(x, z) / -(Math.PI * 2), (down - 0.35) * 0.9);
     // A picture shows only what is inside its frame, and that has to be what was there on the screen.
     uniforms.part.value.copy((camera.userData.part as THREE.Vector4 | undefined) ?? WHOLE);
   };
