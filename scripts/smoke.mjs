@@ -4,6 +4,7 @@
  *
  *   npm run build && npm run smoke
  *   npm run smoke -- webkit      in Safari's engine, or firefox in Firefox's
+ *   npm run smoke -- chromium fingers      only the part for fingers, or mouse for the rest
  *
  * It needs Playwright, installed for the project or globally, and uses its
  * browsers, or else the computer's own Chrome.
@@ -21,7 +22,7 @@ const launch = {
   firefox: () => firefox.launch({ headless: !process.env.DISPLAY, firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disable-fail-if-major-performance-caveat": true } }),
   webkit: () => webkit.launch(),
 };
-const engine = process.argv[2] ?? "chromium";
+const [engine = "chromium", part] = process.argv.slice(2);
 const browser = await launch[engine]();
 const page = await browser.newPage({ viewport: { width: 900, height: 675 } });
 
@@ -65,7 +66,37 @@ const open = async (search = "") => {
 const placed = () =>
   page.evaluate(() => JSON.parse(localStorage.getItem("terrarium.save") ?? "{}").items?.length ?? 0);
 
-try {
+/** On the bench of a phone: drags the first thing into the jar, and zooms with another in hand. */
+async function fingers() {
+  const phone = await browser.newPage({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+  phone.on("pageerror", (error) => problems.push(String(error)));
+  await phone.goto(`${address}?try=bench`);
+  await phone.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
+  const touches = await phone.context().newCDPSession(phone);
+  const touch = (type, ...points) => touches.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  const inJar = () => phone.evaluate(() => new Promise((done) => setTimeout(() => done(JSON.parse(localStorage.getItem("terrarium.save") ?? "{}").items?.length ?? 0), 2500)));
+  const { x, y, width, height } = await phone.locator("#items button img").first().boundingBox();
+  const [fromX, fromY] = [x + width / 2, y + height / 2];
+  await touch("touchStart", [fromX, fromY]);
+  for (let i = 1; i <= 10; i++) {
+    await touch("touchMove", [fromX + ((190 - fromX) * i) / 10, fromY + ((390 - fromY) * i) / 10]);
+    await phone.waitForTimeout(50);
+  }
+  await touch("touchEnd");
+  const before = await inJar();
+  check("a finger can drag something into the jar", before === 1);
+  await phone.locator("#items button").nth(1).tap();
+  await touch("touchStart", [150, 350]);
+  await touch("touchStart", [150, 350], [240, 350]);
+  for (let i = 1; i <= 5; i++) await touch("touchMove", [150 - i * 6, 350], [240 + i * 6, 350]);
+  await touch("touchEnd", [120, 350]);
+  await touch("touchEnd");
+  check("zooming with two fingers puts nothing in the jar", (await inJar()) === before);
+  await phone.close();
+}
+
+/** On a computer: the first moments, a reload, and then the bench with everything there is. */
+async function mouse() {
   await open();
   const kilobytes = await page.evaluate(() => {
     const files = performance.getEntriesByType("resource");
@@ -114,6 +145,12 @@ try {
   await page.locator("#tiles button").first().click({ timeout: 5_000 });
   check("the bench shows everything there is, and something can be taken from it", await page.evaluate(() => document.querySelector("#catalogue").hidden));
   await arrived();
+}
+
+try {
+  if (part !== "fingers") await mouse();
+  // Only Chromium lets a test move a finger, or two of them.
+  if (engine === "chromium" && part !== "mouse") await fingers();
 } catch (error) {
   problems.push(String(error));
   problems.push(`The page says: ${await page.evaluate(() => document.querySelector("#trouble")?.innerText || document.body.innerText).catch(() => "nothing")}`);

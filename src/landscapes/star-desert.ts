@@ -35,6 +35,7 @@ export default {
     layers: [["night-sand", 1.2], ["lake-sand", 0.7], ["night-sand", 0.6], ["rose-sand", 0.4], ["white-sand", 0.4], ["night-sand", 0.8]],
     pattern: { name: "peaks", count: 20, depth: 0.55, after: 6 },
   },
+  seasons: "desert",
   first: ["living-stones", "succulent", "cactus", "dry-grass", "ornament-lantern", "rock-sandstone"],
   sample: [
     ["rock-sandstone-arch", 0, -0.48, 1.9, 0.15],

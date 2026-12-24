@@ -27,6 +27,7 @@ export default {
       { to: 0.3, color: "#cdbf9f" },
     ],
   },
+  seasons: "meadow",
   first: ["box-ball", "cypress", "rose", "lavender", "tulip", "rock-river"],
   sample: [
     ["cypress", 0, -0.72, 1.2],

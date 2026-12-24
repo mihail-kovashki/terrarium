@@ -31,6 +31,7 @@ export default {
     ],
   },
   sounds: ["crickets"],
+  seasons: "desert",
   first: ["baobab", "acacia", "dry-grass", "feather-grass", "rock-red", "wood-driftwood"],
   sample: [
     ["baobab", -0.08, -0.14, 1.7],

@@ -29,6 +29,7 @@ export default {
   },
   specks: { color: "#ffb45e", count: 14, size: 0.014, from: 0.5, to: 1.7, glow: 1, moves: 0.12, sways: 0.05 },
   sounds: ["crickets"],
+  seasons: "woodland",
   first: ["ornament-campfire", "wood-birch", "pine", "ornament-lantern", "fern", "toadstool"],
   sample: [
     ["ornament-campfire-kettle", 0, 0.06, 1.75, 0.3],

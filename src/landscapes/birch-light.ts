@@ -12,7 +12,6 @@ export default {
   sky: { horizon: { shape: "trees", color: "#b9c6b0", height: 0.15, shows: 0.5, from: 0.42 } },
   light: { color: "#fff6d4", strength: 2.9, from: [2.6, 4.6, -3] },
   fill: 0.78,
-  seasons: true,
   tint: { sky: "#cfe0ec", ground: "#b7a968", strength: 0.4 },
   ground: {
     sound: "leaves",
@@ -27,6 +26,7 @@ export default {
     ],
   },
   sounds: ["birds"],
+  seasons: "woodland",
   first: ["birch", "grass", "moss", "brown-mushroom", "clover", "rock-river"],
   sample: [
     ["birch", -0.38, -0.4, 1.5],

@@ -6,6 +6,7 @@ import type { Species } from "../species";
 export default {
   label: "Reeds",
   group: "water",
+  turns: "gold",
   foot: 0.1,
   rustle: { brushes: 6, spread: 0.3, frequency: 2900, fade: 0.05, level: 0.1 },
   grow: reed,

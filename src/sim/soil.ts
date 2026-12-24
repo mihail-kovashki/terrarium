@@ -94,6 +94,31 @@ export function soilHeight({ vessel: { grid, half }, heights }: Soil, x: number,
   );
 }
 
+/** For asking about the height of the soil again and again at the same places, which only have to be found on the grid once. */
+export function soilSampler({ grid, half }: Vessel, places: readonly (readonly [x: number, z: number])[]) {
+  const at = new Uint32Array(places.length);
+  const across = new Float64Array(places.length);
+  const deep = new Float64Array(places.length);
+  places.forEach(([x, z], i) => {
+    const column = limit((x + half.x) / CELL, 0, grid.columns - 1.001);
+    const row = limit((z + half.z) / CELL, 0, grid.rows - 1.001);
+    at[i] = Math.floor(row) * grid.columns + Math.floor(column);
+    across[i] = column - Math.floor(column);
+    deep[i] = row - Math.floor(row);
+  });
+  /** The same as `soilHeight` at one of the places. */
+  return ({ heights }: Soil, i: number): number => {
+    const here = at[i]!;
+    const next = here + grid.columns;
+    const u = across[i]!;
+    const v = deep[i]!;
+    return (
+      (heights[here]! * (1 - u) + heights[here + 1]! * u) * (1 - v) +
+      (heights[next]! * (1 - u) + heights[next + 1]! * u) * v
+    );
+  };
+}
+
 /**
  * Pulls the soil up, or pushes it down, around a point. The further it is
  * pulled the wider it spreads, which keeps slopes gentle. It always spreads at
