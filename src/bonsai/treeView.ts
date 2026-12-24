@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { bonsaiShape, putBack, type BonsaiShape } from "../sim/bonsai/shape";
+import { bonsaiShape, carryAlong, putBack, stillOf, type Still, type BonsaiShape } from "../sim/bonsai/shape";
 import type { Bonsai } from "../sim/bonsai/keep";
 import { HABITS } from "../sim/bonsai/kinds";
-import { beyond, collarOf, growLimbs, LEAST_TRUNK, radiusAt, STEP, type Deed, type Limb } from "../sim/bonsai/tree";
+import { beyond, growLimbs, LEAST_TRUNK, radiusAt, STEP, wholeUpTo, type Deed, type Limb } from "../sim/bonsai/tree";
 import { lerp } from "../sim/math";
 import { createLitter, type Place } from "./litter";
 import { createWood } from "./wood";
@@ -25,6 +25,14 @@ const ON_PX = 4;
 const VEILED = 0.1;
 /** Beside them, they still count as this much nearer. */
 const FAVOURED_PX = 7;
+/** A shoot shorter than this is not a branch yet. */
+const SHORT = 0.1;
+/** What is lit stays so until another one is this much nearer, in units and in pixels, or it would jump to and fro where branches meet. */
+const STAYS = { near: 0.25, px: 5 };
+/** A finger is not finer than this, so what is shorter on the screen counts as part of what it stands on. Coming closer makes everything longer. */
+const FINGER = { shortest: 24, stays: 10 };
+/** Of a piece with no more corners than this, the leaves shine through too, or nobody would see it behind the shears. */
+const SMALL = 900;
 const GRAVITY = 5.5;
 /** How long what was cut lies in the tray, in seconds, and how long it takes to go. */
 const LIES = 1.1;
@@ -73,12 +81,20 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
     group.add(litter.mesh);
   }
   group.add(mesh);
+  const through = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: "#ffd488", transparent: true, opacity: 0.5, depthFunc: THREE.AlwaysDepth, depthWrite: false, side: THREE.DoubleSide }));
+  through.visible = false;
+  through.frustumCulled = false;
+  // After the shears.
+  through.renderOrder = 40;
+  group.add(through);
   // Large enough for any tree, so that nobody has to measure it again and again.
   const bounds = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 2.2);
   let limbs: Limb[] = [];
   let shape: BonsaiShape | undefined;
   let now = 0;
   let marked: string | undefined;
+  /** The tree before its trunk was bent, for as long as that lasts. */
+  let still: Still | undefined;
   const falling: Falling[] = [];
 
   const draw = () => {
@@ -100,6 +116,7 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
     geometry.setDrawRange(0, indices.length);
     geometry.boundingSphere = bounds;
     marked = undefined;
+    through.visible = false;
   };
 
   /** Whether each vertex lies beyond a place on the tree. */
@@ -122,10 +139,33 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
     colors.needsUpdate = true;
   };
 
+  /** Shows the wood of what is lit through leaves and shears. */
+  const shineThrough = (spot: Spot | undefined) => {
+    through.visible = false;
+    if (!spot || !shape) return;
+    const goes = goesWith(spot);
+    const { indices, grain } = shape;
+    const [wooden, all]: [number[], number[]] = [[], []];
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
+      if (!goes(a) || !goes(b) || !goes(c)) continue;
+      const kind = grain[a * 4 + 3]!;
+      if (kind > 0) wooden.push(a, b, c);
+      if (kind >= 0 || hangs(-kind, year.value)) all.push(a, b, c);
+    }
+    const seen = all.length <= SMALL ? all : wooden;
+    if (seen.length === 0) return;
+    const { geometry } = through;
+    geometry.setAttribute("position", mesh.geometry.getAttribute("position"));
+    geometry.setIndex(seen);
+    through.visible = true;
+  };
+
   const mark = (spot: Spot | undefined) => {
     const name = spot && `${spot.limb} ${spot.from}`;
     if (!shape || name === marked) return;
     marked = name;
+    shineThrough(spot);
     lighten(spot ? goesWith(spot) : () => false, spot ? 1 : 0);
   };
 
@@ -147,7 +187,7 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
   const settle = (index: number, s: number): Spot => {
     const limb = limbs[index]!;
     // Near its foot, a branch goes as a whole.
-    const from = limb.name === "0" ? Math.max(s, LEAST_TRUNK) : s < collarOf(limb) ? Math.min(0.012, limb.full * 0.15) : s;
+    const from = limb.name === "0" ? Math.max(s, LEAST_TRUNK) : s < wholeUpTo(limb, limbs[limb.parent]!, now) ? Math.min(0.012, limb.full * 0.15) : s;
     return { limb: index, from: Math.min(from, limb.length * 0.97) };
   };
 
@@ -165,19 +205,32 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
       now = age;
       limbs = growLimbs(seed, deeds, age, undefined, kind);
       shape = bonsaiShape(limbs, seed, age, 0, undefined, kind);
+      still = undefined;
       draw();
     },
-    /** Shows only one limb anew, with all that stands on it, after it was bent. Nothing else may have changed. */
+    /**
+     * Shows only one limb anew, with all that stands on it, after it was bent. Nothing else may have changed. What
+     * stands on the trunk is only carried along, or a slow computer could not follow the hand, so `show` comes after.
+     */
     showBent(deeds: readonly Deed[], name: string, age: number) {
       now = age;
       const part = growLimbs(seed, deeds, now, name, kind);
       const [first, from] = [limbs.findIndex((limb) => limb.name === name), part.findIndex((limb) => limb.name === name)];
       if (!shape || first < 0 || from < 0) return;
-      const moved = bonsaiShape(part, seed, now, from, shape.crown, kind);
+      const trunk = part[from]!.order === 0;
+      if (trunk) still ??= stillOf(shape, limbs);
+      const moved = bonsaiShape(trunk ? part.slice(0, from + 1) : part, seed, now, from, shape.crown, kind);
       shape = putBack(shape, moved, first);
       for (let i = 0; i < part.length - from; i++) {
         const { path, wiredAt } = part[from + i]!;
         Object.assign(limbs[first + i]!, { path, wiredAt });
+      }
+      if (!trunk) return draw();
+      carryAlong(shape, still!, limbs, first + 1, first + part.length - from);
+      // What the trunk goes on as bends too, and old cuts are part of the bark, so they would stand out from it. They are few.
+      for (let i = from + 1; i < part.length; i++) {
+        const { order, length, cutAt } = part[i]!;
+        if (order === 0 || (order === 1 && cutAt !== undefined && length < SHORT)) shape = putBack(shape, bonsaiShape(part.slice(0, i + 1), seed, now, i, shape.crown, kind), first + i - from);
       }
       draw();
     },
@@ -191,23 +244,31 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
     /** Lights up some limbs, or all beyond a place, from 0 for not at all to 1. */
     glow(which: ReadonlySet<number> | Spot, amount: number) {
       marked = undefined;
+      through.visible = false;
       lighten("limb" in which ? goesWith(which) : (v) => which.has(shape!.owner[v]!), amount);
     },
     dispose() {
       this.sweep();
       mesh.geometry.dispose();
+      through.geometry.dispose();
+      through.material.dispose();
       wood.dispose();
       shadow?.dispose();
       litter?.dispose();
     },
 
     /** The place on the tree that is meant by the pointer. Leaves mean the twig that carries them, or what that stands on. */
-    pick(x: number, y: number, camera: THREE.Camera, width: number, height: number, only: (limb: Limb) => boolean = () => true): Spot | undefined {
+    pick(x: number, y: number, camera: THREE.Camera, width: number, height: number, allowed: (limb: Limb) => boolean = () => true, lit?: number, finger = false): Spot | undefined {
       let nearest: Spot | undefined;
       let least = Infinity;
-      let on: { spot: Spot; distance: number } | undefined;
+      let on: { spot: Spot; distance: number; near: number } | undefined;
       const lens = (camera as THREE.PerspectiveCamera).projectionMatrix.elements[5]! / 2;
       const eye = camera.position.distanceTo(at.copy(foot).setY(foot.y + 0.6));
+      const shortest = finger ? (FINGER.shortest * eye) / (lens * height) : 0;
+      const only = (limb: Limb) => allowed(limb) && limb.length > shortest;
+      // So that there is enough to see of what would fall, a finger never takes only the very tip.
+      const here = ({ limb, from }: Spot) => settle(limb, Math.min(from, limbs[limb]!.length - shortest));
+      const wide = finger ? FINGER.stays : STAYS.px;
       const place = (limb: Limb, i: number) => {
         at.fromArray(limb.path[i]!).add(group.position);
         const distance = at.distanceTo(camera.position);
@@ -216,7 +277,8 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
       };
       limbs.forEach((limb, index) => {
         if (!only(limb)) return;
-        const main = limb.order <= 1;
+        const main = limb.order === 0 || (limb.order === 1 && limb.length > SHORT);
+        const stays = index === lit;
         let from = place(limb, 0);
         for (let i = 1; i < limb.path.length; i++) {
           const to = place(limb, i);
@@ -227,8 +289,9 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
           const thick = (radiusAt(limb, (i - 1) * STEP, now) * lens * height) / distance;
           const off = Math.max(Math.hypot(x - from[0] - dx * t, y - from[1] - dy * t) - thick, 0);
           const s = Math.min((i - 1 + t) * STEP, limb.length);
-          if (main && off < ON_PX && (!on || distance < on.distance)) on = { spot: { limb: index, from: s }, distance };
-          const far = off + (distance - eye) * DEEPER_PX - (main ? FAVOURED_PX : 0);
+          const near = distance - (stays ? STAYS.near : 0);
+          if (main && off < ON_PX + (stays ? wide : 0) && (!on || near < on.near)) on = { spot: { limb: index, from: s }, distance, near };
+          const far = off + (distance - eye) * DEEPER_PX - (main ? FAVOURED_PX : 0) - (stays ? wide : 0);
           if (off < NEAR_PX && far < least) {
             least = far;
             nearest = { limb: index, from: s };
@@ -237,14 +300,14 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
         }
       });
       const hit = seen(x, y, camera, width, height);
-      if (on && (!hit || hit.distance > on.distance - VEILED)) return settle(on.spot.limb, on.spot.from);
+      if (on && (!hit || hit.distance > on.distance - VEILED)) return here(on.spot);
       let spot = hit;
       while (spot && !only(limbs[spot.limb]!)) {
         const { parent, foot: s } = limbs[spot.limb]!;
         spot = parent < 0 ? undefined : { ...spot, limb: parent, from: s };
       }
       const best = spot ?? nearest;
-      return best && settle(best.limb, best.from);
+      return best && here(best);
     },
 
     /** Lets everything beyond these places fall, just before the tree is shown without it. */
