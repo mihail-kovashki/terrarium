@@ -665,17 +665,42 @@
   border-radius: 24px;
 }
 
-/* On a phone: how it looks, its shape, and what to do with it, in a row each. */
+/* A row breaks between these and not inside them. */
+#photo .shapes,
+#photo .ends {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* What a picture can do without. */
+#photo-rest {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 6px;
+  border-radius: 24px;
+  background: #f6f3ea;
+  box-shadow: 0 6px 24px #2b2a2426;
+}
+
+/* On a phone: the light, the shape, the name, and what to do with it. */
 @media (max-width: 600px) {
   #photo {
     width: calc(100vw - 28px);
     gap: 2px;
   }
 
-  #photo .divider {
-    width: 100%;
-    height: 0;
-    margin: 0;
+  #photo .shapes,
+  #photo .ends {
+    flex: 1 0 100%;
+    justify-content: center;
   }
 
   #photo button {
@@ -688,13 +713,22 @@
 
   #photo input[type="range"] {
     flex: 1;
+    width: 60px;
     min-width: 60px;
+  }
+
+  /* The light and the name share the first row. */
+  #photo > label,
+  #photo-name {
+    order: -1;
   }
 
   /* Smaller, and Safari would zoom in on it. */
   #photo-name {
-    flex: 0 1 100%;
-    margin: 2px 6px;
+    box-sizing: border-box;
+    flex: 0 1 45%;
+    min-width: 0;
+    margin: 4px 6px;
     font-size: 16px;
   }
 }
@@ -1103,4 +1137,15 @@ body:has(#catalogue:not([hidden])) #handles {
   #ground.spooning #materials::before {
     content: "A tap adds";
   }
+}
+
+#photo [hidden] {
+  display: none;
+}
+
+/* What the picture is for stands out from how it is taken. */
+#photo:not(:has(#photo-send:not([hidden]))) #photo-save,
+#photo-send {
+  background: #6c7f58;
+  color: #fbfaf4;
 }

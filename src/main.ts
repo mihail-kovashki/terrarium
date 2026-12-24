@@ -62,6 +62,7 @@ import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
 import { createCarpetView } from "./render/carpet";
+import { atHour } from "./render/daylight";
 import { createGlass, stepRain } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createScatterView } from "./render/scatter";
@@ -389,6 +390,13 @@ const photoMode = createPhotoMode({
     hands?.hide();
   },
   filmed: filming,
+  things: () => itemsView.group.children,
+  light: day && {
+    hour: () => day.hour() ?? hourOf(new Date()),
+    // Some places are dark at any hour.
+    changes: () => atHour(look.now, 0).look !== look.now,
+    pose: day.pose,
+  },
 });
 
 /** Raked lines flow around the rocks, wherever they are by now. */

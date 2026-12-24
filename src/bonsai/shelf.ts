@@ -1,6 +1,7 @@
 import { keep, readKept, readKeptJson } from "../app/kept";
 import { readBonsai, writeBonsai, type Bonsai } from "../sim/bonsai/keep";
 import { dayOf } from "../sim/bonsai/story";
+import type { TreeKind } from "../sim/bonsai/kinds";
 import { pictureButton, type Pictures } from "./pictures";
 
 /** The trees that are not in front of the player, each as its own save. */
@@ -24,8 +25,8 @@ interface Options {
   current(): Bonsai;
   /** Whether it is worth keeping. One that nobody touched and that just came is not. */
   worth(bonsai: Bonsai): boolean;
-  /** Puts another tree in the tray and keeps it as the current one. Without one, it is new. */
-  bring(bonsai: Bonsai | undefined): void;
+  /** Puts another tree in the tray and keeps it as the current one. Or a new one of this kind. */
+  bring(next: Bonsai | TreeKind): void;
   say(text: string): void;
 }
 
@@ -42,20 +43,21 @@ export function createShelf({ pictures, current, worth, bring, say }: Options) {
     pictures.stop();
     opener.focus({ preventScroll: true });
   };
-  const swap = (text: string | undefined) => {
+  /** Takes the tree with this save from the shelf, or a new one of a kind. */
+  const swap = ({ text, kind = "elm" }: { text?: string; kind?: TreeKind }) => {
     const now = current();
     const trees = all();
     // The shelf is written first, so that a tree can be there twice for a moment but never be gone.
     const kept = !worth(now) || keepAll([writeBonsai(now), ...trees]);
     close();
     if (!kept) return say("There is no room in this browser for another tree, so this one stays");
-    bring(text === undefined ? undefined : readBonsai(text));
+    bring((text !== undefined && readBonsai(text)) || kind);
     if (text === undefined) return;
     const after = all();
     after.splice(after.lastIndexOf(text), 1);
     keepAll(after);
   };
-  document.querySelector("#new")!.addEventListener("click", () => swap(undefined));
+  for (const kind of ["elm", "maple"] as const) document.querySelector(`#new-${kind}`)!.addEventListener("click", () => swap({ kind }));
   document.querySelector("#stay")!.addEventListener("click", close);
 
   return {
@@ -70,7 +72,7 @@ export function createShelf({ pictures, current, worth, bring, say }: Options) {
         return bonsai ? [{ text, bonsai: { ...bonsai, age: bonsai.age + Math.max(Date.now() - bonsai.lastSeen, 0) } }] : [];
       });
       const shown = [{ text: undefined, bonsai: now }, ...others].map(({ text, bonsai }) => ({
-        ...pictureButton(text === undefined ? "In the tray" : "On the shelf", `Day ${dayOf(bonsai.age, bonsai.since)}`, () => (text === undefined ? close() : swap(text))),
+        ...pictureButton(text === undefined ? "In the tray" : "On the shelf", `Day ${dayOf(bonsai.age, bonsai.since)}`, () => (text === undefined ? close() : swap({ text }))),
         shows: bonsai,
       }));
       shown[0]!.button.setAttribute("aria-pressed", "true");

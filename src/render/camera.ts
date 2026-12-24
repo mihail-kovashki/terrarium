@@ -11,6 +11,8 @@ const TRAVEL = 0.9;
 const MARGIN = 0.1;
 const LOWEST = 0.3;
 const BELOW_RIM = 0.4;
+/** For a picture, it may go this far outside the glass, below the ground and above the rim, and the camera this many times further away. */
+const LOOSE = { out: 1.2, below: -0.6, above: 2.5, distance: 3 };
 
 export interface OrbitCamera {
   camera: THREE.PerspectiveCamera;
@@ -32,6 +34,10 @@ export interface OrbitCamera {
   raise(pixels: number): void;
   /** Looks through a very long lens from far away, so that nothing gets smaller with distance and drawings can be measured. */
   flatten(flat: boolean): void;
+  /** Circles the point it did before the picture was moved. */
+  center(): void;
+  /** Lets the player look past the jar and stand further off, for composing a picture. Afterwards it goes back to where it was. */
+  loosen(free: boolean): void;
   /** Moves the camera on, and returns whether it moved. */
   step(seconds: number): boolean;
 }
@@ -99,8 +105,17 @@ export function createOrbitCamera(
   const usual = (vessel.stands ?? vessel.rim) - BELOW_RIM;
   /** A trip may lead higher than the player's hand goes, to a flower that stands out of a low bowl. */
   let highest = Math.max(usual, view.at.y);
+  /** Where the player stood before composing a picture. */
+  let before: View | undefined;
   const stayInside = () => {
     const { target } = controls;
+    if (before) {
+      const [x, z] = pullIn(vessel, target.x, target.z, vessel.innerRadius + LOOSE.out);
+      shift.set(x, THREE.MathUtils.clamp(target.y, LOOSE.below, vessel.rim + LOOSE.above), z).sub(target);
+      target.add(shift);
+      camera.position.add(shift);
+      return;
+    }
     // From up there the way leads only down.
     if (!trip) highest = Math.max(usual, Math.min(highest, target.y));
     const [x, z] = pullIn(vessel, target.x, target.z, vessel.innerRadius - MARGIN);
@@ -129,7 +144,7 @@ export function createOrbitCamera(
     camera,
     controls,
     view: current,
-    home: () => home ?? current(),
+    home: () => before ?? home ?? current(),
     visit(to, seconds) {
       const from = home ?? trip?.to ?? current();
       this.travel(to, seconds);
@@ -169,6 +184,25 @@ export function createOrbitCamera(
       controls.maxPolarAngle = flat ? Math.PI / 2 : 1.52;
       show(now);
       controls.update();
+    },
+    center() {
+      const { at } = before ?? current();
+      shift.set(at.x, at.y, at.z).sub(controls.target);
+      controls.target.add(shift);
+      camera.position.add(shift);
+      camera.updateMatrixWorld();
+    },
+    loosen(free) {
+      if (free === (before !== undefined)) return;
+      controls.maxDistance *= free ? LOOSE.distance : 1 / LOOSE.distance;
+      if (free) {
+        before = home ?? trip?.to ?? current();
+        trip = undefined;
+        return;
+      }
+      const back = before!;
+      before = undefined;
+      this.travel(back);
     },
     raise: (pixels) => void (room.wanted = pixels),
     step(seconds) {

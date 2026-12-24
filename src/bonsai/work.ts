@@ -2,8 +2,9 @@ import * as THREE from "three";
 import { createGestures } from "../app/gestures";
 import { heldAbove } from "../app/pointer";
 import type { OrbitCamera } from "../render/camera";
-import { addCut, rounded } from "../sim/bonsai/keep";
-import { forwardAt, pointAt, radiusAt, type Deed, type Limb, type Wire } from "../sim/bonsai/tree";
+import { addCut, rounded, type Bonsai } from "../sim/bonsai/keep";
+import { forwardAt, pointAt, radiusAt, type Cut, type Deed, type Limb, type Wire } from "../sim/bonsai/tree";
+import type { SeasonName } from "../sim/season";
 import { climb, ease, lerp } from "../sim/math";
 import { bendTowards, heldAt, onScreen, type Bent } from "./bend";
 import { createBuds, wakesAt } from "./buds";
@@ -49,11 +50,12 @@ interface Options {
   canvas: HTMLCanvasElement;
   orbit: OrbitCamera;
   tree(): TreeView;
-  /** The seed of the tree. */
-  seed(): number;
+  /** The tree as it is kept. */
+  bonsai(): Bonsai;
+  /** The season that a cut is made in, if the tree has any. */
+  season(): SeasonName | undefined;
   /** Brings the tree up to the present, and returns its age. */
   begin(): number;
-  deeds(): readonly Deed[];
   /** Keeps what was done, as one step for Undo. */
   done(deeds: readonly Deed[], what: Tool): void;
   /** Draws the tree again, with `underWay` if there is any. */
@@ -67,8 +69,13 @@ interface Options {
 }
 
 /** The hands: what the pointer does to the tree with each tool, and the shears that show it. */
-export function createWork({ canvas, orbit, tree, seed, begin, deeds, done, redraw, say, calm, means, rests }: Options) {
+export function createWork({ canvas, orbit, tree, bonsai, season, begin, done, redraw, say, calm, means, rests }: Options) {
   const { camera, controls } = orbit;
+  const deeds = () => bonsai().deeds;
+  const cutOf = (limb: string, from: number, at: number): Cut => {
+    const now = season();
+    return { do: "cut", at, limb, from: rounded(from), ...(now && { in: now }) };
+  };
   const shears = createShears();
   const buds = createBuds();
   let tool: Tool = "cut";
@@ -139,7 +146,7 @@ export function createWork({ canvas, orbit, tree, seed, begin, deeds, done, redr
     if (!spot) return;
     tree().drop([spot]);
     marked = undefined;
-    done(addCut(deeds(), { do: "cut", at, limb: name, from: rounded(from) }, tree().limbs[spot.limb]!.regrows), "cut");
+    done(addCut(deeds(), cutOf(name, from, at), tree().limbs[spot.limb]!.regrows), "cut");
   };
 
   // Clipping
@@ -165,7 +172,7 @@ export function createWork({ canvas, orbit, tree, seed, begin, deeds, done, redr
     const { limbs } = tree();
     tree().drop(stroke.next);
     if (stroke.deeds.length === 0) stroke.deeds = [...deeds()];
-    for (const { limb, from } of stroke.next) stroke.deeds = addCut(stroke.deeds, { do: "cut", at: stroke.at, limb: limbs[limb]!.name, from: rounded(from) }, limbs[limb]!.regrows) as Deed[];
+    for (const { limb, from } of stroke.next) stroke.deeds = addCut(stroke.deeds, cutOf(limbs[limb]!.name, from, stroke.at), limbs[limb]!.regrows) as Deed[];
     stroke.next = [];
     clipped = 0;
     redraw();
@@ -359,7 +366,7 @@ export function createWork({ canvas, orbit, tree, seed, begin, deeds, done, redr
       const wakes = buds.step(
         seconds,
         cuts && `${cuts.name} ${marked!.from}`,
-        () => wakesAt(seed(), deeds(), { limb: cuts!.name, from: marked!.from, regrows: cuts!.regrows }, tree().age),
+        () => wakesAt(bonsai(), cutOf(cuts!.name, marked!.from, tree().age), cuts!.regrows),
         tree().group.position,
         camera,
       );

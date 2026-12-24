@@ -1,0 +1,88 @@
+import * as THREE from "three";
+import { TRAY, TRAY_WALL } from "../sim/bonsai/tray";
+import { LOBES } from "../sim/bonsai/shape";
+import { groundHeight, type Ground } from "../sim/ground";
+import { ease, lerp } from "../sim/math";
+import { createRandom, deriveSeed } from "../sim/random";
+import { STAND } from "./pot";
+import { fallen } from "./year";
+
+const MOST = 190;
+/** They lie around the tree up to this far, most of them close to it. */
+const WIDE = 1.05;
+const COLORS = ["#c8641c", "#a8301c", "#d8942c", "#8e2018", "#bb4a1e", "#cf7a22"];
+/** What lay under the snow is brown. */
+const BROWN = new THREE.Color("#5a3a26");
+
+function shape(): THREE.BufferGeometry {
+  const geometry = new THREE.BufferGeometry();
+  // Dry leaves curl up at their tips.
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, ...LOBES.flatMap(([aside, ahead, down]) => [aside, down * 1.4, ahead])], 3));
+  geometry.setIndex(LOBES.slice(1).flatMap((_, i) => [0, i + 1, i + 2]));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** How high it is at a place in or around the pot, or undefined where nothing would stay lying. */
+function floorAt(ground: Ground, x: number, z: number): number | undefined {
+  const { core, innerRadius } = TRAY;
+  const off = Math.hypot(Math.max(Math.abs(x) - core.x, 0), Math.max(Math.abs(z) - core.z, 0));
+  if (off < innerRadius - 0.03) return groundHeight(ground, x, z);
+  if (off < innerRadius + TRAY_WALL + 0.06) return undefined;
+  if (off < TRAY.baseReach! - 0.02) return STAND;
+  return off < TRAY.baseReach! + 0.04 ? undefined : -TRAY.base!;
+}
+
+/** Where a tree stands, and what is around its foot. */
+export interface Place {
+  foot: THREE.Vector3;
+  ground: Ground;
+}
+
+/** The leaves that have fallen, on the moss, the stand and the table. As in the jars they belong to the season, so nothing of them is kept. They are placed from the foot of the tree. */
+export function createLitter(seed: number, { foot, ground }: Place) {
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
+  const mesh = new THREE.InstancedMesh(shape(), material, MOST);
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  const random = createRandom(deriveSeed(seed, 71));
+  const up = new THREE.Vector3();
+  const lies = Array.from({ length: MOST }, (_, i) => {
+    const [way, away, turn, size, shade, lean] = [random() * Math.PI * 2, random() ** 0.62 * WIDE, random() * Math.PI * 2, lerp(0.045, 0.068, random()), lerp(0.75, 1.1, random()), random()];
+    const [x, z] = [foot.x + Math.cos(way) * away, foot.z + Math.sin(way) * away * 0.85];
+    const y = floorAt(ground, x, z);
+    if (y === undefined) return undefined;
+    const slope = 0.02;
+    const flat = floorAt(ground, x + slope, z) === undefined || floorAt(ground, x, z + slope) === undefined || y <= STAND;
+    if (flat) up.set(0, 1, 0);
+    else up.set(y - floorAt(ground, x + slope, z)!, slope, y - floorAt(ground, x, z + slope)!).normalize();
+    up.x += Math.sin(turn * 3) * 0.2 * lean;
+    up.z += Math.cos(turn * 5) * 0.2 * lean;
+    const turned = new THREE.Quaternion().setFromUnitVectors(THREE.Object3D.DEFAULT_UP, up.normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn));
+    return { at: new THREE.Vector3(x, y + 0.004 + 0.006 * lean, z).sub(foot), turned, size, order: i / MOST, color: new THREE.Color(COLORS[Math.floor(random() * COLORS.length)]).multiplyScalar(shade) };
+  }).filter((one) => one !== undefined);
+  mesh.count = lies.length;
+  const matrix = new THREE.Matrix4();
+  const scale = new THREE.Vector3();
+  const color = new THREE.Color();
+  return {
+    mesh,
+    /** Lays out as many as lie there at this time of the year. */
+    show(year: number): void {
+      const amount = fallen(year);
+      mesh.visible = amount > 0;
+      if (!mesh.visible) return;
+      const old = ease(2.3, 3, year);
+      lies.forEach(({ at, turned, size, order, color: own }, i) => {
+        mesh.setMatrixAt(i, matrix.compose(at, turned, scale.setScalar(size * ease(order * 0.95, order * 0.95 + 0.05, amount))));
+        mesh.setColorAt(i, color.copy(own).lerp(BROWN, old * 0.7));
+      });
+      mesh.instanceMatrix.needsUpdate = mesh.instanceColor!.needsUpdate = true;
+    },
+    dispose() {
+      mesh.geometry.dispose();
+      material.dispose();
+      mesh.dispose();
+    },
+  };
+}
