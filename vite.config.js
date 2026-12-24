@@ -7,4 +7,6 @@ export default defineConfig({
   base: "./",
   define: { "import.meta.env.VITE_VERSION": JSON.stringify(version()) },
   plugins: [packModels()],
+  // The bonsai is an experiment with a page of its own.
+  build: { rollupOptions: { input: ["index.html", "bonsai.html"] } },
 });
