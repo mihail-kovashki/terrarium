@@ -197,6 +197,18 @@ export function createSounds(getStore: () => Store, recorded = false) {
         voice.noise({ start: context.currentTime, type: "highpass", frequency: about(4200, 0.1), q: 0.4, attack: 0.05, fade: 0.05, level: 0.05 });
       });
     },
+    /** Scissors close: two short clicks of steel, one right after the other. */
+    snip() {
+      whenAwake((context, output) => {
+        if (voices >= MOST_VOICES) return;
+        voices++;
+        const voice = createVoice(context, output, about(0.5, 0.12), () => voices--);
+        const start = context.currentTime;
+        voice.noise({ start, type: "bandpass", frequency: about(3600), q: 1.2, attack: 0.012, fade: 0.018, level: 0.07 });
+        voice.noise({ start: start + about(0.07, 0.15), type: "bandpass", frequency: about(5200), q: 2.5, attack: 0.002, fade: 0.014, level: 0.13 });
+        voice.tone({ start: start + 0.07, from: about(2900, 0.04), attack: 0.002, fade: 0.02, level: 0.012 });
+      });
+    },
     /** Fetches a recording that is about to be needed. */
     fetch(name: Recording) {
       if (muted) return;

@@ -55,6 +55,7 @@ import { createLayerBar } from "./app/layerBar";
 import { createLayerTool } from "./app/layerTool";
 import { VERSION } from "./app/release";
 import { createSoilTool } from "./app/soilTool";
+import type { Scissors } from "./app/scissors";
 import { createSounds } from "./app/sound";
 import { PICTURED, pictured, plantAsPictured, YOUNG } from "./app/planting";
 import { openJar } from "./app/storage";
@@ -221,7 +222,7 @@ const arrange = createArrangeTool({
   },
 });
 const exactPanel = createExactPanel(arrange, precise.sizeOf);
-const handles = createHandles(arrange, itemsView, orbit.camera, precise.snapTurn);
+const handles = createHandles(arrange, itemsView, orbit.camera, precise.snapTurn, tryouts.on("scissors") ? () => void takeScissors() : undefined);
 const arrangeKey = createArrangeKeys(arrange, orbit.camera, precise.toggle);
 
 /** The ground, for the tools that work on it. */
@@ -345,6 +346,8 @@ const found = makeExtras(tryouts, {
   hour: () => day?.hour() ?? hourOf(new Date()),
   covers,
   dragging: () => arrange.dragging || ground.dragging,
+  atWork: () => arrange.carrying !== undefined || arrange.selected !== undefined || arrange.dragging || ground.inHand(),
+  relight: () => look.showLight(),
   atDusk: () => residents?.atDusk() ?? state,
   putDown,
   dress: showLandscape,
@@ -378,7 +381,12 @@ const look = createLook({
   lamps,
   sounds,
   bend: seasons?.bend,
-  light: day?.light,
+  light: day && ((look) => {
+    const now = day.light(look);
+    // A place that is dark at any hour was made to look right as it is.
+    if (!now || now.look === look || filming?.on || comeBack?.on) return now;
+    return found.reduce((light, extra) => extra.shine?.(light) ?? light, now);
+  }),
   warmth: () => warmth,
   heard: placeSounds?.hear ?? ((look) => sounds.setPlace(look.sounds)),
   // A year in a few seconds would be a lot to hear.
@@ -390,6 +398,7 @@ const look = createLook({
 });
 
 let drift = 0;
+let scissors: Scissors | undefined;
 /** Moves everything that drifts or sways to where it is at this time, in seconds. */
 function stir(time: number) {
   air.step(time, look.specks);
@@ -422,6 +431,7 @@ const photoMode = createPhotoMode({
   opening() {
     ground.shape(false);
     hands?.hide();
+    putAway();
   },
   filmed: filming,
   things: () => itemsView.group.children,
@@ -432,6 +442,11 @@ const photoMode = createPhotoMode({
     pose: day.pose,
   },
 });
+
+/** Shows the jar as it is by itself, for a picture. */
+function putAway() {
+  for (const extra of found) extra.putAway?.();
+}
 
 /** Raked lines flow around the rocks, wherever they are by now, and the soil is loose around plants that were just put in. */
 function rake() {
@@ -489,6 +504,7 @@ function refreshBar() {
 function putDown() {
   settle();
   ground.shape(false);
+  if (scissors) scissors.active = false;
 }
 
 /** Whether there is something in the jar, or on its way there. */
@@ -550,6 +566,7 @@ const gestures = createGestures({
   canvas,
   orbit,
   interrupt() {
+    scissors?.cancel();
     ground.cancel();
     arrange.cancel();
   },
@@ -583,7 +600,7 @@ canvas.addEventListener(
   (event) => {
     // There a drag only turns the jar, or looking for a good view would move what stands in it.
     if (event.button !== 0 || gestures.active || photoMode.open) return;
-    const taken = precise.press(event) || mister?.press(event) || (ground.held ?? arrange).press(event);
+    const taken = precise.press(event) || scissors?.press(event) || mister?.press(event) || (ground.held ?? arrange).press(event);
     if (!taken) return;
     orbit.controls.enabled = false;
     canvas.setPointerCapture(event.pointerId);
@@ -593,6 +610,7 @@ canvas.addEventListener(
 window.addEventListener("pointermove", (event) => {
   if (gestures.active) return;
   precise.move(event);
+  if (scissors?.active) return scissors.move(event);
   if (mister?.active) return mister.move(event);
   (ground.held ?? arrange).move(event);
 });
@@ -600,6 +618,7 @@ for (const end of ["pointerup", "pointercancel"] as const) {
   window.addEventListener(end, (event) => {
     if (gestures.active) return;
     precise.release(event);
+    if (scissors?.active) scissors.release(event);
     mister?.release(event);
     (ground.held ?? arrange).release(event);
     orbit.controls.enabled = true;
@@ -634,6 +653,7 @@ createKeys({
   announce,
   undo: steps.by,
   close() {
+    if (scissors) scissors.active = false;
     itemBar.close();
     steps.close();
     for (const menu of document.querySelectorAll<HTMLDetailsElement>("details[open]")) {
@@ -648,6 +668,7 @@ createKeys({
     b: ground.toggleLayers,
     w: ground.toggleMist,
     m: toggleSound,
+    ...(tryouts.on("scissors") && { x: () => void takeScissors() }),
     "?": () => help.showModal(),
   },
 });
@@ -786,6 +807,32 @@ const life = tryouts.on("life")
 const residents = tryouts.on("residents")
   ? createResidents({ state, items: itemsView, away, hour: () => day?.hour() ?? hourOf(new Date()), fetch: loadModels, look: () => look.now, scene, notice, pick })
   : undefined;
+
+/** The scissors, fetched when they are first wanted. Another time puts them away. */
+async function takeScissors() {
+  if (!scissors) {
+    const { createScissors } = await import("./app/scissors");
+    scissors ??= createScissors({
+      canvas,
+      camera: orbit.camera,
+      scene,
+      state,
+      items: itemsView,
+      pick,
+      calm: () => calm.matches,
+      taken: () => ground.inHand() || arrange.carrying !== undefined || arrange.chosen.length > 0 || covers.top !== undefined,
+      clear() {
+        ground.shape(false);
+        itemBar.close();
+        arrange.letGo();
+      },
+      snipped: sounds.snip,
+      record,
+      changed: autosave.changed,
+    });
+  }
+  scissors.active = !scissors.active;
+}
 
 /** Tools that can be seen at work. */
 const hands = tryouts.on("hands")
@@ -932,6 +979,8 @@ renderer.setAnimationLoop((now) => {
   const frame: Frame = { now, seconds, drift, awake, quiet, busy: shaping || moving, watching };
   const wanted = extras.map((extra) => extra.step?.(frame) ?? RESTS);
 
+  const snipping = scissors?.step(seconds, turning) ?? false;
+  if (snipping) wanted.push(NOW);
   const falling = scatterView.step(state.scatter, itemsView.lying.tops);
   const trodden = soilView.tread(state.trails, state.age);
   carpet.step(state.layers, itemsView.lying.tops, soilView.wornAt, trodden, state.trails.length > 0 ? grassOf(look.now.ground) : undefined);
@@ -983,6 +1032,7 @@ function keepLastLook() {
   // While it visits something, the camera is not where the jar will be seen from the next time.
   const [seen, home] = [orbit.view(), state.view];
   if (Math.abs(seen.distance - home.distance) + Math.abs(seen.azimuth - home.azimuth) + Math.abs(seen.polar - home.polar) > 0.01) return;
+  putAway();
   renderer.render(scene, orbit.camera);
   keepLook(canvas, { seed: state.seed, view: home, narrowest: narrowestFor(vessel), lifted });
 }

@@ -1,5 +1,6 @@
 /** These come with an experiment. */
 const [LAYERS, MIST] = ["Layers", "Mist"];
+const SCISSORS = "Scissors, to cut a stem where you like";
 
 import { keyNames } from "./keyNames";
 
@@ -28,6 +29,7 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
       ["⌘C  ⌘V", "Copy to another jar"],
       ["⇧ place", "Keep one in hand to place more"],
       ["R", "Another shape of its kind"],
+      ["X", SCISSORS],
       ["G", "Group, or take a group apart"],
       ["⌘ click", "One thing out of a group"],
       ["⌫", "Remove"],

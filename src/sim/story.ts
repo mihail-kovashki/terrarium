@@ -1,3 +1,4 @@
+import { sameSnips } from "./shapes/snip";
 import { DAY_MS, looksAge, stageAt } from "./growth";
 import { isPlant, type Item } from "./items";
 import { jarOn } from "./pages";
@@ -37,7 +38,7 @@ function isLeftAlone(before: JarState, after: JarState): boolean {
   const were = new Set(before.items.map(({ id }) => id));
   return (
     before.landscape === after.landscape &&
-    before.items.every((item) => PLACE.every((key) => item[key] === later.get(item.id)?.[key])) &&
+    before.items.every((item) => PLACE.every((key) => item[key] === later.get(item.id)?.[key]) && sameSnips(item.snips, later.get(item.id)?.snips ?? [])) &&
     after.items.every(({ id, kind }) => isPlant(kind) || were.has(id))
   );
 }

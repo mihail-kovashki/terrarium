@@ -5,6 +5,9 @@ const ABOVE_FINGER = 44;
 /** Something that was under the finger when it was taken up rises to there over this much of the way, in pixels. */
 const RISES = 48;
 
+/** Leaves are thin, so a pointer that just misses one still finds it. In pixels. */
+export const NEARBY = [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]] as const;
+
 /** Up to so many pixels a press is a click and not a drag. A finger rolls a little when it is lifted. */
 export const slopOf = ({ pointerType }: PointerEvent): number => (pointerType === "touch" ? 10 : 4);
 

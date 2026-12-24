@@ -938,6 +938,18 @@ A browser keeps things for one address, and only a page at that address can read
 
 The old page sends every `terrarium.` key as it is, without reading it, so it works for whatever version a friend played last. All the judgement is at the new address (`src/moving/moveIn.ts`), which takes jars only from the addresses in `MOVED_FROM`, writes everything or nothing, and answers once it has read it back. Whatever the game keeps in the browser must therefore stay in `localStorage` under a name that begins with `terrarium.`, and a test looks for anything else.
 
+## Scissors cut where one points, and the plant finds out what falls
+
+Trim could only make a whole plant younger or keep it to one of five shapes. Real scissors cut one stem.
+
+- **What falls:** a plant is only triangles, and nothing in it says which leaf hangs on which stem. So the game works out the shortest way from every point to the ground, along the plant. Each leaf or stem hangs on another one in exactly one place. A cut holds back whatever could only be reached through it (`src/sim/shapes/snip.ts`). This needs nothing from the plants themselves, so a new kind can be cut without any work.
+- **What is kept:** the place, how wide the blades were open, and how old the plant was. The place is measured in parts of the plant's size, so a cut stays where it was on a plant that still grows. That is save version 25, and packing `d` for links.
+- **Growing back** follows the same way outwards, a twentieth of the plant's size a day. A tip is soon there again, and what was cut near the ground takes longest.
+- **What it costs:** working out what hangs on what takes 40 to 100 ms, once for each plant that is cut or pointed at (measured in Node). It is taken over as the plant grows, until a new leaf comes. Pointing takes 1 to 3 ms after that.
+- **Leaf or limb:** pointing at a leaf cuts the twig behind it, but only when at most 80 leaves and stems fall with it. Otherwise a stroke over the crown of a tree took off whole limbs. For a limb, one points at the limb.
+- **What they refuse:** what is thicker than about a tenth of the plant, and any cut that would take more than 60% of it. Remove is there for that.
+
+The shears themselves are those of the bonsai. Not done: a butterfly doesn't notice that the flower under it was cut.
 ## A sketchbook page is drawn, not filtered
 
 A filter over a photograph of the jar looks like one: it treats a leaf and a shadow alike. The page (`src/app/sketch/`, switch `sketch`) is made the way somebody would draw it.
@@ -959,6 +971,13 @@ Three visits played with nothing but what the screen shows never led to the shel
 
 The first is the shelf. When a second jar is begun, the first stands there and the new one is set down beside it, for four and a half seconds. Then the shelf goes into the jar's label, where it is found again. With less movement, it closes at once. Behind the switch `doors`.
 
+## The lamp is the moon in another place
+
+After dark a jar is lovely to look at and hard to work in, and most people come in the evening. So with the switch `lamp` a small lamp comes on while something is in the hand (`src/app/extras/lamp.ts`). It stays for twelve seconds after that, or it would go on and off between two plants.
+
+It is not one more light, because three.js would work that out for every point of the jar, also while it is off. The one light that throws shadows goes out as the moon, moves while there is none, and comes on again as the lamp. The sky, the stars and the window in the glass stay as they are, so it is still night, and glowing plants and seas go on glowing. By the sea the lamp has less than half its strength, because warm light takes the blue out of the water.
+
+Pictures show the jar by itself: the photo mode, the little picture in the label and the one for coming back never have the lamp in them. Places that are dark at any hour have no lamp, because they were made to look right as they are.
 ## Small pictures travel together, each as it is
 
 Looking through the landscapes and the catalogue asked for well over a hundred small files. `npm run build` now puts those that show side by side one behind the other into one file (`scripts/join-pictures.mjs`), and the game takes them apart again (`src/app/smallPictures.ts`). A real sheet would have to be packed as a picture once more, which loses quality and needs another package. This way every byte stays, and in `public` each picture is still a file that can be redrawn alone.
