@@ -82,7 +82,15 @@ The tree is a kind of its own because the trees in the jars are finished shapes.
 
 ## Your trees
 
-**Your trees** shows them all as small pictures, each in its own season. Taking another one, or a new one, puts the one in the tray on the shelf, where it grows on. None is ever thrown away, and there is no button for it. When the browser has no room left, the tree in the tray stays. The shelf is a list of saves under `terrarium.bonsai.shelf`.
+![Trees on the shelf](pr/bonsai-shelf.jpg)
+
+MiKo chose on 2026-12-24 that trees are neighbours of the jars. They stand on the same shelf at the same scale, each in its own season, with a name one can change. Opening one leads to its page and its own tools, and **Back to the shelf** returns to where it stands. A new tree begins there too, beside a new jar. The first one is the same for everybody, and after that there is an elm or a maple.
+
+The one that was tended last is kept under `terrarium.bonsai`, all others as a list of saves under `terrarium.bonsai.shelf`, where they grow on (`src/app/trees.ts`). None is ever thrown away except one that came today and was never touched, as with a jar. When the browser has no room left, nothing changes. What stands beside a tree, such as its name, goes by its `id`, because the first tree has the same seed for everybody.
+
+With day and night on, the tray is lit by the same hour as the jars. Its story and the shelf show it by day. **Save all jars and trees** puts everything into one file, and opening it brings the trees back beside those that are there. An older game reads only the jars in it.
+
+Saved jars know nothing of all this. If it is liked, a tree could later be tended with the jars' own tools, as a vessel among the others.
 
 ## How it looks
 
@@ -103,12 +111,12 @@ It is a save like any other, written into `src/sim/bonsai/first.ts`. A script ma
 - **Leaves are flat,** so the camera stops a little further away than in a jar.
 - **There are two kinds of tree.** One behaves like a Chinese elm, because elms sprout readily after a cut, and the other is a Japanese maple. The maple has more triangles than the elm, 50,000 to 80,000 against 30,000 to 56,000, and was not timed on the Mac yet.
 - **An old clip is forgotten when the same twig is clipped again,** to keep the save small. Its story then shows that twig without the earlier one. After twenty full clippings a save has about 40 KB, against 8 to 15 KB for a jar. An ordinary tree needs far less.
-- **No sound,** and it can't be saved to a file.
+- **No sound.**
 
 ## If MiKo likes it
 
 1. **Feel first.** MiKo plays it on the Mac, and the shears, the falling branch and the wire are improved until they are a pleasure.
-2. **Into the game.** The tray becomes a vessel in **Start a new jar**, and the tree something placed in it. Then moss, stones, the rake, seasons, day and night and photos work in it too. This needs one change to the save format.
+2. **Into the game.** It stands on the shelf now. A next step would be one set of tools: the tray becomes a vessel in **Start a new jar**, and the tree something placed in it. Then moss, stones, the rake, seasons, day and night and photos work in it too. This needs one change to the save format.
 3. **More trees and trays.** After the maple, a pine with needles in pads, a cherry for its blossom. Each needs its own way of answering a cut. Three trays from Blender: a shallow oval, a deep square and a rough slab of stone.
 4. **Later:** roots over a rock, a small forest in one tray, silver dead wood.
 

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nameOfJar, renameJar } from "../src/app/names";
 import { BEFORE_KEY, openJar, SAVE_KEY } from "../src/app/storage";
+import { isWhole } from "../src/app/release";
 import { nextItem, placeItem } from "../src/sim/items";
 import type { Gift } from "../src/sim/parcel";
 import { deserialize, serialize } from "../src/sim/save";
@@ -30,7 +31,7 @@ const jarWith = (seed: number, things: number) => {
 const gift = (): Gift => ({ state: jarWith(7, 3), name: "Under the old wall", from: "MiKo", words: "For your windowsill." });
 const PAGE = "https://example.com/";
 const kept = vi.fn();
-const arrive = (link = linkFor(gift(), PAGE)!) => {
+const arrive = (link = linkFor(gift(), false, PAGE)!) => {
   const arrival = openGift(link.slice(`${PAGE}#jar=`.length), { kept });
   if (typeof arrival === "string") throw new Error(arrival);
   return arrival;
@@ -87,7 +88,7 @@ describe("a gift on the table", () => {
   });
 
   it("says why it can't be opened", () => {
-    const link = linkFor(gift(), PAGE)!;
+    const link = linkFor(gift(), false, PAGE)!;
     expect(() => arrive(link.slice(0, -20))).toThrow("cut");
     expect(() => arrive(link.replace("#jar=a", "#jar=b"))).toThrow("newer");
   });
@@ -97,4 +98,13 @@ it("signs a line only when there is a name", () => {
   expect(lineOf({ from: "", words: "Hello" })).toBe("Hello");
   expect(lineOf({ from: "MiKo", words: "" })).toBe("From MiKo");
   expect(lineOf({ from: "", words: "" })).toBe("");
+});
+
+it("opens a jar from the whole game in the whole game, and takes nothing else of the address along", () => {
+  const location = { origin: "https://example.com", pathname: "/play/", search: "?game=whole&try=gift&fps", hash: "" };
+  vi.stubGlobal("window", { localStorage: here, location });
+  const [address] = linkFor(gift(), true)!.split("#jar=");
+  // Once the plain address is the whole game, it needs no word about that.
+  expect(address).toBe(`https://example.com/play/${isWhole("") ? "" : "?game=whole"}`);
+  expect(linkFor(gift(), false)).toMatch(/^https:\/\/example\.com\/play\/#jar=a[\w-]+$/);
 });

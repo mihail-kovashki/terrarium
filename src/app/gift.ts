@@ -4,6 +4,7 @@ import { pack, unpack, type Gift } from "../sim/parcel";
 import { serialize } from "../sim/save";
 import { GIFT, type Arrival } from "./arrival";
 import { nameOfJar, renameJar } from "./names";
+import { isWhole } from "./release";
 import { openJar, SAVE_KEY, type Store } from "./storage";
 import { layOnTable } from "./unwrapping";
 
@@ -54,8 +55,14 @@ export function openGift(letters: string, { kept }: { kept(): void }, getStore: 
 export const lineOf = ({ from, words }: Pick<Gift, "from" | "words">): string =>
   words ? (from ? `${words} — ${from}` : words) : from ? `From ${from}` : "";
 
-/** A link that gives this jar to whoever opens it, or nothing when the jar is too full for one. */
-export function linkFor(gift: Gift, page = window.location.origin + window.location.pathname): string | undefined {
+/**
+ * A link that gives this jar to whoever opens it, or nothing when the jar is
+ * too full for one. A jar from the `whole` game opens there, because it would
+ * be a stranger in the other. Nothing else of the sender's address goes along.
+ */
+export function linkFor(gift: Gift, whole: boolean, page = pageFor(whole)): string | undefined {
   const letters = pack(gift);
   return letters && page + GIFT + letters;
 }
+
+const pageFor = (whole: boolean): string => window.location.origin + window.location.pathname + (whole && !isWhole("") ? "?game=whole" : "");

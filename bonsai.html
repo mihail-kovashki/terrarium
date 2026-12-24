@@ -12,7 +12,7 @@
   <body>
     <canvas id="scene" aria-label="A small tree in an open tray"></canvas>
     <p id="words" role="status"></p>
-    <a id="back" class="corner-button" href="./">Back to the jars</a>
+    <a id="back" class="corner-button" href="./#shelf" title="Your jars and your trees">Back to the shelf</a>
     <div id="bench" class="bar" role="toolbar" aria-label="Tools">
       <div id="bench-tray">
         <div class="pane">
@@ -43,19 +43,8 @@
         <button id="done" type="button" title="Back to the tree (Esc)">Done</button>
       </div>
     </section>
-    <section id="shelf" class="pictures" aria-label="Your trees" hidden>
-      <button id="stay" type="button" aria-label="Close" title="Back to the tree (Esc)">
-        <svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" /></svg>
-      </button>
-      <div id="trees" class="row"></div>
-      <div class="does">
-        <button id="new-elm" type="button" title="Green all year. The one in the tray goes to the shelf and grows on there">A new elm</button>
-        <button id="new-maple" type="button" title="It turns red and sheds its leaves with the seasons. The one in the tray goes to the shelf and grows on there">A new maple</button>
-      </div>
-    </section>
     <div id="ways">
       <button id="tell" class="corner-button" type="button" title="The tree as it was at each of your cuts">Its story</button>
-      <button id="again" class="corner-button" type="button" title="All of your trees, and a new one">Your trees</button>
     </div>
     <script type="module" src="/src/bonsai/start.ts"></script>
   </body>
