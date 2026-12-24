@@ -9,7 +9,7 @@ import type { JarState } from "./state";
 import { fromCore } from "./vessel";
 
 /** What can happen in a jar by itself. */
-export const FINDS = ["mushrooms", "shoot", "flower", "bloom", "leaves", "acorn", "snail", "shell", "cone", "feather"] as const;
+export const FINDS = ["mushrooms", "shoot", "flower", "bloom", "leaves", "acorn", "snail", "shell", "cone", "feather", "clam"] as const;
 export type FindName = (typeof FINDS)[number];
 
 /** Something that came by itself. It is never in the way, and nothing the player placed changes because of it. */
@@ -52,15 +52,18 @@ const STAYS: Record<FindName, number> = {
   shell: 12 * DAY_MS,
   cone: 9 * DAY_MS,
   feather: 5 * DAY_MS,
+  clam: 7 * DAY_MS,
 };
 /** A jar stays the player's own work, so there are never more than a few. */
 const MOST = 6;
 /** While some of them show beforehand, fewer come unannounced, or a jar that is visited every day would fill up. */
 export const MOST_UNANNOUNCED = 3;
 /** Of these there are never more than so many, or a small place would fill with them. */
-const MOST_ALIKE: Partial<Record<FindName, number>> = { shoot: 3, flower: 3, shell: 3, cone: 3, feather: 1 };
+const MOST_ALIKE: Partial<Record<FindName, number>> = { shoot: 3, flower: 3, shell: 3, cone: 3, feather: 1, clam: 3 };
 /** All that comes up under water, or lies there. Anything else needs dry ground. */
-const UNDER_WATER: ReadonlySet<FindName> = new Set(["shoot", "snail", "shell"]);
+const UNDER_WATER: ReadonlySet<FindName> = new Set(["shoot", "snail", "shell", "clam"]);
+/** These live there, and nowhere else. */
+const ONLY_UNDER_WATER: ReadonlySet<FindName> = new Set(["clam"]);
 /** Only a plant that is grown this far flowers, sheds leaves or has young ones. */
 const GROWN = 0.4;
 /** How seldom a cactus flowers when it could. Then it is something special. */
@@ -83,8 +86,8 @@ const MOST_ALIKE_AHEAD: Partial<Record<FindName, number>> = { ...MOST_ALIKE, mus
 const MAKES_WAY = 3.2 * DAY_MS;
 /** Whether it goes again. Young plants stay. */
 const passes = ({ what }: Find): boolean => STAYS[what] < Infinity;
-/** These show beforehand: caps under the moss, a bud, a frond still rolled up. */
-const SHOWS_AHEAD: ReadonlySet<FindName> = new Set(["mushrooms", "shoot", "flower", "bloom"]);
+/** These show beforehand: caps under the moss, a bud, a frond still rolled up, a shell with only a chink open. */
+const SHOWS_AHEAD: ReadonlySet<FindName> = new Set(["mushrooms", "shoot", "flower", "bloom", "clam"]);
 /** A flower that hardly shows among its leaves makes no bud to look for. */
 const NO_BUD: ReadonlySet<ItemKind> = new Set(["clover"]);
 /** Left alone for this long, what was about to happen has happened. */
@@ -126,6 +129,7 @@ const BESIDE: Record<FindName, (item: Item) => boolean> = {
   shell: () => true,
   cone: (item) => CONES.has(item.kind) && grown(item),
   feather: () => true,
+  clam: () => true,
 };
 
 /** Whether the thing it came beside is still in the jar. */
@@ -220,6 +224,7 @@ function happen(state: JarState, climate: Climate, water: number | undefined, th
   const anywhere = (what: FindName) => ahead && what === "mushrooms" && (buds === "anywhere" || !wood?.length);
   const flowers = (climate.flowers ?? FLOWERS).filter((kind) => !ahead || !NO_BUD.has(kind));
   const dry = state.items.filter(({ x, z }) => !isWet(state, water, x, z));
+  const wet = state.items.filter((item) => !dry.includes(item));
   // Mushrooms come up beside old wood, and not beside a stone. A snail likes it damp.
   const wood = lately && oldWood(state.items);
   if (lately) climate = { ...climate, ...(climate.mushrooms && { mushrooms: climate.mushrooms * 1.5 }), ...(climate.snail && { snail: climate.snail * (lately.misted ? 3 : 0.5) }) };
@@ -228,7 +233,7 @@ function happen(state: JarState, climate: Climate, water: number | undefined, th
       what,
       // The same thing twice at once is less of a surprise.
       weight: (climate[what]! * (ahead && what === "bloom" ? RARELY : 1)) / (1 + 2 * there.filter((find) => find.what === what).length),
-      beside: (what === "mushrooms" && wood && !anywhere(what) ? wood : UNDER_WATER.has(what) ? state.items : dry).filter((item) => (BESIDE[what](item) || anywhere(what)) && !(what === "leaves" && season === "autumn" && BLOSSOMS.has(item.kind)) && !there.some((find) => find.what === what && find.by === item.id)),
+      beside: (what === "mushrooms" && wood && !anywhere(what) ? wood : ONLY_UNDER_WATER.has(what) ? wet : UNDER_WATER.has(what) ? state.items : dry).filter((item) => (BESIDE[what](item) || anywhere(what)) && !(what === "leaves" && season === "autumn" && BLOSSOMS.has(item.kind)) && !there.some((find) => find.what === what && find.by === item.id)),
     }))
     .filter(({ beside }) => beside.length > 0);
   // Where there is no room for one thing, another may still fit.

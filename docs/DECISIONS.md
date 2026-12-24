@@ -581,7 +581,9 @@ With the switch `soon`, one thing in the jar is always about to happen, where th
 - **It opens in front of whoever stays** for eight hours, and waits for whoever only looks in again after an hour.
 - **One at a time**, and only three things come unannounced instead of six, so that a jar visited every day doesn't fill up: nine small things at the very most, with the young plants that stay. Where somebody comes every day, the oldest makes way for the next bud after three days.
 - A new jar gets its first after two minutes, not between the first things that are put there.
-- In a forest or a meadow it is there after every visit, however often somebody comes. For that, woods get a wild flower and deserts a poppy now and then (`ahead` in `src/app/extras/life.ts`). Under water and in winter there is often nothing that could come.
+- In a forest or a meadow it is there after every visit, however often somebody comes. For that, woods get a wild flower and deserts a poppy now and then (`ahead` in `src/app/extras/life.ts`). In the ash, on salt and on an iceberg there is nothing that could come, and nothing was made up for them.
+- **Under water** it is a shell with only a chink open: beside corals a small giant clam, which then shows its blue lips, and elsewhere a mussel, as rivers and cold seas have them (`src/sim/shapes/clam.ts`). A young coral or anemone is a round knob at first, because that is how they settle. Clams only come announced, so with the switch off there are none.
+- **In the snow** it is the tip of a crocus, also in a winter that the player chose, where that brings snow (`aheadIn`). Tracks that lead somewhere were left out: whoever follows them would look for what isn't there.
 
 The buds have shapes of their own (`src/sim/shapes/bud.ts`), because young mushrooms and crocuses look much like grown ones.
 

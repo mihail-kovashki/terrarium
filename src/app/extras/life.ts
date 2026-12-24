@@ -32,8 +32,8 @@ const CLIMATES: Record<string, Climate> = {
   "Dry places": { bloom: 5, shoot: 3, ahead: { flower: 2 }, flowers: ["poppy"] },
   "Mountains and moors": { flower: 2, shoot: 3, leaves: 1, mushrooms: 1, snail: 1 },
   Coasts: { shell: 4, shoot: 3, flower: 1, feather: 1, flowers: ["thrift"] },
-  Water: { shoot: 3, shell: 3, snail: 1, leaves: 1 },
-  Winter: { shoot: 3, cone: 2, feather: 1 },
+  Water: { shoot: 3, shell: 3, snail: 1, leaves: 1, ahead: { flower: 3, clam: 2 } },
+  Winter: { shoot: 3, cone: 2, feather: 1, ahead: { flower: 3 }, flowers: ["crocus"], inSnow: true },
   Night: { mushrooms: 3, shoot: 3, snail: 1, ahead: { flower: 1 } },
   Storybook: { mushrooms: 4, snail: 3, flower: 2, shoot: 2 },
   Imagined: { shoot: 3, mushrooms: 2, snail: 2, flower: 1 },
@@ -44,10 +44,17 @@ const ALWAYS_SNOW: Climate = { flower: 3, cone: 2, feather: 1, flowers: ["crocus
 /** On sand far from any sea it is as in the dry places, whatever else a landscape is about. */
 const DESERT = "Dry places";
 /** Nothing of the land comes up in an aquarium. */
-const UNDER_WATER: Climate = { shoot: 3, shell: 2, snail: 1 };
+const UNDER_WATER: Climate = { shoot: 3, shell: 2, snail: 1, ahead: { clam: 3 } };
 
 export const climateOf = ({ group, seasons, ground, comes }: Landscape): Climate =>
   comes ?? (!seasons && ground.sound === "snow" ? ALWAYS_SNOW : CLIMATES[seasons === "desert" ? DESERT : group] ?? ELSEWHERE);
+
+/** Where the player's winter brings snow, and something that comes through it. */
+const SNOWS: ReadonlySet<Landscape["seasons"]> = new Set(["woodland", "meadow", "heights"]);
+
+/** What can be about to happen in a season. In winter the tip of a crocus stands in the snow, as it does before any spring. */
+export const aheadIn = (climate: Climate, { seasons }: Landscape, season: SeasonName): Climate =>
+  season === "winter" && SNOWS.has(seasons) ? { ...climate, ahead: { ...climate.ahead, flower: 3 }, flowers: ["crocus"], inSnow: true } : climate;
 
 /** After less than this nobody looks for a difference. */
 const A_WHILE = DAY_MS / 6;
@@ -122,7 +129,8 @@ export function createLife({ state, items, scene, notice, waits, hand, season, l
       // The jar of long ago had none of this yet.
       view.group.visible = !watching;
       if (watching) return RESTS;
-      const climate = state.soil.vessel.water === undefined ? climateOf(landscapeOf(state.landscape)) : UNDER_WATER;
+      const landscape = landscapeOf(state.landscape);
+      const climate = state.soil.vessel.water === undefined ? climateOf(landscape) : UNDER_WATER;
       const buds = soon ? openBuds(state) : [];
       const others = live(state, climate, items.water, lately?.(), begins, season(), soon ? MOST_UNANNOUNCED : undefined);
       begins = false;
@@ -150,7 +158,8 @@ export function createLife({ state, items, scene, notice, waits, hand, season, l
       if (soon && state.age >= next) {
         next = state.age + LOOKS_AGAIN;
         // One more mushroom is no news in a fairy ring, and nothing to wait for.
-        const find = promise(state, isNews({ what: "mushrooms" }, state.landscape) ? climate : { ...climate, mushrooms: 0 }, items.water, season(), lately?.(), view.covered);
+        const may = aheadIn(climate, landscape, season());
+        const find = promise(state, isNews({ what: "mushrooms" }, state.landscape) ? may : { ...may, mushrooms: 0 }, items.water, season(), lately?.(), view.covered);
         view.show();
         if (find) {
           view.hold([find]);
