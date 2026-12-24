@@ -71,7 +71,9 @@ export function mixOf(look: Landscape, { hour, water, grown = true }: { hour?: n
   if (look.brook && !named.has("waterfall")) layers.stream = Math.max(layers.stream, 0.8);
   layers.rain = Math.max(layers.rain, look.rain ?? 0);
   if (indoors === "cave") layers.drips = 1;
-  if (!water || look.group === "Coasts") layers.frogs = 0;
+  // Nor do frogs sit in a hot spring.
+  if (!water || look.group === "Coasts" || look.water?.warm) layers.frogs = 0;
+  for (const caller of look.night?.calls ?? []) layers[caller] = Math.max(layers[caller], 0.6);
 
   const { strength = 0.5 } = look.wind ?? {};
   layers.wind *= Math.min(0.4 + strength * 0.8, 1.2);

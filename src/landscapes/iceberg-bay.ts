@@ -14,6 +14,7 @@ export default {
   light: { color: "#f4faff", strength: 3, from: [3.6, 4, -1.6] },
   fill: 0.7,
   tint: { sky: "#a9cbea", ground: "#3b5b6c", strength: 0.6 },
+  night: { lights: { low: "#4df0a4", high: "#7a6be0", strength: 1.1 }, noFireflies: true },
   ground: {
     sound: "pebbles",
     color: "#26292c",

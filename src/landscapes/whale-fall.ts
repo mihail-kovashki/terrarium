@@ -15,6 +15,7 @@ export default {
   fill: 0.64,
   tint: { sky: "#dfe6ea", ground: "#a7a780", strength: 0.4 },
   mist: { color: "#f3f1ea", amount: 0.4, from: 0.3, to: 0.75 },
+  night: { calls: ["crickets"] },
   ground: {
     color: "#a3947a",
     crumbs: "#d3c7ac",
