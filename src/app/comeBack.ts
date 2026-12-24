@@ -10,12 +10,14 @@ import { createRandom, deriveSeed } from "../sim/random";
 import type { SeasonName } from "../sim/season";
 import { itemShape } from "../sim/shapes";
 import type { JarState, View } from "../sim/state";
-import { tidings, type Tiding } from "../sim/tidings";
+import { lessFor, tidings, type Tiding } from "../sim/tidings";
 import type { Came } from "./extras/life";
-import { findNewsOf, said } from "./findWords";
+import { findNewsOf, isNews } from "./findWords";
 import { hourOf } from "./hourControl";
 import type { MomentSounds } from "./momentSounds";
+import { keptPerJar } from "./kept";
 import type { Notice, Sight } from "./notice";
+import { hourAt, passesFor } from "./passing";
 import { sayFind, sayTiding } from "./tidingWords";
 
 /** After less time away than this, nothing has changed that anybody could see. */
@@ -25,10 +27,11 @@ const PLAYS_MS = DAY_MS / 6;
 /** The jar stands as it was left for a moment, so that it is seen before anything changes. */
 const REST_S = { short: 0.7, long: 1.3 } as const;
 const GROWS_S = 3.6;
-/** How long the days take to pass: so much, and so much more for each. */
-const PASS_S = { least: 3.4, day: 0.85, most: 9.5 } as const;
-/** More nights than this are not told apart, and would only flicker. */
-const MOST_NIGHTS = 6;
+/** Who wants less movement sees the jar of then turn into that of now, and nothing in it moves. `.then` in the style sheet takes as long. */
+const FADE_S = 2.4;
+/** Something is told once a day at most, and the same again after three. In between, the time only passes, and nothing is in the way. */
+const TELLS_MS = (DAY_MS * 5) / 6;
+const AGAIN_MS = 3 * DAY_MS;
 /** Time to read, and to look, before it goes back. */
 const READ_S = 4.8;
 const BACK_S = 2.6;
@@ -42,6 +45,20 @@ const FIND_WORTH: Record<FindName, number> = { bloom: 6, mushrooms: 4, flower: 4
 
 /** How much less it is worth when it can't be seen at all. */
 const HIDDEN = 4;
+
+/** When something was last told in each jar, and when each piece of news was, in milliseconds. */
+interface Told {
+  at: number;
+  news: Record<string, number>;
+}
+const toldIn = keptPerJar("terrarium.came-back");
+/** A clock that was set back counts as long ago. */
+const isWithin = (at: number | undefined, ms: number): boolean => at !== undefined && Date.now() >= at && Date.now() - at < ms;
+function toldOf(seed: number): Partial<Told> & Pick<Told, "news"> {
+  const kept = toldIn.read(seed) as Partial<Told> | undefined;
+  return { ...kept, news: kept?.news ?? {} };
+}
+
 /** This share of the time goes into setting off, and as much into arriving. In between, the days pass evenly. */
 const EASES = 0.2;
 const evenly = (t: number): number => {
@@ -56,13 +73,15 @@ interface Options {
   notice: Notice;
   /** How long the player was away when the page opened, in milliseconds. */
   away: number;
-  /** Whether the player wants less movement. The jar is then simply there as it is now. */
+  /** Whether the player wants less movement. The jar of then turns into that of now, and the view stays. */
   calm(): boolean;
   season(): SeasonName;
   /** Shows the light of another hour, or that of now again. Without it, no nights pass. */
   light?: ((hour: number | undefined) => void) | undefined;
   /** What the nights sound like as they pass. */
   heard?: Pick<MomentSounds, "nightsAhead" | "nightsPass"> | undefined;
+  /** Draws the jar as it stands and gives back a picture of it. */
+  picture(): HTMLCanvasElement;
 }
 
 interface Extent {
@@ -86,8 +105,10 @@ interface Story {
 }
 
 interface Run {
-  /** Nothing moves for players who want it so. The jar is as it is now, and only the sentence is said. */
+  /** Nothing moves for players who want it so. The jar as it was fades into how it is now. */
   still: boolean;
+  /** Whether nothing is told, because something was not long ago. */
+  quiet: boolean;
   /** Whether the days pass, or the plants only grow. */
   long: boolean;
   /** When the player left, and for how long. */
@@ -113,37 +134,35 @@ interface Run {
  * and one sentence tells what is seen there. Then it goes back. Only the drawing
  * waits. Whatever the player does ends it at once.
  */
-export function createComeBack({ state, items, orbit, notice, away, calm, season, light, heard }: Options) {
+export function createComeBack({ state, items, orbit, notice, away, calm, season, light, heard, picture }: Options) {
   let run: Run | undefined;
+  /** The jar as it was, on its way out. */
+  let then: HTMLCanvasElement | undefined;
 
   const begin = (gone: number) => {
     const [long, still] = [gone >= PLAYS_MS, calm()];
     if (run || gone < AWAY_MS || (still && !long) || state.items.length === 0) return;
-    const passes = long ? Math.min(PASS_S.least + (PASS_S.day * gone) / DAY_MS, PASS_S.most) : GROWS_S;
-    run = { still, long, left: Date.now() - gone, away: gone, age: state.age, passes, seconds: 0, last: undefined, came: undefined, picking: undefined, story: undefined, leans: false, arrived: false, hush: undefined };
-    if (still) return;
+    const quiet = isWithin(toldOf(state.seed).at, TELLS_MS);
+    const passes = still ? FADE_S : long ? passesFor(gone) : GROWS_S;
+    run = { still, quiet, long, left: Date.now() - gone, away: gone, age: state.age, passes, seconds: 0, last: undefined, came: undefined, picking: undefined, story: undefined, leans: false, arrived: false, hush: undefined };
     items.comeBack(0);
-    if (!long) return;
+    if (!long || still || quiet) return;
     document.body.classList.add("returning");
     heard?.nightsAhead();
   };
 
-  /** The hour of the jar's day at this part of the way. Beyond some nights, whole days are left out. */
-  const hourAt = ({ left, away: gone }: Run, part: number): number => {
-    const days = Math.floor(gone / DAY_MS);
-    const shown = gone - Math.max(days - MOST_NIGHTS, 0) * DAY_MS;
-    return (hourOf(new Date(left)) + (part * shown) / (DAY_MS / 24)) % 24;
-  };
+  const lightAt = ({ left, away: gone }: Run, part: number) => light?.(hourAt(hourOf(new Date(left)), gone, part));
 
   const arrive = (one: Run) => {
     if (one.arrived) return;
     one.arrived = true;
     one.hush?.();
     items.comeBack();
-    if (!one.still) for (const { show } of one.came?.splice(0) ?? []) show();
-    if (one.long && !one.still) light?.(undefined);
+    for (const { show } of one.came?.splice(0) ?? []) show();
+    if (one.long) light?.(undefined);
     if (!one.story) return;
-    said.keep(state.seed, [one.story.news]);
+    const recent = Object.entries(toldOf(state.seed).news).filter(([, at]) => isWithin(at, AGAIN_MS));
+    toldIn.keep(state.seed, { at: Date.now(), news: { ...Object.fromEntries(recent), [one.story.news]: Date.now() } } satisfies Told);
     notice.say(one.story.line, [one.story.sight]);
   };
 
@@ -153,6 +172,8 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     if (!one) return;
     arrive(one);
     run = undefined;
+    then?.remove();
+    then = undefined;
     document.body.classList.remove("returning");
     if (stays) orbit.stay();
     else if (one.leans) orbit.travel(orbit.home(), one.seconds < REST_S.long + one.passes + READ_S ? undefined : BACK_S);
@@ -235,8 +256,8 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     const now = new Date();
     const passed = state.age - one.age;
     const turn = Math.floor(state.age / PLAYS_MS);
-    const before = said.read(state.seed);
-    const last: readonly unknown[] = Array.isArray(before) ? before : [];
+    const { news } = toldOf(state.seed);
+    const isTold = (what: string) => isWithin(news[what], AGAIN_MS);
     const newsOf = ({ did }: Tiding, kind: string) => `${kind} ${did}`;
     const chance = (find: Find) => createRandom(deriveSeed(find.seed, turn))();
     const jar: Extent[] = [];
@@ -244,7 +265,7 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
       jar.push(extentOf(item));
       yield;
     }
-    const plants = yield* tidings(state.items, items.lying.ground, passed, turn, season(), (tiding, kind) => last.includes(newsOf(tiding, kind)));
+    const plants = yield* tidings(state.items, items.lying.ground, passed, turn, season(), (tiding, kind) => isTold(newsOf(tiding, kind)));
     const told = [
       ...plants.map(({ tiding, worth }) => ({
         worth,
@@ -254,9 +275,9 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
       })),
       ...(one.came ?? []).flatMap(({ find, sight }) => {
         const at = sight.at();
-        if (!at) return [];
+        if (!at || !isNews(find, state.landscape) || isTold(findNewsOf(find))) return [];
         return {
-          worth: FIND_WORTH[find.what] + chance(find) - (last.includes(findNewsOf(find)) ? 5 : 0),
+          worth: FIND_WORTH[find.what] + chance(find) - lessFor(state.age - find.born),
           see: () => sightOn(at.clone().setY(at.y + 0.08), 0.12, find.what === "bloom" ? [find.by] : [], jar),
           line: () => sayFind(find, state.items, state.age - find.born, now),
           news: () => findNewsOf(find),
@@ -267,9 +288,10 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     let best: { worth: number; story: Story } | undefined;
     for (const { worth, see, line, news } of told.slice(0, 8)) {
       const { sight, covered } = see();
+      yield;
+      if (covered > 0.9) continue;
       const seen = worth - covered * HIDDEN;
       if (!best || seen > best.worth) best = { worth: seen, story: { line: line(), news: news(), sight } };
-      yield;
     }
     return best?.story;
   }
@@ -280,6 +302,22 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     one.leans = true;
     const view: Partial<View> = { at: { x: to.x, y: to.y, z: to.z }, distance, ...from?.(to, distance) };
     orbit.visit(view, one.passes);
+  };
+
+  /** Lets the jar as it was turn into the one of now, and then says what is told. */
+  const fade = (one: Run): boolean => {
+    if (one.seconds < REST_S.long) return true;
+    if (!then) {
+      then = picture();
+      then.className = "then";
+      then.addEventListener("animationend", ({ target }) => (target as HTMLElement).remove());
+      document.querySelector("#scene")!.after(then);
+      items.comeBack(1);
+      light?.(undefined);
+      for (const { show } of one.came?.splice(0) ?? []) show();
+    }
+    if (one.seconds >= REST_S.long + one.passes) stop(false);
+    return true;
   };
 
   return {
@@ -303,8 +341,8 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
       one.last = now;
       if (one.long) {
         // What came by itself is handed over after the first of these.
-        if (first && !one.still) light?.(hourAt(one, 0));
-        if (!first && !one.leans && !one.story) {
+        if (first) lightAt(one, 0);
+        if (!first && !one.quiet && !one.leans && !one.story) {
           one.picking ??= pick(one);
           const started = performance.now();
           let result: IteratorResult<void, Story | undefined> | undefined;
@@ -313,9 +351,10 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
           // Nothing moves before it is known where to.
           if (!result.done) one.seconds = Math.min(one.seconds, rest);
           else if (result.value) one.story = result.value;
-          if (one.still && result.done) stop(false);
+          // With nothing to tell, there is nothing to make room for.
+          else document.body.classList.remove("returning");
         }
-        if (one.still) return false;
+        if (one.still) return fade(one);
         if (one.story && !one.leans && one.seconds >= rest) lean(one, one.story.sight);
       }
       const part = Math.min(Math.max((one.seconds - rest) / one.passes, 0), 1);
@@ -324,8 +363,8 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
         // After longer than it takes to grow up, all of that would be over in the first moment.
         items.comeBack(t, one.long && one.away <= MATURE_MS);
         if (one.long && part > 0) {
-          one.hush ??= heard?.nightsPass(one.passes);
-          light?.(hourAt(one, t));
+          if (!one.quiet) one.hush ??= heard?.nightsPass(one.passes);
+          lightAt(one, t);
           const age = lerp(one.age, state.age, t);
           while (one.came?.[0] && one.came[0].find.born <= age) one.came.shift()!.show();
         }

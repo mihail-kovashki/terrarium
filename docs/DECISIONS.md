@@ -319,6 +319,14 @@ Since 2026-12-24 the owner lets the player choose this along with the landscape:
 
 The plants in a landscape's picture are ten and a half days old, which is 97% of their size, so a jar that starts like that has little left to come back for. Behind the switch `young` they start at five days, or about two thirds, and the chooser says that the jar grows into its picture. Three days was tried first and disappointed: the tulips were green buds and the cherry had no blossom, so the colours that the picture promises were missing. At five days the tulips are open and half the blossom is still to come.
 
+## A plant put in by hand is young, and not a sprout
+
+A plant started from nothing and stayed a sprout for all of its first day, so ten minutes of planting looked bare. Behind the switch `nursery` a new plant comes three days old. That is about two thirds of its height, and less than half of its growing. A flower comes in bud, a day and a half before it opens, because the green tufts of younger ones can't be told apart, and because something then opens for whoever comes back on the second or third day.
+
+In the hand it is still a little folded, and it opens over the first minute and a half, quickest at first. This is only drawn. The jar has the real age from the start, so closing the page in the middle loses nothing, and nobody gains by waiting. Players who asked for less movement see it open at once.
+
+Nothing is new in the save, because every plant always had its own age, and plants that are already in a jar stay as they are. A jar with nothing in it no longer gets older, or its first plant would make it look three days old at once. One thing is left: if somebody takes out every plant from a jar that remembers earlier days and plants it anew, its label can say up to five days too many.
+
 ## Landscapes are found by mood
 
 With over seventy landscapes, one long list hides most of them. The chooser begins with a few that are as different as can be, and other ones each time, and has a button for each mood in `src/app/moods.ts`. A mood reads what a landscape already says about itself, such as its group, its water or how dark it is, so a new landscape needs nothing extra. Storybook is the first mood, because the owner likes it most and wants to add to it. The catalogue likewise begins with the groups of plants that the landscape offers first.
@@ -542,7 +550,11 @@ Nothing lists who has come or could come, because a list would turn this into a 
 
 `src/sim/tidings.ts` finds what to tell by growing the plants again as they were, and searches for the hour in which something came to be: a vine on a stone, two patches of moss that touch, a plant above its neighbour. So a sentence can't say what isn't there. It rests after each step, because that takes a few milliseconds a plant, and nothing moves before it is known where to. What is hidden behind something else is worth less. The side to look from is worked out from how large everything is today, because it is still drawn as it was.
 
-A flower that is ready at night is said to open in the morning. Never more than six nights are shown, so that the light changes less than once a second.
+A flower that is ready at night is said to open in the morning. What only grew is told when it is at least 1.4 times as large as before, and never in millimetres, which read like a report. After two weeks no date is named, only "In late October".
+
+At most three nights are shown and each takes two seconds or more. Morning and evening are held back (`src/app/passing.ts`), because the light would otherwise go from dark to bright within a quarter of a second. For somebody who asked for less movement, a picture of the jar as it was fades into the jar of now, and the view stays.
+
+Something is told once in twenty hours at most and the same news again after three days, for each jar in this browser. In between the hours only pass over the jar, with the tools in reach. When nothing true is worth telling, nothing is said.
 
 ## A figure is found, never seen moving
 
@@ -663,6 +675,13 @@ The same look comes from less text now: the surface is called from one place, th
 
 What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.
 
+## A mirror draws only what the water shows
+
+The reflection in still water is a second picture of the jar, half as wide and high as the screen, and it was drawn in full however small the pool. Now only the part that the water shows is drawn, and things whose reflection lies beside it are left out (`src/render/mirror.ts`). The pictures of eight landscapes with water, by day, close up and by night, are the same to the last point.
+
+On 2026-12-24 on the owner's M1 Max at 3024 × 1964, from the usual place, with 30 grown things and all experiments on, at load 11 to 13, medians by the graphics card's own clock while the camera turns: hot spring 4.8 to 4.2 ms, forest pool 3.6 to 3.2, a canyon with a pool in it 4.0 to 3.2. With only the wind: 3.1 to 2.6, 2.6 to 2.1 and 2.4 to 1.5. Very close, where the water fills the picture, there is little to save.
+
+A landscape without `mirror` still shows the jar in its water, more so the flatter one looks across, so its reflection can't simply be left out. Drawing the reflection before the main picture instead of in the middle of it was tried in several runs and made no clear difference on that Mac.
 ## A plant in the hand shows how big it gets
 
 Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down.

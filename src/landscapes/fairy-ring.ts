@@ -35,7 +35,6 @@ export default {
   sample: [
     ["toadstool", 0.59, 0.12, 1.1],
     ["toadstool", 0.37, 0.47, 0.8],
-    ["toadstool", -0.02, 0.6, 1],
     ["toadstool", -0.4, 0.45, 0.75],
     ["toadstool", -0.59, 0.09, 1.05],
     ["toadstool", -0.51, -0.31, 0.85],

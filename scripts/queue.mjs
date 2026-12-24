@@ -15,10 +15,10 @@ import { appendFileSync } from "node:fs";
 const REPO = process.env.GITHUB_REPOSITORY ?? "mihail-kovashki/terrarium";
 const LABEL = "queued";
 const TRIAL_BRANCH = "queue/trial";
-/** So many are checked together. When they don't pass, each is checked alone, up to the last of them. */
+/** So many are checked together. When they don't pass, it goes on with half as many, up to the last of them. */
 const TOGETHER = 4;
-/** Its newest commit says up to which pull request that is. */
-const ALONE_BRANCH = "queue/alone";
+/** Its newest commit says up to which pull request that is, and how many are checked together until then. */
+const FEWER_BRANCH = "queue/fewer";
 const { DRY } = process.env;
 
 function api(path, { method = "GET", ...fields } = {}) {
@@ -55,14 +55,15 @@ function queuedAt(number) {
   return times.at(-1)?.created_at ?? "";
 }
 
-/** The last of those that did not pass together, as long as it waits. Until then each goes alone, to find out which one it was. */
-function aloneUntil() {
+/** How many are checked together now. After some did not pass, fewer, to find out which one it was, for as long as the last of them waits. */
+function howMany(waiting) {
   try {
-    git("fetch", "origin", `refs/heads/${ALONE_BRANCH}`);
+    git("fetch", "origin", `refs/heads/${FEWER_BRANCH}`);
   } catch {
-    return undefined;
+    return TOGETHER;
   }
-  return Number(git("log", "-1", "--format=%s", "FETCH_HEAD"));
+  const [last, many] = git("log", "-1", "--format=%s", "FETCH_HEAD").split(" ").map(Number);
+  return waiting.some(({ number }) => number === last) ? many : TOGETHER;
 }
 
 /** Merges it into main as it is now, or into what would become main, without touching either. Gives nothing when there is a conflict. */
@@ -97,8 +98,7 @@ function pick() {
   console.log(`In the queue: ${waiting.map(({ number }) => `#${number}`).join(", ") || "nothing"}`);
   const main = git("rev-parse", "origin/main");
   const isForHand = (number) => all(`pulls/${number}/files`).some(({ filename }) => filename.startsWith(".github/"));
-  const until = aloneUntil();
-  const alone = waiting.some(({ number }) => number === until);
+  const most = howMany(waiting);
   const taken = [];
   let trial = main;
   let checked = false;
@@ -118,7 +118,7 @@ function pick() {
     trial = next;
     taken.push({ number, head: pull.head.sha });
     checked = isFirst && isChecked(pull, main);
-    if (checked || alone || taken.length === TOGETHER) break;
+    if (checked || taken.length >= most) break;
   }
   if (taken.length === 0) return;
   // The checks look at what the newest commit changes, so for several that has to be all of it.
@@ -136,23 +136,30 @@ function finish() {
   const numbers = NUMBER.split(" ");
   const heads = HEAD.split(" ");
   const names = numbers.map((number) => `#${number}`).join(", ");
-  const changed = numbers.filter((number, i) => {
-    const pull = api(`pulls/${number}`);
-    return pull.state !== "open" || !isQueued(pull) || pull.head.sha !== heads[i];
-  });
-  if (changed.length > 0) console.log(`#${changed.join(", #")} changed or left the queue meanwhile, so ${names} are looked at again`);
+  const pulls = numbers.map((number) => api(`pulls/${number}`));
+  const isIn = (pull) => pull.state === "open" && isQueued(pull);
+  const isNewer = (pull, i) => pull.head.sha !== heads[i];
+  /** Whether nothing that was checked has been taken back since. */
+  const onlyAdds = (pull, i) => api(`compare/${heads[i]}...${pull.head.sha}`).status === "ahead";
+  const changed = pulls.filter((pull, i) => !isIn(pull) || (isNewer(pull, i) && !(numbers.length > 1 && PASSED === "true" && onlyAdds(pull, i))));
+  if (changed.length > 0) console.log(`${changed.map(({ number }) => `#${number}`).join(", ")} changed or left the queue meanwhile, so ${names} are looked at again`);
   else if (PASSED !== "true") {
     if (numbers.length === 1) putBack(numbers[0], `Together with main, this does not pass the checks: ${RUN}`);
     else {
-      console.log(`${names} do not pass together, so each is checked alone`);
-      const note = git(...BOT, "commit-tree", `${TRIAL}^{tree}`, "-p", TRIAL, "-m", numbers.at(-1));
-      if (!DRY) git("push", "--force", "origin", `${note}:refs/heads/${ALONE_BRANCH}`);
+      const fewer = Math.floor(numbers.length / 2);
+      console.log(`${names} do not pass together, so it goes on with ${fewer} at a time`);
+      const note = git(...BOT, "commit-tree", `${TRIAL}^{tree}`, "-p", TRIAL, "-m", `${numbers.at(-1)} ${fewer}`);
+      if (!DRY) git("push", "--force", "origin", `${note}:refs/heads/${FEWER_BRANCH}`);
     }
   } else {
     // Exactly what was checked becomes main. If main has moved meanwhile, this is refused.
     try {
       if (!DRY) git("push", "origin", `${TRIAL}:refs/heads/main`);
-      for (const number of numbers) change(`#${number} is merged`, `issues/${number}/labels/${LABEL}`, { method: "DELETE" });
+      // What was added to one of several meanwhile keeps its place, and goes in with the next.
+      pulls.forEach((pull, i) => {
+        if (isNewer(pull, i)) console.log(`#${pull.number} is merged as it was checked, and what is new in it stays in the queue`);
+        else change(`#${pull.number} is merged`, `issues/${pull.number}/labels/${LABEL}`, { method: "DELETE" });
+      });
     } catch (error) {
       if (/fetch first|non-fast-forward/.test(error.stderr)) console.log("Main has moved meanwhile, so this is checked again");
       else for (const number of numbers) putBack(number, `GitHub refused to merge this: ${RUN}`);

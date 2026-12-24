@@ -11,6 +11,8 @@ import sys
 import numpy as np
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import kit  # noqa: E402
+from cottage import OAK, STONE, cared, crisp, fitted, lit_pane, pillow, satin, simplified, trodden, wrought  # noqa: E402
 from garden import (  # noqa: E402
     BROWN, CORE, DOOR, GREY, GRIT, SHINGLE, X, Y, Z, Part, ashlar, assemble, bark, beam, bucket, clay, darkness, hoop, iron,
     lamplight, log, mix, pebble, rope, slab, together, turned_stuff, upright_grain, window, wood,
@@ -39,18 +41,68 @@ def twig(c):
 twig.mossy = 0.8
 
 
-def turf(c):
-    """A bank grown over with moss, with earth showing here and there."""
+def cushions(count=46, seed=8):
+    """Where the round cushions on the bank are, and how broad each is."""
+    random = np.random.default_rng(seed)
+    k = np.arange(count) + 0.5
+    high, a = 1 - 0.98 * k / count, k * 2.399963
+    way = np.stack([np.sqrt(1 - high**2) * np.cos(a), np.sqrt(1 - high**2) * np.sin(a), high], -1) + random.normal(size=(count, 3)) * 0.07
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    return np.array([0.012, 0.035, -0.02]) + way * [0.205, 0.178, 0.262], random.uniform(0.026, 0.058, count)
+
+
+def bank_moss(c):
+    """A bank grown over with moss in cushions, with earth in some of the clefts between them."""
     p = c["p"]
-    cushion, tufts = fractal(p * 26, 11, 3) * 0.5 + 0.5, fractal(p * 120, 12, 2) * 0.5 + 0.5
-    earth = smoothstep(0.16, 0.36, fractal(p * 12, 13, 4) - c["up"] * 0.22 + 0.10)
-    green = mix(linear("#212817"), linear("#5b6440"), cushion * 0.7 + tufts * 0.6 - 0.25)
-    green = mix(green, linear("#7d7550"), smoothstep(0.05, 0.45, fractal(p * 10, 14, 3)) * 0.55)
-    ground = mix(linear("#2c211a"), linear("#66503c"), 0.4 + fractal(p * 60, 15, 3) * 0.7)
-    return (cushion * 0.007 + tufts * 0.003) * (1 - earth) + earth * 0.001, mix(green, ground, earth)
+    wander = p + np.stack([fractal(p * 26 + 7 * k, 15 + k, 3) for k in range(3)], -1) * 0.013
+    swell, each = np.zeros(len(p)), np.zeros(len(p))
+    for k, (middle, broad) in enumerate(zip(*cushions())):
+        d = np.linalg.norm(wander - middle, axis=1) / broad
+        rise = np.sqrt(np.clip(1 - d * d, 0, 1)) * (0.55 + broad * 9)
+        higher = rise > swell
+        swell, each = np.where(higher, rise, swell), np.where(higher, (k * 0.618) % 1.0, each)
+    cleft = swell * 0.5
+    tufts, lumps = fractal(p * 160, 12, 2), fractal(p * 58, 13, 2)
+    tone = 0.02 + swell * 0.52 + c["up"] * 0.16 + (each - 0.5) * 0.16 + lumps * 0.30 + tufts * 0.34
+    green = mix(linear("#1f2716"), linear("#626f41"), tone)
+    green = mix(green, linear("#8d8a50"), smoothstep(0.35, 0.95, tone + fractal(p * 9, 14, 2) * 0.35) * 0.55)
+    earth = smoothstep(0.16, 0.02, cleft) * smoothstep(-0.05, 0.25, fractal(p * 9, 16, 2) - c["up"] * 0.15)
+    # The bank stays out of the window's light.
+    near = smoothstep(0.075, 0.045, np.linalg.norm(p - np.array(WINDOW_AT), axis=1))
+    c["rough"] = np.full(len(p), 0.96)
+    relief = (swell - 0.65) * 0.0150 * (1 - near) + tufts * 0.0016 + lumps * 0.0026 * (1 - near)
+    return relief, mix(green, mix(linear("#2c211a"), linear("#66503c"), 0.4 + tufts * 0.6), earth * 0.8)
 
 
-turf.mossy = 0.0
+bank_moss.mossy = 0.0
+
+
+def blade(c):
+    tone = 0.25 + c["q"][:, 0] * 16 + c["tint"] * 0.25 + fractal(c["p"] * 60, 17, 2) * 0.3
+    c["rough"] = np.full(len(tone), 0.78)
+    return np.zeros(len(tone)), mix(linear("#36441f"), linear("#9aa05a"), tone)
+
+
+def round_cap(spots):
+    """A toadstool's cap, dull red and a little moist, with pale warts at the `spots`."""
+
+    def stuff(c):
+        q = c["q"]
+        way = q / np.maximum(np.linalg.norm(q, axis=1), 1e-9)[:, None]
+        wart = smoothstep(0.215, 0.160, np.min(np.stack([np.linalg.norm(way - spot, axis=1) for spot in spots]), 0))
+        under = smoothstep(0.1, -0.3, c["n"][:, 2])
+        around = np.arctan2(q[:, 1], q[:, 0])
+        cap = mix(linear("#5a2a24"), linear("#8f4c3d"), 0.62 + fractal(q * 60, 18, 2) * 0.35 - np.abs(q[:, 2]) * 4)
+        cap = mix(cap, linear("#ddd3bb"), wart)
+        gills = mix(linear("#8f8066"), linear("#cfc3a6"), 0.5 + 0.5 * np.sin(around * 30))
+        c["rough"] = 0.42 + wart * 0.35 + under * 0.4
+        return wart * 0.0009 * (1 - under), mix(cap, gills, under)
+
+    stuff.mossy = 0.0
+    return stuff
+
+
+blade.mossy = 0.0
 
 
 def cloth(dark, light, patches=(), stripes=0.0):
@@ -144,30 +196,64 @@ shingles.mossy = 0.95
 
 
 def round_door(x0, z0, front, r):
-    """Five boards in a wooden hoop, with straps and a knob."""
+    """Five boards in a wooden hoop, with straps and a knob. The board by the knob is worn."""
     across = lambda p: np.hypot(p[:, 0], p[:, 2])
+    upright = lambda q: q[:, [2, 1, 0]]
+    boards, used = (turned_stuff(crisp(stuff, 0.7, rough, 0.0), upright) for stuff, rough in ((DOOR, 0.66), (wood("#4a3a2c", "#a88a66", "#70503a", 0.34), 0.58)))
     parts, wide = [], r * 0.4
     for k in range(5):
         x = (k - 2) * wide
-        solid = lambda p, x=x: np.maximum.reduce([across(p + [x, 0, 0]) - r, np.abs(p[:, 0]) - wide * 0.465, np.abs(p[:, 1]) - 0.012 - 0.0012 * np.cos(x * 90)])
-        parts.append(upright_grain(Part(solid, (wide / 2, 0.014, r), DOOR, (x0 + x, front, z0), tint=(-1) ** k * 0.6)))
+        solid = lambda p, x=x: np.maximum.reduce([across(p + [x, 0, 0]) - r, np.abs(p[:, 0]) - wide * 0.46, np.abs(p[:, 1]) - 0.012 - 0.0012 * np.cos(x * 90)])
+        parts += cared(0.7, Part(solid, (wide / 2, 0.014, r), used if k == 4 else boards, (x0 + x, front, z0), tint=(-1) ** k * 0.3))
     ring = lambda p: np.maximum(np.abs(across(p) - r - 0.009) - 0.0105, np.abs(p[:, 1]) - 0.021)
-    parts.append(Part(ring, (r + 0.021, 0.022, r + 0.021), hoop(BROWN), (x0, front, z0)))
-    parts.append(Part(ball(0.0075), 0.0085, iron, (x0 + r * 0.56, front - 0.017, z0 - 0.002)))
+    parts += cared(0.7, Part(ring, (r + 0.021, 0.022, r + 0.021), hoop(OAK), (x0, front, z0)))
+    parts += cared(1.0, Part(ball((0.0078, 0.0070, 0.0078)), 0.0085, satin, (x0 + r * 0.56, front - 0.017, z0 - 0.002)))
     for z in (r * 0.5, -r * 0.5):
-        parts.append(beam((x0 - r * 0.84, front - 0.0135, z0 + z), (x0 + r * 0.25, front - 0.0135, z0 + z), 0.005, 0.0095, 3, iron, round=0.0015))
+        parts += cared(0.7, beam((x0 - r * 0.84, front - 0.0135, z0 + z), (x0 + r * 0.25, front - 0.0135, z0 + z), 0.005, 0.0095, 3, wrought, round=0.0015))
     return parts
 
 
 def round_window(x, y, z, r):
     across = lambda p: np.hypot(p[:, 0], p[:, 2])
-    parts = [
-        Part(lambda p: np.maximum(across(p) - r, np.abs(p[:, 1]) - 0.010), (r, 0.011, r), lamplight),
-        Part(lambda p: np.maximum(np.abs(across(p) - r - 0.003) - 0.0068, np.abs(p[:, 1]) - 0.019), (r + 0.011, 0.020, r + 0.011), hoop(BROWN)),
-        beam((-r, -0.011, 0), (r, -0.011, 0.001), 0.007, 0.0058, 1, BROWN, round=0.002),
-        beam((0, -0.011, -r), (0.001, -0.011, r), 0.0058, 0.007, 2, BROWN, round=0.002),
-    ]
+    parts = cared(1.0, Part(lambda p: np.maximum(across(p) - r, np.abs(p[:, 1]) - 0.010), (r, 0.011, r), lit_pane((r, r))))
+    parts += cared(
+        0.8,
+        Part(lambda p: np.maximum(np.abs(across(p) - r - 0.003) - 0.0068, np.abs(p[:, 1]) - 0.019), (r + 0.011, 0.020, r + 0.011), hoop(OAK)),
+        beam((-r, -0.011, 0), (r, -0.011, 0.001), 0.007, 0.0058, 1, OAK, round=0.002),
+        beam((0, -0.011, -r), (0.001, -0.011, r), 0.0058, 0.007, 2, OAK, round=0.002),
+    )
     return together(parts, (x, y, z))
+
+
+def toadstool_at(x, y, size, lean, turn, seed):
+    """Rounder than those by the signpost."""
+    k = np.arange(11) + 0.5
+    high, a = 1 - 0.95 * k / 11, k * 2.399963 + seed
+    spots = np.stack([np.sqrt(1 - high**2) * np.cos(a), np.sqrt(1 - high**2) * np.sin(a), high], -1)
+    cap = lambda p: np.maximum((np.linalg.norm(p / [1, 1, 0.86], axis=1) - 0.0195) * 0.9, -0.0035 - p[:, 2] + 0.12 * np.hypot(p[:, 0], p[:, 1]))
+    parts = [Part(rod((0, 0, -0.03), (0, 0, 0.030), 0.0068, 0.0050), (0.008, 0.008, 0.04), stem), Part(cap, (0.021, 0.021, 0.019), round_cap(spots), (0, 0, 0.030), middle=(0, 0, 0.006))]
+    for part in parts:
+        plain = part.solid
+        part.solid = lambda p, plain=plain: plain(p / size) * size
+        part.reach, part.middle, part.by = part.reach * size, part.middle * size, part.by * size
+    cared(0.6, parts[0])
+    cared(1.0, parts[1])
+    return together(parts, (x, y, 0.0), (X, lean), (Z, turn))
+
+
+def grass(x, y, z, seed, count=4, long=0.044):
+    """A tuft of short broad blades."""
+    random, parts = np.random.default_rng(seed), []
+    for k in range(count):
+        size, turn, up = long * random.uniform(0.7, 1.1), k * 360 / count + random.uniform(-20, 20), random.uniform(48, 80)
+
+        def solid(p, size=size):
+            u = np.clip(p[:, 0] / size, 0, 1)
+            bend = p[:, 2] + 0.30 * p[:, 0] ** 2 / size
+            return np.maximum.reduce([(np.abs(p[:, 1]) - 0.0072 * (1 - u) ** 0.6 - 0.0012) * 0.9, np.abs(bend) - 0.0040 * (1 - 0.6 * u), np.abs(p[:, 0] - size / 2) - size / 2]) * 0.9
+
+        parts.append(Part(solid, (size * 0.52, 0.0095, size * 0.36), blade, (x, y, z), [(Y, -up), (Z, turn)], (size / 2, 0, -size * 0.12), random.uniform(-0.9, 0.9)))
+    return cared(1.0, *parts)
 
 
 def mushroom(x, y, size, lean, turn):
@@ -200,7 +286,7 @@ def door_round():
         h = np.maximum(0.05 - np.abs(body - brow), 0) / 0.05
         return np.minimum(body, brow) - h * h * 0.0125
 
-    parts = [Part(bank, (0.235, 0.21, 0.29), turf, middle=(0.012, 0.035, 0.0))]
+    parts = cared(lambda q: np.where(q[:, 1] < 0.05, 0.5, 0.25), Part(bank, (0.235, 0.21, 0.29), bank_moss, middle=(0.012, 0.035, 0.0)))
     x0, z0, r = -0.036, 0.090, 0.070
     parts += round_door(x0, z0, front - 0.008, r)
     # Stones set round the hoop.
@@ -208,20 +294,33 @@ def door_round():
         a = np.radians(-24 + 228 * k / 12)
         far = r + 0.034 + random.uniform(-0.001, 0.003)
         half = np.array([0.0185, 0.024, 0.0225]) * random.uniform(0.92, 1.12, 3)
-        parts.append(Part(pebble(half, 60 + k, 14, 26, 0.74), half * 1.05, GRIT, (x0 + far * np.cos(a), front + 0.006, z0 + far * np.sin(a)), [(Y, -np.degrees(a))], tint=random.uniform(-0.9, 0.9)))
+        parts += cared(0.5, Part(pebble(half, 60 + k, 14, 26, 0.74), half * 1.05, STONE, (x0 + far * np.cos(a), front + 0.006, z0 + far * np.sin(a)), [(Y, -np.degrees(a))], tint=random.uniform(-0.9, 0.9)))
     # A few stones show through the bank.
     for k, (x, y, z, size) in enumerate([(0.175, -0.050, 0.030, 0.040), (0.130, -0.090, 0.012, 0.030), (-0.165, 0.020, 0.060, 0.038), (0.120, 0.120, 0.105, 0.044), (-0.080, 0.150, 0.090, 0.040), (-0.100, -0.010, 0.185, 0.030)]):
         half = np.array([size, size * 0.85, size * 0.75])
-        parts.append(Part(pebble(half, 90 + k, 13, 20, 0.7), half * 1.05, GRIT, (x, y, z), [(Z, k * 70)], tint=np.sin(k * 2.1)))
+        parts += cared(0.4, Part(pebble(half, 90 + k, 13, 20, 0.7), half * 1.05, STONE, (x, y, z), [(Z, k * 70)], tint=np.sin(k * 2.1)))
     x, y, z = WINDOW_AT
     parts += round_window(x, y, z, 0.0245)
-    parts.append(Part(slab((0.076, 0.044, 0.024), 15, 7, 12), (0.09, 0.05, 0.028), GRIT, (x0, front - 0.050, 0.000)))
-    parts.append(Part(slab((0.045, 0.033, 0.016), 17, 6, 12), (0.054, 0.04, 0.02), GRIT, (x0 + 0.028, front - 0.108, -0.006), tint=0.7))
+    parts += cared(0.6, Part(slab((0.076, 0.044, 0.024), 15, 7, 12), (0.09, 0.05, 0.028), trodden((0.076, 0.044)), (x0, front - 0.050, 0.000)))
+    parts += cared(0.5, Part(slab((0.0475, 0.0355, 0.016), 17, 6, 12), (0.057, 0.043, 0.02), trodden((0.045, 0.033)), (x0 + 0.028, front - 0.108, -0.006), tint=0.7))
     # A crooked chimney pot out of the top.
     pot = cut(turned([(0.022, -0.04), (0.0185, 0.040), (0.0235, 0.042), (0.0235, 0.052)], 0.0015), turned([(0.0135, 0.0), (0.0145, 0.06)]))
-    parts.append(Part(pot, (0.026, 0.026, 0.05), old_clay, (0.052, 0.062, 0.240), [(Y, 9), (X, -4)], (0, 0, 0.006)))
-    parts += mushroom(0.118, -0.140, 1.15, 7, 30) + mushroom(0.152, -0.122, 0.8, -9, 70)
-    return dict(parts=parts, moss=0.02, soft=0.002, fine=0.0036, wet=0.0, stain=0.35)
+    parts += cared(0.9, Part(pot, (0.026, 0.026, 0.05), old_clay, (0.052, 0.062, 0.240), [(Y, 9), (X, -4)], (0, 0, 0.006)))
+    parts += toadstool_at(0.118, -0.140, 1.15, 7, 30, 1) + toadstool_at(0.152, -0.122, 0.8, -9, 70, 4)
+
+    def ground(x, y):
+        """Where the bank is at x and y."""
+        low, high = 0.0, 0.30
+        for _ in range(24):
+            middle = (low + high) / 2
+            low, high = (middle, high) if bank(np.array([[x, y, middle]]))[0] < 0 else (low, middle)
+        return low
+
+    for k, (x, y, count, long) in enumerate([(-0.086, 0.004, 4, 0.044), (0.130, 0.012, 4, 0.042), (0.020, -0.046, 3, 0.032)]):
+        parts += grass(x, y, ground(x, y) - 0.004, 20 + k, count, long)
+    parts += grass(0.074, -0.120, -0.006, 31, 4, 0.042) + grass(-0.143, -0.094, -0.004, 32, 4, 0.038)
+    parts.append(pillow([(-0.104, -0.150, 0.008, 0.016), (-0.094, -0.164, 0.004, 0.012)], (-0.3, 0, 1), care=0.4))
+    return dict(parts=parts, moss=-0.10, soft=0.002, fine=0.0034, wet=0.0, stain=0.35)
 
 
 def boot(x, y, turn, tilt=0.0):
@@ -654,8 +753,14 @@ SHAPES = {
 }
 
 
+# What the released round door takes up; see cottage.py.
+REACH = ([0.218, 0.2111, 0.2051, 0.2063, 0.2254, 0.2416, 0.2343, 0.2086, 0.1865, 0.1844, 0.1931, 0.2083, 0.2173, 0.2173, 0.223, 0.222, 0.2261, 0.2374, 0.2357, 0.2262], 0.297)
+
+
 def detailed(look, shape, draft):
     model = SHAPES[look][shape]()
+    if shape == "round":
+        return fitted(assemble(draft=draft, **model), *REACH)
     turns = model.pop("turns", None)
     if not turns:
         return assemble(draft=draft, **model)
@@ -670,4 +775,8 @@ def detailed(look, shape, draft):
 
 AWAY = {"door": 1.45, "signpost": 1.9, "washing": 2.0, "windmill": 2.5}
 if __name__ == "__main__":
+    if "round" in sys.argv:
+        # Newer than the rest here: it shares out its triangles, and some of it shines a little.
+        kit.simplified = simplified
+        next(family for family in FAMILIES if family["look"] == "door").update(triangles=3490, shine=512, quality=76)
     run(FAMILIES, detailed, away=next(far for look, far in AWAY.items() if look in sys.argv))

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ageOf } from "../src/app/age";
+import { arrivalAge } from "../src/sim/arrival";
 import { DAY_MS, grow, MATURE_MS } from "../src/sim/growth";
 import { nextItem, placeItem } from "../src/sim/items";
 import { createJar } from "../src/sim/state";
@@ -25,6 +26,15 @@ describe("what a jar says of its age", () => {
     grow(jar, 9 * DAY_MS);
     placeItem(jar, nextItem(jar, "fern", { x: 0, z: 0 }));
     expect(ageOf(jar)).toBe("planted today");
+  });
+
+  it("counts from the first plant when that came as a young one, too", () => {
+    const jar = createJar(1, 0);
+    grow(jar, 9 * DAY_MS);
+    placeItem(jar, { ...nextItem(jar, "fern", { x: 0, z: 0 }), age: arrivalAge("fern") });
+    expect(ageOf(jar)).toBe("planted today");
+    grow(jar, 2 * DAY_MS);
+    expect(ageOf(jar)).toBe("2 days old");
   });
 
   it("knows poured layers from an empty jar", () => {
