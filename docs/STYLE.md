@@ -66,3 +66,10 @@ python3 assets-src/build.py --check                  # only check, and write the
 - To give a released model better looks, build it with `--into FOLDER`, keep its outline and height, and run `python3 assets-src/lying.py RELEASED.glb BETTER.glb`. The new file then holds the old shape for things to lie on, so that nothing moves in saved jars.
 - Judge them in the game's light: `/models.html?names=rock-river,wood-forest` on the dev server.
 - `assets-src/rock.py` makes the river, craggy and layered rocks.
+
+## Playing differently
+
+- Sizes of text are in `rem`, so that they follow the size somebody set in their browser. 13 px is `0.8125rem`.
+- White on green uses `#61734e`, and the lightest grey for words is `#6b695c`, or `#5d5b4f` on a tray over the picture. All of them reach 4.5 to 1.
+- What had the focus before a window opened gets it back when it closes (`src/app/focusTrail.ts`). A new window needs nothing for that, but moves the focus into itself when `isTabbing()`.
+- What is chosen says so with `aria-pressed` or `aria-current`. `src/contrast.css` draws a line around it for who asked for more contrast.

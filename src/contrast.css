@@ -1,0 +1,44 @@
+/* For who asked their computer for more contrast, or for colors of their own. The game is as quiet as ever for the rest. */
+
+::placeholder {
+  color: #5d5b4f;
+  opacity: 1;
+}
+
+@media (prefers-contrast: more) {
+  /* The greys. What is written on a button is dark enough already. */
+  :is(.bar, .jar, .time, #hint, #noticed, #other-shape, dialog, #pages, .tag) :is(p, label, span, small, dd, input, textarea):not(button *),
+  .benched .jar summary span span,
+  ::placeholder {
+    color: #26251f !important;
+    opacity: 1 !important;
+  }
+
+  :is(.bar, .panel, #noticed, #hint, #other-shape),
+  :is(.jar, .time) > summary,
+  #views {
+    background: #fbfaf4 !important;
+    box-shadow: 0 0 0 1.5px #4b4a3f !important;
+  }
+
+  button:is([aria-pressed="true"], [aria-current="true"]) {
+    box-shadow: inset 0 0 0 2px #26251f;
+  }
+}
+
+/* The computer's own colors leave out every background, and with it what is chosen. */
+@media (forced-colors: active) {
+  :is(.bar, .panel, #views, #noticed, dialog),
+  :is(.jar, .time) > summary {
+    border: 1px solid CanvasText;
+  }
+
+  button:is([aria-pressed="true"], [aria-current="true"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  button:focus-visible {
+    outline: 3px dashed CanvasText;
+  }
+}
