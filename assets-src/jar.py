@@ -9,6 +9,8 @@ so the two cannot drift apart. The glass is then made to look blown by hand: a
 rolled lip, a collar at the neck, a heavy foot, and slow waves in the wall that
 bend the reflections. Its look comes from src/render/glass.ts, so
 the file holds only the surface.
+
+Afterwards, scripts/pack-glass.mjs packs it into a quarter of the size.
 """
 import argparse
 import os
