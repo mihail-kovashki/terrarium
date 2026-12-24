@@ -75,17 +75,21 @@ export function createSounds(getStore: () => Store) {
     const context = new AudioContext();
     return { context, master: createMaster(context) };
   };
-  // Making it takes a fifth of a second, which would show if it waited for the first
-  // click. It sleeps until then.
+  // The first time, the browser has to start its own sound service, and the page would
+  // stand still for a fifth of a second. For an audio element it does so in the
+  // background, so a silent one goes first. The audio then sleeps until the first click.
   window.setTimeout(() => {
     if (muted || audio) return;
-    try {
-      audio = prepare();
-      resting = true;
-      audio.context.suspend().catch(() => {});
-    } catch {
-      // The first touch tries again, and says so if there is no sound.
-    }
+    whenServed(() => {
+      if (muted || audio) return;
+      try {
+        audio = prepare();
+        resting = true;
+        audio.context.suspend().catch(() => {});
+      } catch {
+        // The first touch tries again, and says so if there is no sound.
+      }
+    });
   }, 300);
 
   /** Starts the audio, or wakes it. Browsers allow this only once the player has done something. */
@@ -199,6 +203,25 @@ export function createSounds(getStore: () => Store) {
       keep(MUTE_KEY, String(on), getStore);
     },
   };
+}
+
+/** One sample of silence. */
+const SILENCE = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA==";
+/** A browser that says nothing about it doesn't keep the sound waiting for longer than this. */
+const SERVED_MS = 2000;
+
+/** Runs once the browser can play sound without a wait. Nothing is played, so nobody is asked and nothing is heard. */
+function whenServed(ready: () => void): void {
+  const silent = new Audio();
+  const done = () => {
+    window.clearTimeout(timer);
+    silent.oncanplaythrough = silent.onerror = null;
+    ready();
+  };
+  const timer = window.setTimeout(done, SERVED_MS);
+  silent.oncanplaythrough = silent.onerror = done;
+  silent.preload = "auto";
+  silent.src = SILENCE;
 }
 
 /** Everything goes through here, which keeps many sounds together from getting loud. */

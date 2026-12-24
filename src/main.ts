@@ -636,6 +636,9 @@ for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", 
 window.addEventListener("keydown", ({ key }) => void (key === "Tab" && (document.body.dataset.tabbing = "")), { capture: true });
 window.addEventListener("pointerdown", () => void delete document.body.dataset.tabbing, { capture: true });
 
+// All at once, before the first picture asks for them one after the other. The browser then makes them side by side.
+renderer.compile(scene, orbit.camera);
+
 let last = performance.now();
 /**
  * Whether the last frame was wanted at once and had nothing to work out. Only between two of those does the time say how
