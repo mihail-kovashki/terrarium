@@ -1,0 +1,3 @@
+# Recordings of leaves and waves
+
+`cut.sh` makes `public/sounds/leaves.mp3` and `public/sounds/waves.mp3` from three recordings. They are too large to keep here, so download them from their pages in [docs/ASSETS.md](../../docs/ASSETS.md) and name them by number, such as `0659.mp3`.

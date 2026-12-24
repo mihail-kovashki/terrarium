@@ -1,15 +1,15 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { waterLook, type Landscape } from "../landscape";
 import { RIPPLES_OF_LIGHT } from "./groundShader";
 import { addModel } from "../sim/shapes";
 import { addFlutter, clothOf } from "./flutter";
-import { addTurning, ARROW, motionOf, turningShadow, type Turning } from "./turning";
+import { addTurning, axisOf, motionOf, turningShadow, type Turning } from "./turning";
 import { shadeFoot } from "./shade";
 import type { InSeason } from "./seasons";
 import type { Shape } from "../sim/shapes/shape";
 import type { Vessel } from "../sim/vessel";
 import { SHADER_NOISE } from "./noise";
+import { modelLoader, unpacked } from "./packed";
 
 export function shapeGeometry(shape: Shape): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
@@ -58,7 +58,7 @@ export function setShape(geometry: THREE.BufferGeometry, shape: Shape): void {
 /** The value of `moss` for a cushion that is moss itself. It keeps its own colours and only gets the fine look. */
 const CUSHION = -1;
 /** How the shader knows them. Without the attribute it reads 0, which never changes. */
-const TURNS = { evergreen: 1, gold: 2, russet: 3, crimson: 4 } as const;
+const TURNS = { evergreen: 1, gold: 2, russet: 3, crimson: 4, withers: 5, blossoms: 6 } as const;
 
 const sameValues = (a: ArrayLike<number>, b: ArrayLike<number>) => {
   for (let i = 0; i < b.length; i++) if (a[i] !== b[i]) return false;
@@ -148,7 +148,7 @@ export function setItemsWater(level: number | undefined): void {
   dusting.underWater.value.x = level ?? 0;
 }
 
-/** Only what is green changes, so stems, bark and petals keep their colours. */
+/** Only what is green changes, so stems and bark keep their colours. Petals change on plants that say so. */
 const LEAVES = /* glsl */ `
   vec3 inSeason(vec3 own, float kind, vec3 place) {
     float green = smoothstep(0.02, 0.3, (own.g - max(own.r * 0.92, own.b)) / max(own.g, 0.001));
@@ -158,6 +158,9 @@ const LEAVES = /* glsl */ `
       now = mix(now, own * vec3(0.62, 0.86, 0.72), season.w * green);
       return mix(now, mix(now, vec3(bright), 0.35), season.z * green * 0.6);
     }
+    // What is bright and not green on a plant with flowers is a petal.
+    float petal = kind > 4.5 ? smoothstep(0.08, 0.22, bright) * (1.0 - green) : 0.0;
+    if (kind > 5.5) green = max(green, petal);
     // Some leaves turn before others, and each turns in patches.
     float early = noise3(place * 4.0) * 0.62 + noise3(place * 26.0) * 0.38;
     float turned = smoothstep(0.0, 0.3, season.y - early * 0.92) * green;
@@ -165,10 +168,10 @@ const LEAVES = /* glsl */ `
     vec3 gold = mix(vec3(0.50, 0.24, 0.035), vec3(0.62, 0.40, 0.07), warm);
     vec3 russet = mix(vec3(0.27, 0.088, 0.03), vec3(0.50, 0.265, 0.06), warm);
     vec3 crimson = mix(vec3(0.27, 0.022, 0.026), vec3(0.46, 0.085, 0.03), warm);
-    vec3 autumn = kind < 2.5 ? gold : kind < 3.5 ? russet : crimson;
+    vec3 autumn = kind < 2.5 || (kind > 4.5 && kind < 5.5) ? gold : kind < 3.5 ? russet : crimson;
     now = mix(now, autumn * (0.3 + bright * 3.0), turned * 0.92);
     vec3 pale = mix(vec3(bright), vec3(0.30, 0.22, 0.13) * (0.4 + bright * 3.0), 0.6);
-    return mix(now, pale, season.z * max(green, turned) * 0.55);
+    return mix(now, pale, max(season.z * max(max(green, turned) * 0.55, petal * 0.85), season.y * petal * (kind < 5.5 ? 0.35 : 0.0)));
   }
 `;
 
@@ -317,7 +320,6 @@ const modelled = new WeakMap<Shape, Materials>();
 
 export const materialsFor = (shape: Shape): Materials => modelled.get(shape) ?? MATERIALS;
 
-const loader = new GLTFLoader();
 const loading = new Map<string, Promise<void>>();
 
 /** Loads models by name, each only once. One that fails is left out, and its items are drawn as if made in code. */
@@ -340,23 +342,19 @@ export const stirs = (model: string | null): boolean => model !== null && stirri
 type Mesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 
 async function loadModel(name: string): Promise<Shape> {
-  const { scene } = await loader.loadAsync(`models/${name}.glb`);
-  scene.updateMatrixWorld(true);
+  const { scene } = await modelLoader.loadAsync(`models/${name}.glb`);
   const meshes: Mesh[] = [];
   scene.traverse((one) => void (one instanceof THREE.Mesh && meshes.push(one as Mesh)));
   const mesh = meshes.find((one) => one.name !== "turning")!;
   const moving = meshes.find((one) => one.name === "turning");
   // It joins the rest at once, so that one thing in the jar stays one thing for whatever picks, measures or draws it.
-  const parts = [mesh, ...(moving ? [moving] : [])];
-  for (const { geometry, matrixWorld } of parts) geometry.applyMatrix4(matrixWorld);
-  const values = (attribute: string) => joined(parts.map(({ geometry }) => geometry.getAttribute(attribute).array));
+  const parts = [mesh, ...(moving ? [moving] : [])].map(unpacked);
+  const values = (attribute: string) => joined(parts.map((part) => part.getAttribute(attribute).array));
   const positions = values("position");
-  const standing = mesh.geometry.getAttribute("position").count;
+  const standing = parts[0]!.getAttribute("position").count;
   const turning: Turning | undefined = moving && {
     motion: motionOf(name),
-    hub: new THREE.Vector3().setFromMatrixPosition(moving.matrixWorld),
-    shaft: new THREE.Vector3(0, 0, 1).transformDirection(moving.matrixWorld),
-    arrow: ARROW.clone().transformDirection(moving.matrixWorld),
+    ...axisOf(moving),
     part: Float32Array.from({ length: positions.length / 3 }, (_, i) => (i < standing ? 0 : 1)),
   };
   const hangs = clothOf(name, positions);
@@ -366,7 +364,7 @@ async function loadModel(name: string): Promise<Shape> {
     normals: values("normal"),
     colors: new Float32Array(positions.length).fill(1),
     uvs: values("uv"),
-    indices: Uint32Array.from([...mesh.geometry.index!.array, ...(moving ? Array.from(moving.geometry.index!.array, (at) => at + standing) : [])]),
+    indices: Uint32Array.from(parts.flatMap((part, i) => Array.from(part.index!.array, (at) => at + (i ? standing : 0)))),
     ...(hangs && { hangs }),
     ...(turning && { turning: turning.part }),
   };

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createGlow } from "./glow";
 import { createRandom, type Random } from "../sim/random";
 import { innerRadiusAt, pullIn, type Vessel } from "../sim/vessel";
 import { climb } from "../sim/math";
@@ -61,20 +62,8 @@ export function createFireflies(vessel: Vessel, seed: number, garden: Garden, st
     const random = createRandom(seed + i * 7919);
     return { random, plant: undefined, beside: new THREE.Vector3(), sway: { x: 0, y: 0, z: 0 }, age: 0, from: 0, to: 0, glow: 0 };
   });
-  const positions = new THREE.BufferAttribute(new Float32Array(MOST_FIREFLIES * 3), 3);
-  const glows = new THREE.BufferAttribute(new Float32Array(MOST_FIREFLIES), 1);
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", positions);
-  geometry.setAttribute("glow", glows);
-  const points = new THREE.Points(geometry, createMaterial());
-  points.frustumCulled = false;
+  const { points, positions, glows } = createGlow(MOST_FIREFLIES, { halo: [1, 0.86, 0.42], heart: [1, 0.96, 0.72], size: 0.34 });
   points.visible = false;
-  // Behind the glass, and in front of water and mist.
-  points.renderOrder = 9;
-  points.onBeforeRender = (renderer) => {
-    // The mirror in the water is a smaller picture.
-    points.material.uniforms.height!.value = renderer.getRenderTarget()?.height ?? renderer.domElement.height;
-  };
 
   const between = (random: Random, { shortest, longest }: typeof FLIGHT) => shortest + random() * (longest - shortest);
 
@@ -139,35 +128,4 @@ export function createFireflies(vessel: Vessel, seed: number, garden: Garden, st
       positions.needsUpdate = glows.needsUpdate = true;
     },
   };
-}
-
-function createMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: { height: { value: 1 } },
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    vertexShader: /* glsl */ `
-      attribute float glow;
-      uniform float height;
-      varying float bright;
-      void main() {
-        vec4 seen = modelViewMatrix * vec4(position, 1.0);
-        bright = glow;
-        gl_Position = projectionMatrix * seen;
-        gl_PointSize = 0.34 * height * 0.5 * projectionMatrix[1][1] / -seen.z;
-      }`,
-    fragmentShader: /* glsl */ `
-      varying float bright;
-      void main() {
-        float away = length(gl_PointCoord - 0.5) * 2.0;
-        if (away > 1.0 || bright <= 0.0) discard;
-        // A small warm heart in a wide, faint halo.
-        float edge = 1.0 - away;
-        float heart = exp(-away * away * 260.0);
-        float halo = 0.42 * exp(-away * away * 26.0) + 0.16 * edge * edge;
-        vec3 color = vec3(1.0, 0.86, 0.42) * halo + vec3(1.0, 0.96, 0.72) * heart;
-        gl_FragColor = vec4(color * bright, 1.0);
-      }`,
-  });
 }

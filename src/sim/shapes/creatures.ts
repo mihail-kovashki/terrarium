@@ -38,6 +38,21 @@ const dot3 = (shape: ShapeBuilder, at: Vec3, radius: number, color: Vec3) =>
     sides: 7,
   });
 
+/** A glow-worm: a flat, dark body in rings, whose last three glow in the dark. The light itself is drawn over it. */
+export function glowWorm(seed: number): Shape {
+  const shape = new ShapeBuilder();
+  const [back, pale] = [linear("#4a3a2c"), linear("#c9cf8e")];
+  const rings = 11;
+  const stations = Array.from({ length: rings * 3 + 1 }, (_, i): Station => {
+    const t = i / (rings * 3);
+    const full = Math.sin(Math.PI * (0.12 + t * 0.8)) ** 0.6;
+    const notch = i % 3 === 0 ? 0.82 : 1;
+    return { x: (t - 0.5) * 0.15, y: 0.004, wide: 0.015 * full * notch, high: 0.012 * full * notch };
+  });
+  body(shape, stations, (t, up, [x, y, z]) => mix(t < 3 / rings ? pale : back, linear("#241b14"), (0.2 + 0.3 * noise(seed, x * 300, y * 300, z * 300)) * up * (t < 3 / rings ? 0.3 : 1)));
+  return shape.build();
+}
+
 const SHELLS = [
   ["#c9a673", "#6d4a30"],
   ["#d9c68e", "#8a5a35"],

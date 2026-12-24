@@ -30,6 +30,7 @@ export default {
   },
   water: { level: 0.42, shallow: "#3f6078", deep: "#0d1a33", clear: 0.2, mirror: 0.45 },
   sounds: ["waves"],
+  seasons: "coast",
   first: ["ornament-lighthouse", "thrift", "cushion", "dry-grass", "rock-basalt", "ornament-boat"],
   sample: [
     ["ornament-lighthouse-standing", 0.04, -0.22, 1.6, 0.2],

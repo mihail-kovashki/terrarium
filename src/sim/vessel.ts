@@ -77,18 +77,39 @@ export function pullIn(vessel: Vessel, x: number, z: number, radius: number): [x
   return [cx + (x - cx) * part, cz + (z - cz) * part];
 }
 
+/** A silhouette as plain numbers, because its radius is asked for at every point of every plant. */
+interface Silhouette {
+  radii: Float64Array;
+  heights: Float64Array;
+  narrowest: number;
+}
+const silhouettes = new WeakMap<Vessel, Silhouette>();
+function silhouetteOf(vessel: Vessel): Silhouette {
+  const known = silhouettes.get(vessel);
+  if (known) return known;
+  const radii = Float64Array.from(vessel.inner, ([radius]) => radius);
+  // The first point is only the middle of the floor.
+  const made = { radii, heights: Float64Array.from(vessel.inner, ([, height]) => height), narrowest: Math.min(...radii.subarray(1)) };
+  silhouettes.set(vessel, made);
+  return made;
+}
+
 /** Inside radius of the corners at a height, or 0 above the rim and below the floor. */
-export function innerRadiusAt({ inner, rim }: Vessel, height: number): number {
-  if (height < FLOOR || height > rim) return 0;
-  for (let i = 1; i < inner.length; i++) {
-    const [r0, y0] = inner[i - 1]!;
-    const [r1, y1] = inner[i]!;
+export function innerRadiusAt(vessel: Vessel, height: number): number {
+  if (height < FLOOR || height > vessel.rim) return 0;
+  const { radii, heights } = silhouetteOf(vessel);
+  for (let i = 1; i < heights.length; i++) {
+    const y1 = heights[i]!;
     if (height <= y1) {
+      const [r0, y0, r1] = [radii[i - 1]!, heights[i - 1]!, radii[i]!];
       return y1 === y0 ? r1 : r0 + ((r1 - r0) * (height - y0)) / (y1 - y0);
     }
   }
   return 0;
 }
+
+/** The radius at the narrowest place of a vessel. Closer to the core than this, nothing above the floor meets the glass. */
+export const narrowestRadius = (vessel: Vessel): number => silhouetteOf(vessel).narrowest;
 
 /** The rounded edge between the bottom and the wall, as part of a silhouette. */
 export function roundedFoot(radius: number, corner: number, bottom: number): ProfilePoint[] {

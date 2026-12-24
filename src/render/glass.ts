@@ -1,10 +1,9 @@
 import * as THREE from "three";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Vessel } from "../sim/vessel";
 import { goAround } from "./around";
 import { DEW_FUNCTIONS, DEW_ON_GLASS, dewUniforms } from "./dew";
 import { SHADER_NOISE } from "./noise";
+import { modelLoader, unpacked } from "./packed";
 
 const TINT = new THREE.Color("#5f7a70");
 /** What the edges of the glass look like now. Darker at night, when there is little light to catch. */
@@ -23,24 +22,11 @@ interface Made {
 }
 const made = new Map<string, Made>();
 
-/** Packed places are whole numbers (`scripts/pack-glass.mjs`), and the mesh says how large they are. */
-function unpacked(part: THREE.Mesh): THREE.BufferGeometry {
-  const geometry = new THREE.BufferGeometry().setIndex(part.geometry.index);
-  for (const name of ["position", "normal"]) {
-    const packed = part.geometry.getAttribute(name);
-    const plain = new THREE.Float32BufferAttribute(new Float32Array(packed.count * 3), 3);
-    for (let i = 0; i < packed.count; i++) plain.setXYZ(i, packed.getX(i), packed.getY(i), packed.getZ(i));
-    geometry.setAttribute(name, plain);
-  }
-  part.updateMatrix();
-  return geometry.applyMatrix4(part.matrix);
-}
-
 /** Loads the glass made in Blender for a vessel. Without it, a plain one is made from the same shape. */
 export async function loadGlass({ glass: file }: Vessel): Promise<void> {
   if (!file || made.has(file)) return;
   try {
-    const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`models/${file}.glb`);
+    const { scene } = await modelLoader.loadAsync(`models/${file}.glb`);
     let glass: THREE.BufferGeometry | undefined;
     let trim: THREE.Mesh | undefined;
     scene.traverse((part) => {

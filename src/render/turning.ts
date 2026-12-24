@@ -21,6 +21,19 @@ export const motionOf = (model: string): Motion =>
 /** Where the arrow of a weathercock points in the moving part's own axes, as `assets-src/breeze.py` makes it. */
 export const ARROW = new THREE.Vector3(Math.cos(THREE.MathUtils.degToRad(24)), -Math.sin(THREE.MathUtils.degToRad(24)), 0);
 
+/**
+ * Where a loaded part turns. Its origin is its hub and its z axis points along
+ * the shaft. Packing moves the origin, so a packed part says where the hub was.
+ */
+export function axisOf(part: THREE.Object3D): Pick<Turning, "hub" | "shaft" | "arrow"> {
+  const { hub } = part.userData as { hub?: THREE.Vector3Tuple };
+  return {
+    hub: hub ? new THREE.Vector3(...hub) : part.position.clone(),
+    shaft: new THREE.Vector3(0, 0, 1).applyQuaternion(part.quaternion),
+    arrow: ARROW.clone().applyQuaternion(part.quaternion),
+  };
+}
+
 /** How far a swing may go to either side. The models are checked up to here. */
 const FURTHEST = 25;
 

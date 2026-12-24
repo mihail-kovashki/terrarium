@@ -24,6 +24,7 @@ export default {
     layers: [{ to: 0.6, color: "#b7a3c4", streaks: "#dccbdd", wavy: 0.05 }],
   },
   sounds: ["wind"],
+  seasons: "meadow",
   first: ["rock-island", "ornament-cottage", "ornament-lantern", "apple", "grass", "vine"],
   sample: [
     ["rock-island-wide", -0.14, 0.02, 1.8, 0.3],

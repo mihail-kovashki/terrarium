@@ -32,6 +32,7 @@ export default {
     ],
   },
   sounds: ["wind"],
+  seasons: "desert",
   first: ["ornament-ammonite", "ornament-fossil", "ornament-skull", "dry-grass", "rock-sandstone", "ornament-shell"],
   sample: [
     ["ornament-ammonite-whole", 0.1, -0.12, 2.3, 0.15],

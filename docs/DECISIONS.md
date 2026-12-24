@@ -92,7 +92,7 @@ Each frame still asks the camera and the items whether anything is moving, which
 
 ## Sounds are made in code
 
-There are no sound files to license or load. A sound plays when a thing touches down, which is about 0.2 seconds after it is let go, and the soil's crumble follows how fast the ground really moves. Audio is made ready just after loading, because that takes about 0.2 seconds and would show on the first click. It sleeps until the player touches the page, and again after 15 quiet seconds, because running audio can keep a Mac awake.
+There are no sound files to license or load, except for leaves and waves (see "Leaves and waves are recordings"). A sound plays when a thing touches down, which is about 0.2 seconds after it is let go, and the soil's crumble follows how fast the ground really moves. Audio is made ready just after loading, because that takes about 0.2 seconds and would show on the first click. It sleeps until the player touches the page, and again after 15 quiet seconds, because running audio can keep a Mac awake.
 
 ## Trimming limits how old a plant looks
 
@@ -186,11 +186,13 @@ A landscape that is dark by design, such as moonlit dunes, keeps its own light a
 
 ## A season bends the look, and lays only what it can take away
 
-This is the experiment `seasons`. `atSeason` in `src/render/seasons.ts` takes a landscape and a moment of the year and gives back the same landscape with its light, backdrop, ground, dusting and specks changed. Summer gives back the landscape itself. The hour is applied after it, so an autumn night works without either knowing of the other. A landscape has seasons only when its file says `seasons: true`. Those that are dark, dry, tropical, under water or already one season stay as they are.
+This is the experiment `seasons`. `atSeason` in `src/render/seasons.ts` takes a landscape and a moment of the year and gives back the same landscape with its light, backdrop, ground, dusting and specks changed. Summer gives back the landscape itself. The hour is applied after it, so an autumn night works without either knowing of the other. A landscape has seasons only when its file names a kind of year. Caves, rooms, places under water and those that are already one season stay as they are, and the buttons don't show there.
 
 Leaves turn in the shader. Each plant carries one number for what it turns to (`turns` on a species, or what its group usually does), and only green is changed, so bark, petals and shapes stay. Fallen leaves, spring flowers and small mushrooms are drawn apart from the jar's own things, in a place that follows from the jar's seed. They can't be picked up, are in nobody's way and are never saved. The chosen season is kept in the browser and not in the jar, for each jar by its seed. It used to hold for all of them, and then a jar nobody had touched was found under snow.
 
-Flowers the player planted keep their petals in winter. That looks odd in a meadow, so the wildflower meadow has no seasons yet.
+Since 2026-12-24 there are seven kinds of year in `src/render/years.ts`, and 80 landscapes name one: woodland, meadow, heights, mild (olives and lavender), desert, tropics and coast. Only the first three have snow. A desert blooms after rain, the tropics have a great rain and dry months, and the sea has storms and a low white winter light. A small line under the buttons says what the chosen season brings. Places made dim keep their dusk: what a season mixes in is darkened to their own brightness. On the owner's Mac this costs 0.3 to 1 ms more than before; the heaviest view, the hot spring in winter close up, takes 11.2 ms.
+
+Planted flowers dry in winter: their petals fade to straw in the shader (`withers`), and a cherry turns red as a whole (`blossoms`). Nothing is removed.
 
 Measured on 2026-12-23 on the owner's Mac at 3024 × 1964 with a forest jar of 30 grown items, turn by turn with main, medians in ms. Something else used the graphics card for part of the run.
 
@@ -343,7 +345,7 @@ A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was roc
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
 
-The glass of the jar was almost half of what was left, 386 of 842 KB. `scripts/pack-glass.mjs` packs it and the other vessels with meshopt, which Three.js can read: every triangle stays, and the jar takes 105 KB, plus 8 KB for the reader. Normals keep 14 bits, because 8 would show as bands in the reflections. In pictures of all six, fewer than 200 of 490,000 pixels differ by more than a hair, all of them along edges.
+The glass of the jar was then almost half of what was left. So `npm run build` packs the shape of every model with meshopt (`scripts/pack-models.mjs`), which Three.js can read. The files in `public/models` stay as Blender wrote them, and the dev server uses those. Every triangle stays. The jar goes from 386 to about 105 KB and a planted jar loads a quarter to a third less. What is left of a model is mostly its two pictures, 31 of 39 MB, which are untouched. Places keep 16 bits, because things rest on these triangles, and normals 12, because 8 would show as bands in the reflections of glass. Pictures before and after differ in fewer than 200 pixels, all along edges. Reading the packed shapes of a dozen models takes at most 20 ms longer with the processor slowed to a quarter.
 
 ## Moss lies on slopes in whole cushions
 
@@ -450,21 +452,29 @@ Only frames that follow each other at once are counted. Snow, fish and wind are 
 
 Without graphics, or when the game's files don't arrive, the page says so (`src/app/trouble.ts`). It used to show buttons that did nothing.
 
+## Safari's players hear once about copies
+
+With the switch `copies`, a player in Safari reads one line about saving a copy, when their jar is three days old, and never again (`src/app/copyHint.ts`). It waits until nothing else is being said, which `src/app/quiet.ts` decides for every line that speaks up by itself. It doesn't suggest adding the game to the Dock, though such a web app is said to be spared from clearing: Safari [does not copy local storage](https://developer.apple.com/videos/play/wwdc2023/10120/) into it, so the player would find an empty jar there. Not tested in real Safari.
+
 ## The bench moves the controls and makes none
 
 The redesigned interface (switch `bench`) has to live beside the old one until MiKo has chosen. A second set of buttons would have to be kept in step with the first, so `src/app/bench.ts` moves the buttons and sliders of the page into its drawers, where they go on working. What is in hand is still decided by `groundTools.ts` and `arrangeTool.ts`, and the drawers only follow. The bench measures how high it is and moves the jar up to match, so the bars' own numbers for that count only without it.
 
 The catalogue has so many groups that they fill three rows of words. On the bench they are gathered into a few families, and it opens with what suits the landscape.
 
+Several brushes do nearly the same, such as Pull and Raise or Dig and Spoon, so the bench shows six and keeps the others behind More. When a new jar is started, the pictures come first: the glasses fold into one button, half of the moods wait behind More, and changing the landscape of this jar is a choice in the same window.
+
+The picture of the jar in the corner is copied from what the game has just drawn. Drawing the jar once more, as the shelf does, would cost a visible pause.
+
 ## A place is mixed from shared layers
 
-With the switch `sounds` on, what a place sounds like is a mix of thirteen layers, all made in code, so there is nothing to download but a few kilobytes. `src/app/soundMix.ts` says how much there is of each. It works that out from what a landscape already says (its group, its named sounds, wind, rain, brook, snow and season) and from the hour, so a new landscape needs nothing extra. Only a cave or a room has to say so, with `indoors`. `src/app/soundscape.ts` plays the mix and glides from one to the next in a few seconds.
+With the switch `sounds` on, what a place sounds like is a mix of thirteen layers, all made in code but the leaves and the waves. `src/app/soundMix.ts` says how much there is of each. It works that out from what a landscape already says (its group, its named sounds, wind, rain, brook, snow and season) and from the hour, so a new landscape needs nothing extra. Only a cave or a room has to say so, with `indoors`. `src/app/soundscape.ts` plays the mix and glides from one to the next in a few seconds.
 
 Birds are busiest at dawn, bees come at noon, crickets, frogs and an owl after sunset. Snow silences everything that lives, and on the moon there is nothing to hear. Without `day`, it is mid-morning, or night where a landscape is dark by itself.
 
 A mix rests and stops as the older sounds do: two minutes after the last touch, when the page is hidden, and with the mute button. Measured in offline renders, the steady layers are no louder than the wind and the leaves were before. All of it was made by looking at pictures of the sound, and nobody had listened to it when it was merged.
 
-The owner then listened: the animals stayed, but the wind sounded like a fan and the quiet parts like static. Both came from noise that never stops and swells evenly. Now `src/app/gusts.ts` works out single gusts, stirring leaves and waves with a beginning and an end, no two alike, and between gusts there is silence. The steady air of the night is gone. This holds with the switch off too, because both ways of playing a place share these sounds.
+The owner then listened: the animals stayed, but the wind sounded like a fan and the quiet parts like static. Both came from noise that never stops and swells evenly. Single gusts with silence between them came next, and those were too choppy. Now `src/app/gusts.ts` works out long gusts that run into each other over a soft breeze. This holds with the switch off too, because both ways of playing a place share these sounds.
 
 ## A tool in the hand saves steps
 
@@ -486,11 +496,19 @@ After two weeks nothing in a jar changed any more. With `year` switched on, moss
 
 At first the ageing was spread so evenly that a forest looked the same at two weeks and at two months. So the first months now show most of it: at two months a plant is a bit over a third of the way, at half a year most of it. Old moss also starts up to seven small cushions on the ground around it, one after the other from the third week on. They belong to the moss that started them and are worked out from its seed and age, so there is nothing to save.
 
+Six kinds of flowers seed themselves in the same way: up to two smaller ones come up beside a plant in its first months (`src/sim/shapes/seedlings.ts`). They are part of its shape, so they move, turn and go with it, and trimming or cutting it takes them away. How a plant leans on a slope is still measured on the plant alone (`own`), or it would tip over when the first one appears. Tulips do not: they come from bulbs, are often planted in rows, and a full bed of them would have had more than twice as much to draw.
+
 Old moss also creeps onto the stones and logs near it. That is worked out from where things lie and how old the moss is, for each point of a stone, so it is in no save and goes when the two are moved apart. Ornaments stay clean. Trimming makes a plant young again. Wood that turns silver was left out, because wood and stones have no age in a save.
+
+## The ground is felt in plain loops
+
+While the ground is shaped, every plant near the brush is fitted to it again, point by point, and each point asks several times how high the ground is. `heightsOf` and `soilSampler` answer the same as `groundHeight` and `soilHeight`, to the last digit, but find what they need only once. They repeat the formula on purpose, and `tests/quickGround.test.ts` holds them to it. On a processor slowed to a quarter, a frame of raising the ground in a jar with 30 things takes 29 ms instead of 37. Laying only those stones again that a change can reach was tried and left out: in a full jar the brush is near most of them, and it gained nothing.
 
 ## Small things come by themselves
 
-With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence names the best of them, and leads to it.
+With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence says what is new, and leads to it.
+
+That sentence speaks of the player's own plants first: a fern unrolled two new fronds, the poppy came into flower, the birch grew taller, the moss filled out. `src/sim/grown.ts` grows up to four plants as they were and as they are now and compares the two, so it only says what can be seen. A flower that opened comes first, and otherwise the plants take turns. A find is named beside a plant about three times in ten, and in half of the visits when no plant has changed. The others are left to be discovered.
 
 ## A jar keeps a page of itself at certain ages
 
@@ -499,3 +517,21 @@ After a day, a week, a month and every year, `grow` in `sim/growth.ts` puts the 
 In the save, a page says only how it differs from the one after it, and the last how it differs from the jar. Four pages of a jar where little was moved take less than a kilobyte. Pages that can't be read are left out, because a jar without its past is better than no jar.
 
 Older jars get their pages from the plants that are still there. They say "Drawn from what still stands here", because what was moved or taken out is not known. Missing pages and those still to come are not mentioned anywhere, so there is nothing to collect.
+
+## What is built decides who comes
+
+With the switch `guests`, `src/sim/draws.ts` says what in a jar draws somebody: open flowers, plants beside open water, old wood, moss in the shade of something taller, and mist within the last day. `visitors` and `life` both ask it, so chance only leaves a quiet day now and then. There is still room for three at once, and what was planted today brings somebody tomorrow. Glow-worms do not count, because they sit still, and by day they can hardly be seen.
+
+Nothing lists who has come or could come, because a list would turn this into a collection to complete. The first time somebody comes to a jar, one line says who it is and why ("A damselfly has come to the water"), and after that they come unannounced. The browser remembers that and the last misting, not the save. All lines about what is new go through `src/app/notice.ts`, so only one shows at a time.
+
+## A jar from before an update is kept as it was
+
+Before the game first writes a jar in a newer format, its text is put aside untouched under `terrarium.older` (`src/app/olderCopies.ts`), and the Jar menu offers it: to open, or as a file that an earlier version can read. There is one copy for each jar, known by its seed. It is replaced only when it is a week old, because updates can follow each other quickly, and the last good copy should not be lost to the next one. All copies together take at most a million letters, about a fifth of what a browser allows. Whenever a jar itself finds no room, the oldest copy gives way.
+
+An earlier version of the game that meets a jar from a later one puts it aside under `terrarium.unreadable.` and starts afresh. Such a jar now comes back to the shelf by itself as soon as the game can read it.
+
+## Leaves and waves are recordings
+
+Two tries at leaves in code were not recognised as leaves, and waves in code were either huge or hardly there. So these two are cut from real recordings (`docs/ASSETS.md`). Each is about half a megabyte and is only fetched when a place needs it and sound is on, so the first download stays as it was. Until it has arrived, or without a connection, the rest of the place plays without it.
+
+A loop of 46 seconds would soon be known by heart. `src/app/recordings.ts` therefore plays pieces of 15 to 24 seconds from anywhere in the recording, and each melts into the next for four seconds. Loudness was set by comparing offline renders as an ear weighs them (dBA): the forest is as loud as the windy hill, and the sea about 3 dB louder.

@@ -14,7 +14,10 @@ const onOffer = offers(jar?.landscape ?? FIRST_LANDSCAPE).first.flatMap(({ model
 void Promise.all([loadGlass(jar?.soil.vessel ?? JAR), loadModels(inJar)])
   .then(() => import("./main"))
   .then(
-    () => loadModels(onOffer),
+    () => {
+      document.querySelector("#coming")!.remove();
+      return loadModels(onOffer);
+    },
     (error: unknown) => {
       console.error(error);
       showTrouble();

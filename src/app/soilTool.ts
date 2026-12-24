@@ -8,7 +8,7 @@ import { RAKE } from "../sim/rake";
 import { pullSoil, SOIL, soilHeight, type Soil } from "../sim/soil";
 import { pullIn } from "../sim/vessel";
 import type { SoilView } from "../render/soil";
-import { unitsPerPixel } from "./pointer";
+import { heldAbove, unitsPerPixel, type Picker } from "./pointer";
 import { createRake } from "./rake";
 import { createSpoon } from "./spoon";
 
@@ -83,7 +83,7 @@ interface Options {
   canvas: HTMLCanvasElement;
   camera: THREE.PerspectiveCamera;
   view: SoilView;
-  pick(event: PointerEvent): THREE.Raycaster;
+  pick: Picker;
   bed(): Bed;
   /** Whether the soil may take this shape. */
   allows(soil: Soil): boolean;
@@ -127,6 +127,8 @@ export function createSoilTool(options: Options) {
   /** The pointer that holds the spoon or the rake, and what it points at when nothing is held. */
   let spooning: number | undefined;
   let over: { x: number; z: number } | undefined;
+  /** Where the press of the spoon or the rake began, in pixels. */
+  let from = { x: 0, y: 0 };
   let strength = 0.4;
   let material = MATERIALS[1]!;
   let scatter = SCATTERS[0]!;
@@ -146,8 +148,11 @@ export function createSoilTool(options: Options) {
     if (now.soil !== before.soil || now.layers !== before.layers || now.scatter !== before.scatter || now.furrows !== before.furrows) options.finish(before, DONE[brush]);
   };
 
-  const find = (event: PointerEvent) =>
-    pick(event).intersectObject(view.mesh)[0];
+  const find = (event: PointerEvent, offset?: readonly [number, number]) =>
+    pick(event, offset).intersectObject(view.mesh)[0];
+  /** Where the spoon or the rake is. The spoon digs right under a finger and rises from there, and the rake is always held above it. */
+  const findTool = (event: PointerEvent) =>
+    find(event, heldAbove(event, brush === RAKING ? undefined : Math.hypot(event.clientX - from.x, event.clientY - from.y)));
 
   /** Gives the ground a new shape if there is room for it, and says how it went. */
   const reshape = (next: Bed, x: number, z: number): boolean => {
@@ -308,15 +313,18 @@ export function createSoilTool(options: Options) {
     /** Returns whether the press landed on the soil and is now ours. */
     press(event: PointerEvent): boolean {
       if (!active || stroke || spooning !== undefined) return false;
+      const name = brushFor(event);
+      if (!name) {
+        from = { x: event.clientX, y: event.clientY };
+        const spot = (findTool(event) ?? find(event))?.point;
+        if (!spot) return false;
+        spooning = event.pointerId;
+        tool().press({ x: spot.x, z: spot.z });
+        return true;
+      }
       const hit = find(event);
       if (!hit) return false;
       const { x, z } = hit.point;
-      const name = brushFor(event);
-      if (!name) {
-        spooning = event.pointerId;
-        tool().press({ x, z });
-        return true;
-      }
       stroke = {
         pointer: event.pointerId,
         brush: name,
@@ -338,7 +346,7 @@ export function createSoilTool(options: Options) {
         if (event.buttons === 0) return settle();
       }
       if (!stroke) {
-        const found = (event.buttons && spooning === undefined) || event.target !== canvas ? undefined : find(event)?.point;
+        const found = (event.buttons && spooning === undefined) || event.target !== canvas ? undefined : (spooning === undefined ? find(event) : findTool(event))?.point;
         over = found && { x: found.x, z: found.z };
         if (spooning !== undefined) tool().move(over);
         view.highlight(over ?? null, reachNow());
@@ -377,7 +385,10 @@ export function createSoilTool(options: Options) {
         else spoon.release();
       }
       // A finger that is gone points at nothing.
-      if (event.pointerType === "touch") view.highlight(null);
+      if (event.pointerType === "touch") {
+        over = undefined;
+        view.highlight(null);
+      }
     },
   };
 }

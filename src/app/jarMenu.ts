@@ -48,9 +48,31 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
     window.location.reload();
   };
 
+  const olderButton = document.querySelector<HTMLButtonElement>("#older")!;
+  const olderChoices = document.querySelector<HTMLElement>("#older-choices")!;
+  const showOlder = (open: boolean) => {
+    olderChoices.hidden = !open;
+    olderButton.setAttribute("aria-expanded", String(open));
+  };
+  olderButton.addEventListener("click", () => showOlder(!!olderChoices.hidden));
+  document.querySelector("#older-open")!.addEventListener("click", () => {
+    const copy = jar.older();
+    if (copy) finish(jar.open(copy.text, jar.state, Date.now()));
+  });
+  document.querySelector("#older-save")!.addEventListener("click", () => {
+    const copy = jar.older();
+    if (!copy) return;
+    download(copyName(new Date(copy.at), "terrarium-before-update"), new Blob([copy.text], { type: "application/json" }));
+    showOlder(false);
+  });
+
   panel.addEventListener("toggle", () => {
     message.textContent = "";
     backButton.hidden = !jar.hasBefore();
+    const copy = jar.older();
+    olderButton.hidden = !copy;
+    if (copy) olderButton.textContent = `Before the update of ${new Date(copy.at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`;
+    showOlder(false);
   });
 
   saveButton.addEventListener("click", () => {
@@ -127,8 +149,8 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
 export const newSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0]!;
 
 /** Named after the player's own day, not the day in Greenwich. */
-export function copyName(date: Date): string {
+export function copyName(date: Date, name = "terrarium"): string {
   const two = (value: number) => String(value).padStart(2, "0");
-  return `terrarium-${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}.json`;
+  return `${name}-${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}.json`;
 }
 
