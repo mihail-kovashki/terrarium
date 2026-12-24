@@ -101,6 +101,10 @@ export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sp
       const place = item ?? wall;
       return place && { place, wall, sprays: held !== undefined };
     },
+    /** Whether a press is under way that has not been let go. */
+    get dragging() {
+      return held !== undefined;
+    },
     /** Returns whether the press landed on the jar and is now ours. */
     press(event: PointerEvent): boolean {
       if (!active) return false;
@@ -148,3 +152,5 @@ export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sp
     },
   };
 }
+
+export type Mister = ReturnType<typeof createMister>;

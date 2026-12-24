@@ -1,7 +1,7 @@
 import type { createGroundBar } from "./groundBar";
 import type { createLayerBar } from "./layerBar";
 import type { LayerTool } from "./layerTool";
-import type { createMister } from "./mister";
+import type { Mister } from "./mister";
 import type { SoilTool } from "./soilTool";
 
 interface Options {
@@ -10,7 +10,7 @@ interface Options {
   /** Only with the experiment "layers". */
   layers?: { tool: LayerTool; bar: ReturnType<typeof createLayerBar>; opening(): void } | undefined;
   /** Only with the experiment "dew". */
-  mister?: ReturnType<typeof createMister> | undefined;
+  mister?: Mister | undefined;
   /** Ends whatever is being dragged, with any tool. */
   settle(): void;
   /** Puts down whatever else is in hand. */
@@ -79,6 +79,10 @@ export function createGroundTools({ soil, soilBar, layers, mister, settle, letGo
     cancel() {
       soil.cancel();
       layers?.tool.cancel();
+    },
+    /** Whether a press is under way that has not been let go. */
+    get dragging() {
+      return soil.dragging || (layers?.tool.dragging ?? false) || (mister?.dragging ?? false);
     },
     /** What the pointer works with now, if it is one of these. The mister takes only some presses. */
     get held(): Held | undefined {

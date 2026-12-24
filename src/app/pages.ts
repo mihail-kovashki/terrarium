@@ -1,4 +1,3 @@
-import type * as THREE from "three";
 import { landscapeOf } from "../landscape";
 import { askCalm } from "../render/calm";
 import { loadGlass } from "../render/glass";
@@ -7,18 +6,9 @@ import { loadModels } from "../render/shape";
 import { DAY_MS } from "../sim/growth";
 import { jarOn, MOST_WORDS } from "../sim/pages";
 import type { JarState } from "../sim/state";
+import type { Cover } from "./covers";
+import type { Game } from "./game";
 import { nameOfJar } from "./names";
-
-interface Options {
-  renderer: THREE.WebGLRenderer;
-  state: JarState;
-  /** Called before it opens, to put everything down. */
-  opening(): void;
-  /** Called when it closes, because the pictures have dressed what all jars share. */
-  closed(): void;
-  /** The player has written something. */
-  changed(): void;
-}
 
 /** Pixels to a unit. They are shown larger than on the shelf. */
 const SCALE = 300;
@@ -41,7 +31,7 @@ interface Leaf {
  * and each year, how it looks today, and a few words for each. It opens only
  * when asked, and says nothing about pages that are missing or still to come.
  */
-export function createPages({ renderer, state, opening, closed, changed }: Options) {
+export function createPages({ renderer, state, putDown, dress, changed }: Game): Cover {
   const page = document.querySelector<HTMLElement>("#pages")!;
   const find = <E extends HTMLElement>(id: string) => page.querySelector<E>(`#pages-${id}`)!;
   const [stage, title, name, note] = [find("stage"), find("title"), find("name"), find("note")];
@@ -127,12 +117,12 @@ export function createPages({ renderer, state, opening, closed, changed }: Optio
     }
     portraits.rest();
     // The jar was dressed again when this closed, but a last picture may have come after that.
-    if (!open) closed();
+    if (!open) dress();
   };
 
   const show = (next: boolean) => {
     if (next === open) return;
-    if (next) opening();
+    if (next) putDown();
     open = next;
     visit += 1;
     page.hidden = !open;
@@ -143,7 +133,7 @@ export function createPages({ renderer, state, opening, closed, changed }: Optio
       leaves = [];
       for (const address of addresses) URL.revokeObjectURL(address);
       addresses = [];
-      closed();
+      dress();
       button.closest("details")?.querySelector("summary")?.focus();
       return;
     }

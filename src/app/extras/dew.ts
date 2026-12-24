@@ -1,13 +1,9 @@
-import type * as THREE from "three";
-import { isWinter, type Landscape } from "../../landscape";
+import { isWinter } from "../../landscape";
 import { createDewView } from "../../render/dew";
-import type { ItemsView } from "../../render/items";
 import { dryItems, wetItems } from "../../render/shape";
 import { createDew, dampnessOf, dewAtHour } from "../../sim/dew";
-import type { Soil } from "../../sim/soil";
-import type { JarState } from "../../sim/state";
+import type { Game } from "../game";
 import { createMister } from "../mister";
-import type { Picker } from "../pointer";
 import { NOW, RESTS, type Extra } from "./extra";
 
 /** Drops run down the glass too quickly for fewer than 30 pictures a second. */
@@ -15,41 +11,32 @@ const DEW_FRAME_MS = 32;
 /** How often the leaves dry a little, and dew settles or goes. */
 const GATHER_MS = 1000;
 
-interface Options {
-  canvas: HTMLCanvasElement;
-  camera: THREE.PerspectiveCamera;
-  scene: THREE.Scene;
-  items: ItemsView;
-  state: JarState;
-  pick: Picker;
-  sprays(): void;
-  wiped(distance: number): void;
-  /** The landscape as it shows now. */
-  look(): Landscape;
-  /** The hour it is in the jar. */
-  hour(): number;
-}
-
-export interface DewAndMist extends Extra {
-  mister: ReturnType<typeof createMister>;
-  /** The ground or the water has changed, and hides other parts of the glass. */
-  cover(soil: Soil, water: number | undefined): void;
-  /** Dew follows the hour and what is in the jar. */
-  gather(): void;
-}
-
 /** The experiment "dew": a breath of water on the glass, and a mister. */
-export function createDewAndMist({ canvas, camera, scene, items, state, pick, sprays, wiped, look, hour }: Options): DewAndMist {
+export function createDewAndMist({ canvas, camera, scene, items, state, pick, sounds, lately, look, hour }: Game): Extra {
   const { vessel } = state.soil;
   const dew = createDew(vessel, state.seed);
   const view = createDewView(vessel, dew);
-  const mister = createMister({ canvas, camera, vessel, items, dew, pick, wet: (place, seconds) => wetItems(place, seconds * 1.6), sprays, wiped });
+  const mister = createMister({
+    canvas,
+    camera,
+    vessel,
+    items,
+    dew,
+    pick,
+    wet: (place, seconds) => wetItems(place, seconds * 1.6),
+    sprays() {
+      sounds.spray();
+      lately.mist();
+    },
+    wiped: sounds.wipe,
+  });
   scene.add(mister.points);
   let onLeaves = 0;
   let gathered = -Infinity;
   let dried = performance.now();
   let since = 0;
 
+  /** Dew follows the hour and what is in the jar. */
   const gather = () => {
     const now = look();
     // It would be frozen in the winter that a season brings. Places where it is always dry have none.
@@ -61,8 +48,8 @@ export function createDewAndMist({ canvas, camera, scene, items, state, pick, sp
   };
   return {
     mister,
-    cover: dew.cover,
-    gather,
+    ground: dew.cover,
+    lit: gather,
     step({ now, seconds, awake }) {
       const misting = mister.step(seconds);
       if (now - gathered >= GATHER_MS) {
