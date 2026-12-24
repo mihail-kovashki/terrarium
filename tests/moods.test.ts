@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { inMood, MOODS, OFFERED, START_HERE, surprise } from "../src/app/moods";
-import { LANDSCAPES, vesselOf } from "../src/landscape";
+import { FIRST_LANDSCAPE, LANDSCAPES, vesselOf } from "../src/landscape";
 import { createRandom } from "../src/sim/random";
 
 describe("moods", () => {
@@ -29,7 +29,7 @@ describe("moods", () => {
     expect(new Set(START_HERE).size).toBe(12);
     expect(START_HERE.every((name) => OFFERED.has(name))).toBe(true);
     expect(new Set(START_HERE.map((name) => vesselOf(name).name)).size).toBeGreaterThanOrEqual(5);
-    expect(START_HERE[0]).toBe("forest");
+    expect(START_HERE[0]).toBe(FIRST_LANDSCAPE);
   });
 
   it("surprises with another landscape than the present one", () => {

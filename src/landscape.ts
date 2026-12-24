@@ -194,11 +194,13 @@ export const LANDSCAPES: ReadonlyMap<string, Landscape> = new Map(
   Object.entries(files).map(([path, file]) => [path.slice("./landscapes/".length, -".ts".length), file.default]),
 );
 
-export const FIRST_LANDSCAPE = "forest";
+export const FIRST_LANDSCAPE = "mossy-forest";
+/** How a jar shows whose landscape this version does not know. It stays the same when another one comes first. */
+const UNKNOWN = "forest";
 
 /** A jar can come from a version with more landscapes than this one. It then looks like a forest and keeps its own name. */
 export const landscapeOf = (name: string): Landscape =>
-  LANDSCAPES.get(name) ?? LANDSCAPES.get(FIRST_LANDSCAPE)!;
+  LANDSCAPES.get(name) ?? LANDSCAPES.get(UNKNOWN)!;
 
 /** Whether snow lies there. */
 export const isWinter = ({ ground }: Landscape): boolean => ground.sound === "snow";
