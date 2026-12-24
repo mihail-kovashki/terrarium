@@ -48,6 +48,9 @@ export function createArrangeKeys(tool: ArrangeTool, camera: THREE.Camera, exact
       void tool.nextInHand();
       return true;
     }
+    const turns = { ",": -TURN, ".": TURN }[key] ?? 0;
+    const grows = { "-": 1 / GROW, "=": GROW, "+": GROW }[key] ?? 1;
+    if ((turns !== 0 || grows !== 1) && !(event.target instanceof HTMLInputElement) && tool.adjust(turns, grows)) return true;
     if (tool.chosen.length === 0) return false;
     tool.wake();
     // A key in the middle of a drag begins where the thing is now, and the drag ends there.
@@ -61,9 +64,9 @@ export function createArrangeKeys(tool: ArrangeTool, camera: THREE.Camera, exact
       edit.brief(() => edit.move(x * NUDGE * size, z * NUDGE * size));
     } else if (key === "PageUp" || key === "PageDown") {
       edit.brief(() => edit.lift((key === "PageUp" ? LIFT : -LIFT) * size));
-    } else if (key === "," || key === ".") edit.brief(() => edit.turn(key === "." ? TURN : -TURN));
+    } else if (turns !== 0) edit.brief(() => edit.turn(turns));
     else if (key === "<" || key === ">") edit.brief(() => edit.tip(...straight(key === ">" ? TIP : -TIP, 0)));
-    else if (key === "-" || key === "=" || key === "+") edit.brief(() => edit.grow(key === "-" ? 1 / GROW : GROW));
+    else if (grows !== 1) edit.brief(() => edit.grow(grows));
     else if (key === "g") tool.group();
     else if (key === "r") void edit.another();
     else return false;
