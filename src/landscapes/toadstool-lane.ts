@@ -10,6 +10,7 @@ export default {
     { kind: "bowl", height: 0.16, width: 0.5 },
     { kind: "rough", height: 0.025, size: 0.4 },
   ],
+  daylit: true,
   backdrop: { top: "#4d5a45", bottom: "#e7b56a" },
   sky: { horizon: { shape: "trees", color: "#6b6a46", height: 0.16, shows: 0.6, from: 0.36 } },
   light: { color: "#ffcf86", strength: 3, from: [3.6, 3.2, 1.6] },

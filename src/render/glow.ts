@@ -27,7 +27,10 @@ export function createGlow(count: number, { halo, heart, size }: GlowLook) {
     },
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    // Light is added. It covers as much as it shines, or a picture without a background would get dark rims.
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneFactor,
     vertexShader: /* glsl */ `
       attribute float glow;
       uniform float height;
@@ -50,7 +53,8 @@ export function createGlow(count: number, { halo, heart, size }: GlowLook) {
         float edge = 1.0 - away;
         float middle = exp(-away * away * 260.0);
         float around = 0.42 * exp(-away * away * 26.0) + 0.16 * edge * edge;
-        gl_FragColor = vec4((halo * around + heart * middle) * bright, 1.0);
+        vec3 light = (halo * around + heart * middle) * bright;
+        gl_FragColor = vec4(light, max(max(light.r, light.g), light.b));
       }`,
   });
   const points = new THREE.Points(geometry, material);
