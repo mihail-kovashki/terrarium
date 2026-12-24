@@ -134,7 +134,7 @@ export class ItemsView {
   /** How high water stands, or undefined when there is none. Floating leaves rise and sink with it. */
   water: number | undefined;
   /** While the player watches what grew while they were away: how each plant was when they left, and how far it is on its way from there, from 0 to 1. */
-  private back: { ages: ReadonlyMap<number, number>; part: number } | undefined;
+  private back: { ages: ReadonlyMap<number, number>; part: number; days: boolean } | undefined;
   /** Things that are shown as another model than they are. */
   private poses: ReadonlyMap<number, string> = new Map();
   /** Where the next round of reshaping starts. */
@@ -204,12 +204,13 @@ export class ItemsView {
 
   /**
    * Shows how far the plants have come from how they were last seen to today,
-   * from 0 to 1. Without a part, they catch up by themselves as always.
+   * from 0 to 1. Without a part, they catch up by themselves as always. With
+   * `days`, that is a part of the time in between, and otherwise of the growing.
    */
-  comeBack(part?: number): void {
+  comeBack(part?: number, days = false): void {
     if (part === undefined) this.back = undefined;
-    else if (this.back) this.back.part = part;
-    else this.back = { part, ages: new Map([...this.nodes].flatMap(([id, { plant }]) => (plant ? [[id, plant.shownAge]] : []))) };
+    else if (this.back) Object.assign(this.back, { part, days });
+    else this.back = { part, days, ages: new Map([...this.nodes].flatMap(([id, { plant }]) => (plant ? [[id, plant.shownAge]] : []))) };
   }
 
   /** Lets something that was put down without being carried be heard as well. */
@@ -309,7 +310,9 @@ export class ItemsView {
       const age = looksAge(item);
       const left = this.back?.ages.get(item.id);
       if (left !== undefined && left < age) {
-        plant.shownAge = ageBetween(left, age, this.back!.part);
+        const { part, days } = this.back!;
+        // A trimmed plant grows only until it looks as it was trimmed.
+        plant.shownAge = days ? Math.min(left + Math.max(item.age - left, 0) * part, age) : ageBetween(left, age, part);
         continue;
       }
       const behind = age - plant.shownAge;

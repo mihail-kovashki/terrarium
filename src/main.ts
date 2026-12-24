@@ -323,6 +323,8 @@ const seasons = tryouts.on("seasons") || films
 const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, itemsView, () => day?.hour()) : undefined;
 const fish = hasWater ? createFishInJar(state, itemsView, scene) : undefined;
 
+let comeBack: ReturnType<typeof createComeBack> | undefined;
+
 const look = createLook({
   canvas,
   state,
@@ -337,8 +339,8 @@ const look = createLook({
   // A year in a few seconds would be a lot to hear.
   hushed: () => !!filming?.on,
   lit() {
-    // The glass stays as it is while a film shows other hours.
-    if (!filming?.on) for (const extra of found) extra.lit?.();
+    // The glass stays as it is while a film shows other hours, or the days that were missed go by.
+    if (!filming?.on && !comeBack?.on) for (const extra of found) extra.lit?.();
   },
 });
 
@@ -613,10 +615,26 @@ if (benched) {
   refreshBar();
 }
 
-const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.matches) : undefined;
+const notice = createNotice(orbit);
+comeBack = tryouts.on("return")
+  ? createComeBack({
+      state,
+      items: itemsView,
+      orbit,
+      notice,
+      away,
+      calm: () => calm.matches,
+      season: () => season(),
+      light: day && tryouts.on("day")
+        ? (hour) => {
+            day.hold(hour);
+            look.showLight();
+          }
+        : undefined,
+    })
+  : undefined;
 
 const waits = () => comeBack?.on ?? false;
-const notice = createNotice(orbit);
 sayKeptAside((line) => notice.say(line, []));
 if (tryouts.on("welcome")) {
   welcome = createWelcome({
@@ -640,7 +658,7 @@ const visitors = (tryouts.on("visitors") || invites) && vessel.water === undefin
   : undefined;
 
 const life = tryouts.on("life")
-  ? createLife({ state, items: itemsView, scene, notice, waits, season, lately: invites ? lately.now : undefined, changed: autosave.changed })
+  ? createLife({ state, items: itemsView, scene, notice, waits, hand: comeBack?.take, season, lately: invites ? lately.now : undefined, changed: autosave.changed })
   : undefined;
 
 const residents = tryouts.on("residents")
@@ -700,8 +718,8 @@ renderer.setAnimationLoop((now) => {
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
   const shaping = (layerTool?.step(seconds) ?? false) || soilTool.step(seconds);
-  comeBack?.step(now);
-  const moving = itemsView.step(state.soil, seconds) || !!comeBack?.on;
+  const growing = comeBack?.step(now) ?? false;
+  const moving = itemsView.step(state.soil, seconds) || growing;
   // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
   const quiet = hand.quiet(now);
   // Pointing at something lights it up, and that takes one picture.
