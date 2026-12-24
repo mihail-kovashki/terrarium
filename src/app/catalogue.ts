@@ -14,6 +14,7 @@ const ORDER = [
   "wood",
   "garden",
   "storybook",
+  "storybook belongings",
   "buildings and ruins",
   "sea and shore",
   "fossils and crystals",
@@ -27,6 +28,7 @@ const FAMILIES: Readonly<Record<string, readonly string[]>> = {
   "rocks and wood": ["rocks", "wood"],
   "garden and houses": ["garden", "buildings and ruins"],
   "shells and crystals": ["sea and shore", "fossils and crystals"],
+  storybook: ["storybook", "storybook belongings"],
 };
 
 export const FOR_THIS_PLACE = "for this place";
