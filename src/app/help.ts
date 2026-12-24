@@ -39,7 +39,7 @@ const KEYS: readonly (readonly [group: string, keys: readonly (readonly [keys: s
       ["← ↑ → ↓", "Nudge. ⇧ further, ⌥ finer"],
       [",  .", "Turn"],
       ["<  >", "Tilt"],
-      ["-  =", "Smaller, larger"],
+      ["-  =", "Smaller, larger, also in the hand"],
       ["Page ↑ ↓", "Lift, bury"],
       ["E", "Precise tools"],
     ],
