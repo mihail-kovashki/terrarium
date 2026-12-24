@@ -539,10 +539,14 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
-const time = createTimeControl(state, () => {
-  autosave.changed();
-  bench?.refresh();
-});
+const time = createTimeControl(
+  state,
+  () => {
+    autosave.changed();
+    bench?.refresh();
+  },
+  () => bench?.refresh(),
+);
 
 showTryouts(tryouts, () => {
   // The address would otherwise win over the switch.
