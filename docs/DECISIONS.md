@@ -303,6 +303,10 @@ The chooser shows every landscape planted, but a new jar is bare, and nothing to
 
 Since 2026-12-24 the owner lets the player choose this along with the landscape: "Planted" or "Empty" beside the title of the chooser, for every landscape below it. It begins with "Planted", because that is what the pictures show, and this browser remembers the choice. The page opens the new jar with bare ground and then plants it, so one undo still gives the empty jar. The line under an empty jar stays for those who start with one.
 
+## A planted jar can start young
+
+The plants in a landscape's picture are ten and a half days old, which is 97% of their size, so a jar that starts like that has little left to come back for. Behind the switch `young` they start at five days, or about two thirds, and the chooser says that the jar grows into its picture. Three days was tried first and disappointed: the tulips were green buds and the cherry had no blossom, so the colours that the picture promises were missing. At five days the tulips are open and half the blossom is still to come.
+
 ## Landscapes are found by mood
 
 With over seventy landscapes, one long list hides most of them. The chooser begins with a few that are as different as can be, and other ones each time, and has a button for each mood in `src/app/moods.ts`. A mood reads what a landscape already says about itself, such as its group, its water or how dark it is, so a new landscape needs nothing extra. Storybook is the first mood, because the owner likes it most and wants to add to it. The catalogue likewise begins with the groups of plants that the landscape offers first.
@@ -451,6 +455,10 @@ The owner then listened: the animals stayed, but the wind sounded like a fan and
 Working by hand (the switch `hands`) is only worth keeping if it is still pleasant at the tenth plant. So tweezers add no step: one press plants, turns and presses in, which otherwise takes a click, a second click and two buttons, and a plain click plants as before. Nothing can be dropped, spilled or missed. The tweezers and the spoon are drawn in code while they are being tried.
 
 A spoonful keeps its size wherever it goes. While it fills and while it tips out, the ground is always worked out from how it was before, so nothing adds up from picture to picture. One pull with the usual brush raises as much ground as about eight spoonfuls, which is why the spoon stands beside the brushes and does not replace them.
+
+## Raked lines are kept as the way of the rake
+
+The soil's grid is far too coarse for the lines of a rake, so they are not part of its height. A jar keeps the way each pull took (`furrows`, save version 19), and `src/sim/rake.ts` works out from it, on a grid of a millimetre, how the sand leans. The ground's shader reads that as one picture, only in jars where something was raked. A later pull lies over an earlier one, and pulls that nothing is left of are dropped when one ends. Any brush cuts the lines out where it works, except pulling, which carries the ground along as it is. Where the player raked, a landscape's own ripples and lines don't show.
 
 ## The jar grows before your eyes when you return
 

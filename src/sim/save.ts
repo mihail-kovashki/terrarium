@@ -2,6 +2,7 @@ import { FINDS, type Find } from "./finds";
 import { isItemKind, type Item } from "./items";
 import type { Layer } from "./layers";
 import { LINE_PRECISION, type Line } from "./lines";
+import { FURROW_PRECISION, type Furrow } from "./rake";
 import { PLACE_PRECISION, type Piece } from "./scatter";
 import { createSoil, SOIL_PRECISION, type Soil } from "./soil";
 import { CUT_FORMS } from "./shapes/cut";
@@ -12,7 +13,7 @@ import { VESSELS } from "./vessels";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 
 type Json = Record<string, unknown>;
 
@@ -57,7 +58,8 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
   16: (save) => ({ ...save, lines: [] }),
   // As old as its oldest plant, which is what it said of itself until then.
   17: (save) => ({ ...save, age: Math.max(0, ...list(save.items, "items").map((item) => number(object(item, "item").age, "item.age"))) }),
-  18: (save) => ({ ...save, finds: [], livedTo: 0 }),
+  18: (save) => ({ ...save, furrows: [] }),
+  19: (save) => ({ ...save, finds: [], livedTo: 0 }),
 };
 
 export type LoadResult =
@@ -65,7 +67,7 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, landscape, soil, layers, scatter, lines, water, items, nextId, age, finds, livedTo, lastSeen, view } = state;
+  const { seed, landscape, soil, layers, scatter, lines, furrows, water, items, nextId, age, finds, livedTo, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
@@ -75,6 +77,7 @@ export function serialize(state: JarState): string {
     layers: layers.map(({ material, thickness }) => ({ material, thickness: writeThickness(thickness) })),
     scatter: writeScatter(scatter),
     lines: lines.map((line) => line.map((value) => Math.round(value * LINE_PRECISION))),
+    furrows: furrows.map((furrow) => furrow.map((value) => Math.round(value * FURROW_PRECISION))),
     water,
     items,
     nextId,
@@ -109,6 +112,7 @@ export function deserialize(json: string, now: number): LoadResult {
         layers: list(save.layers, "layers").map((layer) => readLayer(layer, soil.heights.length)),
         scatter: readScatter(save.scatter),
         lines: list(save.lines, "lines").map(readLine),
+        furrows: list(save.furrows, "furrows").map(readFurrow),
         water: save.water === null ? null : number(save.water, "water"),
         items: list(save.items, "items").map(readItem),
         nextId: number(save.nextId, "nextId"),
@@ -170,6 +174,11 @@ function readLayer(value: unknown, points: number): Layer {
 function readLine(value: unknown): Line {
   const line = list(value, "line").map((entry) => number(entry, "line") / LINE_PRECISION);
   return line.slice(0, line.length - (line.length % 3));
+}
+
+function readFurrow(value: unknown): Furrow {
+  const furrow = list(value, "furrow").map((entry) => number(entry, "furrow") / FURROW_PRECISION);
+  return furrow.slice(0, furrow.length - (furrow.length % 2));
 }
 
 /** Four numbers for each piece: which kind it is, where it lies, and its seed. */
