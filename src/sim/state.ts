@@ -1,3 +1,4 @@
+import type { Hand } from "./hands";
 import type { Find } from "./finds";
 import type { Item } from "./items";
 import type { Layer } from "./layers";
@@ -39,6 +40,10 @@ export interface JarState {
   pages: readonly Page[];
   /** What the player writes about it now. It goes on the next page. */
   words: string;
+  /** Whose hands it went through, oldest first. Empty for one that was never given away. */
+  hands: readonly Hand[];
+  /** It stayed here as it was while the same jar came back changed, so that both are kept. */
+  aside: boolean;
   /** The time up to which everything has grown, in milliseconds since 1970. */
   lastSeen: number;
   /** Where the player was last looking from. */
@@ -77,6 +82,8 @@ export function createJar(
     finds: [],
     livedTo: 0,
     pages: [],
+    hands: [],
+    aside: false,
     words: "",
     lastSeen: now,
     view: { ...soil.vessel.view },

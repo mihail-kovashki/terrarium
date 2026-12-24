@@ -7,6 +7,7 @@ import { seasonFelt } from "../render/seasons";
 import { loadModels } from "../render/shape";
 import { DAY_MS } from "../sim/growth";
 import { jarOn, MOST_WORDS } from "../sim/pages";
+import type { Hand } from "../sim/hands";
 import type { JarState } from "../sim/state";
 import { storyOf, type Chapter } from "../sim/story";
 import type { Cover } from "./covers";
@@ -54,6 +55,7 @@ export function createPages({ renderer, state, putDown, dress, changed, atDusk }
   const save = find<HTMLButtonElement>("save");
   const words = find<HTMLTextAreaElement>("words");
   const strip = find("strip");
+  const hands = find("hands");
   const button = document.querySelector<HTMLButtonElement>("#remember")!;
   const calm = askCalm();
   words.maxLength = MOST_WORDS;
@@ -89,6 +91,9 @@ export function createPages({ renderer, state, putDown, dress, changed, atDusk }
     title.textContent = leaf.title;
     note.textContent = leaf.note;
     words.value = leaf.read();
+    // They belong to the jar as it is today, and not to one of its days.
+    hands.hidden = state.hands.length === 0 || at < leaves.length - 1;
+    if (!hands.hidden) showHands(hands.querySelector("ol")!, state.hands);
     words.placeholder = leaf.line || "A few words…";
     words.readOnly = !leaf.write;
     leaves.forEach(({ picture, tab }, i) => {
@@ -286,6 +291,21 @@ export function createPages({ renderer, state, putDown, dress, changed, atDusk }
       return true;
     },
   };
+}
+
+/** Everybody who sent the jar on, with their line. Somebody else wrote these, so they are only ever text. */
+function showHands(list: HTMLElement, hands: readonly Hand[]): void {
+  list.replaceChildren(
+    ...hands.map(({ name, words }) => {
+      const entry = document.createElement("li");
+      const who = document.createElement("strong");
+      who.textContent = name || "Somebody";
+      entry.append(who);
+      if (words) entry.append(` ${words}`);
+      return entry;
+    }),
+  );
+  list.scrollTop = list.scrollHeight;
 }
 
 const lookOf = ({ jar, hour }: Leaf): Landscape => atHour(landscapeOf(jar.landscape), hour).look;

@@ -804,6 +804,24 @@ Between the first question and the jar there was only the outline of one. Now a 
 - They show the jar by day. At other hours the melting takes twice as long, and looks as if the light changed.
 - When the first landscape or its planting changes, the pictures have to be taken again. `tests/welcomePictures.test.mjs` fails until that is done. It knows how the landscape is made, its models and the size of its plants, but not how the ground, the glass or the light are drawn.
 - When the first landscape or its planting changes, the pictures have to be taken again.
+## A jar can go back and forth, and is never merged
+
+Each sending gets a number by chance, and a jar keeps those of all its sendings with the names and lines that went along (`hands` in the save, `src/sim/hands.ts`). When a jar arrives, its numbers are compared with those of every jar here (`src/app/comingBack.ts`):
+
+- **It was made out of mine, and mine was not changed since:** it takes the place of mine. The tag says so before it is opened, mine is kept one step back, and one press puts it on the shelf beside the other. Only the last one is kept like that, or ten rounds would fill the shelf.
+- **Both were changed:** both stay, and mine is marked "as you had it". Two arrangements can't be merged without guessing what somebody meant.
+- **Mine has gone on since:** nothing opens.
+- **It is my own link:** it is shown as others see it, and nothing is kept.
+
+Whether mine was changed is known from a short sum of everything the player made, noted when a jar is sent and when it arrives. Growing and writing in its pages are no changes. My pages and words go over to the jar that came back, because they never left this browser.
+
+A jar on its way back catches up with the time in between, or it would be younger than the one it replaces. A first gift doesn't: it opens as it was wrapped.
+
+What the other person did is worked out by comparing the two jars (`src/sim/whatChanged.ts`), so the link needs no list of it. A thing is known by its kind and seed, and copies, which share a seed, by where they stand. One sentence says it, and "Show me" leads from one thing to the next with the ring on the ground around it. When both jars were changed, nothing is said, because nobody knows any more who did what.
+
+The names and lines stand under one's own words on today's page of what a jar remembers. A line that a full link had to leave behind stays with whoever has read it.
+
+Names and lines are somebody else's text. They are cut to length, freed of signs that can't be seen, and only shown as text. A link takes along as many lines as fit, the latest always. "Send it back" needs no switch, because whoever was given a jar only opened a link.
 ## Five things in the jar's menu
 
 The menu had grown to ten entries and covered a phone's screen. It keeps the name, "What it remembers", "Show or give", "New jar or landscape" and "Your shelf". A picture, a film, the story and a gift open in place under "Show or give". Everything about copies is in Settings, because a copy is for safety and no part of tending a jar. The reminder to save one still does it with one press.

@@ -2,8 +2,9 @@ import { landscapeOf, newJar } from "../landscape";
 import { serialize } from "../sim/save";
 import { jarsIn, pack, packAll, treesIn, unpackBeside, unpackBesideTree } from "./beside";
 import { createChooser } from "./chooser";
+import { keepMineToo, keptBack } from "./comingBack";
 import { copySaved } from "./copyHint";
-import { keep, readKept } from "./kept";
+import { browserStore, keep, readKept } from "./kept";
 import { nameOfJar } from "./names";
 import { askToKeep, askToKeepQuietly } from "./keepStorage";
 import type { OpenedJar, Received, Swap } from "./storage";
@@ -55,6 +56,13 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
     window.location.reload();
   };
 
+  const keptButton = document.querySelector<HTMLButtonElement>("#kept-back")!;
+  keptButton.addEventListener("click", () => {
+    const done = keepMineToo(browserStore(), Date.now());
+    message.textContent = done ? "It is on your shelf now." : "This browser has no room for it on the shelf, so it stays here.";
+    keptButton.hidden = done;
+  });
+
   const SAVE_ALL = saveAllButton.textContent;
   const hasMore = () => jar.hasBefore() || treeTexts(Date.now()).length > 0;
   const showOthers = () => {
@@ -100,6 +108,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
   const refreshCopies = () => {
     message.textContent = "";
     showOthers();
+    keptButton.hidden = keptBack(browserStore(), Date.now())?.seed !== jar.state.seed;
     const copy = jar.older();
     olderButton.hidden = !copy;
     if (copy) olderButton.textContent = `Before the update of ${new Date(copy.at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`;
