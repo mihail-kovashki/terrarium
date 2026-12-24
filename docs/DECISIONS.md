@@ -625,3 +625,10 @@ On Windows a browser hands every shader to Direct3D's compiler, which pastes in 
 The same look comes from less text now: the surface is called from one place, the noise works out four corners at once and is asked for once with a chosen place, and loops end at a uniform. A first visit takes 3.3 to 3.8 seconds. Pictures differ in single grains, where rounding tips the other way. `tests/shaderSize.test.ts` counts what is pasted in. To time it for real, use a browser profile that is new each time.
 
 What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.
+## A finger is not a small mouse
+
+A finger may slip 10 pixels and still be a tap, a mouse 4 (`slopOf`). What a finger holds stands 44 pixels above it, so that it can be seen. A tap of less than a quarter of a second plants right where it landed, because whoever taps has already chosen the spot and has not waited to see where the plant hovers.
+
+The page cannot be zoomed with two fingers. A pinch that began on a button enlarged it up to five times, and because the jar takes every gesture on it, there was no way back. The price is that nobody can enlarge the words that way, so words on a phone stay at 12 pixels or more, apart from the ages on the shelf. Heights are in `dvh`, because on a phone `100vh` reaches behind the browser's own bar.
+
+A window up to 480 pixels high is a phone held sideways. Everything meant for it stands together at the end of `bench.css`, except the shelf, which is in `tools.css`.
