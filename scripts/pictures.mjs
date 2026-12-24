@@ -15,6 +15,7 @@
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { createServer } from "vite";
 import { findPlaywright } from "./playwright.mjs";
+import { FACTS, welcomeFacts } from "./welcome-facts.mjs";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.find((arg) => arg === `--${name}` || arg.startsWith(`--${name}=`));
@@ -141,6 +142,7 @@ try {
         await small(`/picture.html?landscape=${FIRST_LANDSCAPE}&game=${lifted}&${how}`, size, `public/welcome/${what}-${shape}.webp`, 0.6);
       }
     }
+    writeFileSync(FACTS, JSON.stringify(await welcomeFacts((path) => server.ssrLoadModule(path)), null, 1) + "\n");
   } else {
     mkdirSync(out, { recursive: true });
     const options = ["close", "empty"].filter(flag).map((name) => `&${name}`).join("") + (value("view") ? `&${value("view")}` : "");
