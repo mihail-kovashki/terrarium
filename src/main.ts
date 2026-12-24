@@ -965,7 +965,7 @@ renderer.setAnimationLoop((now) => {
   if (isComplete()) complete ??= now;
   if (!behind || (complete !== undefined && ((!turning && !settling) || now - complete > SETTLES_MS))) show();
   if (acting || frame.busy || turning) changedLook = true;
-  else if (bench && changedLook && quiet > PORTRAIT_AFTER_MS && !ground.inHand()) {
+  else if (bench && changedLook && quiet > PORTRAIT_AFTER_MS && !ground.inHand() && !extras.some((extra) => extra.passing?.())) {
     bench.portray(canvas, orbit.camera);
     changedLook = false;
   }

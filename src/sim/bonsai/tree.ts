@@ -12,7 +12,7 @@ import { HABITS, type Habit, type TreeKind } from "./kinds";
  * It grows as wood does: only at the tips. A place on a limb never moves once it is
  * there, so growth can add to what the player shaped and never undo it.
  */
-export type Deed = Cut | Wire | Sprout;
+export type Deed = Cut | Wire | Sprout | Strip;
 
 /** Everything on a limb beyond this place went. */
 export interface Cut {
@@ -45,6 +45,20 @@ export interface Sprout {
   limb: string;
   from: number;
   in?: SeasonName;
+}
+
+/** The bark was taken off dead wood, from this place on and from all that is dead beyond it. It bleaches and stays. */
+export interface Strip {
+  do: "strip";
+  at: number;
+  limb: string;
+  from: number;
+}
+
+/** Where the bark of dead wood is off, and since when. */
+interface Stripped {
+  from: number;
+  at: number;
 }
 
 export interface Limb {
@@ -87,6 +101,10 @@ export interface Limb {
   small: { by: number; from: number };
   /** When it was last wired, while the wire is still on it. */
   wiredAt?: number;
+  /** On a tree whose bare wood never wakes: nothing green is left from here on, since then. */
+  dead?: { from: number; at: number; stripped: readonly Stripped[] };
+  /** Below each stripped branch, a strip of this one is bare too. */
+  streaks?: { foot: number; way: Vec3; wide: number; at: number }[];
 }
 
 /** How far apart the points of a path are. */
@@ -134,7 +152,24 @@ export const ANSWERS: Record<SeasonName, Answer> = {
   // All its strength is saved up for what is left.
   winter: { ...USUAL, long: 1.18, hard: [0.05, 0.35] },
 };
-const answerTo = (cut: Cut | Sprout | undefined): Answer => (cut?.in ? ANSWERS[cut.in] : USUAL);
+/** A pine answers more slowly, and only where it has needles. */
+const OF_PINE: Record<SeasonName, Answer> = {
+  // Its candles are shortened, and the pads get dense.
+  spring: { ...USUAL, long: 0.8 },
+  // Without its candles it makes a second, smaller set.
+  summer: { ...USUAL, long: 0.62, leaf: 0.72, waits: 2 },
+  autumn: { ...USUAL, long: 0.8, waits: 9 },
+  winter: { ...USUAL, waits: 12 },
+};
+const answerTo = (cut: Cut | Sprout | undefined, { wakens }: Habit): Answer => (cut?.in ? (wakens ? ANSWERS : OF_PINE)[cut.in] : USUAL);
+
+/** By order, the part of a limb that carries no leaves of its own. */
+const BARE = [0.86, 0.5, 0.12, 0] as const;
+/** From here on it does. One that owes its place to cuts carries them further in. */
+export const leavesFrom = ({ order, finer, full }: Pick<Limb, "order" | "finer" | "full">): number => (finer > 0 ? Math.min(BARE[order]!, 0.3) : BARE[order]!) * full;
+/** A dead end shorter than this is only a cut that heals, unless the wood is as thick as a trunk. There, this much of it dies. */
+const DEAD_END = 0.045;
+const THICK_END = 0.025;
 
 interface Plan {
   name: string;
@@ -220,7 +255,9 @@ const branchIn = (name: string): string => /^0(?:~\d+a|\/r?\d+$)*(?:\/r?\d+|~\d+
 
 /** The radius of a limb at a place. Wood only ever gets thicker, quickly at first and then for a year and more. */
 export function radiusAt(limb: Limb, s: number, now: number): number {
-  const days = Math.max(now - passed(limb, s), 0) / DAY_MS;
+  // Dead wood no longer grows. What lives closes in around it.
+  const grew = limb.dead && limb.dead.at < now ? lerp(now, limb.dead.at, ease(limb.dead.from, limb.dead.from + 0.1, s)) : now;
+  const days = Math.max(grew - passed(limb, s), 0) / DAY_MS;
   const age = 0.3 + 0.55 * (1 - Math.exp(-days / 14)) + 0.4 * (1 - Math.exp(-days / 200));
   // It is slender towards a tip that still grows, and blunt where it was cut.
   const slender = limb.cutAt === undefined ? 0.22 + 0.78 * ease(0, limb.full * 0.3, limb.length - s) : 1;
@@ -308,26 +345,32 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
       runs: finer >= FORKS[order]! ? 0 : plan.runs,
       heft: 1,
       small: { by: plan.leaf, from: 0 },
-      thin: order < 2 ? 0 : Math.min(shadeOf(branchIn(name)), clamp((now - plan.born) / DAY_MS / SHADE.takes)) * plan.shaded,
+      thin: order < 2 ? 0 : Math.min(shadeOf(branchIn(name)), clamp((now - plan.born) / DAY_MS / SHADE.takes)) * plan.shaded * habit.thins,
     };
     /** What was done to it since its bud opened. One that grew again may have had buds here before. */
     const deedsHere = (done.get(name) ?? []).filter(({ at }) => at > plan.born);
 
     let [turn, rise, cuts, went] = [0, 0, 0, 0];
     let ended: Cut | undefined;
+    /** Since when nothing green was left on its own wood. */
+    let died: number | undefined;
+    const stripped: Stripped[] = [];
     for (const deed of deedsHere) {
       if (deed.do === "wire") {
         turn += deed.turn;
         rise += deed.rise;
         if (now - deed.at < WIRE_STAYS) limb.wiredAt = deed.at;
-      } else if (deed.do === "cut") {
+      } else if (deed.do === "strip") stripped.push({ from: deed.from, at: deed.at });
+      else if (deed.do === "cut") {
         const long = limb.cutAt === undefined ? lengthAt(limb, deed.at) : limb.length;
         cuts++;
         if (limb.runs > 0) limb.heft = 1 + HEFT * ranAt(limb, limb.cutAt ?? deed.at);
         if (deed.from >= long) continue;
         went = long - deed.from;
-        if (limb.regrows && deed.from >= collarOf(limb)) {
-          const { waits, leaf } = answerTo(deed);
+        const kills = !habit.wakens && order < 2 && deed.from <= leavesFrom(limb);
+        if (kills) died ??= deed.at;
+        if (limb.regrows && !kills && deed.from >= collarOf(limb)) {
+          const { waits, leaf } = answerTo(deed, habit);
           limb.again = { from: deed.from, at: deed.at + RESTS + waits * DAY_MS };
           limb.small = { by: Math.min(plan.leaf, leaf), from: leaf < plan.leaf ? deed.from : 0 };
         }
@@ -343,6 +386,7 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
       if (limb.runs > 0) limb.heft = 1 + HEFT * ranAt(limb, now);
     }
     limb.path = pathOf(plan, own, limb.length, clamp(turn, -MOST_BENT, MOST_BENT), clamp(rise, -MOST_BENT, MOST_BENT), habit);
+    if (died !== undefined) limb.dead = { from: 0, at: died, stripped };
     const index = limbs.push(limb) - 1;
 
     // Buds along it. One that the tip has not reached yet waits. The finest twigs have none, nor do small ones that owe their place to cuts, or a tree that is clipped for years would get too dense to draw.
@@ -350,7 +394,9 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
     const phase = random() * Math.PI * 2;
     const last = order === 3 || (order === 2 && finer >= 2) ? 0 : full * (order === 0 && habit.sheds ? 0.995 : 0.97);
     const pairs = habit.pairs && order > 0;
-    for (let bud = 0, s = Math.min(kind.first, full * 0.28); s < last; bud++, s += pairs ? (bud % 2 === 1 ? 0 : kind.apart * 2) : kind.apart) {
+    const first = habit.bare !== undefined && order === 1 ? full * Math.min(habit.bare, finer > 0 ? 0.26 : 1) : Math.min(kind.first, full * 0.28);
+    const apart = order === 0 ? kind.apart * habit.airy : kind.apart;
+    for (let bud = 0, s = first; s < last; bud++, s += pairs ? (bud % 2 === 1 ? 0 : apart * 2) : apart) {
       const [far, bias, lean] = [longs(between(random, 0.75, 1.2)), between(random, -0.3, 0.3), between(random, -0.12, 0.12)];
       if (s >= limb.length) continue;
       const u = s / full;
@@ -423,7 +469,7 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
       const u = s / full;
       const angle = phase + k * 2.4;
       const forward = forwardAt(limb, s);
-      const answer = answerTo(deed);
+      const answer = answerTo(deed, habit);
       grow({
         name: `${name}!${k}`,
         parent: index,
@@ -443,14 +489,14 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
     // The tip kept the buds behind it asleep. Without it they wake, those nearest to the cut first and strongest, and
     // these hold back the others again. So a tip makes a branch a little denser, and a hard cut wakes all of what is left.
     const woken = deedsHere.find((deed): deed is Cut => deed.do === "cut");
-    if (woken && finer < 2 && (order === 1 || order === 2) && limb.length >= collarOf(limb)) {
+    if (woken && died === undefined && finer < 2 && (order === 1 || order === 2) && limb.length >= collarOf(limb)) {
       const hard = 1 - limb.length / lengthAt(limb, woken.at);
-      const answer = answerTo(woken);
+      const answer = answerTo(woken, habit);
       const reach = lerp(WAKES, Math.max(limb.length, WAKES), ease(...answer.hard, hard));
       for (let k = 0, s = Math.min(kind.first, full * 0.28) - kind.apart / 2; s < limb.length; k++, s += kind.apart / (order === 1 ? 2 : 1)) {
         const [far, late] = [longs(between(random, 0.75, 1.2)), between(random, 0, 24)];
         const behind = (limb.length - s) / reach;
-        if (s < collarOf(limb) / 2 || behind > 1 || passed(limb, s) > woken.at) continue;
+        if (s < (habit.wakens || order > 1 ? collarOf(limb) / 2 : leavesFrom(limb)) || behind > 1 || passed(limb, s) > woken.at) continue;
         const forward = forwardAt(limb, s);
         const hand = k % 2 === 0 ? 1 : -1;
         grow({
@@ -471,11 +517,11 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
     }
 
     // Where it was cut, new shoots carry on. They make up for a good part of what went, and never for all of it.
-    if (limb.cutAt === undefined || (order > 0 && limb.length < collarOf(limb))) return;
+    if (limb.cutAt === undefined || died !== undefined || (order > 0 && limb.length < collarOf(limb))) return;
     const forward = forwardAt(limb, limb.length);
     const level = sideOf(forward);
     const across = cross(level, forward);
-    const answer = answerTo(ended);
+    const answer = answerTo(ended, habit);
     const count = order === 0 ? 4 : 2;
     const [spin, back] = [random() * Math.PI * 2, order === 0 ? 0.035 : 0.004];
     for (let i = 0; i < count; i++) {
@@ -505,7 +551,74 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number, onl
   };
 
   grow({ name: "0", parent: -1, foot: 0, order: 0, finer: 0, at: [0, -0.03, 0], towards: UP, full: 1.18, born: 0, most: Infinity, runs: 0.3, shaded: 0, leaf: 1 });
+  if (!habit.wakens) findDead(limbs);
   return limbs;
+}
+
+/** Whether it still counts as a branch, and not as a place where one was taken off. */
+const stands = (limb: Limb): boolean => limb.cutAt === undefined || limb.order === 0 || limb.length >= collarOf(limb);
+
+/** Works out how much of each limb is dead: all beyond the last green thing on it. Until here, only those are known whose own wood lost its needles. */
+function findDead(limbs: Limb[]): void {
+  /** For each limb, where the last green thing on it stands, and when the last of the others died. */
+  const last = limbs.map(() => ({ green: -1, at: 0 }));
+  for (let i = limbs.length - 1; i >= 0; i--) {
+    const limb = limbs[i]!;
+    const { dead, parent, foot, cutAt } = limb;
+    const { green, at } = last[i]!;
+    const on = last[parent];
+    if (dead) {
+      const short = limb.length - green < DEAD_END;
+      if (green >= 0 && short && limb.order > 0) delete limb.dead;
+      else limb.dead = { ...dead, from: Math.max(short ? Math.min(green, limb.length - THICK_END) : green, 0), at: Math.max(dead.at, at) };
+    }
+    if (!on) continue;
+    if (stands(limb) && (!dead || green >= 0)) on.green = Math.max(on.green, foot);
+    else on.at = Math.max(on.at, limb.dead?.at ?? cutAt ?? 0);
+    // Taken off at the bark, nothing of it is left that could be dead.
+    if (!stands(limb)) delete limb.dead;
+  }
+  for (const limb of limbs) {
+    const { dead, parent, foot } = limb;
+    const on = limbs[parent];
+    if (!dead || !on) continue;
+    // What stands on dead wood lost its bark together with it.
+    const together = on.dead && foot >= on.dead.from ? on.dead.stripped.filter(({ from }) => foot >= from) : [];
+    if (together.length > 0) dead.stripped = [...dead.stripped, ...together.map(({ at }) => ({ from: 0, at }))];
+    const at = strippedAt(limb, 0);
+    if (at === undefined) continue;
+    (on.streaks ??= []).push({ foot, way: unit(add(limb.path[1]!, scale(limb.path[0]!, -1))), wide: limb.stout, at });
+  }
+}
+
+/** Since when dead wood has no bark at this place, if that is so. */
+export function strippedAt({ dead }: Pick<Limb, "dead">, s: number): number | undefined {
+  if (!dead || s < dead.from) return undefined;
+  const all = dead.stripped.filter(({ from }) => s >= from - 1e-3).map(({ at }) => at);
+  return all.length > 0 ? Math.min(...all) : undefined;
+}
+
+/** All of the dead wood that this place is part of, if it still has its bark: where it begins. */
+export function toStrip(limbs: readonly Limb[], limb: number, s: number): { limb: number; from: number } | undefined {
+  const { dead, parent, foot } = limbs[limb]!;
+  if (!dead || s < dead.from || strippedAt(limbs[limb]!, s) !== undefined) return undefined;
+  return (parent >= 0 && toStrip(limbs, parent, foot)) || { limb, from: dead.from };
+}
+
+/** So much living wood with needles always stays on a tree that can't make new ones. All its twigs together are this long. */
+const LEAST_GREEN = 2.4;
+/** Whether a cut here would leave too little of a tree whose bare wood never wakes. Then the shears leave it. */
+export function takesLast(limbs: readonly Limb[], limb: number, from: number, tree: TreeKind): boolean {
+  if (HABITS[tree].wakens) return false;
+  const gone = beyond(limbs, limb, from);
+  if (from < collarOf(limbs[limb]!)) gone.add(limb);
+  let [left, goes] = [0, 0];
+  limbs.forEach((one, i) => {
+    if (one.order < 2 || !stands(one)) return;
+    if (gone.has(i)) goes += one.length;
+    else left += one.length;
+  });
+  return goes > 0 && left < LEAST_GREEN;
 }
 
 /** What its place on the tree means for a limb that starts this far along the one of `on`. */
