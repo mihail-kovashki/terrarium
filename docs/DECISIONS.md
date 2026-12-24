@@ -576,3 +576,9 @@ The recorded hand had strokes of its own, so `hand.py` evens them out, and the p
 ## All jars in one file
 
 "Save all jars" writes every jar into one file, as a list of what each would be in a file of its own (`packAll` in `src/app/beside.ts`). "Open a copy" takes both kinds. Jars from such a file go on the shelf and never in place of anything: one that is here exactly like that is passed over, and one that differs is kept beside the other. Either all that can be read are kept or none, and what came from a newer version stays in the file and is counted. A jar keeps its seed, because chance in it comes from there, so two versions of one jar share a name.
+
+## The ground's shader is written for Windows' compiler
+
+On Windows a browser hands every shader to Direct3D's compiler, which pastes in each function wherever it is used and unrolls each loop it can count. The ground's took 25 to 34 seconds there, on a first visit and on a strong computer, and nothing showed until it was done. The Mac's compiler does neither, so nobody saw it. Later visits are quick, because the browser keeps what it made.
+
+The same look comes from less text now: the surface is called from one place, the noise works out four corners at once and is asked for once with a chosen place, and loops end at a uniform. A first visit takes 3.3 to 3.8 seconds. Pictures differ in single grains, where rounding tips the other way. `tests/shaderSize.test.ts` counts what is pasted in. To time it for real, use a browser profile that is new each time.
