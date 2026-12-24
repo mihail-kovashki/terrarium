@@ -50,8 +50,8 @@ export function createGlows({ lamps, flies }: Glows, seed: number): { behind: HT
     element.style.top = `${y * 100}%`;
     return element;
   };
-  const shining = (kind: string) =>
-    lamps.map((lamp) => {
+  const shining = (kind: string, from = lamps) =>
+    from.map((lamp) => {
       const element = spot(kind, lamp);
       element.style.setProperty("--glow", lamp.color);
       element.style.setProperty("--strength", String(Math.min(0.45 + lamp.strength, 1)));
@@ -64,5 +64,5 @@ export function createGlows({ lamps, flies }: Glows, seed: number): { behind: HT
     element.style.animationDelay = `${-((seed * 3 + i * 7) % 13)}s`;
     return element;
   });
-  return { behind: shining("pool"), before: [...shining("halo"), ...flying] };
+  return { behind: [...shining("pool"), ...shining("cast", lamps.map((lamp) => ({ ...lamp, y: 1 })))], before: [...shining("halo"), ...flying] };
 }

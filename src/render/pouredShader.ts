@@ -289,7 +289,9 @@ export const POURED_FUNCTIONS = /* glsl */ `
 /** Colours a point as the poured layer it belongs to, or else as the jar's own ground, by `own`. */
 export const colorOfLayers = (own: string) => /* glsl */ `
   int which = pouredCount > 0 ? pouredHere() : -1;
-  vec2 hollow = troddenHere > 0.5 && soilUp >= 0.2 ? treadHere() : vec2(0.0);
+  // Through the glass, what grows on top shows as a thin rim, which wears down with the ground behind it.
+  vec2 hollow = troddenHere > 0.5 && (soilUp >= 0.2 || soilPoint.y > soilTop - 0.03) ? treadHere() : vec2(0.0);
+  if (soilUp < 0.2) hollow = vec2(0.0);
   // Painted moss wears through like what grew by itself.
   if (which >= 0 && bare > 0.5 && pouredGrain[which].x > 1.5) which = -1;
   vec4 rakedNow = rakedAt();

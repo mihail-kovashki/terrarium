@@ -92,8 +92,17 @@ export interface Limb {
 /** How far apart the points of a path are. */
 export const STEP = 0.03;
 const COLLAR = 0.045;
+/** This much wood outside the bark still counts as close to it. */
+const CLOSE = 0.06;
 /** A cut this close to the foot of a branch takes it away for good. */
 export const collarOf = ({ full }: Pick<Limb, "full">): number => Math.min(COLLAR, full * 0.3);
+/**
+ * A cut up to here is meant to take the whole limb. Its foot is in the middle of what it stands on, so what one sees of
+ * it begins at the bark, which on an old trunk is far beyond the collar.
+ */
+export function wholeUpTo(limb: Limb, parent: Limb, now: number): number {
+  return Math.max(collarOf(limb), Math.min(radiusAt(parent, limb.foot, now) * 1.1 + CLOSE, limb.length * 0.45));
+}
 /** This much of the trunk always stays, so that there is always a tree. */
 export const LEAST_TRUNK = 0.2;
 /** After this long the wire comes off by itself, and the limb stays as it was bent. */

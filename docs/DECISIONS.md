@@ -315,6 +315,10 @@ With the switch `evening`, the shelf follows the hour of the jars. Each jar and 
 
 When it is fully night, only the night pictures are drawn, and by day only those of the day. Coming from a dark jar, one finds the shelf in the last light, which then falls for three seconds. Whoever wants less movement finds it dark at once. Names stay dark ink on paper, which only gets dimmer, because ink that turned light would be lost halfway.
 
+At night no frame shows which jar is open or which one the keyboard is at, because it would be the only thing that isn't in the room. The jar and its label are a little brighter instead, and it is lifted when the keyboard reaches it.
+
+The button on the shelf saves it as a picture as large as the player's screen (`src/app/shelfPicture.ts`). It is drawn anew on a canvas, in rows that fill the picture, because the page can be longer than the screen and browsers don't let a page save itself. So the wall, the boards and the glow are written down twice, there and in `tools.css`. Whoever changes one has to look at the other.
+
 ## An empty jar offers to start planted
 
 The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.
@@ -538,6 +542,8 @@ While the ground is shaped, every plant near the brush is fitted to it again, po
 
 With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence says what is new, and leads to it.
 
+What comes fits the place. Only young water plants, snails and shells come under water, and everything else needs dry ground: a daisy beside a paper boat used to come up out of the sea. Where snow always lies, crocuses come through it in every season, pine cones lie under pines, and a feather turns up. Coasts and the reef get shells, and coasts get sea thrift instead of daisies. A landscape can say for itself what comes (`comes` in its file), as the lighthouse does, where the sea is too dark to see a shell on its floor. The names in the save are only added to, so a version that doesn't know one leaves it out.
+
 That sentence speaks of the player's own plants first: a fern unrolled two new fronds, the poppy came into flower, the birch grew taller, the moss filled out. `src/sim/grown.ts` grows up to four plants as they were and as they are now and compares the two, so it only says what can be seen. A flower that opened comes first, and otherwise the plants take turns. A find is named beside a plant about three times in ten, and in half of the visits when no plant has changed. The others are left to be discovered, and the line never says how many there are.
 
 What a line spoke of is kept in the browser for each jar, and the next line speaks of something else or stays away. After five days or more in which nearly every plant grew a good deal, it begins with "Everything grew while you were away". With `year` it names what only an old plant does: a poppy that seeded itself, moss that started a new cushion. A cactus flowers in three of ten cases in which it could, or every line in the desert would speak of it.
@@ -591,6 +597,8 @@ This changes a promise, for figures with "Lives here" and only for them: such a 
 Whoever takes such a figure in hand takes it from where it is seen. If it is only chosen and let go again, its home stays. If it is moved, that is its home now. Undo brings it back to where it was picked up. In the hand it is as the player put it again. Where another pose has no room, it stays as it is. A mouse at its tea belongs on a chair and a frog under its leaf may have no water before it, so those two always stay as they are.
 
 Coming back may tell of a new place once, and of a look at a plant. The last picture of a jar's story shows them where they like to be at dusk. They never want anything and are never sad.
+
+One deliberate exception to "a saved jar opens as it was left" came with this. The sleeping hedgehog and the reading mouse used to be set upright on a slope, so that they hung over it on one side. They now lean as the ground does, and in jars that already had one they sit 1 to 5 mm differently. Their place and turn are the same, nothing else in the jar moves, and lying on the ground is what the player meant. Only these two have it (`UPRIGHT` in `src/sim/ground.ts`). For everything else the rule stays. The coordinator decided this on 2026-12-24.
 
 Who and what comes also keeps to the season that the player picked. Damselflies, butterflies and glow-worms come in spring and summer, and in winter only a moth is about. Mushrooms, wild flowers, fallen leaves and snails do not turn up in winter either, and no line says that a flower opened. When the player turns to another season, the visitors are chosen again halfway there. What had come by itself before stays. `seasonFelt` in `src/render/seasons.ts` says what a season means in a landscape: the tropics are warm all year, and a winter without snow or frost counts as autumn.
 
@@ -757,15 +765,47 @@ The reflection in still water is a second picture of the jar, half as wide and h
 On 2026-12-24 on the owner's M1 Max at 3024 × 1964, from the usual place, with 30 grown things and all experiments on, at load 11 to 13, medians by the graphics card's own clock while the camera turns: hot spring 4.8 to 4.2 ms, forest pool 3.6 to 3.2, a canyon with a pool in it 4.0 to 3.2. With only the wind: 3.1 to 2.6, 2.6 to 2.1 and 2.4 to 1.5. Very close, where the water fills the picture, there is little to save.
 
 A landscape without `mirror` still shows the jar in its water, more so the flatter one looks across, so its reflection can't simply be left out. Drawing the reflection before the main picture instead of in the middle of it was tried in several runs and made no clear difference on that Mac.
+
+## The first question does not wait for the game
+
+A graphics card makes its programs anew on a first visit, on a Mac as on Windows. Earlier times for the first picture on the Mac were those of a second visit, because macOS keeps the programs even for a new browser profile. With programs it had never seen, the page stood still for more than a second right after the first question had appeared.
+
+- **The question comes first.** `src/start.ts` fetches only a few kilobytes and asks at once, from what the browser keeps (`src/app/beginning.ts`). The game is fetched meanwhile (`src/load.ts`), and an answer given early waits for it. `tests/beginning.test.ts` keeps anything large out of that first part, and `scripts/fetch-early.mjs` tells the browser right away what comes next, so that nobody else waits longer.
+- **The page can be used while the jar gets ready.** Behind the question, `src/render/prepare.ts` has all programs made side by side and draws nothing until they are there. Then it draws one of each kind of thing on a single point, one after the other, because even a finished program costs a Mac up to 0.3 s when it is first used. The reflection in water does the same for itself. Until the jar shows, its tools don't either.
+- **The light of the room is rehearsed.** three.js works it out in one go and waits for one program after the other. `src/render/rehearse.ts` goes through it once without drawing, sees which programs it takes, and has them made side by side first. That helps every first visit, also without the question.
+
+`renderer.compileAsync` can't be trusted while something is drawn at the same time. It asks each material for its present program, which may be the one for the screen again, and then says too early that all are ready. On Windows the page stood still for 1.7 to 2.8 s because of that. `prepare` therefore remembers which programs were missing.
+
+Measured on 2026-12-24 on the owner's Mac with the built game, at load 10 to 20, all experiments on, with programs it had never seen:
+
+| | Before | After |
+|---|---|---|
+| The question with its two pictures | 2.1 s (one run) | 0.05 s |
+| The page stands still after the question | 1.2 to 1.5 s, and 0.3 s later on | once, for 0.2 s |
+| The jar shows | 1.8 to 2.1 s | 2.2 to 2.3 s |
+
+So the jar itself comes a little later, behind a question that people look at for longer than that. Where nothing is asked, everything but the light of the room is still made at once, because that is quickest. On an imitated phone with a slow line (1.6 Mbit/s, processor 4 times slower) the question is there after 0.5 s instead of 4.2, and the jar after 4.4 instead of 4.3.
+
 ## A plant in the hand shows how big it gets
 
-Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down.
+Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down. It shows as well while a plant in the jar is resized, and the bar above it goes faint for that time, because it stands just where the crown will be: a tree chosen by how it stood among the grass on its first day was more than twice as tall two weeks later, and filled the picture close up.
 
 What has a face or a door turns towards whoever puts it down (`turnTowards` in `src/sim/items.ts`), each a little differently. Models are therefore made to look along z. `R`, or the button above the bar, gives what is in the hand another pose.
 
 Painted ground runs out in one short, even slope of two and a half cells. It used to depend on how long and how strongly one painted: at once it showed the grid, and as a thin fringe it was ragged, because the ground's shader moves its edge a little.
 What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. A model that shines, flutters or turns has a shader of its own, so it only counts as loaded once that is made. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.
 
+## A picture of the jar stands where the jar will be
+
+Between the first question and the jar there was only the outline of one. Now a picture of the bare jar stands behind the question, the plants come into it for whoever chooses the planted one, and it melts into the real jar once that is drawn and its plants stand still (`src/app/waiting.ts`).
+
+- The pictures are taken by `npm run pictures -- --welcome` with the game's own camera, one wide and one tall for phones, 10 to 17 KB each. Held against the real jar in windows of five shapes, the best match was with no shift and no change of size.
+- The game moves the jar up to make room for the tools, but not what is behind it. The usual room is in the pictures already, and only the few points that are left move the whole picture.
+- The reflection in water comes about a second after the jar on a first visit, so it is not in the pictures either. Waiting for it kept the tools away for a second longer.
+- The picture stays behind the question until it is answered, however long that takes, and the models of the planted jar are fetched meanwhile. So nobody who chose plants sees a bare jar first. Where one is seen all the same, it is "being planted" and not "still empty".
+- They show the jar by day. At other hours the melting takes twice as long, and looks as if the light changed.
+- When the first landscape or its planting changes, the pictures have to be taken again. `tests/welcomePictures.test.mjs` fails until that is done. It knows how the landscape is made, its models and the size of its plants, but not how the ground, the glass or the light are drawn.
+- When the first landscape or its planting changes, the pictures have to be taken again.
 ## A jar can go back and forth, and is never merged
 
 Each sending gets a number by chance, and a jar keeps those of all its sendings with the names and lines that went along (`hands` in the save, `src/sim/hands.ts`). When a jar arrives, its numbers are compared with those of every jar here (`src/app/comingBack.ts`):
@@ -809,3 +849,7 @@ A jar without a path takes one branch in the shader that is never entered. Pictu
 Mist was always drawn in 15 sheets over the same part of the screen, however thin it was. A sheet shows as a faint line where it meets a stem or the ground, the more so the denser it is. So faint mist now takes only as many sheets as keep each of them below 7 % (`sheetsFor` in `src/render/air.ts`): 10 for the mossy forest and the stone circle, 13 for the greenhouse, and still all 15 from an amount of 0.2 on. With 10 % one line could be seen on the ground of the greenhouse.
 
 In five landscapes at most 2.3 % of the points differ by more than 3 of 255, and none by more than 13. Very close up, the mossy forest and the stone circle are drawn 4 to 10 % quicker on the owner's Mac.
+
+## A press just beside the ground belongs to the tool
+
+With a brush, the spoon or the rake in hand, a press that misses the ground by up to 24 pixels begins at the nearest ground (`findNear` in `src/app/soilTool.ts`). Lines in the sand look best when they run in from the edge, and a stroke begun there used to turn the jar, which loses both the stroke and the view. Further out a drag still turns the jar.

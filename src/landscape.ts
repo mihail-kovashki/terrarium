@@ -1,3 +1,4 @@
+import type { Climate as Comes } from "./sim/finds";
 import { layArt, type SandArt } from "./sim/sandArt";
 import type { FishKind } from "./sim/shapes/fish";
 import type { Feature } from "./sim/terrain";
@@ -82,6 +83,8 @@ export interface Landscape {
   filter?: string;
   /** What kind of year passes there. Left out where a season would be wrong, as in a cave, under water or where it is always winter. As it was made, it is summer. */
   seasons?: Climate;
+  /** What comes by itself, when it is not what the group and the ground say. */
+  comes?: Comes;
   /** How plants move, from 0 for still. A light breeze when left out. Under water it is slower and wider. */
   wind?: { strength: number; pace?: number };
   /** Everything looks folded from paper: flat faces, plain colours and no shine. */
@@ -196,7 +199,7 @@ export const LANDSCAPES: ReadonlyMap<string, Landscape> = new Map(
   Object.entries(files).map(([path, file]) => [path.slice("./landscapes/".length, -".ts".length), file.default]),
 );
 
-export const FIRST_LANDSCAPE = "mossy-forest";
+export { FIRST_LANDSCAPE } from "./firstLandscape";
 /** How a jar shows whose landscape this version does not know. It stays the same when another one comes first. */
 const UNKNOWN = "forest";
 

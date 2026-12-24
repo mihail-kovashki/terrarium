@@ -44,8 +44,8 @@ export function createFullSizeView() {
           group.add(mesh);
         });
       }
-      const { x, z, turn, scale, lift } = item;
-      const place = [x, z, turn, scale, lift, water].join();
+      const { x, z, turn, scale, tilt, lift } = item;
+      const place = [x, z, turn, scale, tilt, lift, water].join();
       // The hand comes first, so the heaviest plants are laid over the ground less often than they move.
       if (place === at || performance.now() < rests) return;
       at = place;

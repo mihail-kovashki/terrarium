@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { fitsSeason, sayNews } from "../src/app/findWords";
-import { newJar } from "../src/landscape";
+import { landscapeOf, newJar, waterOf } from "../src/landscape";
 import { FINDS, live, stays, type Climate } from "../src/sim/finds";
 import { DAY_MS, grow } from "../src/sim/growth";
 import { nextItem, placeItem, reachOf } from "../src/sim/items";
 import { SEASONS, type SeasonName } from "../src/sim/season";
 import { deserialize, serialize } from "../src/sim/save";
 import { findShape } from "../src/sim/shapes/found";
+import { soilHeight } from "../src/sim/soil";
 import type { JarState } from "../src/sim/state";
 import { fromCore } from "../src/sim/vessel";
+import { standingWater } from "../src/sim/water";
 
 const ALL: Climate = Object.fromEntries(FINDS.map((name) => [name, 1]));
 
@@ -19,6 +21,7 @@ function planted(seed = 5): JarState {
   put("fern", 0.5, 0.2);
   put("saguaro", -0.6, 0.2);
   put("birch", 0.1, 0.6);
+  put("pine", -0.35, -0.6);
   return jar;
 }
 
@@ -134,8 +137,27 @@ it("lets only what fits the season come by itself", () => {
   const [spring, summer, autumn, winter] = SEASONS.map(came);
   expect(summer!.what).toEqual([...FINDS].sort());
   expect(spring!.what).not.toContain("acorn");
-  expect(autumn!.what).toEqual(["acorn", "leaves", "mushrooms", "shoot", "snail"]);
+  expect(autumn!.what).toEqual(["acorn", "cone", "feather", "leaves", "mushrooms", "shell", "shoot", "snail"]);
   expect([summer!.petals, autumn!.petals]).toEqual([true, false]);
-  expect(winter!.what).toEqual(["acorn", "shoot"]);
+  expect(winter!.what).toEqual(["acorn", "cone", "feather", "shell", "shoot"]);
   expect(SEASONS.filter((season) => fitsSeason({ id: 1, did: "flowered" }, season))).toEqual(["spring", "summer", "autumn"]);
+});
+
+it("lets nothing but water plants, snails and shells come up in the water", () => {
+  const wet = new Set<string>();
+  const dry = new Set<string>();
+  for (let seed = 1; seed <= 40; seed++) {
+    const jar = newJar("lighthouse-dusk", seed, 0);
+    const water = standingWater(jar.soil, null, waterOf(landscapeOf("lighthouse-dusk")))!;
+    // One thing on the rock and one far out in the water.
+    placeItem(jar, nextItem(jar, "ornament", { x: 0.05, z: -0.2 }));
+    placeItem(jar, nextItem(jar, "ornament", { x: 0.1, z: 0.62 }));
+    for (let day = 0; day < 10; day++) {
+      jar.age += DAY_MS;
+      live(jar, { ...ALL, flowers: ["thrift"] }, water);
+    }
+    for (const { what, x, z } of jar.finds) (soilHeight(jar.soil, x, z) < water ? wet : dry).add(what);
+  }
+  expect([...wet].sort()).toEqual(["shell", "snail"]);
+  expect(dry.has("flower")).toBe(true);
 });

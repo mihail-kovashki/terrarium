@@ -8,6 +8,7 @@
  *
  * /picture.html?landscape=forest&empty&close&polar=1.2&azimuth=0.45&distance=6.4
  * &zoom=1.1 comes closer, whatever the vessel.
+ * &game=20 sees the jar from where the game shows it at first, moved up by 20 points and without its reflection.
  * &whole steps back until nothing sticks out at the top.
  * &season=2 shows it in autumn: 0 is spring, 1 is summer and 3 is winter.
  * &age=0.2 shows it at that part of its first two weeks, and &age=26 after a year.
@@ -17,6 +18,7 @@ import * as THREE from "three";
 import { PICTURED, pictured, plantAsPictured } from "./app/planting";
 import { landscapeOf, newJar, vesselOf, waterOf } from "./landscape";
 import { createAir } from "./render/air";
+import { createOrbitCamera } from "./render/camera";
 import { atHour } from "./render/daylight";
 import { groundHeight } from "./sim/ground";
 import { createFish } from "./render/fish";
@@ -71,7 +73,9 @@ const soil = createSoilView(state.soil);
 soil.lay(state.layers, state.lines, state.furrows);
 soil.tread(state.trails, state.age);
 soil.dress(landscape);
-const air = createAir(state.soil);
+const air = createAir(state.soil, params.has("game"));
+// In the game the reflection in water comes a little after the jar, so it is not in this picture.
+if (params.has("game")) renderer.compileAsync = () => new Promise(() => {});
 air.dress(day?.look ?? landscape);
 dressItems(landscape, vessel);
 setRain(landscape.rain ?? 0);
@@ -138,6 +142,15 @@ camera.position
   )
   .add(target);
 camera.lookAt(target);
+// &game sees the jar from where the game shows it at first.
+if (params.has("game")) {
+  const orbit = createOrbitCamera(canvas, vessel.view, vessel);
+  orbit.fit(window.innerWidth / window.innerHeight);
+  // Moved up by so many points, as the game does to make room for its tools.
+  orbit.raise(Number(params.get("game")));
+  orbit.step(9);
+  camera.copy(orbit.camera);
+}
 if (params.has("whole")) {
   const tallest = new THREE.Vector3(0, new THREE.Box3().setFromObject(items.group).max.y, 0);
   camera.updateMatrixWorld();

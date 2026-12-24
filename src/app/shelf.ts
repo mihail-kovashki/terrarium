@@ -11,12 +11,14 @@ import { catchUp, DAY_MS } from "../sim/growth";
 import { serialize } from "../sim/save";
 import type { JarState } from "../sim/state";
 import { ageOf } from "./age";
+import { download, share, sharesPictures } from "./download";
 import { createGlows, darkAt, lowSunAt, NIGHT_HOUR, NO_GLOWS, readGlows, type Glows } from "./evening";
 import { nameOfJar, renameJar } from "./names";
 import type { Shelved } from "./storage";
 import { keep, readKeptJson } from "./kept";
 import { askCalm } from "../render/calm";
 import { rememberedSeason } from "./seasonControl";
+import { drawShelf, wallpaperSize } from "./shelfPicture";
 import { allTrees } from "./trees";
 
 interface Options {
@@ -85,9 +87,14 @@ interface Card {
   /** Lies over the other one, and shows as much as it is night. */
   atNight: HTMLImageElement;
   place: Place;
+  /** What it is called on its label now. */
+  name(): string;
+  /** What glows in it, once its picture at night is there. */
+  glows: Glows;
 }
 /** One of the two pictures of a thing. */
 interface Shot {
+  card: Card;
   place: Place;
   image: HTMLImageElement;
   key: string;
@@ -133,8 +140,9 @@ export function createShelf(options: Options) {
     image.classList.add("there", "stand-in");
   };
 
-  const showPicture = ({ image, night, place }: Shot, blob: Blob, glows: Glows) => {
+  const showPicture = ({ card, image, night, place }: Shot, blob: Blob, glows: Glows) => {
     if (night) {
+      card.glows = glows;
       const both = image.parentElement!;
       const front = both.parentElement!;
       for (const old of front.parentElement!.querySelectorAll("i")) old.remove();
@@ -168,10 +176,13 @@ export function createShelf(options: Options) {
     if (kept) void caches.delete(OLD_PICTURES).catch(() => undefined);
     // At night nobody needs a new picture by day, but an old one is good until the light has fallen.
     const dark = darkness();
-    const shots = cards.flatMap(({ place, image, atNight }): Shot[] => [
-      ...(dark > 0 ? [{ place, image: atNight, key: nightKey(place.key), night: true }] : []),
-      { place, image, key: place.key, night: false },
-    ]);
+    const shots = cards.flatMap((card): Shot[] => {
+      const { place, image, atNight } = card;
+      return [
+        ...(dark > 0 ? [{ card, place, image: atNight, key: nightKey(place.key), night: true }] : []),
+        { card, place, image, key: place.key, night: false },
+      ];
+    });
     const wanting: Shot[] = [];
     for (const shot of shots) {
       const { key } = shot;
@@ -209,6 +220,7 @@ export function createShelf(options: Options) {
         showStandIn(image, place.standIn);
       }
     }
+    if (options.hour && mine === visit) saver.hidden = false;
     // Pictures of how jars used to look are no longer needed.
     const current = new Set(cards.flatMap(({ place: { key } }) => [key, nightKey(key)]).map((key) => new URL(key, window.location.href).href));
     for (const { url } of (await kept?.keys().catch(() => [])) ?? []) {
@@ -315,7 +327,7 @@ export function createShelf(options: Options) {
     age.textContent = place.age;
     tag.append(name, age);
     card.append(button, tag);
-    return { card, image, atNight, place };
+    return { card, image, atNight, place, name: () => name.value.trim() || label, glows: NO_GLOWS };
   };
 
   /** A free place, where something new can begin. */
@@ -369,6 +381,39 @@ export function createShelf(options: Options) {
     if (target === page && propertyName === "--dark") settle();
   });
   let clock = 0;
+  let standing: readonly Card[] = [];
+  /** The picture of the shelf, when it only waits for another press to be sent. */
+  let ready: File | undefined;
+  /** All of the shelf as it stands, for a wallpaper or for somebody. What could not be drawn is left out. */
+  const savePicture = async () => {
+    const there = (image: HTMLImageElement) => (image.classList.contains("there") && !image.classList.contains("stand-in") ? image : undefined);
+    const things = standing
+      .map(({ place, image, atNight, name, glows }) => ({ name: name(), age: place.age, day: there(image), night: there(atNight), ...glows }))
+      .filter(({ day, night }) => day ?? night);
+    const lowSun = lowSunAt(options.hour?.() ?? 12);
+    const picture = drawShelf(things, { dark: darkness(), lowSun }, ...wallpaperSize(window.screen, window.devicePixelRatio));
+    const blob = await new Promise<Blob | null>((done) => picture.toBlob(done, "image/jpeg", 0.93));
+    if (!blob) throw new Error("the picture is empty");
+    return new File([blob], "Your shelf.jpg", { type: "image/jpeg" });
+  };
+  const saver = document.querySelector<HTMLButtonElement>("#shelf-save")!;
+  saver.addEventListener("click", async () => {
+    saver.disabled = true;
+    message.textContent = "";
+    try {
+      const file = ready ?? (await savePicture());
+      ready = undefined;
+      if (!sharesPictures(file)) download(file.name, file);
+      else if ((await share(file)) !== "open") {
+        ready = file;
+        message.textContent = "Your picture is ready. Press once more to send it.";
+      }
+    } catch (error) {
+      console.warn("The shelf could not be saved as a picture", error);
+      message.textContent = "The picture could not be made.";
+    }
+    saver.disabled = false;
+  });
   const show = (next: boolean) => {
     if (next === open) return;
     if (next) options.opening();
@@ -377,11 +422,14 @@ export function createShelf(options: Options) {
     page.hidden = !open;
     document.body.classList.toggle("shelving", open);
     window.clearInterval(clock);
+    saver.hidden = true;
+    ready = undefined;
     if (!open) {
       portraits?.rest();
       void treePortraits?.then((drawing) => drawing.rest(), () => undefined);
       portraits = treePortraits = undefined;
       list.replaceChildren();
+      standing = [];
       for (const address of addresses.splice(0)) URL.revokeObjectURL(address);
       options.closed();
       return;
@@ -393,6 +441,7 @@ export function createShelf(options: Options) {
     const trees = options.hasTrees ? allTrees(Date.now()) : [];
     message.textContent = "";
     const cards = inOrder([...others, placeOfJar(options.current), ...trees.map(placeOfTree)]).map(createPlace);
+    standing = cards;
     const free = [
       createFree("A new jar", () => {
         show(false);
