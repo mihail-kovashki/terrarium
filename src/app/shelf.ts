@@ -14,6 +14,7 @@ import { ageOf } from "./age";
 import { download, share, sharesPictures } from "./download";
 import { createGlows, darkAt, lowSunAt, NIGHT_HOUR, NO_GLOWS, readGlows, type Glows } from "./evening";
 import { nameOfJar, renameJar } from "./names";
+import { outlineOf, treeOutline, wideOf } from "./shelfOutline";
 import type { Shelved } from "./storage";
 import type { Missing } from "./unread";
 import { keep, readKeptJson } from "./kept";
@@ -48,10 +49,14 @@ const ORDER_KEY = "terrarium.shelf";
 const PICTURES = "terrarium-shelf-3";
 /** Some of these show the dew of another jar. */
 const OLD_PICTURES = "terrarium-shelf-2";
+/** Of a jar that is less in sight than this, in pixels, nobody sees enough to miss it. */
+const SLIVER = 80;
 /** A quiet moment between two pictures, in milliseconds, so that the page stays quick. */
 const PAUSE = 60;
 /** Pixels to a unit on the page. The tallest vessel just fits under the next board, and all have the same scale. */
 const UNIT = 80;
+/** Trees grow, so each has the room of a large one. A tree that is wider yet leans over its neighbours' places a little. */
+const TREE_WIDE = 2.12;
 /** Whoever comes from a dark jar finds the shelf in the last light, and then it falls. */
 const LAST_LIGHT = 0.3;
 /** The light follows the clock this often, in milliseconds. */
@@ -70,8 +75,10 @@ interface Place {
   age: string;
   /** Says what the name is for. */
   names: string;
-  /** Nearly how large its picture will be, in units. */
+  /** How wide its picture will be, and nearly how high, in units. */
   size: { wide: number; high: number };
+  /** Stands there until its picture does. */
+  outline(): SVGSVGElement;
   /** Changes whenever it would look different. */
   key: string;
   /** The jar behind the shelf. */
@@ -206,10 +213,18 @@ export function createShelf(options: Options) {
       }
       if (!fresh && (shot.night || dark < 1)) wanting.push(shot);
     }
-    // What has no right picture comes first, and then those in sight.
-    const middle = window.innerHeight / 2;
-    const far = (image: HTMLImageElement) => Math.abs(image.getBoundingClientRect().top + image.clientHeight / 2 - middle);
-    wanting.sort((a, b) => Number(wrong.has(b)) - Number(wrong.has(a)) || far(a.image) - far(b.image));
+    // What has no right picture comes first, then what shows in this light, those in sight before the others, and each time from left to right and from top to bottom.
+    const outOfSight = new Set(
+      cards.filter(({ card }) => {
+        const { top, bottom } = card.getBoundingClientRect();
+        return bottom < SLIVER || top > window.innerHeight - SLIVER;
+      }),
+    );
+    // Of the two pictures of each, one hardly shows and can wait.
+    const second = ({ night }: Shot) => Number(night !== dark > 0.5);
+    const late = (shot: Shot) => [Number(!wrong.has(shot)), second(shot), Number(outOfSight.has(shot.card)), cards.indexOf(shot.card)];
+    const turns = new Map(wanting.map((shot) => [shot, late(shot)]));
+    wanting.sort((a, b) => turns.get(a)!.map((value, i) => value - turns.get(b)![i]!).find((apart) => apart !== 0) ?? 0);
     for (const shot of wanting) {
       const { place, image, key, night } = shot;
       await new Promise((done) => window.setTimeout(done, PAUSE));
@@ -239,13 +254,15 @@ export function createShelf(options: Options) {
 
   /** `shelved` is the jar as it stands on the shelf, or nothing for the one that is open. */
   const placeOfJar = (state: JarState, shelved?: Shelved): Place => {
-    const { half, rim } = state.soil.vessel;
+    const { vessel } = state.soil;
+    const { rim } = vessel;
     return {
       id: state.seed,
       label: landscapeOf(state.landscape).label,
       age: state.aside ? `${ageOf(state)}, as you had it` : ageOf(state),
       names: "Name of the jar",
-      size: { wide: 2 * (half.x + 0.5), high: rim + 0.42 },
+      size: { wide: wideOf(vessel), high: rim + 0.42 },
+      outline: () => outlineOf(vessel, UNIT),
       key: keyOf(state),
       isOpen: !shelved,
       open: () => shelved && options.take(shelved),
@@ -270,7 +287,8 @@ export function createShelf(options: Options) {
     label: TREES[tree.kind],
     age: treeAge(tree),
     names: "Name of the tree",
-    size: { wide: 1.6, high: 2 },
+    size: { wide: TREE_WIDE, high: 2 },
+    outline: () => treeOutline(TREE_WIDE, UNIT),
     key: `/shelf/tree-${tree.id}?of=${hashOf(JSON.stringify([tree.kind, tree.seed, tree.deeds, rememberedSeason(() => window.localStorage, tree.id)]))}-${Math.floor(tree.age / DAY_MS)}`,
     isOpen: false,
     open: () => void goToTree(`tree=${tree.id}`),
@@ -289,6 +307,8 @@ export function createShelf(options: Options) {
     const card = document.createElement("div");
     card.className = "shelved";
     card.dataset.id = String(id);
+    // Its place never changes, so that nothing moves to another board while the pictures come.
+    card.style.width = `${Math.ceil(size.wide * UNIT)}px`;
     const button = document.createElement("button");
     button.type = "button";
     const image = document.createElement("img");
@@ -306,6 +326,7 @@ export function createShelf(options: Options) {
       thing.append(front);
       button.append(thing);
     } else button.append(image);
+    button.append(place.outline());
     button.setAttribute("aria-label", `Open ${nameOfJar(id) || label}`);
     if (isOpen) button.setAttribute("aria-current", "true");
     button.addEventListener("click", () => {
@@ -481,7 +502,7 @@ export function createShelf(options: Options) {
     ];
     if (options.hasTrees) free.push(createFree("A new tree", (place) => (trees.length === 0 ? goToTree("") : chooseTree(place))));
     list.replaceChildren(...cards.map(({ card }) => card), ...options.missing().map(createMissing), ...free);
-    list.querySelector<HTMLElement>("[aria-current]")?.focus();
+    lookAt(list.querySelector<HTMLElement>("[aria-current]"));
     if (options.hour) {
       page.classList.remove("falling", "deep");
       light(calm.matches ? 1 : LAST_LIGHT);
@@ -494,6 +515,24 @@ export function createShelf(options: Options) {
     void refresh(cards);
   };
 
+  /** Looks at one of them, with whole boards in the window. */
+  const lookAt = (button: HTMLElement | null) => {
+    if (!button) return;
+    button.focus({ preventScroll: true });
+    list.style.paddingBottom = "";
+    page.scrollTop = 0;
+    const { bottom, height } = button.parentElement!.getBoundingClientRect();
+    const { top } = list.getBoundingClientRect();
+    if (bottom <= window.innerHeight) return;
+    const board = Math.round((bottom - top) / height) - 1;
+    const fit = Math.max(Math.floor(window.innerHeight / height), 1);
+    const first = top + (board - fit + 1) * height;
+    // Below the last board there may have to be an empty one, or the page would not go so far.
+    const short = first - (page.scrollHeight - page.clientHeight);
+    if (short > 0) list.style.paddingBottom = `${parseFloat(getComputedStyle(list).paddingBottom) + short / (height / button.parentElement!.offsetHeight)}px`;
+    page.scrollTop = first;
+  };
+
   // A browser may bring the page back as it was when a tree was taken from it.
   window.addEventListener("pageshow", ({ persisted }) => persisted && show(false));
   document.querySelector("#shelf-close")!.addEventListener("click", () => show(false));
@@ -501,7 +540,7 @@ export function createShelf(options: Options) {
   const see = (at?: number): boolean => {
     try {
       show(true);
-      if (at !== undefined) list.querySelector<HTMLElement>(`[data-id="${at}"] > button`)?.focus();
+      if (at !== undefined) lookAt(list.querySelector<HTMLElement>(`[data-id="${at}"] > button`));
       return true;
     } catch (error) {
       console.warn("The shelf could not be shown", error);
