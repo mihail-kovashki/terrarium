@@ -1,5 +1,5 @@
 import { Vector3, type Scene } from "three";
-import { landscapeOf } from "../../landscape";
+import { landscapeOf, type Landscape } from "../../landscape";
 import { askCalm } from "../../render/calm";
 import { createFindsView } from "../../render/finds";
 import type { ItemsView } from "../../render/items";
@@ -10,7 +10,7 @@ import { DAY_MS } from "../../sim/growth";
 import { createRandom, deriveSeed } from "../../sim/random";
 import type { SeasonName } from "../../sim/season";
 import type { JarState } from "../../sim/state";
-import { asTold, findNewsOf, fitsSeason, newsOf, said, sayNews } from "../findWords";
+import { asTold, findNewsOf, fitsSeason, isNews, newsOf, said, sayNews } from "../findWords";
 import type { Notice, Sight } from "../notice";
 import { NOW, RESTS, type Extra } from "./extra";
 
@@ -36,8 +36,12 @@ const CLIMATES: Record<string, Climate> = {
   Imagined: { shoot: 3, mushrooms: 2, snail: 2, flower: 1 },
 };
 const ELSEWHERE: Climate = { shoot: 1 };
+/** Where snow always lies, nothing sprouts. */
+const ALWAYS_SNOW: Climate = { acorn: 1 };
 /** Nothing of the land comes up in an aquarium. */
 const UNDER_WATER: Climate = { shoot: 3, snail: 1 };
+
+export const climateOf = ({ group, seasons, ground }: Landscape): Climate => (!seasons && ground.sound === "snow" ? ALWAYS_SNOW : CLIMATES[group] ?? ELSEWHERE);
 
 /** After less than this nobody looks for a difference. */
 const A_WHILE = DAY_MS / 6;
@@ -100,7 +104,7 @@ export function createLife({ state, items, scene, notice, waits, hand, season, l
     const grown: Grown = passed < A_WHILE ? { everything: false } : yield* whatGrew(state.items, passed, turn, (change, kind) => last.includes(newsOf(kind, change)) || !fitsSeason(change, season()));
     const { change } = grown;
     const named = createRandom(deriveSeed(state.seed, turn))() < (change || grown.everything ? WITH_PLANT : ALONE);
-    const find = named ? fresh.find((one) => !last.includes(findNewsOf(one))) : undefined;
+    const find = named ? fresh.find((one) => isNews(one, state.landscape) && !last.includes(findNewsOf(one))) : undefined;
     const line = sayNews(grown, find, state.items, away);
     if (line === undefined) return;
     const kind = state.items.find(({ id }) => id === change?.id)?.kind;
@@ -115,12 +119,12 @@ export function createLife({ state, items, scene, notice, waits, hand, season, l
       // The jar of long ago had none of this yet.
       view.group.visible = !watching;
       if (watching) return RESTS;
-      const climate = state.soil.vessel.water === undefined ? CLIMATES[landscapeOf(state.landscape).group] ?? ELSEWHERE : UNDER_WATER;
+      const climate = state.soil.vessel.water === undefined ? climateOf(landscapeOf(state.landscape)) : UNDER_WATER;
       const came = live(state, climate, items.water, lately?.(), begins, season());
       begins = false;
       view.show();
       if (came.length > 0) coming.push(...came);
-      if (came.length > 0 && !calm.matches) view.hold(came);
+      if (came.length > 0 && (!calm.matches || waits())) view.hold(came);
       const handed = hand?.(
         came.map((find) => ({
           find,

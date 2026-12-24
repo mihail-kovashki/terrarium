@@ -9,4 +9,6 @@ export default defineConfig({
   plugins: [packModels()],
   // The bonsai is an experiment with a page of its own.
   build: { rollupOptions: { input: ["index.html", "bonsai.html"] } },
+  // Growing plants takes a while on the small machines that check pull requests. This only ends what hangs.
+  test: { testTimeout: 20_000 },
 });

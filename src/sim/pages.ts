@@ -26,7 +26,8 @@ export function pagesBetween(from: number, to: number): number[] {
   return days;
 }
 
-const isBare = ({ items, layers, scatter }: JarState): boolean => items.length === 0 && layers.length === 0 && scatter.length === 0;
+/** Whether nothing was ever put into it, or everything was taken out again. */
+export const isBare = ({ items, layers, scatter }: JarState): boolean => items.length === 0 && layers.length === 0 && scatter.length === 0;
 
 const pageOf = (state: JarState, day: number, words: string, items: Item[], guessed: boolean): Page => {
   const { landscape, soil, layers, scatter, lines, furrows, water } = state;

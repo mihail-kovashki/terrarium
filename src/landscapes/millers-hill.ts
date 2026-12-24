@@ -4,6 +4,7 @@ export default {
   label: "Miller's hill",
   group: "Storybook",
   feel: "Washing day, with a good wind",
+  retired: true,
   vessel: "bowl",
   terrain: [
     { kind: "level", height: -0.06 },

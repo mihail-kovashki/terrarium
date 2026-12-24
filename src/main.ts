@@ -72,6 +72,7 @@ import { createLamps } from "./render/lamps";
 import { blow, loadModels, prepareModelsWith, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
+import { arrivalAge } from "./sim/arrival";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
 import { letAge } from "./sim/growth";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
@@ -191,6 +192,8 @@ const arrange = createArrangeTool({
   record,
   snap: precise.snap,
   plan: precise.plan,
+  arrives: tryouts.on("nursery") ? arrivalAge : undefined,
+  unfolds: () => !calm.matches,
   byHand: tryouts.on("hands"),
   pressedIn: (distance, { x, z }) => sounds.soil(distance, { tool: "spoon", on: groundAt(state, x, z) }),
   change() {
@@ -654,6 +657,13 @@ comeBack = tryouts.on("return")
             look.showLight();
           }
         : undefined,
+      picture() {
+        renderer.render(scene, orbit.camera);
+        const copy = document.createElement("canvas");
+        [copy.width, copy.height] = [canvas.width, canvas.height];
+        copy.getContext("2d")!.drawImage(canvas, 0, 0);
+        return copy;
+      },
     })
   : undefined;
 
