@@ -3,6 +3,7 @@ import type { Piece } from "./scatter";
 import type { Line } from "./lines";
 import { wipeFurrows, type Furrow } from "./rake";
 import { easeSoil, SOIL, SOIL_PRECISION, soilPoint, shapeSoil, type Soil } from "./soil";
+import { CELL } from "./vessel";
 
 /**
  * Something the player laid on the jar's own ground. Its thickness is given on
@@ -152,4 +153,11 @@ export function paint(bed: Bed, material: string, dab: Dab): Bed {
 /** What the surface is made of at one of the grid's points, or nothing where it is the jar's own ground. */
 export function surfaceAt(layers: readonly Layer[], at: number): string | undefined {
   return layers.findLast(({ thickness }) => thickness[at]! > TRACE)?.material;
+}
+
+/** What the ground is made of on top at a place. */
+export function groundAt({ soil: { vessel: { grid, half } }, layers }: Bed, x: number, z: number): string {
+  const column = Math.min(Math.max(Math.round((x + half.x) / CELL), 0), grid.columns - 1);
+  const row = Math.min(Math.max(Math.round((z + half.z) / CELL), 0), grid.rows - 1);
+  return surfaceAt(layers, row * grid.columns + column) ?? OWN_GROUND;
 }

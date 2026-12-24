@@ -4,8 +4,8 @@ import { beginFurrow, besideStones, drawTo, headingOf, type Furrow, type Spot } 
 interface Options {
   bed(): Bed;
   change(bed: Bed): void;
-  /** Called with how far it was drawn. */
-  moved(distance: number): void;
+  /** Called with how far it was drawn, and to where. */
+  moved(distance: number, to: Spot): void;
   finish(before: Bed, what: string): void;
   stones(): readonly (Spot & { radius: number })[];
   /** Leaves out the furrows that later ones have covered. */
@@ -46,7 +46,7 @@ export function createRake({ bed, change, moved, finish, stones, seen }: Options
       if (longer === furrow) return;
       stroke.furrow = longer;
       change({ ...bed(), furrows: [...before.furrows, longer] });
-      moved((longer.length - furrow.length) * 0.003);
+      moved((longer.length - furrow.length) * 0.003, { x: longer.at(-2)!, z: longer.at(-1)! });
     },
     cancel() {
       if (!stroke) return;

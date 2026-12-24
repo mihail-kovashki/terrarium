@@ -3,6 +3,7 @@ import type { ItemKind } from "../sim/items";
 import { SPECIES } from "../sim/species";
 import { createAmbience, type Ambience } from "./ambience";
 import { createSoundscape, type Soundscape } from "./soundscape";
+import { createHandSounds, strokeOf, STROKES, type Handled, type Stroke, type Touch } from "./handSounds";
 import type { Mix } from "./soundMix";
 import type { Store } from "./storage";
 import { keep, readKept } from "./kept";
@@ -24,14 +25,17 @@ const CEILING = 0.4;
 const about = (value: number, spread = 0.1) => value * (1 + (Math.random() * 2 - 1) * spread);
 
 /**
- * The game's sounds, all made in code. Nothing starts before the player has
+ * The game's sounds, made in code unless `recorded` asks for real ones of what the hand does. Nothing starts before the player has
  * touched the page, and without audio everything here quietly does nothing.
  */
-export function createSounds(getStore: () => Store) {
+export function createSounds(getStore: () => Store, recorded = false) {
   let muted = readKept(MUTE_KEY, getStore) === "true";
   let touched = false;
   let audio: { context: AudioContext; master: ReturnType<typeof createMaster> } | undefined;
   let soilBed: SoilBed | undefined;
+  /** What the bed under the hand sounds like now. */
+  let bedOf: Stroke | undefined;
+  const hand = recorded ? createHandSounds() : undefined;
   let ground: GroundSound = "soil";
   let places: readonly PlaceSound[] = [];
   /** With the experiment "sounds": how much of everything is heard, instead of `places`. */
@@ -73,6 +77,7 @@ export function createSounds(getStore: () => Store) {
 
   const prepare = () => {
     const context = new AudioContext();
+    hand?.load(context);
     return { context, master: createMaster(context) };
   };
   // The first time, the browser has to start its own sound service, and the page would
@@ -136,11 +141,30 @@ export function createSounds(getStore: () => Store) {
     );
   };
 
+  /** Moves the bed that belongs to this stroke, or starts one. */
+  const brush = (context: AudioContext, output: AudioNode, amount: number, stroke: Stroke | undefined) => {
+    const buffer = hand?.buffer;
+    const now = stroke && buffer ? stroke : undefined;
+    if (bedOf === now && soilBed?.move(amount)) return;
+    bedOf = now;
+    soilBed = createSoilBed(context, output, now && buffer ? { ...STROKES[now], buffer } : crumble(context, ground));
+    soilBed.move(amount);
+  };
+
+  /** Plays a real sound of the hand, and says whether there is one. */
+  const handled = (context: AudioContext, output: AudioNode, touch: Touch, scale: number, after = 0): boolean => {
+    if (!hand?.buffer) return false;
+    voices++;
+    playTake(context, output, hand.buffer, hand.take(touch), scale, after, () => voices--);
+    return true;
+  };
+
   return {
     /** Something came to rest on the soil. It can be asked for a little ahead, in seconds. */
     land(kind: ItemKind, scale: number, after = 0) {
       whenAwake((context, output) => {
         if (voices >= MOST_VOICES) return;
+        if (SPECIES.has(kind) && handled(context, output, "plant", scale, after)) return;
         voices++;
         playLanding(context, output, kind, scale, after, () => voices--);
       });
@@ -149,7 +173,9 @@ export function createSounds(getStore: () => Store) {
     spray() {
       whenAwake((context, output) => {
         if (context.currentTime < nextSpray || voices >= MOST_VOICES) return;
-        nextSpray = context.currentTime + 0.17;
+        // A real bottle needs the hand to pump again.
+        nextSpray = context.currentTime + (hand?.buffer ? about(0.55, 0.12) : 0.17);
+        if (handled(context, output, "spray", 1)) return;
         voices++;
         const voice = createVoice(context, output, about(0.5, 0.12), () => voices--);
         voice.noise({ start: context.currentTime, type: "highpass", frequency: about(4200, 0.1), q: 0.4, attack: 0.05, fade: 0.05, level: 0.05 });
@@ -164,13 +190,12 @@ export function createSounds(getStore: () => Store) {
       });
     },
     /** The soil moved by this much, in jar units. Call it as it moves: the sound fades when calls stop. */
-    soil(amount: number) {
-      whenAwake((context, output) => {
-        if (!soilBed?.move(amount)) {
-          soilBed = createSoilBed(context, output, ground);
-          soilBed.move(amount);
-        }
-      });
+    soil(amount: number, by?: Handled) {
+      whenAwake((context, output) => brush(context, output, amount, by && strokeOf(by, ground)));
+    },
+    /** A cloth or a finger went this far over the glass. Without recordings it is silent. */
+    wipe(amount: number) {
+      if (hand?.buffer) whenAwake((context, output) => brush(context, output, amount, "cloth"));
     },
     /** The next time the ground moves, it sounds like this. */
     setGround(sound: GroundSound = "soil") {
@@ -296,6 +321,29 @@ function playLanding(
   }
 }
 
+/** Plays one take of a recording. Larger things sound lower, and no two are quite the same. */
+function playTake(
+  context: BaseAudioContext,
+  output: AudioNode,
+  buffer: AudioBuffer,
+  { from, seconds, level }: { from: number; seconds: number; level: number },
+  scale: number,
+  after: number,
+  done: () => void,
+): void {
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.playbackRate.value = about(scale ** -0.35, 0.05);
+  const gain = context.createGain();
+  gain.gain.value = about(level * (0.8 + scale * 0.2), 0.15);
+  source.connect(gain).connect(output);
+  source.start(context.currentTime + after, from, seconds);
+  source.onended = () => {
+    gain.disconnect();
+    done();
+  };
+}
+
 /** A small round plop, with a drop falling back after it. */
 function playSplash(context: BaseAudioContext, output: AudioNode, scale: number, done = () => {}): void {
   const voice = createVoice(context, output, about(0.9, 0.12), done);
@@ -386,13 +434,34 @@ const GROUND_SOUNDS: Record<GroundSound, { rate: number; low: number; high: numb
   pebbles: { rate: 0.5, low: 700, high: 3600, level: 0.8 },
 };
 
-/** A crumble that lasts for as long as the ground keeps moving. */
-function createSoilBed(context: BaseAudioContext, output: AudioNode, ground: GroundSound = "soil") {
+/** What a bed is made of. With a part of a recording, that part goes round. */
+interface BedSound {
+  buffer: AudioBuffer;
+  rate?: number;
+  from?: number;
+  to?: number;
+  low: number;
+  high: number;
+  level: number;
+  lively: number;
+  hold?: number;
+  fade: number;
+}
+
+const crumble = (context: BaseAudioContext, ground: GroundSound): BedSound => {
   const sound = GROUND_SOUNDS[ground];
+  return { ...sound, level: SOIL_LEVEL * sound.level, buffer: crumbsFor(context), lively: LIVELY, fade: SOIL_FADE };
+};
+
+/** A sound that lasts for as long as the hand keeps moving. */
+function createSoilBed(context: BaseAudioContext, output: AudioNode, sound: BedSound) {
+  const { from = 0, to = sound.buffer.duration, lively, hold = SOIL_HOLD, fade } = sound;
   const source = context.createBufferSource();
-  source.buffer = crumbsFor(context);
+  source.buffer = sound.buffer;
   source.loop = true;
-  source.playbackRate.value = about(sound.rate, 0.12);
+  source.loopStart = from;
+  source.loopEnd = to;
+  source.playbackRate.value = about(sound.rate ?? 1, sound.rate ? 0.12 : 0.05);
   const filter = context.createBiquadFilter();
   filter.type = "lowpass";
   filter.frequency.value = sound.high;
@@ -402,7 +471,7 @@ function createSoilBed(context: BaseAudioContext, output: AudioNode, ground: Gro
   const gain = context.createGain();
   gain.gain.value = 0;
   source.connect(filter).connect(body).connect(gain).connect(output);
-  source.start(0, Math.random() * source.buffer.duration);
+  source.start(0, from + Math.random() * (to - from));
   source.onended = () => gain.disconnect();
 
   let last = context.currentTime - 0.1;
@@ -414,13 +483,16 @@ function createSoilBed(context: BaseAudioContext, output: AudioNode, ground: Gro
       const now = context.currentTime;
       if (now >= end) return false;
       // Pointer events come unevenly, so the speed is evened out over a few of them.
-      const seconds = Math.min(Math.max(now - last, 1 / 120), 0.1);
+      const seconds = Math.min(Math.max(now - last, 1 / 120), Math.max(hold, 0.1));
       last = now;
       speed += (Math.abs(amount) / seconds - speed) * (1 - Math.exp(-seconds / 0.04));
       gain.gain.cancelScheduledValues(now);
-      gain.gain.setTargetAtTime(SOIL_LEVEL * sound.level * (1 - Math.exp(-speed / LIVELY)), now, 0.04);
-      gain.gain.setTargetAtTime(0, now + SOIL_HOLD, SOIL_FADE);
-      end = now + SOIL_HOLD + SOIL_FADE * 7;
+      const share = 1 - Math.exp(-speed / lively);
+      gain.gain.setTargetAtTime(sound.level * share, now, 0.04);
+      gain.gain.setTargetAtTime(0, now + hold, fade);
+      // A recording is duller under a slow hand, as it is in life.
+      if (sound.rate === undefined) filter.frequency.setTargetAtTime(sound.high * (0.4 + 0.6 * share), now, 0.06);
+      end = now + hold + fade * 7;
       source.stop(end);
       return true;
     },

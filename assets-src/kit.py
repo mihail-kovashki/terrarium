@@ -180,7 +180,8 @@ def paint(high):
     high.data.materials.append(material)
 
 
-def bake(high, low, texture, roughness, cage):
+def bake(high, low, texture, roughness, cage, shine=None):
+    """`shine` is the size of a texture for the roughness, for a model that has one for each vertex (see `roughened`)."""
     scene = bpy.context.scene
     material, nodes, links, shader = new_material("detailed")
     source = nodes.new("ShaderNodeVertexColor")
@@ -228,6 +229,33 @@ def bake(high, low, texture, roughness, cage):
     nodes.remove(images["AO"][1])
     shader.inputs["Roughness"].default_value = roughness
     shader.inputs["Metallic"].default_value = 0
+    if not shine:
+        return
+
+    # The same once more for the roughness. The file keeps it in green, and metal, of which there is none, in blue.
+    detailed = high.data.materials[-1].node_tree
+    value = detailed.nodes.new("ShaderNodeAttribute")
+    value.attribute_name = "roughness"
+    detailed.links.new(value.outputs["Fac"], next(n for n in detailed.nodes if n.type == "EMISSION").inputs["Color"])
+    image = bpy.data.images.new("roughness", shine, shine, float_buffer=True)
+    image.colorspace_settings.name = "Non-Color"
+    node = nodes.new("ShaderNodeTexImage")
+    node.image = image
+    nodes.active = node
+    scene.cycles.samples = 4
+    only(low)
+    high.select_set(True)
+    bpy.ops.object.bake(type="EMIT", use_selected_to_active=True, cage_extrusion=cage, max_ray_distance=cage * 2.67, margin=6)
+    baked = read(image)
+    final = bpy.data.images.new(f"{low.name}-roughness", shine, shine)
+    final.colorspace_settings.name = "Non-Color"
+    final.pixels[:] = np.c_[np.ones(len(baked)), np.clip(baked[:, 0], 0.05, 1), np.zeros(len(baked)), np.ones(len(baked))].ravel().tolist()
+    final.pack()
+    node.image = final
+    apart = nodes.new("ShaderNodeSeparateColor")
+    links.new(node.outputs["Color"], apart.inputs["Color"])
+    links.new(apart.outputs["Green"], shader.inputs["Roughness"])
+    links.new(apart.outputs["Blue"], shader.inputs["Metallic"])
 
 
 def render(model, path, samples=96, away=2.0):
@@ -280,6 +308,12 @@ def coloured(mesh, colour):
     attribute.data.foreach_set("color", np.c_[colour, np.ones(len(colour))].ravel())
     mesh.shade_smooth()
     mesh.update()
+
+
+def roughened(mesh, values):
+    """How rough each vertex is, from 0 to 1. A family asks for it with "shine", the size of its texture."""
+    attribute = mesh.attributes.new("roughness", "FLOAT", "POINT")
+    attribute.data.foreach_set("value", np.asarray(values, np.float32))
 
 
 def thumbnail(model, path):
@@ -353,7 +387,7 @@ def run(families, detailed, away=2.0):
     if turns:
         set_apart(high)
     low = simplified(high, kind, family["triangles"])
-    bake(high, low, family.get("texture", 1024), family.get("roughness", 0.88), family.get("cage", 0.03))
+    bake(high, low, family.get("texture", 1024), family.get("roughness", 0.88), family.get("cage", 0.03), family.get("shine"))
     bpy.data.objects.remove(high)
     turning = split(low) if turns else None
 

@@ -22,7 +22,7 @@ const GROUPS: Record<string, string> = { rock: "rocks", wood: "wood", ornament: 
 const ORNAMENTS: Record<string, readonly string[]> = {
   garden: ["bridge", "cairn", "gate", "greenhouse", "lantern", "pot", "step", "well"],
   "buildings and ruins": ["arch", "block", "cog", "column", "lighthouse", "rail", "wall"],
-  storybook: ["barrow", "beehive", "campfire", "cottage", "door", "frog", "hedgehog", "lights", "mouse", "signpost", "swing", "tea", "tent", "washing", "weathercock", "windmill"],
+  storybook: ["barrow", "beehive", "campfire", "cottage", "door", "frog", "hedgehog", "lights", "mouse", "signpost", "swing", "tea", "tent", "tortoise", "washing", "weathercock", "windmill"],
   "sea and shore": ["boat", "coral", "paperboat", "shell", "starfish", "urchin", "whale"],
   "fossils and crystals": ["amethyst", "ammonite", "bones", "crystal", "fossil", "geode", "skull"],
 };
@@ -61,6 +61,7 @@ const ALSO: Record<string, string> = {
   "ornament-swing": "tree rope wheel play",
   "ornament-tea": "teapot cup teacup table mushroom picnic",
   "ornament-tent": "camp camping",
+  "ornament-tortoise": "character animal turtle desert",
   "ornament-wall": "stone brick",
   "ornament-washing": "laundry clothes socks",
   "ornament-weathercock": "weather vane rooster cock wind arrow",
