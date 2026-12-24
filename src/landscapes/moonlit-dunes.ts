@@ -17,6 +17,7 @@ export default {
   light: { color: "#dce6ff", strength: 4.2, from: [3.4, 2.3, -3.4] },
   fill: 0.2,
   tint: { sky: "#5e78b5", ground: "#2b3350", strength: 0.75 },
+  seasons: "desert",
   ground: {
     sound: "sand",
     color: "#c9c6c4",

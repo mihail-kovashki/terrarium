@@ -273,7 +273,6 @@ const dew = tryouts.on("dew") && vessel.water === undefined
       canvas,
       camera: orbit.camera,
       scene,
-      glass,
       items: itemsView,
       state,
       pick,
@@ -590,7 +589,7 @@ const life = tryouts.on("life") ? createLife({ state, items: itemsView, scene, o
 
 /** Tools that can be seen at work. */
 const hands = tryouts.on("hands")
-  ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, look: () => look.now, calm: () => calm.matches })
+  ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, mister, look: () => look.now, calm: () => calm.matches })
   : undefined;
 
 const extras: readonly Extra[] = [seasons, visitors, life, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);

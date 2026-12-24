@@ -31,6 +31,7 @@ export default {
   water: { level: 0.34, shallow: "#c98f56", deep: "#9a5a30", clear: 0.08 },
   brook: { path: [[0.1, -1.05], [0.04, -0.5], [0, 0.1], [0, 0.6]], width: 0.26 },
   sounds: ["drips", "stream"],
+  seasons: "tropics",
   first: ["bamboo", "monstera", "vine", "moss", "rock-limestone", "rock-river"],
   sample: [
     ["rock-limestone-tall", -0.5, -0.42, 1.7, 0.3],

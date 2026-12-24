@@ -16,6 +16,7 @@ export default {
   light: { color: "#fffaf0", strength: 3, from: [1.8, 6.5, 1.8] },
   fill: 0.8,
   tint: { sky: "#b8e2f2", ground: "#ece2c6", strength: 0.5 },
+  seasons: "tropics",
   ground: {
     sound: "sand",
     color: "#e3dac2",

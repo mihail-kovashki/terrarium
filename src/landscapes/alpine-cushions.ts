@@ -16,6 +16,7 @@ export default {
   fill: 0.7,
   tint: { sky: "#8fb8ea", ground: "#8b8a88", strength: 0.6 },
   wind: { strength: 0.9 },
+  seasons: "heights",
   ground: {
     sound: "pebbles",
     color: "#73757a",
