@@ -13,6 +13,13 @@ const SIDE = 20;
 /** As the soil, water is drawn a little wider than the inside of the glass. */
 const SPREAD = 1.03;
 const MIST_SHEETS = 15;
+/** A sheet of mist may be this dense at most before it shows as a line where it meets a stem. Denser mist takes every sheet there is. */
+const UNSEEN = 0.1;
+/** The densest a sheet can be for mist of this amount, if all of them are laid. */
+const densest = (amount: number) => Math.min(amount * 0.36, 0.95);
+/** How many sheets mist of this amount needs. */
+export const sheetsFor = (amount: number): number =>
+  Math.min(Math.max(Math.ceil((MIST_SHEETS * Math.log(1 - densest(amount))) / Math.log(1 - UNSEEN)), 5), MIST_SHEETS);
 
 /** Water, mist and tiny things in the air. They are only drawn, and move nothing in the jar. */
 export interface Air {
@@ -348,7 +355,7 @@ function createNoise(): THREE.Data3DTexture {
 
 function createMist(vessel: Vessel) {
   const group = new THREE.Group();
-  const uniforms = { mistColor: { value: new THREE.Color() }, amount: { value: 0 }, random: { value: createNoise() } };
+  const uniforms = { mistColor: { value: new THREE.Color() }, amount: { value: 0 }, /** For how many of all the sheets each one stands. */ stands: { value: 1 }, random: { value: createNoise() } };
   const material = new THREE.ShaderMaterial({
     uniforms,
     transparent: true,
@@ -369,6 +376,7 @@ function createMist(vessel: Vessel) {
     fragmentShader: /* glsl */ `
       uniform vec3 mistColor;
       uniform float amount;
+      uniform float stands;
       varying vec3 place;
       varying float rim;
       varying float thick;
@@ -383,20 +391,18 @@ function createMist(vessel: Vessel) {
         // Thick enough, it closes into a sea of cloud that reaches the glass.
         float closed = smoothstep(0.36, 0.58, amount);
         float alpha = amount * thick * mix(smoothstep(0.25, 0.75, cloud), 0.55 + 0.45 * cloud, closed) * (1.0 - smoothstep(0.8, 1.0, rim) * (1.0 - closed));
-        gl_FragColor = vec4(mistColor, alpha);
+        gl_FragColor = vec4(mistColor, stands > 1.0 ? 1.0 - pow(1.0 - min(alpha, 1.0), stands) : alpha);
         #include <colorspace_fragment>
       }`,
   });
   const steps = goAround(vessel, 64);
   let laid = "";
-  const sheets = Array.from({ length: MIST_SHEETS }, (_, i) => {
+  const sheets = Array.from({ length: MIST_SHEETS }, () => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array((steps.length + 1) * 3), 3));
     geometry.setAttribute("edge", new THREE.BufferAttribute(new Float32Array(steps.length + 1).fill(1, 1), 1));
     geometry.setIndex(steps.slice(1).flatMap((_, k) => [0, k + 1, k + 2]));
-    // Thickest at the foot, and thinning out upwards.
-    const strength = (1 - i / MIST_SHEETS) ** 1.3;
-    geometry.setAttribute("strength", new THREE.BufferAttribute(new Float32Array(geometry.attributes.position!.count).fill(strength), 1));
+    geometry.setAttribute("strength", new THREE.BufferAttribute(new Float32Array(geometry.attributes.position!.count), 1));
     const mesh = new THREE.Mesh(geometry, material);
     mesh.renderOrder = 7;
     group.add(mesh);
@@ -409,11 +415,20 @@ function createMist(vessel: Vessel) {
       if (!look) return;
       uniforms.mistColor.value.set(look.color);
       uniforms.amount.value = look.amount * 0.36;
-      const lies = [look.from, look.to].join();
+      const count = sheetsFor(look.amount);
+      uniforms.stands.value = MIST_SHEETS / count;
+      const lies = [look.from, look.to, count].join();
       if (lies === laid) return;
       laid = lies;
-      sheets.forEach(({ geometry }, i) => {
-        const y = FLOOR + look.from + ((look.to - look.from) * (i + 0.5)) / MIST_SHEETS;
+      sheets.forEach((sheet, i) => {
+        sheet.visible = i < count;
+        if (!sheet.visible) return;
+        const { geometry } = sheet;
+        const y = FLOOR + look.from + ((look.to - look.from) * (i + 0.5)) / count;
+        // Thickest at the foot, and thinning out upwards. Each stands for the middle of its share.
+        const strength = (1 - ((i + 0.5) / count - 0.5 / MIST_SHEETS)) ** 1.3;
+        (geometry.attributes.strength!.array as Float32Array).fill(strength);
+        geometry.attributes.strength!.needsUpdate = true;
         const radius = innerRadiusAt(vessel, y) * 1.01;
         const place = geometry.attributes.position!;
         place.setXYZ(0, 0, y, 0);
