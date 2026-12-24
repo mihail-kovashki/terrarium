@@ -13,7 +13,7 @@ export interface Trail {
 /** Places are kept this exactly, so that saves are short. */
 export const TRAIL_PRECISION = 1e3;
 /** How far to the side feet wear the ground, at most. */
-const REACH = 0.19;
+const REACH = 0.15;
 /** How much one walk over it does. Three or four of them make a path, and many make it bare. */
 const WALK = 0.42;
 /** The steps in which wear is put down along the way. */
@@ -42,6 +42,19 @@ export function walkTo(vessel: Vessel, trail: Trail, hand: Spot): Trail {
     places.push(round(x), round(z));
   }
   return places.length > trail.places.length ? { ...trail, places } : trail;
+}
+
+/** The place where a trail turned back the way it came, among those from `from` on, if there is one. */
+export function turnIn({ places }: Trail, from: number): number | undefined {
+  const count = places.length / 2;
+  // Two steps there and two back, so that a trembling hand turns nobody round.
+  for (let i = Math.max(from, 2); i + 2 < count; i++) {
+    const [x, z] = [places[i * 2]!, places[i * 2 + 1]!];
+    const [inX, inZ] = [x - places[i * 2 - 4]!, z - places[i * 2 - 3]!];
+    const [outX, outZ] = [places[i * 2 + 4]! - x, places[i * 2 + 5]! - z];
+    if (inX * outX + inZ * outZ < -0.5 * Math.hypot(inX, inZ) * Math.hypot(outX, outZ)) return i;
+  }
+  return undefined;
 }
 
 /** The same way with as few points as say it. */

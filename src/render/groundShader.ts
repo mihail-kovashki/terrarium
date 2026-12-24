@@ -25,6 +25,8 @@ export function createGroundUniforms() {
     earth: { value: new THREE.Color() },
     /** How much crumbs show, how fine the ground is, and how it shines. */
     grain: { value: new THREE.Vector3(0, 1, 0) },
+    /** 1 for sand and snow, which take the shape of a foot. */
+    looseGround: { value: 0 },
     /** How many of the patches there are. */
     patchCount: { value: 0 },
     patchColor: colors(PATCHES),
@@ -89,6 +91,7 @@ export function setGround(uniforms: GroundUniforms, landscape: Landscape, vessel
   uniforms.grain.value.set(ground.crumbsShow, ground.fine ?? 1, ground.gloss ?? 0);
   for (let i = 0; i < PATCHES; i++) setPatch(uniforms, i, ground.patches?.[i], paper ? 0.002 : 0.03);
   uniforms.patchCount.value = Math.min(ground.patches?.length ?? 0, PATCHES);
+  uniforms.looseGround.value = ground.sound === "sand" || ground.sound === "snow" || ground.ripples ? 1 : 0;
   const { ripples, raked, litter, cracks, pebbles } = ground;
   setLines(uniforms.ripples.value, ripples, front);
   setLines(uniforms.raked.value, raked, front);
@@ -152,6 +155,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   varying float soilTop;
   uniform vec3 crumbColor;
   uniform vec3 grain;
+  uniform float looseGround;
   uniform int patchCount;
   uniform vec3 patchColor[${PATCHES}];
   uniform vec4 patchShape[${PATCHES}];
@@ -188,6 +192,11 @@ export const GROUND_FUNCTIONS = /* glsl */ `
   /** How much feet pressed the ground here, and how much of it they left bare. */
   float pressed = 0.0;
   float bare = 0.0;
+  /** How often they went here, and whether what they went over is loose. */
+  float feet = 0.0;
+  float loose = 0.0;
+  /** The same as feet, at any place. */
+  float feetAt(vec2 at);
   uniform vec3 earth;
 
   ${SHADER_NOISE}
@@ -295,7 +304,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     // Trodden earth is closed and even, and paler where most feet go.
     if (bare > 0.0) {
       float uneven = noise3(soilPoint * 9.0 + 31.0);
-      vec3 trodden = earth * mix(1.0, grains.x, 0.75) * (0.8 + 0.3 * uneven + 0.16 * smoothstep(0.6, 0.95, pressed));
+      vec3 trodden = earth * mix(1.0, grains.x, 0.75) * (0.8 + 0.3 * uneven + 0.16 * smoothstep(0.45, 0.8, feet));
       // Small stones that feet have pressed in.
       Cell stone = nearCell(flat2 * 21.0 + 13.0);
       float there = step(hash3(vec3(stone.own, 3.3)), 0.13) * smoothstep(0.34, 0.24, stone.nearest * (1.0 + hash3(vec3(stone.own, 8.1))));
@@ -368,7 +377,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
         cover *= 1.0 - bare * (1.0 - wet) * (1.0 - 0.7 * range.w);
         vec3 patchLook = patchColor[i] * mix(0.93 + 0.14 * tufts * (1.0 - wet), 0.45 + 1.0 * tufts, fuzzy);
         // What was walked over lies flat, and gets a little yellow.
-        patchLook = mix(patchLook, patchColor[i] * vec3(1.16, 1.06, 0.86) * (0.66 + 0.5 * tufts), 0.75 * pressed * fuzzy);
+        patchLook = mix(patchLook, patchColor[i] * vec3(1.8, 1.6, 1.12) * (0.72 + 0.4 * tufts), 0.85 * pressed * fuzzy * (1.0 - 0.45 * smoothstep(0.4, 0.75, feet)));
         color = mix(color, patchLook, cover);
         groundCover = mix(max(groundCover, cover), 0.0, wet * cover);
         snowed = max(snowed * (1.0 - cover), cover * range.w);
@@ -376,6 +385,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
         groundGlow *= 1.0 - cover;
       }
     }
+    loose = max(snowed, looseGround * (1.0 - groundCover));
     if (litter.x > 0.0) {
       float where = noise3At(flat2 * 2.6, 11.0) + 0.25 * (1.0 - smoothstep(0.45, 0.75, soilPoint.y));
       // Three loose layers, each with its own cells, so that leaves lie over each other.
@@ -384,7 +394,9 @@ export const GROUND_FUNCTIONS = /* glsl */ `
         vec2 p = mat2(cos(turned), sin(turned), -sin(turned), cos(turned)) * flat2 / litter.y + float(i) * 31.0 + 60.0;
         Cell cell = nearCell(p);
         float chance = hash3(vec3(cell.own, 3.0 + float(i)));
-        if (chance > litter.x * (0.35 + 1.1 * where) * (1.0 - 0.75 * bare)) continue;
+        if (chance > litter.x * (0.35 + 1.1 * where)) continue;
+        // Feet push most leaves aside, each as a whole. Here is where its middle lies.
+        if (feet > 0.0 && chance > litter.x * (0.35 + 1.1 * where) * (1.0 - 0.8 * smoothstep(0.3, 0.6, feetAt(flat2 - cell.from * mat2(cos(turned), sin(turned), -sin(turned), cos(turned)) * litter.y)))) continue;
         float angle = hash3(vec3(cell.own, 7.0)) * 6.2831853;
         vec2 leaf = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * cell.from / 0.5;
         float edge = litter.z * (1.0 - leaf.x * leaf.x) - abs(leaf.y);

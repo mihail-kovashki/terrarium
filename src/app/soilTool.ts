@@ -60,11 +60,11 @@ const RAKING: Brush = {
 const PATH: Brush = {
   name: "path",
   label: "Path",
-  hint: "Drag to wear a path into moss and grass. Going over it again wears it deeper",
+  hint: "Drag to wear a path into moss and grass. Going over it again wears it deeper, and Shift wipes it away",
   held: false,
 };
 /** Half the width of a path that somebody just began. */
-const PATH_WIDE = 0.13;
+const PATH_WIDE = 0.1;
 /** Hand tools have a way of working of their own. */
 type ByHand = "spoon" | "rake" | "path";
 const SPOON_REACH = 0.3;
@@ -223,10 +223,12 @@ export function createSoilTool(options: Options) {
     }
   };
 
-  /** Shift smooths whatever the brush, and Alt turns raising and lowering round. */
+  /** Shift smooths whatever the brush but a path, and Alt turns raising and lowering round. */
   const brushFor = ({ shiftKey, altKey }: PointerEvent): Stroke["brush"] | undefined => {
+    // Paths are wiped by the tool that makes them, no wider than they are.
+    if (brush.name === "path") return undefined;
     if (shiftKey) return "smooth";
-    if (brush.name === "spoon" || brush.name === "rake" || brush.name === "path") return undefined;
+    if (brush.name === "spoon" || brush.name === "rake") return undefined;
     if (altKey && brush.name === "raise") return "lower";
     if (altKey && brush.name === "lower") return "raise";
     return brush.name;
@@ -358,7 +360,8 @@ export function createSoilTool(options: Options) {
         const spot = (findTool(event) ?? findNear(event))?.point;
         if (!spot) return false;
         spooning = event.pointerId;
-        tool().press({ x: spot.x, z: spot.z });
+        if (brush === PATH) treading.press({ x: spot.x, z: spot.z }, event.shiftKey);
+        else (brush === RAKING ? rake : spoon).press({ x: spot.x, z: spot.z });
         return true;
       }
       const hit = findNear(event);

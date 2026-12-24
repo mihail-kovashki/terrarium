@@ -193,12 +193,18 @@ export const POURED_FUNCTIONS = /* glsl */ `
   vec2 treadHere() {
     vec3 worn = texture2D(troddenSheet, clamp(soilPoint.xz / pouredHalf * 0.5 + 0.5, 0.0, 1.0)).rgb;
     if (worn.x < 0.004) return vec2(0.0);
-    pressed = smoothstep(0.0, 0.7, worn.x);
+    // One walk already lays everything flat.
+    pressed = smoothstep(0.06, 0.34, worn.x);
+    feet = worn.x;
     // Whole clumps hold out longer than others, and in them single blades.
     float hold = 0.46 + (noise3(soilPoint * 5.5) - 0.5) * 0.85 + (noise3(soilPoint * 17.0) - 0.5) * 0.46 + (noise3(soilPoint * 70.0) - 0.5) * 0.34;
     bare = smoothstep(-0.05, 0.075, worn.x * 0.9 - hold);
     // It only gets hollow where much was worn away.
     return worn.yz * smoothstep(0.12, 0.5, worn.x);
+  }
+
+  float feetAt(vec2 at) {
+    return texture2D(troddenSheet, clamp(at / pouredHalf * 0.5 + 0.5, 0.0, 1.0)).r;
   }
 
   /** What the rake left here: how the sand leans, how high it is, and how much of it was raked. */
@@ -309,8 +315,20 @@ export const colorOfLayers = (own: string) => /* glsl */ `
     diffuseColor.rgb *= 1.0 + rakedNow.w * (0.2 * rakedNow.z - 0.02);
   }
   if (pressed > 0.0) {
-    groundTilt += vec3(hollow.x, 0.0, hollow.y) * 1.7;
+    // Sand and snow slide back from an edge, and take the shape of every foot.
+    if (which >= 0 && pouredGrain[which].x < 0.5) loose = 1.0;
+    groundTilt += vec3(hollow.x, 0.0, hollow.y) * mix(1.7, 0.7, loose);
     // A little shade under the edge that still stands.
-    diffuseColor.rgb *= 1.0 - 0.9 * min(length(hollow), 0.3) * (1.0 - 0.35 * bare);
+    diffuseColor.rgb *= 1.0 - 0.9 * min(length(hollow), 0.3) * (1.0 - 0.35 * bare) * (1.0 - 0.5 * loose);
+    if (loose > 0.0) {
+      // Pushed about a little, so that no two are alike.
+      vec2 shifted = soilPoint.xz + (vec2(noise3(soilPoint * 19.0), noise3(soilPoint * 19.0 + 5.0)) - 0.5) * 0.045;
+      Cell foot = nearCell(shifted * vec2(12.0, 14.0) + 3.0);
+      float dent = smoothstep(0.38, 0.06, foot.nearest * (0.8 + 1.1 * hash3(vec3(foot.own, 4.4)))) * smoothstep(0.35, 0.9, pressed) * loose;
+      groundTilt -= vec3(foot.from.x, 0.0, foot.from.y) * 1.5 * dent;
+      // On something as bright as snow, only its bluish shade shows a hollow.
+      float bright = smoothstep(0.45, 0.8, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
+      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.88), vec3(0.9, 0.925, 0.96), bright), pressed * loose) * mix(vec3(1.0), mix(vec3(0.8), vec3(0.76, 0.82, 0.9), bright), dent);
+    }
   }
 `;

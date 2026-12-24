@@ -23,6 +23,8 @@ function ground() {
     bed: () => bed,
     allows: () => true,
     byHand: true,
+    treads: false,
+    age: () => 0,
     stones: () => [],
     change: (next) => void (bed = next as typeof bed),
     moved() {},
