@@ -661,6 +661,8 @@ At first every cut twig forked. After twelve weekly clippings that made 61,000 l
 
 A maple follows the year (`src/bonsai/year.ts`). Its shape does not know the season: every leaf carries its foot and its turn in `grain`, and the shader opens, colours and drops it. A cut on a maple remembers the season it was made in, because the season changes the answer and can be picked freely, so it can't be worked out from the age. Elms are drawn exactly as before.
 
+What the tree does about a cut that leaves almost nothing is worked out once, when the cut is made, and kept as deeds of its own (`sprout`, bonsai save version 4). Working it out from the cuts each time would have changed trees that are already kept.
+
 A tree on the shelf is drawn by `src/bonsai/portrait.ts`, which shares `src/render/cutout.ts` with the jars and is only fetched when there is a tree. Two windows may tend different trees: each saves its own tree wherever it is kept (`saveTree` in `src/app/trees.ts`), never over the other one.
 
 ## All jars in one file

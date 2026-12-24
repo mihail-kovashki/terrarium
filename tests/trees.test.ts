@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { jarsIn, packAll, treesIn, unpackBesideTree } from "../src/app/beside";
 import { sayTrees } from "../src/app/jarMenu";
 import { nameOfJar, renameJar } from "../src/app/names";
-import { allTrees, putInTray, receiveTrees, saveTree, treeInTray, treeTexts } from "../src/app/trees";
+import { allTrees, keptTree, putInTray, receiveTrees, saveTree, treeInTray, treeTexts } from "../src/app/trees";
 import { firstBonsai } from "../src/sim/bonsai/first";
 import { newBonsai, writeBonsai, type Bonsai } from "../src/sim/bonsai/keep";
 import { DAY_MS } from "../src/sim/growth";
@@ -40,6 +40,15 @@ describe("the trees a player keeps", () => {
     expect(putInTray(allTrees(DAY_MS).find(({ id }) => id === 1)!, DAY_MS)).toBe(true);
     expect(ids()).toEqual([1, 3, 2]);
     for (const { age, since } of allTrees(DAY_MS)) expect(age - since).toBe(DAY_MS);
+  });
+
+  it("come from the shelf as they were left, so that the player sees what grew", () => {
+    putInTray(tended(1), 0);
+    putInTray(tended(2), 0);
+    const { age } = keptTree(1)!;
+    expect(age).toBe(tended(1).age);
+    putInTray(keptTree(1)!, 9 * DAY_MS);
+    expect(treeInTray()).toMatchObject({ id: 1, age, lastSeen: 0 });
   });
 
   it("leave no trace when they were never touched and came today", () => {

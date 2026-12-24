@@ -33,6 +33,9 @@ export function treeInTray(): Bonsai | undefined {
   return readBonsai(readKept(TRAY_KEY) ?? "");
 }
 
+/** One of them as it was when it was last tended, so that the player can see what grew since. */
+export const keptTree = (id: number): Bonsai | undefined => readBonsai(texts().find(isTree(id)) ?? "");
+
 const texts = (): string[] => [readKept(TRAY_KEY) ?? [], readShelf()].flat();
 
 /** All of the player's trees as they are now, the one that was tended last first. */
