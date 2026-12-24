@@ -45,7 +45,7 @@ export function createNotice(orbit: OrbitCamera) {
   });
   document.querySelector("#noticed-close")!.addEventListener("click", hide);
   // Whoever has begun to do something else has read it.
-  for (const bar of document.querySelectorAll(".bar")) bar.addEventListener("pointerdown", hide);
+  for (const bar of document.querySelectorAll(".bar, .jar, .time")) bar.addEventListener("pointerdown", hide);
 
   return {
     /** Whether it is saying something. */

@@ -176,7 +176,7 @@ export function createBench({ state, ground, hasWater, away, waits, raise }: Opt
   const words = make("span");
   words.append(name, age);
   label.replaceChildren(picture, portrait, words);
-  label.title = "This jar, your other jars and the landscapes";
+  label.title = "This jar, showing it to somebody, and your other jars";
   const fresh = find("#new-jar");
   const few = make("span");
   few.className = "few";
@@ -189,16 +189,17 @@ export function createBench({ state, ground, hasWater, away, waits, raise }: Opt
   fresh.replaceChildren(few, "New jar or landscape");
   createNaming({ state, away, waits, menu: jar, renamed: refresh });
 
-  // Watching the jar grow is one more way to look at it, beside the picture and the film.
+  // Watching the jar grow is one more way to look back, beside its story. Without that, it is with the film.
   const watch = find<HTMLButtonElement>("#watch");
-  find("#photo-film").after(watch);
-  watch.addEventListener("click", () => find("#photo-done").click(), { capture: true });
+  const looksBack = !find("#remember").parentElement!.hidden;
+  find(looksBack ? "#pages-save" : "#photo-film").after(watch);
+  watch.addEventListener("click", () => find(looksBack ? "#pages-close" : "#photo-done").click(), { capture: true });
 
   // Everything that is seldom needed.
   const settings = find<HTMLDetailsElement>(".time");
   const gear = settings.querySelector("summary")!;
   gear.innerHTML = SETTINGS;
-  gear.title = document.body.classList.contains("together") ? "Sound, precise tools and keys" : "Sound, precise tools, keys, how fast it grows, and what is still being tried";
+  gear.title = document.body.classList.contains("together") ? "Sound, copies, precise tools and keys" : "Sound, copies, precise tools, keys, how fast it grows, and what is still being tried";
   gear.setAttribute("aria-label", "Settings");
   const precise = find("#precise");
   const emptied = precise.parentElement!;
@@ -211,7 +212,9 @@ export function createBench({ state, ground, hasWater, away, waits, raise }: Opt
   const pace = make("h3");
   pace.textContent = "How fast it grows";
   find("[aria-label='Speed']").prepend(pace);
-  gear.after(usual);
+  // A copy is for safety, which is no part of tending a jar.
+  const copies = find("[aria-label='Copies']");
+  gear.after(usual, copies, find("#jar-message"));
 
   // Like any menu, they close when the player turns to something else, and only one is open.
   window.addEventListener(
@@ -237,7 +240,7 @@ export function createBench({ state, ground, hasWater, away, waits, raise }: Opt
   window.addEventListener("resize", makeRoom);
   // Back from taking a picture or from the shelf.
   const turned = () => {
-    if (document.body.classList.contains("photographing")) watch.disabled = lifeOf(state.items) === undefined;
+    if (document.body.matches(".photographing, .remembering")) watch.disabled = lifeOf(state.items) === undefined;
     makeRoom();
   };
   new MutationObserver(turned).observe(document.body, { attributeFilter: ["class"] });

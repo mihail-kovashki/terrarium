@@ -155,7 +155,9 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     if (!one.story) return;
     const recent = Object.entries(toldOf(state.seed).news).filter(([, at]) => isWithin(at, AGAIN_MS));
     toldIn.keep(state.seed, { at: Date.now(), news: { ...Object.fromEntries(recent), [one.story.news]: Date.now() } } satisfies Told);
-    notice.say(one.story.line, [one.story.sight]);
+    // Whoever was taken there is looking at it already.
+    const isThere = one.leans && one.seconds >= REST_S.long + one.passes;
+    notice.say(one.story.line, isThere ? [] : [one.story.sight]);
   };
 
   /** Ends it. The view goes back to where the player stood, or stays where it is when they take it in hand. */

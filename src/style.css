@@ -395,13 +395,13 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   text-align: inherit;
 }
 
-.jar p,
+#jar-message,
 #unsaved {
   margin: 0;
   font: 400 13px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
 }
 
-.jar p:not(:empty) {
+#jar-message:not(:empty) {
   padding: 6px 12px 8px;
 }
 
@@ -431,7 +431,8 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
   cursor: pointer;
 }
 
-.jar #older-choices:not([hidden]) {
+#show-choices:not([hidden]),
+#older-choices:not([hidden]) {
   margin: 0 0 0 14px;
   padding: 0;
   border: 0;

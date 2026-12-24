@@ -466,6 +466,10 @@
   padding: 10px 14px;
 }
 
+.benched .time button[hidden] {
+  display: none;
+}
+
 .benched .time #try button {
   justify-content: center;
 }
@@ -840,4 +844,31 @@
     min-width: 44px;
     min-height: 44px;
   }
+}
+
+/* A phone has no keys, and a finger is no match for millimetres. */
+@media (max-width: 600px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
+  .benched .time :is(#precise, #view-help) {
+    display: none;
+  }
+}
+
+.benched #show-or-give::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 0 3px 9px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  rotate: 45deg;
+}
+
+.benched #show-or-give[aria-expanded="true"]::after {
+  margin-bottom: -1px;
+  rotate: 225deg;
+}
+
+.benched #jar-message {
+  max-width: 230px;
 }
