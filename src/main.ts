@@ -25,6 +25,7 @@ import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
 import { createLately } from "./app/lately";
 import { createLook } from "./app/look";
+import { createHand } from "./app/hand";
 import { createHelp } from "./app/help";
 import { createCovers } from "./app/covers";
 import { createCopyHint } from "./app/copyHint";
@@ -636,8 +637,6 @@ const hands = tryouts.on("hands")
 
 const extras: readonly Extra[] = [seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
-/** Anything the player does may change the picture, so it is drawn at every moment for this long afterwards. */
-const AFTER_INPUT_MS = 300;
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
 /** Snow, leaves and plants in the wind move for this long after the player last did something, and then rest. */
@@ -645,9 +644,7 @@ const LIVELY_MS = 60_000;
 const SETTLE_MS = 6000;
 /** Fish beat their tails, and sails turn, too quickly for fewer than 30 pictures a second. */
 const QUICK_FRAME_MS = 32;
-let touched = performance.now();
-/** When the player last did something that may change the picture. A hand that only passes over the jar changes nothing. */
-let acted = touched;
+const hand = createHand(() => ground.inHand() || arrange.carrying !== undefined, performance.now());
 /** What was lit up in the last picture. */
 let attention = itemsView.attention;
 let drawn = -Infinity;
@@ -656,10 +653,7 @@ let changedLook = true;
 /** The picture waits until the player has paused for this long. */
 const PORTRAIT_AFTER_MS = 1000;
 for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "keydown", "click", "resize", "focus"]) {
-  window.addEventListener(type, (event) => {
-    touched = performance.now();
-    if (type !== "pointermove" || (event as PointerEvent).buttons > 0 || ground.inHand() || arrange.carrying) acted = touched;
-  }, { capture: true, passive: true });
+  window.addEventListener(type, (event) => hand.did(event, performance.now()), { capture: true, passive: true });
 }
 
 // The frame around the jar is for who goes from place to place with Tab, and not for a key pressed after a click.
@@ -688,11 +682,11 @@ renderer.setAnimationLoop((now) => {
   comeBack?.step(now);
   const moving = itemsView.step(state.soil, seconds) || !!comeBack?.on;
   // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
-  const quiet = now - touched;
+  const quiet = hand.quiet(now);
   // Pointing at something lights it up, and that takes one picture.
   const noticed = itemsView.attention !== attention;
   attention = itemsView.attention;
-  const acting = now - acted <= AFTER_INPUT_MS;
+  const acting = hand.acting(now);
   const awake = calm.matches ? 0 : Math.min(Math.max((LIVELY_MS - quiet) / SETTLE_MS, 0), 1);
   drift += seconds * awake;
   const frame: Frame = { now, seconds, drift, awake, quiet, busy: shaping || moving, watching };

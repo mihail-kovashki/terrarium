@@ -594,3 +594,5 @@ Pictures a second on 2026-12-24, on the owner's Mac in headless Chromium at 60 a
 | Hot spring, pointer moving over the jar | 60 | 17 |
 | Either, pointer moving beside the jar | 60 | 15 |
 | Either, nothing moving but the wind | 15 | 15 |
+
+What follows the hand must never lag behind it. `src/app/hand.ts` holds the rule and `tests/hand.test.ts` keeps it. Counted in a browser, every frame still has its picture with a plant from the bar in hand, with the brush, the spoon, the rake and the spray, while a standing thing is dragged, and on a slider under Time.
