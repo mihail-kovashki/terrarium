@@ -34,6 +34,7 @@ import { createKeptViews } from "./app/keptViews";
 import { createPhotoMode } from "./app/photoMode";
 import { createPace } from "./app/pace";
 import { createPicker } from "./app/pointer";
+import { createPages } from "./app/pages";
 import { createShelf } from "./app/shelf";
 import { createLayerBar } from "./app/layerBar";
 import { createLayerTool } from "./app/layerTool";
@@ -426,6 +427,20 @@ document.querySelector("#see-shelf")!.addEventListener("click", () => {
   if (!shelf.see()) jarMenu.choose();
 });
 
+/** How this jar looked before, with a few words of the player's own. */
+const pages = tryouts.on("remember")
+  ? createPages({
+      renderer,
+      state,
+      opening() {
+        settle();
+        ground.shape(false);
+      },
+      closed: showLandscape,
+      changed: () => autosave.changed(),
+    })
+  : undefined;
+
 const gestures = createGestures({
   canvas,
   orbit,
@@ -503,7 +518,7 @@ createKeys({
   soilBar: groundBar,
   ground,
   mister,
-  above: [(event) => shelf.key(event), (event) => photoMode.key(event)],
+  above: [(event) => shelf.key(event), (event) => pages?.key(event) ?? false, (event) => photoMode.key(event)],
   viewKey: views.key,
   announce,
   undo: steps.by,
@@ -614,7 +629,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  if (shelf.open) return;
+  if (shelf.open || pages?.open) return;
   if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
