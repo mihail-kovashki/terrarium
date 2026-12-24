@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { addCut, newBonsai, readBonsai, takeBack, writeBonsai } from "../src/sim/bonsai/keep";
 import { bonsaiShape } from "../src/sim/bonsai/shape";
-import { beyond, growLimbs, LEAST_TRUNK, radiusAt, STARTS_AT, STEP, WIRE_STAYS, type Deed, type Limb } from "../src/sim/bonsai/tree";
+import { bendTowards } from "../src/bonsai/bend";
+import { beyond, growLimbs, LEAST_TRUNK, pointAt, radiusAt, STARTS_AT, STEP, WIRE_STAYS, type Deed, type Limb } from "../src/sim/bonsai/tree";
 import { DAY_MS } from "../src/sim/growth";
 
 const SEED = 11;
@@ -91,14 +92,53 @@ describe("a bonsai", () => {
     }
     const end = NOW + 150 * DAY_MS;
     const limbs = growLimbs(SEED, deeds, end);
-    console.info(`${deeds.length} snips, ${JSON.stringify(deeds).length} bytes, ${limbs.length} limbs, ${bonsaiShape(limbs, SEED, end).indices.length / 3} triangles`);
+    console.info(`${deeds.length} snips, ${writeBonsai({ ...newBonsai(SEED, 0), deeds }).length} bytes, ${limbs.length} limbs, ${bonsaiShape(limbs, SEED, end).indices.length / 3} triangles`);
     expect(bonsaiShape(limbs, SEED, end).indices.length / 3).toBeLessThan(60_000);
   });
 
   it("is kept by seed, age and deeds, and refuses anything else", () => {
-    const bonsai = { ...newBonsai(SEED, 5), deeds: [cut("0/1", 0.1)] };
+    const wire: Deed = { do: "wire", at: 9, limb: "0/1", turn: 0.25, rise: -0.5 };
+    const deeds = [cut("0/1/2", 0.1234, 7), cut("0/1", 0.1, 7), wire, cut("0/1~1a", 0.02, 9), cut("0/12", 0.3, 9)];
+    const bonsai = { ...newBonsai(SEED, 5), deeds };
     expect(readBonsai(writeBonsai(bonsai))).toEqual(bonsai);
-    for (const text of ["", "{}", "null", '{"version":2}', writeBonsai(bonsai).replace('"cut"', '"burn"')]) expect(readBonsai(text)).toBeUndefined();
+    // As the first version wrote it.
+    expect(readBonsai(JSON.stringify({ version: 1, ...bonsai }))).toEqual(bonsai);
+    for (const text of ["", "{}", "null", '{"version":3}', '{"version":2}', writeBonsai(bonsai).replace('"00/1"', "7"), JSON.stringify({ version: 1, ...bonsai }).replace('"cut"', '"burn"')])
+      expect(readBonsai(text), text).toBeUndefined();
+  });
+
+  it("is bent the same whether all of it is drawn anew or only the branch", () => {
+    const wire: Deed = { do: "wire", at: NOW, limb: branch.name, turn: 0.2, rise: -0.4 };
+    const whole = growLimbs(SEED, [wire], NOW);
+    const part = growLimbs(SEED, [wire], NOW, branch.name);
+    const [first, from] = [whole, part].map((limbs) => limbs.findIndex(({ name }) => name === branch.name)) as [number, number];
+    const all = bonsaiShape(whole, SEED, NOW);
+    const some = bonsaiShape(part, SEED, NOW, from, all.crown);
+    const vertex = all.starts[first * 2]!;
+    expect(all.starts[(first + part.length - from) * 2]).toBe(vertex + some.owner.length);
+    expect(some.positions).toEqual(all.positions.slice(vertex * 3, vertex * 3 + some.positions.length));
+  });
+
+  it("follows the hand slowly, thick wood slower than thin, and never away from it", () => {
+    // A screen that looks straight along z, 500 pixels for each unit.
+    const project = (x: number, y: number) => [x * 500, -y * 500] as const;
+    const reach = (limb: Limb, dx: number, dy: number, seconds: number) => {
+      const from = limb.length * 0.8;
+      const begin = project(...(pointAt(limb, from).slice(0, 2) as [number, number]));
+      let bent = { turn: 0, rise: 0 };
+      let held = limb;
+      for (let t = 0; t < seconds; t += 0.05) {
+        bent = bendTowards(bent, { limb: held, from, hand: [begin[0] + dx, begin[1] + dy], now: NOW, seconds: 0.05, project });
+        held = byName(growLimbs(SEED, [{ do: "wire", at: NOW, limb: limb.name, ...bent }], NOW, limb.name)).get(limb.name)!;
+      }
+      const end = project(...(pointAt(held, from).slice(0, 2) as [number, number]));
+      return [end[0] - begin[0], end[1] - begin[1]] as const;
+    };
+    const twig = young.filter(({ order, length }) => order === 2 && length > 0.1)[0]!;
+    expect(reach(branch, 0, 40, 0.3)[1]).toBeLessThan(25);
+    expect(reach(branch, 0, 40, 3)[1]).toBeGreaterThan(20);
+    expect(reach(twig, 0, 15, 0.3)[1] / 15).toBeGreaterThan(reach(branch, 0, 15, 0.3)[1] / 15);
+    for (const limb of young.filter(({ order, length }) => order === 1 && length > 0.15)) expect(reach(limb, 40, 0, 1)[0], limb.name).toBeGreaterThan(-1);
   });
 
   it("takes back a whole stroke at once", () => {

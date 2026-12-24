@@ -37,6 +37,8 @@ export interface Wire {
 export interface Limb {
   /** Where it comes from: "0" is the trunk, "0/3" is on its third bud, and "0/3~1a" grew where that was cut. Never changes. */
   name: string;
+  /** The seed of all that is on it and not on another limb. */
+  seed: number;
   /** Its place in the list, or -1 for the trunk. */
   parent: number;
   /** How far along its parent it starts. */
@@ -150,8 +152,14 @@ export function forwardAt({ path }: Limb, s: number): Vec3 {
   return unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
 }
 
-/** All limbs of the tree at this age, each after the one it grows on. */
-export function growLimbs(seed: number, deeds: readonly Deed[], now: number): Limb[] {
+/** Whether a limb is this one or stands on it, however far out. */
+const standsOn = (name: string, on: string): boolean => name.startsWith(on) && /^(?:$|[/~+])/.test(name.slice(on.length));
+
+/**
+ * All limbs of the tree at this age, each after the one it grows on, and all that stand on one limb right after it.
+ * With `only`, just that one, what stands on it and what it stands on.
+ */
+export function growLimbs(seed: number, deeds: readonly Deed[], now: number, only?: string): Limb[] {
   const done = new Map<string, Deed[]>();
   for (const deed of deeds) {
     if (deed.at > now) continue;
@@ -164,11 +172,13 @@ export function growLimbs(seed: number, deeds: readonly Deed[], now: number): Li
   const grow = (plan: Plan): void => {
     if (plan.born >= now) return;
     const { name, order, finer, full } = plan;
+    if (only !== undefined && !standsOn(name, only) && !standsOn(only, name)) return;
     const own = deriveSeed(seed, hash(name));
     const random = createRandom(own);
     const kind = ORDERS[order]!;
     const limb: Limb = {
       name,
+      seed: own,
       parent: plan.parent,
       foot: plan.foot,
       order,
