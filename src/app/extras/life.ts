@@ -1,12 +1,13 @@
 import type * as THREE from "three";
 import { landscapeOf } from "../../landscape";
 import { askCalm } from "../../render/calm";
-import type { OrbitCamera } from "../../render/camera";
 import { createFindsView } from "../../render/finds";
 import type { ItemsView } from "../../render/items";
 import { live, type Climate, type Find } from "../../sim/finds";
+import type { Lately } from "../../sim/draws";
 import type { JarState } from "../../sim/state";
 import { asTold, sayFinds } from "../findWords";
+import type { Notice } from "../notice";
 import { NOW, RESTS, type Extra } from "./extra";
 
 /** What may happen in each group of landscapes. */
@@ -26,17 +27,15 @@ const ELSEWHERE: Climate = { shoot: 1 };
 /** Nothing of the land comes up in an aquarium. */
 const UNDER_WATER: Climate = { shoot: 3, snail: 1 };
 
-/** The words go away by themselves after this long. */
-const READ_MS = 25_000;
-const CLOSE = 2;
-
 interface Options {
   state: JarState;
   items: ItemsView;
   scene: THREE.Scene;
-  orbit: OrbitCamera;
+  notice: Notice;
   /** Whether the plants are still growing to today. What came by itself waits for them. */
   waits(): boolean;
+  /** What the player did of late, when that and what they built decide what comes. */
+  lately?: (() => Lately) | undefined;
   /** Called when something came, so that it is saved. */
   changed(): void;
 }
@@ -45,37 +44,13 @@ interface Options {
  * The experiment "life": while nobody looks, small things come by themselves.
  * They come up as the jar is opened, and one sentence says what to look for.
  */
-export function createLife({ state, items, scene, orbit, waits, changed }: Options): Extra {
+export function createLife({ state, items, scene, notice, waits, lately, changed }: Options): Extra {
   const view = createFindsView(state, items);
   scene.add(view.group);
   const calm = askCalm();
-  const words = document.querySelector<HTMLElement>("#noticed")!;
-  const text = document.querySelector<HTMLElement>("#noticed-text")!;
-  const look = document.querySelector<HTMLButtonElement>("#noticed-show")!;
   let opened = false;
-  let fresh: readonly Find[] = [];
   /** What came and has not been shown yet. */
   const coming: Find[] = [];
-  let next = 0;
-  let timer = 0;
-
-  const hide = () => void (words.hidden = true);
-  const linger = () => {
-    window.clearTimeout(timer);
-    timer = window.setTimeout(hide, READ_MS);
-  };
-  look.addEventListener("click", () => {
-    const find = fresh[next++ % fresh.length];
-    const at = find && view.placeOf(find);
-    if (!at) return hide();
-    const azimuth = view.sideOf(find);
-    orbit.travel({ at: { x: at.x, y: at.y + 0.08, z: at.z }, distance: CLOSE, polar: 1.12, ...(azimuth === undefined ? {} : { azimuth }) });
-    look.textContent = fresh.length > 1 ? "Show the next" : "Show me";
-    linger();
-  });
-  document.querySelector("#noticed-close")!.addEventListener("click", hide);
-  // Whoever has begun to do something else has read it.
-  for (const bar of document.querySelectorAll(".bar")) bar.addEventListener("pointerdown", hide);
 
   return {
     step({ seconds, watching }) {
@@ -83,20 +58,16 @@ export function createLife({ state, items, scene, orbit, waits, changed }: Optio
       view.group.visible = !watching;
       if (watching) return RESTS;
       const climate = state.soil.vessel.water === undefined ? CLIMATES[landscapeOf(state.landscape).group] ?? ELSEWHERE : UNDER_WATER;
-      const came = live(state, climate, items.water);
+      const came = live(state, climate, items.water, lately?.());
       view.show();
       if (came.length > 0) coming.push(...came);
       if (came.length > 0 && !calm.matches) view.hold(came);
       const news = coming.length > 0 && !waits() ? coming.splice(0) : [];
       if (news.length > 0) {
-        fresh = asTold(news);
+        const fresh = asTold(news);
         if (!calm.matches) view.welcome(fresh);
-        next = 0;
-        text.textContent = sayFinds(fresh, state.items, !opened);
+        notice.say(sayFinds(fresh, state.items, !opened), fresh.map((find) => ({ at: () => view.placeOf(find), from: () => ({ azimuth: view.sideOf(find) }) })));
         opened = true;
-        look.textContent = "Show me";
-        words.hidden = false;
-        linger();
         changed();
       }
       if (coming.length === 0) opened = true;
