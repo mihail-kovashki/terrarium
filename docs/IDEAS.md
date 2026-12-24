@@ -29,6 +29,7 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 - **A shelf by the window.** All of a player's jars in a row, each alive and at its own age. With a hundred landscapes this becomes the front door of the game. Issue #41 is the first step.
 - **Photo and postcard.** Hide the interface, choose the focus and the blur, and save a picture with the jar's name and age.
 - **A film of your own jar.** Being tried behind the switch `film`: a slow turn, a day or a year in a few seconds, to keep or send.
+- **See what grew.** Being tried behind the switch `return`: after an hour or more the jar opens as it was left, and grows to today in about four seconds.
 - **Mist and touch.** Breathing on the glass, drawing on it with a finger, a spray bottle that leaves drops. Useless and lovely.
 - **Real tools.** Long tweezers, a small brush, a spoon and a rake, each with its own feel and sound. More precision for those who want it, and nothing they have to learn.
 - **Weather.** Rain on the glass, first snow, fog in the morning. Best after the day in the jar, because it uses the same light.
@@ -51,6 +52,7 @@ This was tried on 2026-12-24 by deleting each experiment's own files and looking
 | Switch | Its own files | What else to touch |
 |---|---|---|
 | `grow` | `app/watchLife.ts`, `sim/life.ts` | The button `#watch`, `.watching` in `style.css`, and `watching` in `Frame` |
+| `return` | `app/comeBack.ts` | `comeBack` in `render/items.ts` |
 | `visitors` | `app/extras/visitors.ts`, `render/visitors.ts`, `sim/shapes/creatures.ts`, `sim/visitors.ts`, `sim/walk.ts` | Nothing |
 | `day` | `app/extras/day.ts`, `app/hourControl.ts`, `render/daylight.ts`, `render/fireflies.ts`, `render/moonlight.ts` | `light` in `app/look.ts`, `light` in `render/stage.ts`, the moonlight in the ground, tufts and portraits, and `#hour`. Dew asks what time it is, and needs `hourOf` from `hourControl.ts` |
 | `seasons` | `app/extras/seasons.ts`, `app/seasonControl.ts`, `render/seasonal.ts`, `render/seasons.ts` | `bend` in `app/look.ts`, `seasons: true` in ten landscapes, `turns` in the plants and `render/shape.ts`, `ice` in `render/air.ts`, and `#season` |
@@ -59,6 +61,7 @@ This was tried on 2026-12-24 by deleting each experiment's own files and looking
 | `tank` | `sim/tank.ts` | Only the choice in `app/chooser.ts`. Keep the file and its line in `sim/vessels.ts`, or saved aquariums no longer open |
 | `water` | `app/waterControl.ts` | `hasWater` in `main.ts` and `#water-label`. The water itself stays, because landscapes with a pond and the aquarium use it. The aquarium has no level to set without this control |
 | `sounds` | `app/extras/sounds.ts`, `app/soundMix.ts`, `app/soundscape.ts` | `setMix` in `app/sound.ts`, `heard` in `app/look.ts`, and `indoors` in `landscape.ts` and in seven landscapes. The sounds that landscapes name stay, in `app/ambience.ts` |
+| `hands` | `app/extras/hands.ts`, `app/spoon.ts`, `render/handTools.ts`, `sim/spoon.ts` | `byHand` and `planting` in `app/arrangeTool.ts`, the spoon in `app/soilTool.ts` and `app/groundBar.ts`, and `gripOf` in `render/items.ts` |
 | `film` | `app/extras/film.ts`, `app/film.ts`, `app/filmBar.ts`, `app/mp4.ts` | `filmed` in `app/photoMode.ts`, `hold` in the day and the seasons, `hushed` in `app/look.ts`, and `#photo-film` with its bar. A film needs the files of `day` and `seasons` |
 | Fish, with `water` or `tank` | `app/extras/fish.ts`, `render/fish.ts`, `sim/shoal.ts` | `fish` in `landscape.ts` and in the landscapes that have it |
 

@@ -13,6 +13,7 @@ const ORDER = [
   "rocks",
   "wood",
   "garden",
+  "storybook",
   "buildings and ruins",
   "sea and shore",
   "fossils and crystals",
