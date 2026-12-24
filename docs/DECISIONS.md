@@ -446,6 +446,10 @@ Only frames that follow each other at once are counted. Snow, fish and wind are 
 
 Without graphics, or when the game's files don't arrive, the page says so (`src/app/trouble.ts`). It used to show buttons that did nothing.
 
+## Safari's players hear once about copies
+
+With the switch `copies`, a player in Safari reads one line about saving a copy, when their jar is three days old, and never again (`src/app/copyHint.ts`). It waits until nothing else is being said, which `src/app/quiet.ts` decides for every line that speaks up by itself. It doesn't suggest adding the game to the Dock, though such a web app is said to be spared from clearing: Safari [does not copy local storage](https://developer.apple.com/videos/play/wwdc2023/10120/) into it, so the player would find an empty jar there. Not tested in real Safari.
+
 ## The bench moves the controls and makes none
 
 The redesigned interface (switch `bench`) has to live beside the old one until MiKo has chosen. A second set of buttons would have to be kept in step with the first, so `src/app/bench.ts` moves the buttons and sliders of the page into its drawers, where they go on working. What is in hand is still decided by `groundTools.ts` and `arrangeTool.ts`, and the drawers only follow. The bench measures how high it is and moves the jar up to match, so the bars' own numbers for that count only without it.
@@ -489,6 +493,10 @@ At first the ageing was spread so evenly that a forest looked the same at two we
 Six kinds of flowers seed themselves in the same way: up to two smaller ones come up beside a plant in its first months (`src/sim/shapes/seedlings.ts`). They are part of its shape, so they move, turn and go with it, and trimming or cutting it takes them away. How a plant leans on a slope is still measured on the plant alone (`own`), or it would tip over when the first one appears. Tulips do not: they come from bulbs, are often planted in rows, and a full bed of them would have had more than twice as much to draw.
 
 Old moss also creeps onto the stones and logs near it. That is worked out from where things lie and how old the moss is, for each point of a stone, so it is in no save and goes when the two are moved apart. Ornaments stay clean. Trimming makes a plant young again. Wood that turns silver was left out, because wood and stones have no age in a save.
+
+## The ground is felt in plain loops
+
+While the ground is shaped, every plant near the brush is fitted to it again, point by point, and each point asks several times how high the ground is. `heightsOf` and `soilSampler` answer the same as `groundHeight` and `soilHeight`, to the last digit, but find what they need only once. They repeat the formula on purpose, and `tests/quickGround.test.ts` holds them to it. On a processor slowed to a quarter, a frame of raising the ground in a jar with 30 things takes 29 ms instead of 37. Laying only those stones again that a change can reach was tried and left out: in a full jar the brush is near most of them, and it gained nothing.
 
 ## Small things come by themselves
 

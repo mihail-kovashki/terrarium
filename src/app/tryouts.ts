@@ -36,6 +36,7 @@ export const TRYOUTS: readonly Tryout[] = [
   { name: "hands", label: "Work by hand", where: "Press and hold to plant with tweezers, and try the spoon behind Ground" },
   { name: "young", label: "Start young", where: "A new planted jar has its growing still ahead" },
   { name: "year", label: "A year in the jar", where: "Trees, ferns, moss, vines and cacti grow old, slowly, once they are two weeks old" },
+  { name: "copies", label: "A word about copies", where: "In Safari only, once, when a jar is three days old" },
   { name: "film", label: "Film", where: "Beside Save when you take a picture (P)" },
 ];
 
