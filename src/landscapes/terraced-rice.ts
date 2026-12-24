@@ -15,7 +15,7 @@ export default {
   fill: 0.66,
   tint: { sky: "#c6dcf0", ground: "#a98b58", strength: 0.5 },
   mist: { color: "#fff0d6", amount: 0.14, from: 0.4, to: 1 },
-  night: { calls: ["frogs"] },
+  night: { glow: "moons", calls: ["frogs"] },
   ground: {
     color: "#6a4f33",
     crumbs: "#9a7c55",

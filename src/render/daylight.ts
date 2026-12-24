@@ -258,7 +258,13 @@ function skyAt({ sky, night: own }: Landscape, side: number, night: number, behi
       : sun && { ...sun, size: sun.size * (1 - dusk), color: blend(sun.color, behind.low, dusk) };
   return {
     ...sky,
-    ...(horizon && { horizon: { ...horizon, color: blend(dim(horizon.color), behind.low, 0.5 * dusk) } }),
+    ...(horizon && {
+      horizon: {
+        ...horizon,
+        // Hills with houses on them stand out darker, or their windows would hang in the air.
+        color: blend(blend(dim(horizon.color), behind.low, 0.5 * dusk), "#0c1424", own?.windows ? 0.75 * dusk : 0),
+      },
+    }),
     ...(moon && { moon }),
     stars: Math.max(stars, STARS * risen),
     ...(own?.lights && risen > 0 && { lights: { ...own.lights, strength: own.lights.strength * risen } }),

@@ -153,15 +153,16 @@ export function createSky(): Sky {
           }
           if (windows > 0.0) {
             // A few houses, some close together, at different heights of the nearer hills.
-            vec2 p = vec2(turn * 90.0, 0.0);
-            float cell = wrap(floor(p.x), 90.0);
+            float p = turn * 90.0;
+            float cell = wrap(floor(p), 90.0);
             float home = hash2(vec2(cell, 31.0));
             float line = horizon.w + horizon.y * (skyline(turn, 1.0) * 0.85 - 0.13);
-            vec2 at = vec2((fract(p.x) - 0.25 - 0.5 * hash2(vec2(cell, 32.0))) / (0.16 * 90.0), rise - line + horizon.y * (0.12 + 0.4 * hash2(vec2(cell, 33.0))));
-            // Some have two windows.
-            if (home > 0.8) at.x = abs(at.x) - 0.004;
-            float near = length(at);
-            color += vec3(1.0, 0.62, 0.24) * windows * step(0.62, home) * (smoothstep(0.0032, 0.0014, near) + 0.22 * pow(max(1.0 - near / 0.016, 0.0), 2.0));
+            vec2 at = vec2((fract(p) - 0.25 - 0.5 * hash2(vec2(cell, 32.0))) / (0.16 * 90.0), rise - line + horizon.y * (0.12 + 0.4 * hash2(vec2(cell, 33.0))));
+            // Square, and some with a smaller one beside it and lower down. Two alike would be eyes.
+            vec2 one = abs(at);
+            vec2 other = abs(at - vec2(0.0075, -0.0045));
+            float lit = smoothstep(0.0034, 0.002, max(one.x * 1.25, one.y)) + 0.7 * step(0.66, home) * smoothstep(0.0025, 0.0013, max(other.x, other.y));
+            color += vec3(1.0, 0.6, 0.22) * windows * step(0.45, home) * (lit + 0.2 * pow(max(1.0 - length(at) / 0.017, 0.0), 2.0));
           }
         }
         // A pool of light behind the jar, and a little less towards the corners.
