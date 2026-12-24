@@ -68,7 +68,10 @@ function tryOut({ number, title, head }, main) {
 function isChecked({ head }, main) {
   if (git("merge-base", main, head.sha) !== main) return false;
   const runs = api(`commits/${head.sha}/check-runs?per_page=100`).check_runs;
-  return runs.some(({ name }) => name === "what") && runs.every(({ status, conclusion }) => status === "completed" && ["success", "skipped"].includes(conclusion));
+  if (!runs.some(({ name }) => name === "what")) return false;
+  // The single checks are only listed once `what` has decided on them, so the whole run has to be over.
+  const suites = api(`commits/${head.sha}/check-suites?per_page=100`).check_suites.filter(({ app }) => app.slug === "github-actions");
+  return suites.length > 0 && suites.every(({ status, conclusion }) => status === "completed" && conclusion === "success");
 }
 
 function pick() {
