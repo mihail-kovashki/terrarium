@@ -160,7 +160,7 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       const lit = day ? lamps.lights.filter(({ intensity }) => intensity > 0).map(({ position, color, intensity }) => glowAt(position, `#${color.getHexString()}`, intensity)) : [];
       const flies = day && day.fireflies > 0 ? restingFlies(state, items).map((at) => glowAt(at, "", 1)) : [];
 
-      await cutout.prepare(scene, camera);
+      await cutout.prepare(scene, camera, wanted);
       if (!wanted()) return void clear();
       // The dew is on the glass of the jar that is open, not on this one.
       const dew = dewUniforms.dewShown.value;

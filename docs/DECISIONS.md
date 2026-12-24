@@ -339,7 +339,7 @@ While it opens it is shaped anew in about 16 steps, at most one plant in a frame
 
 Nothing is new in the save, because every plant always had its own age, and plants that are already in a jar stay as they are. A jar with nothing in it no longer gets older, or its first plant would make it look three days old at once. One thing is left: if somebody takes out every plant from a jar that remembers earlier days and plants it anew, its label can say up to five days too many.
 
-Five things in an empty jar still looked like almost nothing, because young ferns and moss were as green as the ground. Behind the same switch, the leaves of a plant put in by hand are now lighter for two days, and moss a little lighter for six. The soil around it is dark and loose for a day. The view of a jar begun empty comes closer to the first things, as far as the whole jar stays in the picture, and draws back as it fills, until 14 stand in it. The view belongs to the player as soon as they move it. From version 23 a save says of each plant how old it was when it was put in, so nothing in a planted or an older jar looks different. A parcel doesn't say it, so its plants look a few days older on arrival. Letting the first plants start older was tried and left out: they were still as green as the ground, and had less left to grow by the next visit.
+Five things in an empty jar still looked like almost nothing, because young ferns and moss were as green as the ground. Behind the same switch, the leaves of a plant put in by hand are now lighter for two days, and moss a little lighter for six. The soil around it is dark and loose for a day. The view of a jar begun empty comes closer to the first things, as far as the whole jar stays in the picture, and draws back as it fills, until 14 stand in it. The view belongs to the player as soon as they move it, also after a reload, because the browser remembers how close it was brought. From version 23 a save says of each plant how old it was when it was put in, so nothing in a planted or an older jar looks different. A parcel doesn't say it, so its plants look a few days older on arrival. Letting the first plants start older was tried and left out: they were still as green as the ground, and had less left to grow by the next visit.
 
 Working on the next step of an opening plant takes three frames, one each for growing it, fitting it and showing it. No plant glides in those frames, and three at most in the others, because Windows with a slowed processor had frames over 50 ms when all of it came together.
 
@@ -841,6 +841,16 @@ A flat drag along the tray belongs to the browser, which scrolls and cancels the
 
 An empty jar has only wind and leaves. The first plant is answered by a bird, and the other animals come after it, because creatures live only where something grows. Coming back, crickets swell once while the missed nights pass: once and not with every night, since a sound that comes and goes quickly was found choppy before. A gift's cloth is heard as it slides down. Everything else that could sound stays silent on purpose. `src/app/momentSounds.ts` has them. None is waited for: a browser may keep the page silent until it is touched, and with less movement or the sound off nothing is even fetched.
 
+## A returning player sees their own jar at once
+
+With the switch `welcome`, the page keeps a small picture of the jar when it is left (`src/app/lastLook.ts`), and shows it on the next visit until the jar can be drawn. Then the two melt into each other.
+
+- It is taken from the canvas itself, 18 to 26 KB in two jars, only once the page is hidden, and that took 32 to 41 ms on the owner's Mac. Nothing is taken while a picture still stands there, a shelf or the photo mode is open, something is in the hand, or a gift is on the table.
+- It is only shown for the same jar seen from the same place, and only in a window that it fills. Otherwise the outline of a jar stands there as before.
+- It is for show. When a jar finds no room in the browser, it is the first to go.
+- The moment of coming back begins when the picture goes, and until then the jar behind it stands as it was left.
+
+On the owner's Mac on 2026-12-24 the picture was there after 0.03 s, and began to melt after 0.4 s, or after 2.1 to 2.3 s with programs the Mac had never seen. Held against the real jar, the best match was with no shift and no change of size.
 ## Faint mist takes fewer sheets
 
 Mist was always drawn in 15 sheets over the same part of the screen, however thin it was. A sheet shows as a faint line where it meets a stem or the ground, the more so the denser it is. So faint mist now takes only as many sheets as keep each of them below 7 % (`sheetsFor` in `src/render/air.ts`): 10 for the mossy forest and the stone circle, 13 for the greenhouse, and still all 15 from an amount of 0.2 on. With 10 % one line could be seen on the ground of the greenhouse.
