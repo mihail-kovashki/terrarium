@@ -41,7 +41,9 @@ export default {
     ["pine", 0.68, -0.48, 1.2],
     ["fern", -0.86, -0.06, 0.7],
     ["fern", 0.86, -0.04, 0.65],
-    ["toadstool", -0.3, 0.7, 0.5],
+    ["toadstool", -0.66, 0.56, 0.5],
     ["ornament-tent-leaf", -0.52, -0.2, 1.15, 0.7],
+    ["ornament-hedgehog-asleep", -0.34, 0.5, 1.15, 0.6],
+    ["ornament-mouse-scarf", 0.38, 0.46, 1, -0.6],
   ],
 } satisfies Landscape;
