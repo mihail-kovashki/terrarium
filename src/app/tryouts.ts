@@ -12,6 +12,7 @@ export interface Tryout {
 }
 
 export const TRYOUTS: readonly Tryout[] = [
+  { name: "return", label: "See what grew", where: "Come back after an hour or more, and watch" },
   { name: "grow", label: "Watch it grow", where: "It is in the Jar menu" },
   { name: "water", label: "Still water", where: "Set its height under Ground" },
   { name: "visitors", label: "Visitors", where: "They like a planted jar, and change by the day" },
