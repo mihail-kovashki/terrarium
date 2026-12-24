@@ -1,7 +1,10 @@
 import type { Bench } from "./ambience";
 
+/** Those that a place sounds like, named as its layers. */
+export const PLACES = ["leaves", "waves", "stream", "waterfall", "rain", "underwater"] as const;
+
 /** Sounds from outside, where nothing made in code came close. docs/ASSETS.md says where they are from. */
-export type Recording = "leaves" | "waves" | "stream" | "waterfall" | "rain" | "underwater" | "hand" | "night" | "cloth";
+export type Recording = (typeof PLACES)[number] | "hand" | "night" | "cloth";
 
 /** How long a piece is played, and how much of that it shares with the ones before and after, in seconds. */
 const [SHORTEST, LONGEST, SHARED] = [15, 24, 4];

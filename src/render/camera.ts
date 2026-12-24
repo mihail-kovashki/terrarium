@@ -36,6 +36,8 @@ export interface OrbitCamera {
   closest(): number;
   /** Moves the picture up by some pixels, to make room for a bar below. */
   raise(pixels: number): void;
+  /** Ends the way up or down at once, for a picture that is taken now. */
+  arrive(): void;
   /** Looks through a very long lens from far away, so that nothing gets smaller with distance and drawings can be measured. */
   flatten(flat: boolean): void;
   /** Circles the point it did before the picture was moved. */
@@ -142,7 +144,7 @@ export function createOrbitCamera(
   const makeRoom = (seconds: number) => {
     const { clientWidth: width, clientHeight: height } = canvas;
     const left = room.wanted - room.given;
-    if (left === 0 && camera.view?.fullWidth === width && camera.view.fullHeight === height) return false;
+    if (left === 0 && camera.view?.fullWidth === width && camera.view.fullHeight === height && camera.view.offsetY === room.given) return false;
     room.given = Math.abs(left) < 0.5 || calm.matches ? room.wanted : room.given + left * (1 - Math.exp(-9 * seconds));
     camera.setViewOffset(width, height, 0, room.given, width, height);
     return left !== 0;
@@ -225,6 +227,10 @@ export function createOrbitCamera(
       this.travel(back);
     },
     raise: (pixels) => void (room.wanted = pixels),
+    arrive() {
+      room.given = room.wanted;
+      makeRoom(0);
+    },
     step(seconds) {
       const raising = makeRoom(seconds);
       if (!trip) {
