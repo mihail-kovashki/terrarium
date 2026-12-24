@@ -44,6 +44,8 @@ const AROUND: readonly (readonly [kind: string, x: number, z: number, scale: num
   ["moss", -0.5, 0.12, 0.6],
   ["moss", 0.5, 0.16, 0.6],
 ];
+/** How far from the middle anything casts a shadow. */
+const SHADED = 2.6;
 /** Where the tree stands. */
 const FOOT = { x: -0.15, z: -0.03 };
 
@@ -56,6 +58,13 @@ export function createTrayScene(renderer: THREE.WebGLRenderer) {
     placeItem(state, item);
   }
   const { scene, dress } = createStage(renderer, TRAY);
+  // The tray needs less of the table in its shadow than a jar, so the shadows of the leaves can be finer.
+  scene.traverse((light) => {
+    if (!(light instanceof THREE.DirectionalLight) || !light.castShadow) return;
+    const { camera } = light.shadow;
+    [camera.left, camera.right, camera.bottom, camera.top] = [-SHADED, SHADED, -SHADED, SHADED];
+    camera.updateProjectionMatrix();
+  });
   dress(LOOK);
   dressItems(LOOK, TRAY);
   const soil = createSoilView(state.soil);
