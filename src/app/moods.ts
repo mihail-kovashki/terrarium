@@ -45,11 +45,11 @@ export const inMood = ({ suits }: Mood): string[] =>
 /** The twelve to begin with: each shows something the others don't, and between them they fill every round vessel. */
 export const START_HERE: readonly string[] = [
   "mossy-forest",
-  "blossom-hill",
+  "blossom-cloud",
   "red-canyon",
   "sunken-reef",
   "white-atoll",
-  "aurora-snow",
+  "aurora-camp",
   "maple-falls",
   "lighthouse-dusk",
   "mushroom-hollow",

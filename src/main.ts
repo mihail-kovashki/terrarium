@@ -56,6 +56,7 @@ import { makeExtras, readTryouts, showTryouts } from "./app/tryouts";
 import { createWaterControl } from "./app/waterControl";
 import { landscapeOf, waterOf } from "./landscape";
 import { seasonFelt } from "./render/seasons";
+import { createWelcome } from "./app/welcome";
 import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
@@ -66,7 +67,7 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
-import { blow, loadModels, setItemsWater, stirs } from "./render/shape";
+import { blow, loadModels, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
@@ -116,7 +117,7 @@ const { scene } = stage;
 const soilView = createSoilView(state.soil);
 soilView.lay(state.layers, state.lines, state.furrows);
 const itemsView = new ItemsView(state);
-const air = createAir(state.soil);
+const air = createAir(state.soil, true);
 const scatterView = createScatterView();
 const carpet = createCarpetView(vessel);
 const lamps = createLamps();
@@ -143,6 +144,8 @@ orbit.controls.addEventListener("change", () => {
 
 /** Only with the experiment "bench". It gathers the controls once all of them are there. */
 let bench: ReturnType<typeof createBench> | undefined;
+/** Only with the experiment "welcome". */
+let welcome: ReturnType<typeof createWelcome> | undefined;
 
 const soundButton = document.querySelector<HTMLButtonElement>("#sound")!;
 const hint = document.querySelector<HTMLElement>("#hint")!;
@@ -425,6 +428,7 @@ function refreshBar() {
   otherShape.hidden = !arrange.hasOthers;
   otherShape.textContent = POSES.test(arrange.carrying?.models[0] ?? "") ? "Another pose" : "Another shape";
   bench?.refresh();
+  welcome?.refresh();
 }
 
 /** Whether there is something in the jar, or on its way there. */
@@ -504,7 +508,8 @@ if (startsPlanted(state.seed)) void startPlanted();
 canvas.addEventListener(
   "pointerdown",
   (event) => {
-    if (event.button !== 0 || gestures.active) return;
+    // There a drag only turns the jar, or looking for a good view would move what stands in it.
+    if (event.button !== 0 || gestures.active || photoMode.open) return;
     const taken = precise.press(event) || mister?.press(event) || (ground.held ?? arrange).press(event);
     if (!taken) return;
     orbit.controls.enabled = false;
@@ -627,6 +632,16 @@ const notice = createNotice(orbit);
 sayKeptAside((line) => notice.say(line, []));
 const lost = arrivalTrouble();
 if (lost) notice.say(lost, []);
+if (tryouts.on("welcome")) {
+  welcome = createWelcome({
+    state,
+    others: jar.hasBefore(),
+    plant: () => void startPlanted(),
+    chooseLandscape: jarMenu.choose,
+    notice,
+    busy: () => planting || arrange.carrying !== undefined || waits(),
+  });
+}
 /** What the player has built decides who and what turns up. */
 const invites = tryouts.on("guests");
 
@@ -678,6 +693,8 @@ const hand = createHand(() => ground.inHand() || arrange.carrying !== undefined,
 /** What was lit up in the last picture. */
 let attention = itemsView.attention;
 let drawn = -Infinity;
+/** When the shadows were last worked out. */
+let shadowed = -Infinity;
 /** Whether the jar may look different from its picture in the corner of the bench. */
 let changedLook = true;
 /** The picture waits until the player has paused for this long. */
@@ -691,6 +708,8 @@ window.addEventListener("keydown", ({ key }) => void (key === "Tab" && (document
 window.addEventListener("pointerdown", () => void delete document.body.dataset.tabbing, { capture: true });
 
 // All at once, before the first picture asks for them one after the other. The browser then makes them side by side.
+// What is still to be put in the jar comes along, because one shader takes longer than all the others.
+scene.add(standIns());
 renderer.compile(scene, orbit.camera);
 
 let last = performance.now();
@@ -729,6 +748,8 @@ renderer.setAnimationLoop((now) => {
   const spreading = ripple.step(seconds);
   const stirred = look.blows && state.items.some(({ model }) => stirs(model));
   const lively = air.lively || seasons?.lively || look.rains || fish?.out || stirred || (look.blows && plantsIn(state).length > 0);
+  // Shadows stay as they are while only the camera turns or the wind blows. Whatever else moves may throw one.
+  const casting = falling || frame.busy || spreading || acting || noticed || !!fish?.out || !!seasons?.lively || stirred || wanted.some((after) => after < STILL_MS);
   if (lively && awake > 0) wanted.push(fish?.out || stirred ? QUICK_FRAME_MS : look.every);
   if (turning || falling || frame.busy || spreading || acting || noticed) wanted.push(NOW);
   if (now - drawn < Math.min(STILL_MS, ...wanted)) return;
@@ -743,7 +764,11 @@ renderer.setAnimationLoop((now) => {
   handles.follow();
   exactPanel.refresh();
   precise.follow();
+  // Once a second they are worked out anyway, for what nobody announced.
+  renderer.shadowMap.autoUpdate = casting || now - shadowed >= STILL_MS;
+  if (renderer.shadowMap.autoUpdate) shadowed = now;
   renderer.render(scene, orbit.camera);
+  renderer.shadowMap.autoUpdate = true;
   if (acting || frame.busy || turning) changedLook = true;
   else if (bench && changedLook && quiet > PORTRAIT_AFTER_MS && !ground.inHand()) {
     bench.portray(canvas, orbit.camera);
