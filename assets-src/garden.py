@@ -25,7 +25,7 @@ FAMILIES = [
     {"kind": "ornament", "look": "wall", "label": "Old wall", "shapes": ["long", "corner"], "triangles": 3400, "cage": 0.02},
     {"kind": "ornament", "look": "block", "label": "Fallen block", "shapes": ["a", "b"], "triangles": 1800, "cage": 0.015},
     {"kind": "ornament", "look": "column", "label": "Broken column", "shapes": ["standing", "fallen"], "triangles": 3400, "cage": 0.015},
-    {"kind": "ornament", "look": "cairn", "label": "Stacked stones", "shapes": ["tall", "balanced", "heap"], "triangles": 2600, "cage": 0.02},
+    {"kind": "ornament", "look": "cairn", "label": "Stacked stones", "shapes": ["tall", "balanced", "heap"], "triangles": 3200, "cage": 0.011},
     {"kind": "ornament", "look": "bridge", "label": "Little bridge", "shapes": ["stone", "planks"], "triangles": 3400, "cage": 0.014},
     {"kind": "ornament", "look": "gate", "label": "Garden gate", "shapes": ["red", "moon"], "triangles": 3400, "cage": 0.014},
     {"kind": "ornament", "look": "cottage", "label": "Tiny cottage", "shapes": ["thatched", "stump"], "triangles": 3400, "cage": 0.012},

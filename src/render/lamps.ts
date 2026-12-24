@@ -42,6 +42,10 @@ const LIT: ReadonlyMap<string, { shines: readonly Shine[]; from: Place; strength
     "ornament-cottage-stump",
     { shines: [{ shape: "round", at: [0.118, 0.198, 0.1063], size: [0.052, 0.052], turn: 0.838 }], from: [0.22, 0.17, 0.2], strength: 0.32 },
   ],
+  [
+    "ornament-windmill-stone",
+    { shines: [{ shape: "square", at: [0, 0.215, 0.1135], size: [0.036, 0.04] }], from: [0.03, 0.2, 0.25], strength: 0.32 },
+  ],
 ]);
 /** Plants that light up what stands around them, with the colour of their light and how high it sits. */
 const GLOWING: ReadonlyMap<string, { color: THREE.Color; height: number; strength: number }> = new Map([
