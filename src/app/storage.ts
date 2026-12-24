@@ -16,7 +16,7 @@ export type Store = Pick<Storage, "getItem" | "setItem"> & Partial<Pick<Storage,
 const SAME_MOMENT_MS = 1000;
 
 /** What came of putting another jar in place of this one. Only "opened" changes anything. */
-export type Swap = "opened" | "not a jar" | "newer" | "not kept";
+export type Swap = "opened" | "not a jar" | "newer" | "not kept" | "gone";
 
 /** What came of jars from a file that holds several. */
 export interface Received {
@@ -31,8 +31,8 @@ export interface Received {
 
 /** A jar on the shelf. */
 export interface Shelved {
-  /** Its place in the list, for taking it down. */
-  at: number;
+  /** The jar as it is kept, for taking it down. Its place in the list may change, because another window has the same shelf. */
+  text: string;
   state: JarState;
 }
 
@@ -62,8 +62,8 @@ export interface OpenedJar {
   older(): OlderCopy | undefined;
   /** The jars that were replaced and are kept, latest first. One that cannot be read is left out. */
   shelf(now: number): Shelved[];
-  /** Swaps this jar with one from the shelf. Reload afterwards. */
-  takeFromShelf(at: number, current: JarState, now: number): Swap;
+  /** Swaps this jar with one from the shelf, unless another window has taken that away. Reload afterwards. */
+  takeFromShelf(wanted: Shelved, current: JarState, now: number): Swap;
   /**
    * Swaps this jar with the one it replaced. This one goes to the far end of the
    * list, so going back again and again comes round to every jar. Reload afterwards.
@@ -148,10 +148,12 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
    * last one that was replaced. The order matters. Being cut short may leave a
    * jar in two places, but never in none.
    */
-  function swap(current: JarState, now: number, given?: string, at?: number): Swap {
+  function swap(current: JarState, now: number, given?: string, wanted?: Shelved): Swap {
     try {
       if (!store) return "not kept";
       const before = readBefore(store);
+      const at = wanted && before.indexOf(wanted.text);
+      if (at === -1) return "gone";
       const text = given ?? before.at(at ?? -1);
       if (text === undefined) return "not a jar";
       const next = deserialize(text, now);
@@ -230,14 +232,14 @@ export function openJar(getStore: () => Store, now: number, newSeed: number): Op
     },
     open: (text, current, now) => swap(current, now, text),
     goBack: (current, now) => swap(current, now),
-    takeFromShelf: (at, current, now) => swap(current, now, undefined, at),
+    takeFromShelf: (wanted, current, now) => swap(current, now, undefined, wanted),
     shelf(now) {
       try {
         if (!store) return [];
         return readBefore(store)
-          .flatMap((text, at) => {
+          .flatMap((text) => {
             const read = deserialize(text, now);
-            return read.ok ? [{ at, state: read.state }] : [];
+            return read.ok ? [{ text, state: read.state }] : [];
           })
           .reverse();
       } catch {

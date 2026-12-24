@@ -1,5 +1,6 @@
 import { landscapeOf, newJar } from "../landscape";
 import { serialize } from "../sim/save";
+import { atHome } from "./atHome";
 import { jarsIn, pack, packAll, treesIn, unpackBeside, unpackBesideTree } from "./beside";
 import { createChooser } from "./chooser";
 import { keepMineToo, keptBack } from "./comingBack";
@@ -7,7 +8,7 @@ import { copySaved } from "./copyHint";
 import { browserStore, keep, readKept } from "./kept";
 import { nameOfJar } from "./names";
 import { askToKeep, askToKeepQuietly } from "./keepStorage";
-import type { OpenedJar, Received, Swap } from "./storage";
+import type { OpenedJar, Received, Shelved, Swap } from "./storage";
 import { download } from "./download";
 import { receiveTrees, treeTexts } from "./trees";
 
@@ -21,6 +22,7 @@ const REFUSALS: Record<Exclude<Swap, "opened">, string> = {
   "not a jar": NOT_A_JAR,
   newer: "That jar comes from a newer version of the game, so nothing was changed.",
   "not kept": "This browser couldn't keep the jar you have now, so nothing was changed.",
+  gone: "That jar was just taken from the shelf in another window, so nothing was changed.",
 };
 
 /** The seed of a jar that is still to be planted as in its picture, once the page has opened it. */
@@ -81,7 +83,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
   olderButton.addEventListener("click", () => showOlder(!!olderChoices.hidden));
   document.querySelector("#older-open")!.addEventListener("click", () => {
     const copy = jar.older();
-    if (copy) finish(jar.open(copy.text, jar.state, Date.now()));
+    if (copy) finish(jar.open(copy.text, atHome(jar.state), Date.now()));
   });
   document.querySelector("#older-save")!.addEventListener("click", () => {
     const copy = jar.older();
@@ -118,7 +120,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
 
   saveButton.addEventListener("click", () => {
     message.textContent = "";
-    download(copyName(new Date(), nameOfJar(jar.state.seed) || landscapeOf(jar.state.landscape).label), new Blob([pack(serialize(jar.state), jar.state.seed)], { type: "application/json" }));
+    download(copyName(new Date(), nameOfJar(jar.state.seed) || landscapeOf(jar.state.landscape).label), new Blob([pack(serialize(atHome(jar.state)), jar.state.seed)], { type: "application/json" }));
     // With others on the shelf, this one alone is not all there is to lose.
     if (!hasMore()) copySaved(Date.now());
     askToKeep();
@@ -126,7 +128,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
 
   saveAllButton.addEventListener("click", () => {
     message.textContent = "";
-    download(copyName(new Date(), "terrarium all jars"), new Blob([packAll(jar.all(jar.state), treeTexts(Date.now()))], { type: "application/json" }));
+    download(copyName(new Date(), "terrarium all jars"), new Blob([packAll(jar.all(atHome(jar.state)), treeTexts(Date.now()))], { type: "application/json" }));
     copySaved(Date.now());
     askToKeep();
   });
@@ -150,7 +152,7 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
     }
     const several = jarsIn(text);
     if (several) {
-      const received = jar.receive(several, jar.state, Date.now());
+      const received = jar.receive(several, atHome(jar.state), Date.now());
       if (received) several.forEach(unpackBeside);
       const inFile = treesIn(text);
       const trees = received && receiveTrees(inFile, newSeed);
@@ -159,23 +161,23 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
       showOthers();
       return;
     }
-    const swap = jar.open(text, jar.state, Date.now());
+    const swap = jar.open(text, atHome(jar.state), Date.now());
     if (swap === "opened") unpackBeside(text);
     finish(swap);
   });
 
-  backButton.addEventListener("click", () => finish(jar.goBack(jar.state, Date.now())));
+  backButton.addEventListener("click", () => finish(jar.goBack(atHome(jar.state), Date.now())));
 
   const chooser = createChooser({
     shelf: () => jar.shelf(Date.now()),
     seeShelf,
     start(name, vessel, planted) {
       const seed = newSeed();
-      const swap = jar.open(serialize(newJar(name, seed, Date.now(), vessel, withArt())), jar.state, Date.now());
+      const swap = jar.open(serialize(newJar(name, seed, Date.now(), vessel, withArt())), atHome(jar.state), Date.now());
       if (swap === "opened" && planted) keep(TO_PLANT, String(seed), visit);
       finish(swap);
     },
-    take: (at) => finish(jar.takeFromShelf(at, jar.state, Date.now())),
+    take: (wanted) => finish(jar.takeFromShelf(wanted, atHome(jar.state), Date.now())),
     change: changeLandscape,
     current: () => jar.state.landscape,
     offersTank,
@@ -192,8 +194,8 @@ export function createJarMenu(jar: OpenedJar, stopSaving: () => void, changeLand
 
   return {
     /** Opens one of the other jars. If that is not possible, it says why. */
-    take(at: number): string | undefined {
-      const swap = jar.takeFromShelf(at, jar.state, Date.now());
+    take(wanted: Shelved): string | undefined {
+      const swap = jar.takeFromShelf(wanted, atHome(jar.state), Date.now());
       finish(swap);
       return swap === "opened" ? undefined : REFUSALS[swap];
     },

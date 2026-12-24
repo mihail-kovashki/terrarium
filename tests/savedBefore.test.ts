@@ -52,7 +52,7 @@ it("opens every one of them from the shelf, and keeps the others", () => {
     const shelved = jar.shelf(OPENED);
     expect(shelved).toHaveLength(texts.length);
     const wanted = shelved[which]!;
-    expect(jar.takeFromShelf(wanted.at, jar.state, OPENED)).toBe("opened");
+    expect(jar.takeFromShelf(wanted, jar.state, OPENED)).toBe("opened");
     const next = openJar(() => store, OPENED, 6);
     expect(serialize(next.state)).toBe(serialize(wanted.state));
     // The one that was open was never touched, so it alone may be gone.

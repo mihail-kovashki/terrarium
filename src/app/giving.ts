@@ -1,6 +1,7 @@
 import "../gift.css";
 import { MOST_LINE, MOST_NAME, plain } from "../sim/hands";
 import type { Hand } from "../sim/hands";
+import { atHome } from "./atHome";
 import { noteSent, sentHere } from "./comingBack";
 import type { Game } from "./game";
 import { whereCopiesAre } from "./jarMenu";
@@ -59,7 +60,7 @@ export function createGiving({ state, putDown, changed, whole }: Pick<Game, "sta
   /** The jar has it from the moment the link leaves this page. */
   const sent = () => {
     state.hands = hands;
-    noteSent(browserStore(), state);
+    noteSent(browserStore(), atHome(state));
     changed();
     button.textContent = title();
   };
@@ -72,8 +73,9 @@ export function createGiving({ state, putDown, changed, whole }: Pick<Game, "sta
       return;
     }
     const { handsToSend, linkFor } = parts;
-    hands = handsToSend(browserStore(), state, { name: plain(from.value, MOST_NAME), words: plain(words.value, MOST_LINE) }, mark);
-    link = linkFor({ state: { ...state, hands }, name: plain(nameOfJar(state.seed), MOST_NAME), sent: Date.now() }, whole);
+    const sends = atHome(state);
+    hands = handsToSend(browserStore(), sends, { name: plain(from.value, MOST_NAME), words: plain(words.value, MOST_LINE) }, mark);
+    link = linkFor({ state: { ...sends, hands }, name: plain(nameOfJar(state.seed), MOST_NAME), sent: Date.now() }, whole);
     send.disabled = copy.disabled = link === undefined;
     file.hidden = link !== undefined && link.length <= SHORT;
     says.textContent =
