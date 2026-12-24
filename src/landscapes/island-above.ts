@@ -7,7 +7,7 @@ export default {
   vessel: "globe",
   terrain: [
     { kind: "level", height: -0.2 },
-    { kind: "rough", height: 0.03, size: 0.5 },
+    { kind: "rough", height: 0.008, size: 0.5 },
   ],
   backdrop: { top: "#4f86cf", bottom: "#ffd2b8" },
   light: { color: "#fff2d8", strength: 3.6, from: [-3.4, 3.6, 2.2] },
