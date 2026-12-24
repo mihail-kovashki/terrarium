@@ -49,7 +49,7 @@ export const START_HERE: readonly string[] = [
   "red-canyon",
   "sunken-reef",
   "white-atoll",
-  "aurora-snow",
+  "aurora-camp",
   "maple-falls",
   "lighthouse-dusk",
   "mushroom-hollow",
