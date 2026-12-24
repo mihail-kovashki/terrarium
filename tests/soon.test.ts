@@ -3,7 +3,7 @@ import { offers } from "../src/app/offers";
 import { aheadIn, climateOf } from "../src/app/extras/life";
 import { openedWords } from "../src/app/findWords";
 import { landscapeOf, LANDSCAPES, newJar, waterOf } from "../src/landscape";
-import { isAhead, live, MOST_UNANNOUNCED, openBuds, OPENS_AFTER, promise, stays, type Climate, type Find } from "../src/sim/finds";
+import { hasFlown, isAhead, live, MOST_UNANNOUNCED, openBuds, OPENS_AFTER, promise, stays, type Climate, type Find } from "../src/sim/finds";
 import { DAY_MS, grow } from "../src/sim/growth";
 import { isPlant, nextItem, placeItem } from "../src/sim/items";
 import { createRandom } from "../src/sim/random";
@@ -173,6 +173,45 @@ describe("something on its way", () => {
     expect(findShape(find, "coral", 1)).not.toEqual(findShape(find, "rock", 1));
   });
 
+  it("lets whoever comes back meet the butterfly, however long they were away", () => {
+    const jar = planted("wildflower-meadow", 3);
+    const [stood] = jar.items;
+    for (const [hours, away] of [[8, DAY_MS], [8, 400 * DAY_MS], [1, 2 * HOUR], [8, OPENS_AFTER]] as const) {
+      const find: Find = { what: "chrysalis", plant: null, by: stood!.id, x: 0.1, z: 0.1, seed: 9, born: jar.age + hours * HOUR };
+      const { opened, jar: later } = visit({ ...jar, livedTo: jar.age, finds: [find] }, away, {});
+      expect(opened.map(place)).toEqual([place(find)]);
+      expect(opened[0]!.born).toBeGreaterThan(jar.age);
+      expect(opened[0]!.born).toBeLessThanOrEqual(later.age);
+      expect(hasFlown(opened[0]!, later.age + 4 * HOUR)).toBe(false);
+      expect(hasFlown(opened[0]!, later.age + 9 * HOUR)).toBe(true);
+      expect(stays(opened[0]!, later.age + 3 * DAY_MS)).toBe(true);
+    }
+  });
+
+  it("hangs a chrysalis on a twig that stays the same when it opens", () => {
+    const find: Find = { what: "chrysalis", plant: null, by: 1, x: 0, z: 0, seed: 9, born: 0 };
+    const [ripe, open, empty] = [budShape(find, 1), findShape(find, undefined, 1), findShape(find, undefined, 1, true)].map(({ positions }) => positions) as [Float32Array, Float32Array, Float32Array];
+    // The twig comes first in each of them.
+    expect(open.slice(0, 600)).toEqual(ripe.slice(0, 600));
+    expect(open.slice(0, empty.length)).toEqual(empty);
+    expect(open.length).toBeGreaterThan(empty.length);
+  });
+
+  it("brings a chrysalis only announced, and in the warm half of the year", () => {
+    for (const season of ["spring", "summer", "autumn", "winter"] as const) {
+      const buds = new Set<string>();
+      for (const name of ["forest", "wildflower-meadow", "blue-reef", "dry-sands"]) {
+        const climate = climateOf(landscapeOf(name));
+        expect(climate.chrysalis).toBeUndefined();
+        for (let seed = 1; seed <= 25; seed++) {
+          const find = promise(planted(name, seed), climate, waterOf(landscapeOf(name)), season);
+          if (find?.what === "chrysalis") buds.add(name);
+        }
+      }
+      expect([...buds]).toEqual(season === "spring" || season === "summer" ? ["forest", "wildflower-meadow"] : []);
+    }
+  });
+
   it("brings a crocus only where snow lies in winter", () => {
     const flowersIn = (landscape: string, season: SeasonName) => aheadIn(climateOf(landscapeOf(landscape)), landscapeOf(landscape), season).inSnow === true;
     expect([flowersIn("forest", "winter"), flowersIn("forest", "summer"), flowersIn("dry-sands", "winter"), flowersIn("pebble-beach", "winter")]).toEqual([true, false, false, false]);
@@ -200,5 +239,6 @@ describe("something on its way", () => {
     expect(say("mushrooms", "toadstool", stone.id)).toBe("the toadstools beside the stone have come right up");
     expect(say("shoot", "coral", stone.id)).toBe("the little knob beside the stone is a young branching coral now");
     expect(say("clam", null, stone.id)).toBe("the shell beside the stone has opened wide");
+    expect(say("chrysalis", null, fern.id)).toBe("the chrysalis beside the fern has opened, and a butterfly is drying its wings");
   });
 });

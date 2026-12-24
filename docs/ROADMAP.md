@@ -60,7 +60,7 @@ The table is a proposal. **Which experiments become the normal game is the owner
 | 1 | One game at the plain address | Built (#285). `WHOLE_GAME` in `src/app/release.ts` waits for the owner's yes |
 | 2 | The first minute | Built (#290, #318). Faults 2 and 3 above are left |
 | 3 | Smooth on an ordinary laptop | Being worked on, and not tried on such a laptop. If none can be found, one friend with one goes first, alone |
-| 4 | Windows, Safari and a phone, by hand | Windows is being checked. Safari was only played through its engine, and no real phone was tried. What cannot be mended gets one honest sentence in the invitation |
+| 4 | Windows, Safari and a phone, by hand | Windows is being checked. Safari was played through its engine, see [SAFARI.md](SAFARI.md) for the two minutes that are left, and no real phone was tried. What cannot be mended gets one honest sentence in the invitation |
 | 5 | Jars that cannot get lost | Built (#269, #271). Friends should hear that the address may change, because jars do not move by themselves |
 | 6 | A version for friends | `npm run freeze` is ready, see [RELEASE.md](RELEASE.md). The address needs the owner |
 | 7 | A rehearsal | Played once, as above. The five faults are played again when they are mended, and the frozen version once more in full |

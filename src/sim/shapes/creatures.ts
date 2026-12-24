@@ -329,7 +329,8 @@ function winged(seed: number, looks: typeof WINGS | typeof SUNNY): { body: Shape
   const wings = new ShapeBuilder();
   /** A wing between a front and a back edge, each given as x along the span. */
   const wing = (span: number, front: (s: number) => number, back: (s: number) => number, y: number, eye: number) => {
-    const [along, across] = [12, 9];
+    // A butterfly is looked at from close by, and shows its veins.
+    const [along, across] = looks === SUNNY ? [28, 21] : [12, 9];
     const vertices: number[] = [];
     for (let i = 0; i <= along; i++) {
       // Closer together towards the tip, where it is round.
@@ -345,6 +346,12 @@ function winged(seed: number, looks: typeof WINGS | typeof SUNNY): { body: Shape
         const spot = Math.hypot(s - 0.55, (c - 0.42) * 0.6);
         color = mix(color, edge, eye * ease(0.13, 0.07, spot));
         color = mix(color, pale, eye * ease(0.05, 0.02, spot));
+        if (looks === SUNNY) {
+          // The veins spread from the root, and pale spots stand in the dark hem between them.
+          const vein = Math.abs(((c * 6 + 0.5) % 1) - 0.5);
+          color = mix(color, edge, 0.45 * ease(0.13, 0.03, vein) * ease(0.1, 0.3, s));
+          color = mix(color, pale, 0.8 * ease(0.2, 0.34, vein) * ease(0.05, 0.02, Math.abs(wave - 0.93)));
+        }
         vertices.push(wings.vertex([x, y + 0.004 * Math.sin(s * 2.6) - 0.002 * c, z], [0, 1, 0.12], color));
       }
     }
