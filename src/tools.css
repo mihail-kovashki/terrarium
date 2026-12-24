@@ -660,6 +660,10 @@
     margin: 0;
   }
 
+  #photo .divider ~ .divider {
+    display: none;
+  }
+
   #photo button {
     padding: 8px 9px;
   }
@@ -1069,4 +1073,20 @@ body:has(#catalogue:not([hidden])) #handles {
   #ground.spooning #materials::before {
     content: "A tap adds";
   }
+}
+
+#photo [hidden] {
+  display: none;
+}
+
+/* What the picture is for stands out from how it is taken. */
+#photo:not(:has(#photo-send:not([hidden]))) #photo-save,
+#photo-send {
+  background: #6c7f58;
+  color: #fbfaf4;
+}
+
+/* How it looks stands in the first row, and what becomes of it in the second. */
+#photo .row-end {
+  flex-basis: 100%;
 }

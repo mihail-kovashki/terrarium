@@ -98,7 +98,7 @@ export function createPhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
     const raised = from.view?.enabled ? from.view.offsetY : 0;
     camera.setViewOffset(window.width, window.height, frame.x, frame.y + raised, frame.width, frame.height);
     // The sky is drawn flat on the screen, and has no other way to know.
-    part.set(frame.x / window.width, 1 - (frame.y + frame.height) / window.height, frame.width / window.width, frame.height / window.height);
+    part.set(frame.x / window.width, 1 - (frame.y + raised + frame.height) / window.height, frame.width / window.width, frame.height / window.height);
     camera.userData.part = part;
     from.updateMatrixWorld();
     const away = -depth.copy(focus).applyMatrix4(from.matrixWorldInverse).z;

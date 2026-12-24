@@ -623,3 +623,13 @@ On 2026-12-24 four storybook models got better looks, with outlines and heights 
 On Windows a browser hands every shader to Direct3D's compiler, which pastes in each function wherever it is used and unrolls each loop it can count. The ground's took 25 to 34 seconds there, on a first visit and on a strong computer, and nothing showed until it was done. The Mac's compiler does neither, so nobody saw it. Later visits are quick, because the browser keeps what it made.
 
 The same look comes from less text now: the surface is called from one place, the noise works out four corners at once and is asked for once with a chosen place, and loops end at a uniform. A first visit takes 3.3 to 3.8 seconds. Pictures differ in single grains, where rounding tips the other way. `tests/shaderSize.test.ts` counts what is pasted in. To time it for real, use a browser profile that is new each time.
+
+## The picture people send
+
+Photo mode opens as a postcard with the jar and everything in it fitted into the frame, because that is the picture somebody wants when they think "I want to show this". On an upright window the postcard is upright too. The last frame is remembered. A view the player has found by hand is never fitted again, until they press the frame once more. A jar seen close up isn't fitted either.
+
+While a picture is taken, the camera may leave its usual bounds, and the hour can be set with Light. Both are lent: afterwards the view and the hour are as they were, and the save knows nothing of it.
+
+Pictures are JPEG at 0.93 instead of PNG, about a tenth of the size, because they go into chats. Where the browser can share files there is Send. A browser only opens that sheet right after a press, so when the picture took too long it waits, and a second press sends it.
+
+The horizon follows the direction the camera looks in, and less so from high above. It stood at a fixed height of the window before and sank below the jar in low views. Evenings have a gold sun and a cool sky now. Both used to be warm, which made everything brown.
