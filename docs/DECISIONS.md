@@ -454,9 +454,13 @@ Only frames that follow each other at once are counted. Snow, fish and wind are 
 
 Without graphics, or when the game's files don't arrive, the page says so (`src/app/trouble.ts`). It used to show buttons that did nothing.
 
-## Safari's players hear once about copies
+## A quiet word about copies, now and then
 
-With the switch `copies`, a player in Safari reads one line about saving a copy, when their jar is three days old, and never again (`src/app/copyHint.ts`). It waits until nothing else is being said, which `src/app/quiet.ts` decides for every line that speaks up by itself. It doesn't suggest adding the game to the Dock, though such a web app is said to be spared from clearing: Safari [does not copy local storage](https://developer.apple.com/videos/play/wwdc2023/10120/) into it, so the player would find an empty jar there. Not tested in real Safari.
+Jars live in one browser alone, so with the switch `copies` one line offers to save all of them in a file (`src/app/copyHint.ts`). It speaks when there are several jars, or one that is two weeks old, and never in the first three days with the game. After that it is quiet for two weeks, and each time it is passed over the pause doubles, up to 16 weeks. After a copy of everything it is quiet for 30 days. Saving one jar doesn't count while others are on the shelf.
+
+In Safari any jar with something in it is reason enough, because Safari clears what a page has kept after seven days of use without a visit, and the line says so. It doesn't suggest adding the game to the Dock, though such a web app is said to be spared from clearing: Safari [does not copy local storage](https://developer.apple.com/videos/play/wwdc2023/10120/) into it, so the player would find an empty jar there. Not tested in real Safari.
+
+The line leaves by itself after a minute. It waits until nothing else is being said, which `src/app/quiet.ts` decides for every line that speaks up by itself.
 
 ## The bench moves the controls and makes none
 
@@ -581,6 +585,20 @@ With the switch `touch`, what the hand tools do is cut from real recordings (`do
 
 The recorded hand had strokes of its own, so `hand.py` evens them out, and the player's hand brings them back. The rake keeps most of its strokes, because an even hiss sounds like a fan. A stone keeps the sound made in code: the only recording found was a dropped brick, a short tap without weight. All of it was set by measuring and not by ear.
 
+## A bonsai is its seed, its age and what was done to it
+
+The tree behind the switch `bonsai` keeps a list of cuts and wires, each with the limb's name, the place and the tree's age. The limbs are worked out from that every time (`src/sim/bonsai/tree.ts`). Names say where a limb comes from, such as "0/3~1a", so a cut finds its limb however old the tree is. Limbs grow only at their tips and thicken by the age of their wood, not by what they carry, or a trunk would grow thin when a branch is cut.
+
+At first every cut twig forked. After twelve weekly clippings that made 61,000 limbs. Now a limb forks twice at most and fine wood simply grows again, and twenty weekly clippings end at 13,000 triangles.
 ## All jars in one file
 
 "Save all jars" writes every jar into one file, as a list of what each would be in a file of its own (`packAll` in `src/app/beside.ts`). "Open a copy" takes both kinds. Jars from such a file go on the shelf and never in place of anything: one that is here exactly like that is passed over, and one that differs is kept beside the other. Either all that can be read are kept or none, and what came from a newer version stays in the file and is counted. A jar keeps its seed, because chance in it comes from there, so two versions of one jar share a name.
+
+## A better model keeps the old shape to lie on
+
+On 2026-12-24 four storybook models got better looks, with outlines and heights within 0.003 of the old ones. That was not enough: in 61 jars laid out by a script with the old and the new files, 20 of 243 things tilted differently by more than a degree, one stone by 50, because which way a leaning thing tips can hang on a hair. So the new files also hold the old shape as a part named `lying` (`assets-src/lying.py`), about 40 KB before packing. Things rest on that, and the footprint is measured from it. In the same jars nothing moved at all.
+## The ground's shader is written for Windows' compiler
+
+On Windows a browser hands every shader to Direct3D's compiler, which pastes in each function wherever it is used and unrolls each loop it can count. The ground's took 25 to 34 seconds there, on a first visit and on a strong computer, and nothing showed until it was done. The Mac's compiler does neither, so nobody saw it. Later visits are quick, because the browser keeps what it made.
+
+The same look comes from less text now: the surface is called from one place, the noise works out four corners at once and is asked for once with a chosen place, and loops end at a uniform. A first visit takes 3.3 to 3.8 seconds. Pictures differ in single grains, where rounding tips the other way. `tests/shaderSize.test.ts` counts what is pasted in. To time it for real, use a browser profile that is new each time.

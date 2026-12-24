@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { copyName } from "../src/app/jarMenu";
 import { ASIDE_PREFIX, BEFORE_KEY, openJar, SAVE_KEY, type Store } from "../src/app/storage";
-import { newJar } from "../src/landscape";
+import { FIRST_LANDSCAPE, newJar } from "../src/landscape";
 import { catchUp, DAY_MS } from "../src/sim/growth";
 import { nextItem, placeItem } from "../src/sim/items";
 import { SAVE_VERSION, serialize } from "../src/sim/save";
@@ -216,7 +216,7 @@ describe("a jar nothing was done to", () => {
   });
 
   it("is not kept either when it comes from before, with a ground made from its own seed", () => {
-    expect(swapFor((state) => void (state.soil = newJar("forest", 6, 0, undefined, false, state.seed).soil))).toEqual([]);
+    expect(swapFor((state) => void (state.soil = newJar(FIRST_LANDSCAPE, 6, 0, undefined, false, state.seed).soil))).toEqual([]);
   });
 
   it("is kept once anything was done to it", () => {

@@ -158,6 +158,9 @@ export interface Thing {
   shape: Shape;
 }
 
+/** The thing as it rests and as others rest on it, which for an improved model is its first shape. */
+const resting = (thing: Thing): Thing => (thing.shape.lying ? { ...thing, shape: thing.shape.lying } : thing);
+
 /** How the stiff things in a jar lie, on the soil and on each other. */
 export interface Layout {
   poses: Map<number, Pose>;
@@ -179,7 +182,8 @@ export function layOut(soil: Soil, things: readonly Thing[], water?: number): La
   const tops = { soil, lift, water };
   // The height of the soil under each point of the grid, once something was found above it.
   const soils = new Float64Array(lift.length).fill(NaN);
-  for (const thing of things) {
+  for (const one of things) {
+    const thing = resting(one);
     const pose = settledPose(tops, thing);
     poses.set(thing.item.id, pose);
     const points = laid(thing.shape, thing.item, pose);
@@ -258,7 +262,8 @@ function moveInside(
 }
 
 /** The nearest placement to the one asked for at which something lies on top of the rest and inside the glass. */
-export function placeOnTop(tops: Ground, { item, shape }: Thing, wanted: Placement): Placement | undefined {
+export function placeOnTop(tops: Ground, thing: Thing, wanted: Placement): Placement | undefined {
+  const { item, shape } = resting(thing);
   const { vessel } = tops.soil;
   return moveInside(vessel, item, slideOff(tops, { item, shape }, wanted), (place) => {
     const moved = { ...item, ...place };
@@ -318,7 +323,8 @@ function slideOff(tops: Ground, thing: Thing, wanted: Placement): Placement {
 }
 
 /** The way something would fall from where it comes to rest, or undefined when it stands firm. */
-export function topples(tops: Ground, thing: Thing): { x: number; z: number } | undefined {
+export function topples(tops: Ground, put: Thing): { x: number; z: number } | undefined {
+  const thing = resting(put);
   const pose = settledPose(tops, thing);
   const { item, shape } = thing;
   const points = laid({ ...shape, positions: underside(shape) }, item, pose);
@@ -370,7 +376,8 @@ export function pushesOut(before: Layout, after: Layout, except?: number): boole
 const MOST_LEAN = 0.8;
 
 /** How a thing lies in the end: at rest or tipped over, and then lifted or buried by as much as the player chose. */
-export function settledPose(tops: Ground, thing: Thing): Pose {
+export function settledPose(tops: Ground, put: Thing): Pose {
+  const thing = resting(put);
   const { lift } = thing.item;
   const pose = afloat(tops, thing) ?? restOn(tops, thing);
   if (lift === 0) return pose;
