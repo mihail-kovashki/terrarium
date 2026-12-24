@@ -315,6 +315,10 @@ With the switch `evening`, the shelf follows the hour of the jars. Each jar and 
 
 When it is fully night, only the night pictures are drawn, and by day only those of the day. Coming from a dark jar, one finds the shelf in the last light, which then falls for three seconds. Whoever wants less movement finds it dark at once. Names stay dark ink on paper, which only gets dimmer, because ink that turned light would be lost halfway.
 
+At night no frame shows which jar is open or which one the keyboard is at, because it would be the only thing that isn't in the room. The jar and its label are a little brighter instead, and it is lifted when the keyboard reaches it.
+
+The button on the shelf saves it as a picture as large as the player's screen (`src/app/shelfPicture.ts`). It is drawn anew on a canvas, in rows that fill the picture, because the page can be longer than the screen and browsers don't let a page save itself. So the wall, the boards and the glow are written down twice, there and in `tools.css`. Whoever changes one has to look at the other.
+
 ## An empty jar offers to start planted
 
 The chooser shows every landscape planted, but a new jar is bare, and nothing told a new player that there were other landscapes. The line under an empty jar now offers both. "Start with it planted" puts in what stands in the picture, as one step that one undo takes out. `src/app/planting.ts` does it for the game and for the pictures. A jar that nothing was done to is not kept on the shelf when another takes its place, so looking through the landscapes leaves nothing behind.
@@ -592,6 +596,8 @@ Whoever takes such a figure in hand takes it from where it is seen. If it is onl
 
 Coming back may tell of a new place once, and of a look at a plant. The last picture of a jar's story shows them where they like to be at dusk. They never want anything and are never sad.
 
+One deliberate exception to "a saved jar opens as it was left" came with this. The sleeping hedgehog and the reading mouse used to be set upright on a slope, so that they hung over it on one side. They now lean as the ground does, and in jars that already had one they sit 1 to 5 mm differently. Their place and turn are the same, nothing else in the jar moves, and lying on the ground is what the player meant. Only these two have it (`UPRIGHT` in `src/sim/ground.ts`). For everything else the rule stays. The coordinator decided this on 2026-12-24.
+
 Who and what comes also keeps to the season that the player picked. Damselflies, butterflies and glow-worms come in spring and summer, and in winter only a moth is about. Mushrooms, wild flowers, fallen leaves and snails do not turn up in winter either, and no line says that a flower opened. When the player turns to another season, the visitors are chosen again halfway there. What had come by itself before stays. `seasonFelt` in `src/render/seasons.ts` says what a season means in a landscape: the tropics are warm all year, and a winter without snow or frost counts as autumn.
 
 ## A jar from before an update is kept as it was
@@ -759,7 +765,7 @@ On 2026-12-24 on the owner's M1 Max at 3024 × 1964, from the usual place, with 
 A landscape without `mirror` still shows the jar in its water, more so the flatter one looks across, so its reflection can't simply be left out. Drawing the reflection before the main picture instead of in the middle of it was tried in several runs and made no clear difference on that Mac.
 ## A plant in the hand shows how big it gets
 
-Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down.
+Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down. It shows as well while a plant in the jar is resized, and the bar above it goes faint for that time, because it stands just where the crown will be: a tree that looked right at five days left the picture two weeks later, because its size had been chosen by how it stood among the grass on the first day.
 
 What has a face or a door turns towards whoever puts it down (`turnTowards` in `src/sim/items.ts`), each a little differently. Models are therefore made to look along z. `R`, or the button above the bar, gives what is in the hand another pose.
 
