@@ -27,6 +27,7 @@ export default {
       { to: 0.32, color: "#443124", streaks: "#5e4632", wavy: 0.03 },
     ],
   },
+  seasons: "woodland",
   first: ["birch", "moss", "toadstool", "brown-mushroom", "fern", "vine", "wood-stump"],
   sample: [
     ["wood-stump-wide", 0, -0.12, 1.7, 0.4],

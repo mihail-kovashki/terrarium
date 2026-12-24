@@ -27,6 +27,7 @@ export default {
     ],
   },
   sounds: ["stream"],
+  seasons: "woodland",
   first: ["pine", "moss", "bamboo", "rock-craggy", "rock-river"],
   sample: [
     ["pine", -0.42, -0.36, 1.25],

@@ -14,7 +14,6 @@ export default {
   backdrop: { top: "#c3cbbb", bottom: "#aab5a2" },
   light: { color: "#eaf0d0", strength: 1.9, from: [-2.4, 5.4, 1.2] },
   fill: 0.55,
-  seasons: true,
   ground: {
     ...forest.ground,
     patches: [
@@ -26,6 +25,7 @@ export default {
   },
   water: { level: 0.4, shallow: "#3f4537", deep: "#0d1a18", clear: 0.11 },
   sounds: ["birds"],
+  seasons: "woodland",
   first: ["water-lily", "fern", "moss", "rock-river", "wood-forest", "vine"],
   sample: [
     ["wood-forest", -0.42, 0.02, 1.3, 0.5],

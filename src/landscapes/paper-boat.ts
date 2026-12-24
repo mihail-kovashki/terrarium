@@ -29,6 +29,7 @@ export default {
   },
   water: { level: 0.43, shallow: "#8fcbf2", deep: "#2f86c4", clear: 0.09, mirror: 0.12, ripples: 0.4 },
   sounds: ["drips", "birds"],
+  seasons: "meadow",
   first: ["ornament-paperboat", "clover", "moss", "grass", "meadow-daisy", "poppy"],
   sample: [
     ["ornament-paperboat-plain", 0.04, 0.12, 1.75, 0.45],

@@ -14,7 +14,6 @@ export default {
   sky: { horizon: { shape: "trees", color: "#5d755a", height: 0.22, shows: 0.5, from: 0.42 } },
   light: { color: "#f4f7d8", strength: 3.1, from: [0.4, 7, 0.8] },
   fill: 0.42,
-  seasons: true,
   tint: { sky: "#b4d1a4", ground: "#2f3b29", strength: 0.6 },
   mist: { color: "#cfdccb", amount: 0.25, from: 0.25, to: 0.62 },
   ground: {
@@ -31,6 +30,7 @@ export default {
   },
   water: { level: 0.27, shallow: "#4f5f4c", deep: "#1c2823", clear: 0.12 },
   sounds: ["drips"],
+  seasons: "woodland",
   first: ["fern", "moss", "vine", "tree-fern", "baby-tears", "rock-river", "wood-forest"],
   sample: [
     ["wood-forest", 0, -0.16, 1.7, 0.1],

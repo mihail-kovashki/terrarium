@@ -24,6 +24,7 @@ export default {
     ],
   },
   sounds: ["birds"],
+  seasons: "meadow",
   first: ["cabbage", "pumpkin", "clover", "wheat", "lavender", "meadow-daisy"],
   sample: [
     ["pumpkin", 0.42, 0.3, 1.5],

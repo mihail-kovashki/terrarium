@@ -7,6 +7,7 @@ import type { Species } from "../species";
 export default {
   label: "Papyrus",
   group: "water",
+  turns: "gold",
   foot: 0.1,
   rustle: { brushes: 6, spread: 0.34, frequency: 3100, fade: 0.06, level: 0.08 },
   grow: papyrus,
