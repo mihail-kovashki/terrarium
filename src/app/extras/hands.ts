@@ -1,0 +1,109 @@
+import * as THREE from "three";
+import type { Landscape } from "../../landscape";
+import { materialOf } from "../../materials";
+import { createGrains, createSpoonView, createTweezers } from "../../render/handTools";
+import type { ItemsView } from "../../render/items";
+import { isPlant } from "../../sim/items";
+import { OWN_GROUND } from "../../sim/layers";
+import { soilHeight } from "../../sim/soil";
+import type { JarState } from "../../sim/state";
+import type { ArrangeTool } from "../arrangeTool";
+import type { SoilTool } from "../soilTool";
+import { NOW, RESTS, type Extra } from "./extra";
+
+/** How quickly the tools follow the hand and turn over. Per second. */
+const FOLLOWS = 22;
+/** How long the tweezers take to let go and to be drawn out of the jar, in seconds. */
+const LETS_GO = 0.16;
+const LEAVES = 0.45;
+/** How high the spoon is held over the ground. */
+const HOVERS = 0.13;
+
+export interface Hands extends Extra {
+  /** Puts the tools away at once, before a picture is taken. */
+  hide(): void;
+}
+
+interface Options {
+  scene: THREE.Scene;
+  camera: THREE.Camera;
+  items: ItemsView;
+  state: JarState;
+  arrange: ArrangeTool;
+  soil: SoilTool;
+  look(): Landscape;
+  /** Whether the player asked for less movement. */
+  calm(): boolean;
+}
+
+/** The experiment "hands": the tweezers and the spoon, as they are seen. What they do is in `arrangeTool.ts` and `spoon.ts`. */
+export function createHands({ scene, camera, items, state, arrange, soil, look, calm }: Options): Hands {
+  const { vessel } = state.soil;
+  const tweezers = createTweezers(vessel);
+  const spoon = createSpoonView(vessel);
+  const grains = createGrains();
+  scene.add(tweezers.group, spoon.group, grains.points);
+
+  const grip = new THREE.Vector3();
+  /** Seconds since the tweezers let go, once they have. */
+  let gone = Infinity;
+
+  const stepTweezers = (seconds: number): boolean => {
+    const held = arrange.handled;
+    if (held && isPlant(held.kind) && items.gripOf(held.id, grip)) {
+      gone = 0;
+      tweezers.group.visible = true;
+      tweezers.pose(grip, 0, camera);
+      return true;
+    }
+    if (!tweezers.group.visible) return false;
+    gone += seconds;
+    const out = Math.max(gone - LETS_GO, 0) / LEAVES;
+    tweezers.group.visible = !calm() && out < 1;
+    tweezers.pose(grip, Math.min(gone / LETS_GO, 1), camera);
+    tweezers.withdraw(out * out * 2.6);
+    return true;
+  };
+
+  const place = new THREE.Vector3();
+  const wanted = new THREE.Vector3();
+  const mouth = new THREE.Vector3();
+  let tipped = 0;
+
+  const stepSpoon = (seconds: number): boolean => {
+    const hand = soil.hand;
+    const was = spoon.group.visible;
+    // With something on it, it waits above the jar while the pointer is beside the ground.
+    if (!hand || (!hand.at && hand.full === 0)) {
+      spoon.group.visible = false;
+      tipped = 0;
+      return was;
+    }
+    const { at, reach, load, full, tips } = hand;
+    const ground = at ? soilHeight(state.soil, at.x, at.z) : 0;
+    const size = 0.05 + reach * 0.3;
+    // It goes into the ground to fill, and is held over it otherwise.
+    const digs = load !== undefined && !tips && full > 0 && full < 1;
+    if (at) wanted.set(at.x, ground + (digs ? size * 0.4 : HOVERS + size * 0.6), at.z);
+    else wanted.set(place.x * 0.5, vessel.rim + 0.25, place.z * 0.5);
+    const part = was ? 1 - Math.exp(-FOLLOWS * seconds) : 1;
+    place.lerp(wanted, part);
+    tipped += ((tips ? 1 : 0) - tipped) * part;
+    spoon.group.visible = true;
+    const color = load === OWN_GROUND ? look().ground.color : materialOf(load ?? OWN_GROUND).light;
+    if (load !== undefined) spoon.setColor(color);
+    spoon.pose(place, size, load === undefined ? 0 : full, tipped, camera);
+    if (tips && tipped > 0.35) grains.fall(spoon.mouth(mouth), size * 0.8, ground, seconds, color);
+    return tips || digs || place.distanceTo(wanted) > 1e-3 || Math.abs((tips ? 1 : 0) - tipped) > 1e-3;
+  };
+
+  return {
+    hide() {
+      for (const tool of [tweezers.group, spoon.group, grains.points]) tool.visible = false;
+    },
+    step({ seconds }) {
+      const moves = [stepTweezers(seconds), stepSpoon(seconds), grains.step(seconds)];
+      return moves.includes(true) ? NOW : RESTS;
+    },
+  };
+}
