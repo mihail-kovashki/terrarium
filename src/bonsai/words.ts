@@ -28,3 +28,12 @@ export const answersBetween = (limbs: readonly Limb[], from: number, to: number)
   );
 
 export const answerWords = (shoots: number): string => (shoots === 1 ? "A new shoot has come where you cut" : `${shoots} new shoots have come where you cut`);
+
+/** What the first tree asks for, one after the other. */
+const ASKS = [
+  (how: string) => `Somebody shaped this tree, then left it alone, and its top ran wild. ${how} there to cut it off`,
+  () => "Undo puts it back, so nothing can go wrong. Now a branch hides the trunk. Take that off too",
+  () => "There is the trunk. One more branch hides it",
+];
+export const askWords = (place: number, finger: boolean): string => ASKS[place]!(finger ? "Tap twice" : "Click");
+export const ASKED = "That is all of it: take a little away, then wait. New shoots come from a cut within a day or two";

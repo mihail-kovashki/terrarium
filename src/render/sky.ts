@@ -158,12 +158,12 @@ export function createSky(): Sky {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.renderOrder = -10;
-  const size = new THREE.Vector2();
+  const size = new THREE.Vector4();
   mesh.onBeforeRender = (renderer, _scene, camera) => {
-    renderer.getDrawingBufferSize(size);
+    renderer.getCurrentViewport(size);
     const { x, y, z } = camera.position;
     const down = Math.atan2(y - 1.15, Math.hypot(x, z));
-    uniforms.view.value.set(size.x / size.y, Math.atan2(x, z) / -(Math.PI * 2), (down - 0.35) * 0.9);
+    uniforms.view.value.set(size.z / size.w, Math.atan2(x, z) / -(Math.PI * 2), (down - 0.35) * 0.9);
   };
 
   return {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { addCut, newBonsai, readBonsai, takeBack, writeBonsai } from "../src/sim/bonsai/keep";
+import { askOf, firstBonsai } from "../src/sim/bonsai/first";
+import { addCut, hasOwn, newBonsai, readBonsai, takeBack, writeBonsai } from "../src/sim/bonsai/keep";
 import { bonsaiShape } from "../src/sim/bonsai/shape";
+import { dayOf, momentsOf } from "../src/sim/bonsai/story";
 import { bendTowards } from "../src/bonsai/bend";
 import { beyond, growLimbs, LEAST_TRUNK, pointAt, radiusAt, STARTS_AT, STEP, WIRE_STAYS, type Deed, type Limb } from "../src/sim/bonsai/tree";
 import { DAY_MS } from "../src/sim/growth";
@@ -171,5 +173,43 @@ describe("a bonsai", () => {
     const deeds = [cut("0/1", 0.1, 1), cut("0/2", 0.1, 2), cut("0/3", 0.1, 2)];
     expect(takeBack(deeds)).toEqual({ left: deeds.slice(0, 1), taken: deeds.slice(1) });
     expect(takeBack([])).toEqual({ left: [], taken: [] });
+  });
+
+  it("comes first as a tree with three wishes, and what was done to it before stays", () => {
+    let bonsai = firstBonsai(5);
+    const given = bonsai.deeds.length;
+    expect(given).toBeGreaterThan(100);
+    expect(readBonsai(writeBonsai(bonsai))).toEqual(bonsai);
+    expect(hasOwn(bonsai)).toBe(false);
+    expect(takeBack(bonsai.deeds, bonsai.since).left).toHaveLength(given);
+    for (let i = 0; i < 3; i++) {
+      const limbs = growLimbs(bonsai.seed, bonsai.deeds, bonsai.age);
+      const ask = askOf(bonsai)!;
+      expect(ask.place).toBe(i);
+      const limb = limbs.findIndex(({ name }) => name === ask.limb);
+      // It is worth asking for: there is a good part of the crown on it.
+      expect(limbs[limb]!.length).toBeGreaterThan(ask.from + 0.15);
+      expect(beyond(limbs, limb, ask.from).size).toBeGreaterThan(8);
+      bonsai = { ...bonsai, age: bonsai.age + 1000, deeds: [...bonsai.deeds, cut(ask.limb, ask.from, bonsai.age)] };
+    }
+    expect(askOf(bonsai)).toBeUndefined();
+    expect(askOf(newBonsai(SEED, 5))).toBeUndefined();
+    expect(takeBack(bonsai.deeds, bonsai.since).taken).toHaveLength(1);
+  });
+
+  it("tells its story from how it came until now, with as many pictures as fit", () => {
+    const since = NOW;
+    const deeds = [cut("0/9", 0.1, since - DAY_MS), cut("0/1", 0.1, since), cut("0/2", 0.1, since + 5), cut("0/3", 0.1, since + 5)];
+    const age = since + 3 * DAY_MS;
+    expect(momentsOf({ deeds, since, age }, 12)).toEqual([{ age: since, deeds: 1 }, { age: since, deeds: 2 }, { age: since + 5, deeds: 4 }, { age, deeds: 4 }]);
+    // Nothing has changed yet since the last cut.
+    expect(momentsOf({ deeds, since, age: since + 9 }, 12)).toHaveLength(3);
+    const many = Array.from({ length: 90 }, (_, i) => cut("0/1", 0.1, since + (i * DAY_MS) / 3));
+    const told = momentsOf({ deeds: many, since, age: since + 60 * DAY_MS }, 12);
+    expect(told).toHaveLength(12);
+    expect(told[0]).toEqual({ age: since, deeds: 0 });
+    expect(told.at(-2)!.deeds).toBe(90);
+    expect(told.every((moment, i) => i === 0 || moment.age > told[i - 1]!.age || i === 1)).toBe(true);
+    expect(dayOf(age, since)).toBe(4);
   });
 });

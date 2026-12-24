@@ -3,10 +3,10 @@ import { smooth } from "../math";
 import { createRandom } from "../random";
 import { add, along, clamp, cross, dot, ease, GOLDEN, lerp, scale, sideOf, subtract, unit } from "../shapes/kit";
 import { linear, mix, noise, type Shape, type Vec3 } from "../shapes/shape";
-import { rootFlare } from "../shapes/tree";
 import { forwardAt, passed, pointAt, radiusAt, STEP, type Limb } from "./tree";
 
 const [BARK, PALE] = [linear("#85756a"), linear("#a3958a")];
+const MOSSY = linear("#66733a");
 const TWIG = linear("#74643f");
 const [FRESH, HEALED] = [linear("#ecd3a0"), linear("#6d5d50")];
 const COPPER = linear("#b8683a");
@@ -15,7 +15,7 @@ const [DEEP, DEEP_TIP] = [linear("#45682f"), linear("#82a552")];
 
 /** By order, the part of a limb that carries no leaves, and the corners around it. */
 const BARE = [0.86, 0.5, 0.12, 0] as const;
-const SIDES = [16, 9, 4, 3] as const;
+const SIDES = [22, 9, 4, 3] as const;
 /** The space between leaves, and how long one is. */
 const APART = 0.0088;
 const LEAF = 0.05;
@@ -162,13 +162,30 @@ function ringsOf({ path, order, length }: Limb, sunk: number, foot: number): num
   return rings;
 }
 
+/** Moss climbs a little way up the foot of an old trunk. */
+const mossAt = (s: number, [x, y, z]: Vec3, seed: number) => 0.8 * ease(0.62, 0.3, noise(seed + 9, x * 14, y * 9, z * 14) * 0.75 + s * 2.4);
+
+/** How much wider the trunk is where its roots come out and go down into the moss, each at its own height. */
+function rootsAt(s: number, angle: number, seed: number): number {
+  if (s > 0.3) return 1;
+  const swell = 0.45 * (1 - s / 0.3) ** 2;
+  let root = 0;
+  for (let i = 0; i < 6; i++) {
+    const at = i * (Math.PI / 3) + noise(seed + i, 0.5, 1.5, 0.5) * 0.9;
+    const strong = 0.5 + noise(seed + i, 3.5, 0.5, 0.5);
+    root += strong * Math.exp((Math.cos(angle - at) - 1) * 13) * Math.max(1 - s / (0.1 + 0.09 * strong), 0) ** 1.6;
+  }
+  return 1 + swell + root * 0.95;
+}
+
 function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, now: number): void {
-  const { order, length, full, cutAt, finer } = limb;
+  const { order, length, cutAt, finer } = limb;
   const sides = SIDES[order]!;
   const trunk = order === 0 && finer === 0;
   // It starts in the middle of the limb it stands on, comes out here, and is thick there as old branches are.
   const sunk = on && order === 1 ? radiusAt(on, Math.min(limb.foot, on.length), now) * 0.8 : 0;
   const foot = order === 1 ? radiusAt(limb, 0, now) : 0;
+  if (on && length <= sunk) return drawScar(sheet, limb, on, foot, now);
   let side: Vec3 | undefined;
   let below: number[] = [];
   let forward: Vec3 = [0, 1, 0];
@@ -189,10 +206,11 @@ function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, 
       const [c, n] = [Math.cos(angle), Math.sin(angle)];
       const out: Vec3 = [kept[0] * c + up[0] * n, kept[1] * c + up[1] * n, kept[2] * c + up[2] * n];
       const uneven = order > 1 ? 1 : lerp(0.9, 1.1, noise(limb.seed, c * 1.4 + 9, s * 9, n * 1.4 + 9));
-      const girth = r * (trunk ? uneven * rootFlare(s / full, angle, seed % 7, 0.85) : uneven);
+      const girth = r * (trunk ? uneven * rootsAt(s, angle, seed) : uneven);
       // Broad and soft here. The fine grain comes from the light on it, where it is drawn.
       const patch = order > 1 ? 0.3 : noise(limb.seed + 1, c * 1.1 + 9, s * 5, n * 1.1 + 9);
-      const v = sheet.put(along(at, out, girth), out, mix(TWIG, mix(BARK, PALE, patch), old));
+      const point = along(at, out, girth);
+      const v = sheet.put(point, out, trunk ? mix(mix(TWIG, mix(BARK, PALE, patch), old), MOSSY, mossAt(s, point, seed)) : mix(TWIG, mix(BARK, PALE, patch), old));
       sheet.grain.set([c * girth, n * girth, s, old], v * 4);
       ring.push(v);
     }
@@ -213,6 +231,37 @@ function drawWood(sheet: Sheet, limb: Limb, on: Limb | undefined, seed: number, 
     return sheet.put(along(tip, out, r * 0.93), forward, color);
   });
   rim.forEach((a, k) => sheet.triangle(hub, a, rim[(k + 1) % sides]!));
+}
+
+/** Where a branch was taken off at the trunk: a low swelling of bark around the cut, which closes over it in some months. */
+function drawScar(sheet: Sheet, limb: Limb, on: Limb, wide: number, now: number): void {
+  const s = Math.min(limb.foot, on.length);
+  const [axis, forward] = [forwardAt(on, s), forwardAt(limb, 0)];
+  const out = unit(along(forward, axis, -dot(forward, axis)));
+  const across = cross(axis, out);
+  const middle = pointAt(on, s);
+  const deep = radiusAt(on, s, now);
+  const days = (now - (limb.cutAt ?? now)) / DAY_MS;
+  const color = mix(FRESH, HEALED, ease(1, 21, days));
+  const open = lerp(0.52, 0.18, ease(10, 120, days));
+  sheet.from = 0;
+  // It lies around the trunk as a patch would: how wide it is, how far out, how much it leans, and how much bark there is.
+  const rings = [[1, 0.95, 0.2, BARK, 1], [0.8, 1.08, 0.5, BARK, 1], [open + 0.1, 1.15, 0.25, BARK, 1], [open, 1.13, 0, color, 0], [0, 1.13, 0, color, 0]] as const;
+  let below: number[] = [];
+  for (const [size, far, lean, shade, bark] of rings) {
+    const ring = Array.from({ length: 14 }, (_, k) => {
+      const angle = (k / 14) * Math.PI * 2;
+      const [up, beside] = [Math.cos(angle) * wide * size * 1.15, Math.sin(angle) * wide * size];
+      const around = clamp(beside / deep, -1.4, 1.4);
+      const away = add(scale(out, Math.cos(around)), scale(across, Math.sin(around)));
+      const leans = add(away, scale(add(scale(axis, Math.cos(angle)), scale(across, Math.sin(angle))), lean));
+      const v = sheet.put(along(along(middle, axis, up), away, deep * far), leans, shade);
+      sheet.grain.set([beside, deep, s + up, bark], v * 4);
+      return v;
+    });
+    if (below.length > 0) sheet.join(below, ring);
+    below = ring;
+  }
 }
 
 /** Copper wire, wound around the part of the limb that was bent. */
@@ -286,7 +335,7 @@ function drawLeaves(sheet: Sheet, limb: Limb, crown: Crown, now: number): void {
 /** A small leaf, folded along its middle: from its foot along `w`, facing `f`, and shaded by `o`. */
 function leaf(sheet: Sheet, x: number, y: number, z: number, wx: number, wy: number, wz: number, fx: number, fy: number, fz: number, ox: number, oy: number, oz: number, size: number, old: number, light: number): void {
   const [sx, sy, sz] = [fy * wz - fz * wy, fz * wx - fx * wz, fx * wy - fy * wx];
-  const [mid, far, wide, lift, drop] = [size * 0.42, size, size * 0.3, size * 0.105, size * -0.15];
+  const [mid, far, wide, lift, drop] = [size * 0.45, size, size * 0.35, size * 0.11, size * -0.16];
   const [tx, ty, tz] = [x + wx * far + fx * drop, y + wy * far + fy * drop, z + wz * far + fz * drop];
   const [r, g, b] = [lerp(YOUNG[0], DEEP[0], old) * light, lerp(YOUNG[1], DEEP[1], old) * light, lerp(YOUNG[2], DEEP[2], old) * light];
   const [tr, tg, tb] = [lerp(YOUNG_TIP[0], DEEP_TIP[0], old) * light, lerp(YOUNG_TIP[1], DEEP_TIP[1], old) * light, lerp(YOUNG_TIP[2], DEEP_TIP[2], old) * light];

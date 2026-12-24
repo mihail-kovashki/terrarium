@@ -19,12 +19,19 @@ export function createWood(): THREE.Material {
         /* glsl */ `#include <color_fragment>
         if (vGrain.w > 0.01) {
           // Narrow across the wood and long along it, and gone where it would be finer than the picture.
-          vec3 way = vec3(vGrain.xy * 110.0, vGrain.z * 15.0);
-          float shows = vGrain.w * (1.0 - smoothstep(0.25, 0.9, max(length(fwidth(way.xy)), fwidth(way.z))));
-          float fine = noise3(way + 40.0);
-          float broad = noise3(way * vec3(0.4, 0.4, 0.6) + 11.0);
-          float crack = smoothstep(0.42, 0.2, fine * 0.6 + broad * 0.4);
-          diffuseColor.rgb *= 1.0 + shows * ((broad - 0.5) * 0.34 + (fine - 0.5) * 0.4 - crack * 0.42);
+          vec3 way = vec3(vGrain.xy * 58.0, vGrain.z * 9.0);
+          float size = max(length(fwidth(way.xy)), fwidth(way.z));
+          float shows = vGrain.w * (1.0 - smoothstep(0.3, 1.1, size));
+          float finest = vGrain.w * (1.0 - smoothstep(0.1, 0.4, size));
+          float bends = noise3(way * vec3(0.5, 0.5, 1.6) + 11.0);
+          float plate = noise3(way + vec3(bends * 1.4) + 40.0);
+          // Fissures run between the plates, and each plate has its own shade and a fine grain.
+          float fissure = 1.0 - smoothstep(0.0, 0.11, abs(plate - 0.5));
+          float grain = noise3(way * vec3(5.0, 5.0, 3.0));
+          diffuseColor.rgb *= 1.0 + shows * ((bends - 0.5) * 0.4 + (plate - 0.5) * 0.35 - fissure * 0.36) + finest * (grain - 0.5) * 0.4;
+          // Here and there a pale spot of lichen.
+          float lichen = smoothstep(0.7, 0.76, noise3(vec3(vGrain.xy * 26.0, vGrain.z * 22.0) + 70.0)) * smoothstep(0.03, 0.07, length(vGrain.xy));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.45, 0.36), lichen * vGrain.w * (0.35 + 0.35 * grain));
         }`,
       );
   };
