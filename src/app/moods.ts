@@ -54,7 +54,7 @@ export const START_HERE: readonly string[] = [
   "lighthouse-dusk",
   "mushroom-hollow",
   "floating-islands",
-  "forgotten-greenhouse",
+  "winter-garden",
   "moonlit-dunes",
 ];
 
