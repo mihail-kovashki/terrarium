@@ -1,6 +1,7 @@
 import { growthAt, looksAge } from "../sim/growth";
 import { isPlant, mostTilt, SCALE, type Item, type Placement } from "../sim/items";
 import type { ArrangeTool } from "./arrangeTool";
+import { shapesLike } from "./models";
 
 const DEGREES = 180 / Math.PI;
 /** One unit in the jar is ten centimetres. */
@@ -200,11 +201,43 @@ export function createExactPanel(tool: ArrangeTool, sizeOf: (item: Item) => stri
     several.append(button);
   }
 
+  // The shapes of a stone, a piece of wood or an ornament. New things come as any of them, unless one is asked for here.
+  const shapes = document.querySelector<HTMLElement>("#exact-shapes")!;
+  let shapeButtons: { model: string | undefined; button: HTMLButtonElement }[] = [];
+  let shapesFor = "";
+  const pickShape = (model: string | undefined) => {
+    const [item] = tool.chosen;
+    if (!item) tool.shapeInHand = model;
+    else if (model && model !== item.model) void edit.shape(model);
+  };
+  const refreshShapes = (item: Item | undefined) => {
+    const held = item ? undefined : tool.carrying;
+    const all = shapesLike(item?.model ?? held?.models[0]);
+    const now = all.length > 1 ? `${all[0]!.model} ${!!held}` : "";
+    if (now !== shapesFor) {
+      shapesFor = now;
+      const offered = held ? [{ model: undefined, label: "Any" }, ...all] : all;
+      shapeButtons = offered.map(({ model, label }) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.title = model ? `The shape called ${label}` : "A different one each time";
+        button.addEventListener("click", () => pickShape(model));
+        return { model, button };
+      });
+      shapes.replaceChildren(...shapeButtons.map(({ button }) => button));
+    }
+    shapes.hidden = now === "";
+    const chosen = item ? item.model : tool.shapeInHand;
+    for (const { model, button } of shapeButtons) button.setAttribute("aria-pressed", String(model === chosen));
+  };
+
   const refresh = (all = false) => {
     const [item, another] = tool.chosen;
     if (panel.hidden) return;
+    refreshShapes(another ? undefined : item);
     size.hidden = !item || !!another;
-    hint.hidden = !!item;
+    hint.hidden = !!item || !shapes.hidden;
     list.hidden = rest.hidden = !item || !!another;
     several.hidden = !another;
     if (!item || another) return;
