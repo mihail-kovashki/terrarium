@@ -4,6 +4,7 @@ export default {
   label: "Mossy forest",
   group: "Woods",
   feel: "Close, damp and lush",
+  retired: true,
   terrain: [
     { kind: "mound", x: -0.25, z: -0.42, height: 0.25, width: 0.46 },
     { kind: "mound", x: 0.45, z: 0.3, height: 0.07, width: 0.35 },
