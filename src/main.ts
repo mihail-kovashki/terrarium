@@ -20,6 +20,7 @@ import { createHands } from "./app/extras/hands";
 import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
 import { createPlaceSounds } from "./app/extras/sounds";
+import { createMomentSounds } from "./app/momentSounds";
 import { createVisitors } from "./app/extras/visitors";
 import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
@@ -317,6 +318,7 @@ const found = makeExtras(tryouts, {
   hour: () => day?.hour() ?? hourOf(new Date()),
   covers,
   dragging: () => arrange.dragging || ground.dragging,
+  atDusk: () => residents?.atDusk() ?? state,
   putDown() {
     settle();
     ground.shape(false);
@@ -331,7 +333,8 @@ const day = tryouts.on("day") || films ? createDay(state, itemsView, scene, tryo
 const seasons = tryouts.on("seasons") || films
   ? createSeasons(state, itemsView, scene, tryouts.on("seasons"), () => calm.matches, () => look.show())
   : undefined;
-const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, itemsView, () => day?.hour()) : undefined;
+const moments = createMomentSounds(sounds);
+const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, state, itemsView, () => day?.hour()) : undefined;
 const fish = hasWater ? createFishInJar(state, itemsView, scene) : undefined;
 
 /** From 0 to 1, while a gift is being opened. */
@@ -661,6 +664,8 @@ comeBack = tryouts.on("return")
             look.showLight();
           }
         : undefined,
+      folk: () => residents?.news() ?? [],
+      heard: tryouts.on("sounds") ? moments : undefined,
       picture() {
         renderer.render(scene, orbit.camera);
         const copy = document.createElement("canvas");
@@ -701,7 +706,7 @@ const life = tryouts.on("life")
   : undefined;
 
 const residents = tryouts.on("residents")
-  ? createResidents({ state, items: itemsView, away, hour: () => day?.hour() ?? hourOf(new Date()), fetch: loadModels })
+  ? createResidents({ state, items: itemsView, away, hour: () => day?.hour() ?? hourOf(new Date()), fetch: loadModels, look: () => look.now, scene, notice, pick })
   : undefined;
 
 /** Tools that can be seen at work. */
@@ -714,6 +719,7 @@ const gift = arrival?.lay({
   orbit,
   vessel,
   calm: () => calm.matches,
+  heard: moments,
   warm(amount) {
     warmth = amount;
     look.showLight();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { askOf, firstBonsai } from "../src/sim/bonsai/first";
 import { addCut, hasOwn, newBonsai, readBonsai, takeBack, writeBonsai } from "../src/sim/bonsai/keep";
-import { bonsaiShape } from "../src/sim/bonsai/shape";
+import { bonsaiShape, putBack, type BonsaiShape } from "../src/sim/bonsai/shape";
 import { dayOf, momentsOf } from "../src/sim/bonsai/story";
 import { bendTowards } from "../src/bonsai/bend";
 import { fallen, hangs } from "../src/bonsai/year";
@@ -148,6 +148,17 @@ describe("a bonsai", () => {
     const vertex = all.starts[first * 2]!;
     expect(all.starts[(first + part.length - from) * 2]).toBe(vertex + some.owner.length);
     expect(some.positions).toEqual(all.positions.slice(vertex * 3, vertex * 3 + some.positions.length));
+    // The wire that was just put on takes room of its own, and coming off it gives that back.
+    const bare = () => bonsaiShape(growLimbs(SEED, [], NOW), SEED, NOW, 0, all.crown);
+    const plain = growLimbs(SEED, [], NOW, branch.name);
+    const again = bonsaiShape(plain, SEED, NOW, from, all.crown);
+    expect(bare().owner.length).toBeLessThan(all.owner.length);
+    // One by one, because a comparison of such long lists would take seconds.
+    const same = (one: BonsaiShape, other: BonsaiShape) =>
+      (["positions", "normals", "colors", "grain", "along", "owner", "indices", "starts"] as const).filter((name) => one[name].length !== other[name].length || one[name].some((value, i) => value !== other[name][i]));
+    expect(same(putBack(bare(), some, first), all)).toEqual([]);
+    expect(same(putBack(putBack(bare(), some, first), some, first), all)).toEqual([]);
+    expect(same(putBack(putBack(bare(), some, first), again, first), bare())).toEqual([]);
   });
 
   it("follows the hand slowly, thick wood slower than thin, and never away from it", () => {

@@ -566,7 +566,18 @@ Something is told once in twenty hours at most and the same news again after thr
 
 With the switch `residents`, `src/sim/residents.ts` says what a small figure does at which hour. The hedgehog sleeps by day and has its lantern lit from dusk, the mouse is out with its stick by day and reads in the evening, and the frog fishes in the morning and late afternoon. The tortoise is out while it is warm and rests in its shell at noon and at night. Only a figure that the player chose with "Lives here" changes, and only after an hour or more away.
 
-It keeps its spot, turn and size. The save has it as the player put it, and what it was last found doing is kept beside the save, in the browser. In the hand it is as the player put it again. Where another pose has no room, it stays as it is. A mouse at its tea belongs on a chair and a frog under its leaf may have no water before it, so those two always stay as they are.
+Nobody walks while the player watches. They are found somewhere after an hour or more away. Three things make somebody you know out of them, and the coordinator agreed to each on 2026-12-24:
+
+- **A place of its own at dusk.** The hedgehog takes its lantern to a door, the mouse reads where there is light, and each keeps that place from then on. The hedgehog's lantern is a light too, so the two end up together. The place is only picked anew when what it is beside was moved or the place is no longer free.
+- **A look at what is new.** From some hours until three days after something was planted, one of them stands before it, once for each plant and not more often than every day and a half.
+- **Tracks** in snow and sand, from home to where it stands. They are thin shapes on the ground (`src/render/tracks.ts`), not part of it, and are gone when it is home again.
+
+This changes a promise, for figures with "Lives here" and only for them: such a figure may be seen elsewhere than where it was put, and the button says so. The save still has its home, turn and size as the player left them, so an old jar opens the same everywhere. What it was last found doing and where is kept beside the save, in the browser. Nobody stands in a plant, on another thing, in water or on a steep slope (`Room` in `src/sim/whereabouts.ts`), and where there is no good place it stays at home. In a jar with water nobody goes anywhere.
+
+Whoever takes such a figure in hand takes it from where it is seen. If it is only chosen and let go again, its home stays. If it is moved, that is its home now. Undo brings it back to where it was picked up. In the hand it is as the player put it again. Where another pose has no room, it stays as it is. A mouse at its tea belongs on a chair and a frog under its leaf may have no water before it, so those two always stay as they are.
+
+Coming back may tell of a new place once, and of a look at a plant. The last picture of a jar's story shows them where they like to be at dusk. They never want anything and are never sad.
+
 Who and what comes also keeps to the season that the player picked. Damselflies, butterflies and glow-worms come in spring and summer, and in winter only a moth is about. Mushrooms, wild flowers, fallen leaves and snails do not turn up in winter either, and no line says that a flower opened. When the player turns to another season, the visitors are chosen again halfway there. What had come by itself before stays. `seasonFelt` in `src/render/seasons.ts` says what a season means in a landscape: the tropics are warm all year, and a winter without snow or frost counts as autumn.
 
 ## A jar from before an update is kept as it was
@@ -712,6 +723,14 @@ The bar shows only what somebody needs who wants to send a picture: the hour, th
 Pictures are JPEG at 0.93 instead of PNG, about a tenth of the size, because they go into chats. Where the browser can share files there is Send. A browser only opens that sheet right after a press, so when the picture took too long it waits, and a second press sends it.
 
 The horizon follows the direction the camera looks in, and less so from high above. It stood at a fixed height of the window before and sank below the jar in low views. Evenings have a gold sun and a cool sky now. Both used to be warm, which made everything brown. A landscape made for dusk keeps most of its own colours then.
+## A finger is not a small mouse
+
+A finger may slip 10 pixels and still be a tap, a mouse 4 (`slopOf`). What a finger holds stands 44 pixels above it, so that it can be seen. A tap of less than a quarter of a second plants right where it landed, because whoever taps has already chosen the spot and has not waited to see where the plant hovers.
+
+The page cannot be zoomed with two fingers. A pinch that began on a button enlarged it up to five times, and because the jar takes every gesture on it, there was no way back. The price is that nobody can enlarge the words that way, so words on a phone stay at 12 pixels or more, apart from the ages on the shelf. Heights are in `dvh`, because on a phone `100vh` reaches behind the browser's own bar.
+
+A window up to 480 pixels high is a phone held sideways. Everything meant for it stands together at the end of `bench.css`, except the shelf, which is in `tools.css`.
+
 ## A mirror draws only what the water shows
 
 The reflection in still water is a second picture of the jar, half as wide and high as the screen, and it was drawn in full however small the pool. Now only the part that the water shows is drawn, and things whose reflection lies beside it are left out (`src/render/mirror.ts`). The pictures of eight landscapes with water, by day, close up and by night, are the same to the last point.
@@ -728,3 +747,7 @@ What has a face or a door turns towards whoever puts it down (`turnTowards` in `
 Painted ground runs out in one short, even slope of two and a half cells. It used to depend on how long and how strongly one painted: at once it showed the grid, and as a thin fringe it was ragged, because the ground's shader moves its edge a little.
 What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. A model that shines, flutters or turns has a shader of its own, so it only counts as loaded once that is made. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.
 A flat drag along the tray belongs to the browser, which scrolls and cancels the pointer. It goes on telling where the finger touches, so `sweepOut.ts` hands the thing over once the finger leaves the tray upwards. Scrolling by hand instead would have lost the way a phone glides.
+
+## Three moments have a sound of their own
+
+An empty jar has only wind and leaves. The first plant is answered by a bird, and the other animals come after it, because creatures live only where something grows. Coming back, crickets swell once while the missed nights pass: once and not with every night, since a sound that comes and goes quickly was found choppy before. A gift's cloth is heard as it slides down. Everything else that could sound stays silent on purpose. `src/app/momentSounds.ts` has them. None is waited for: a browser may keep the page silent until it is touched, and with less movement or the sound off nothing is even fetched.

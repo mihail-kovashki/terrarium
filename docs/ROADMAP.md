@@ -1,8 +1,8 @@
 # Where the game goes next
 
-Written on 2026-12-24 and brought up to date the same day, when a goal was set: **a few friends play the game soon.** This is a proposal, and the owner decides what stays. [BRIEF.md](BRIEF.md) still wins.
+Written on 2026-12-24 around one goal: **a few friends play the game soon.** Brought up to date the same afternoon, after most of it was built. This is a proposal, and the owner decides what stays. [BRIEF.md](BRIEF.md) still wins.
 
-**In short:** there is more than enough to show. A friend who opens the plain address today would see almost none of it, and nothing would tell them that the jar grows while they are away. So until the friends have played, the work goes into the first minute, the second visit, and computers other than ours.
+**In short:** the game for friends exists. `?game=whole` shows it. Played as three friends, it holds together, and coming back is its best part. What is left is five faults, computers and phones that nobody has tried, and three decisions of the owner.
 
 ## The day a friend opens it
 
@@ -17,20 +17,21 @@ Nobody sits beside them. These things have to be true:
 
 ## What they would hit first
 
-On 2026-12-24 the game was opened as a friend would open it, in an empty browser, then again two and nine days later. This was a browser on a machine without a graphics card, so it says nothing about speed or sound.
+On the afternoon of 2026-12-24 `?game=whole` (37dcd9b and f77b8d2) was played as three people who got nothing but a link: one curious, one in a hurry on a phone, one who was given a jar. Each came back after two and nine days. The machine had no graphics card and the phone was imitated, so this says nothing about speed, sound or real fingers.
 
-![The plain address, the whole game, three things planted by hand, and the same jar after nine days](pr/a-friends-first-visit.jpg)
+![The jar on a phone after sixteen days: as it was left, a night passing, what is new, and the postcard](pr/rehearsal-return.jpg)
 
-In the order a friend would meet them:
+**What held:** the first question, planting with a finger, the shelf, the postcard, unwrapping a given jar. On return the nights pass over the jar and one true sentence is said, such as "This morning, the tulips came into flower."
 
-1. **The plain address is the old game** (first picture). The drawers, the tweezers, the evening, the water and the growth on return are all behind `?try=together` (second picture). There, Settings still says "The whole game, before it is final", with a button back to the old one. One press, and a friend is in another game.
-2. **The first thing they see is bare soil.** "Start with a planted jar" is a small underlined link in the hint. Someone who does not know the game can miss it.
-3. **Nothing says that the jar grows.** After three things were planted by hand, the hint went away and nothing took its place. Only the window for a new jar says that jars are kept and keep growing. A friend may think that they have seen everything, and never open it again. This is the most important gap, because coming back is what we want to learn about.
-4. **Their computer may be slow.** The picture gets less sharp when drawing takes too long, but no ordinary laptop has been tried.
-5. **Their browser may be new to us.** Windows is being checked now. Safari has only been played through its engine, and no real phone has been tried.
-6. **Safari may clear the jar** after seven days of use without a visit. A line about saving a copy is there, behind a switch.
+**What did not,** the most important first:
 
-The second visit already works. Two days later the small fern had opened up, nine days later the moss had filled out (last picture), and one line said so.
+1. A jar given by link opens in the old game (#329).
+2. The one line that says the jar grows is covered by the second row of a drawer, and somebody who leaves at once hears it too late (#330).
+3. After "A planted jar" the jar stands empty until the models arrive (#331).
+4. A visitor's line speaks over the giver's words (#332).
+5. In a chat, the link shows only the word Terrarium (#333).
+
+Still unknown: an ordinary laptop, a real phone, real Safari, and how it all sounds.
 
 ## What friends should see
 
@@ -44,6 +45,8 @@ The rule: show what makes the first jar lovely or the second visit worth it, and
 | **Show:** seasons, only as buttons | Most landscapes have them. Nobody's jar should turn to winter by itself yet |
 | **Show if the owner likes how they sound:** sounds of the place | No machine can judge them |
 | **Show:** the storybook side as it is | It has a mood of its own in the chooser, and nobody meets it who does not look |
+| **Show:** plants that arrive young instead of as sprouts, and the first question | A first evening ends with something to look at |
+| **Show once sending back and forth is finished and tested:** giving a jar to somebody | Whoever is given a jar wants to give one back. Today friends can open one, but not send one |
 | **Behind a switch:** figures that live in the jar, sounds of the hand | New today, and not yet played for long |
 | **Behind a switch:** bonsai | A new way to play needs its own test, and would blur what we learn from this one |
 | **Leave out:** speeding up time, the list of experiments, the frame rate | Tools for us. Jumping ahead would spoil the one thing we want to know |
@@ -52,26 +55,26 @@ The table is a proposal. **Which experiments become the normal game is the owner
 
 ## The work until then
 
-In this order. Each piece can be shown by itself.
-
-1. **One game at the plain address.** Everything under "Show" is on, and every word about trying is gone. It is prepared so that one line switches it on, and that line waits for the owner's yes. Jars from before open as they were left.
-2. **The first minute.** Two choices of equal size with a picture each: a planted jar, or an empty one to plant. After the first few things are planted, one quiet line, once: it grows while you are away, and it is kept in this browser.
-3. **Smooth on an ordinary laptop.** The work on speed goes on, and is then tried on a computer without a graphics card of its own. If none can be found, one friend with such a laptop goes first, alone.
-4. **Windows, Safari and a phone, by hand.** The first picture, planting, sound, a postcard, saving and opening a copy. What cannot be mended in time gets one honest sentence in the invitation.
-5. **Jars that cannot get lost.** Names that travel with a file, all jars in one file, and the line about a copy in Safari are finished and on. Friends should hear that the address may change later, because jars do not move to a new address by themselves.
-6. **A version for friends.** One chosen version at an unlisted address, with its number under Settings. It is not replaced while they play, except to mend something broken, and the version before it is ready to be put back. Setting up the address needs the owner.
-7. **A rehearsal.** Someone who has not worked on the first minute plays that very version for ten minutes, on Windows and in Safari, and opens it again two days later. Only faults get mended after that.
+| | Piece | State |
+|---|---|---|
+| 1 | One game at the plain address | Built (#285). `WHOLE_GAME` in `src/app/release.ts` waits for the owner's yes |
+| 2 | The first minute | Built (#290, #318). Faults 2 and 3 above are left |
+| 3 | Smooth on an ordinary laptop | Being worked on, and not tried on such a laptop. If none can be found, one friend with one goes first, alone |
+| 4 | Windows, Safari and a phone, by hand | Windows is being checked. Safari was only played through its engine, and no real phone was tried. What cannot be mended gets one honest sentence in the invitation |
+| 5 | Jars that cannot get lost | Built (#269, #271). Friends should hear that the address may change, because jars do not move by themselves |
+| 6 | A version for friends | `npm run freeze` is ready, see [RELEASE.md](RELEASE.md). The address needs the owner |
+| 7 | A rehearsal | Played once, as above. The five faults are played again when they are mended, and the frozen version once more in full |
 
 **Nothing else has to be ready.** Bonsai, finer props and new sounds can go on beside this, as long as they stay behind their switches. If time runs short, piece 3 may end at "good enough", and pieces 1, 2, 5 and 6 may not be left out.
 
 ## When they play
 
-- **Say as little as possible:** "I'm making this. Have a look when you have ten quiet minutes." Do not say that it grows. The game has to do that.
-- **Do not remind them.** Ask two or three days later:
+- **Say as little as possible:** "I'm making a small game about a garden in a glass jar. Have a look when you have ten quiet minutes. Open it in your normal browser, not inside the chat app." Do not say that it grows. The game does that.
+- **Nothing is tracked,** and friends fill in nothing.
+- **Do not remind them.** Ask four or five days later:
   1. Did you open it again? What made you?
   2. What did you make, and is there a picture?
   3. Was there a moment when you did not know what to do?
-  4. Did it run smoothly, and on what computer?
 - **What counts is the first question.** If two of five came back unasked, the idea works on people who did not build it. If nobody did, the next work is on coming back, and more content will not fix it.
 - With so few people, one opinion is a hint and not a result. The same trouble met by two of them is worth mending first.
 
@@ -98,7 +101,7 @@ The test from [IDEAS.md](IDEAS.md) stays: would it still be nice if the player n
 What they do decides the order. This is the guess today:
 
 1. **What two of them stumbled over.**
-2. **A jar as a gift.** A link that opens somebody's jar at its real age, where it goes on growing. It is the best reason to tell somebody else, and it needs a small server.
+2. **A jar as a gift.** It works without a server (#299): the whole jar is in the link, wrapped in a cloth. The link is long, over 1,300 characters for the planted forest, and a very full jar does not fit. A short link would need a small server.
 3. **Depth in a few places.** Take the twelve landscapes of "Start here" and give each its own sound, visitor, season and weather. [STORYBOOK.md](STORYBOOK.md) says how the storybook side could grow without turning into toy clutter.
 4. **Seasons that follow the year,** with a choice of hemisphere, once every landscape has an answer.
 5. **Open to everyone.** This needs a name that is not taken, an address of its own, and the owner's yes.
@@ -117,4 +120,4 @@ What they do decides the order. This is the guess today:
 
 1. Which experiments become the game? (The table above. Until there is an answer, the plain address stays as it is.)
 2. Who are the first friends, and does one of them have an ordinary laptop, one a Mac with Safari, and one only a phone?
-3. May the first screen offer a planted jar as plainly as an empty one? (It would be built behind a switch, to be looked at first.)
+3. May friends give a jar to somebody? (Recommended, once sending one back and forth is finished and tested.)

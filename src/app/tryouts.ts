@@ -2,6 +2,7 @@ import type { Extra } from "./extras/extra";
 import type { Game } from "./game";
 import { isWhole } from "./release";
 import type { Store } from "./storage";
+import { TRY_KEY as KEY } from "./tried";
 
 /**
  * Experiments that stay off until the owner has seen them. Each is one file in
@@ -36,7 +37,6 @@ export const TRYOUTS: readonly Tryout[] = Object.entries(files)
   .map(([path, { default: about }]) => ({ name: path.slice("./tries/".length, -".ts".length), ...about }))
   .sort((a, b) => a.place - b.place || (a.name < b.name ? -1 : 1));
 
-const KEY = "terrarium.try";
 /** Set while the page loads again after a switch, so that the panel can open where it was. */
 const SWITCHED = "terrarium.switched";
 

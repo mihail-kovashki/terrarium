@@ -1,7 +1,5 @@
 /* Only what the page with the bonsai has beside the bar and the canvas. */
-#words,
-#back,
-#again {
+#words {
   position: fixed;
   margin: 0;
   color: #5d5b4f;
@@ -11,8 +9,8 @@
 /* The season of a tree that has any, at the edge and in the middle of the height, out of the way of the crown. */
 #season:not([hidden]) {
   position: fixed;
-  top: 56px;
-  right: 16px;
+  top: 72px;
+  right: 20px;
   display: grid;
   grid-template-columns: 1fr;
   gap: 2px;
@@ -42,7 +40,7 @@
 }
 
 #words {
-  bottom: 88px;
+  bottom: 122px;
   left: 50%;
   translate: -50% 0;
   width: max-content;
@@ -56,28 +54,81 @@
   pointer-events: none;
 }
 
-#back {
-  top: 20px;
-  left: 24px;
-  text-underline-offset: 3px;
-}
-
-#again {
-  top: 16px;
-  right: 20px;
-  padding: 4px;
+/* The ways out of here and to the other trees look like the buttons in the corners of a jar. */
+.corner-button {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 16px;
   border: 0;
-  background: none;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  border-radius: 20px;
+  background: #f6f3eaf2;
+  box-shadow: 0 6px 24px #4a403024;
+  color: #4b4a3f;
+  font: 500 14px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  text-decoration: none;
   cursor: pointer;
 }
 
-#back:focus-visible,
-#again:focus-visible {
+.corner-button:hover {
+  background: #e4e0d2;
+}
+
+.corner-button:focus-visible {
   outline: 2px solid #6c7f58;
   outline-offset: 2px;
-  border-radius: 4px;
+}
+
+#back {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+}
+
+#ways {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  gap: 8px;
+}
+
+#bench .icon {
+  display: grid;
+  padding: 9px;
+}
+
+#bench .icon svg,
+#stay svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#bench .pane {
+  display: flex;
+  gap: 2px;
+  padding: 0;
+}
+
+/* There are only three, so nothing goes on beyond the edge. */
+#bench-tray {
+  mask-image: none;
+}
+
+#hurry:not([hidden]) {
+  display: flex;
+  align-items: center;
+  border-left: 1px solid #d9d4c4;
+}
+
+#hurry button {
+  white-space: nowrap;
 }
 
 /* A row of pictures takes the place of the tools. */
@@ -86,6 +137,7 @@
   bottom: 20px;
   left: 50%;
   translate: -50% 0;
+  width: max-content;
   max-width: calc(100vw - 24px);
   box-sizing: border-box;
   padding: 12px;
@@ -95,12 +147,13 @@
 }
 
 .pictures[hidden],
-body:has(.pictures:not([hidden])) :is(.bar, #words, #again, #season) {
+body:has(.pictures:not([hidden])) :is(.bar, #words, #ways, #season) {
   display: none;
 }
 
 .pictures .row {
   display: flex;
+  justify-content: safe center;
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: thin;
@@ -144,19 +197,48 @@ body:has(.pictures:not([hidden])) :is(.bar, #words, #again, #season) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 18px;
+  gap: 8px;
   margin-top: 8px;
 }
 
 .pictures .does button {
-  padding: 6px 4px;
+  padding: 9px 16px;
   border: 0;
-  background: none;
-  color: #5d5b4f;
-  font: 400 14px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  border-radius: 999px;
+  background: #eae5d7;
+  color: #4b4a3f;
+  font: 500 14px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
   cursor: pointer;
+}
+
+.pictures .does button:hover:not(:disabled) {
+  background: #dcd6c5;
+}
+
+.pictures .does button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* It hangs on the edge, so that it covers no tree. */
+#stay {
+  position: absolute;
+  top: -16px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: #f6f3ea;
+  box-shadow: 0 4px 16px #4a403030;
+  color: #4b4a3f;
+  cursor: pointer;
+}
+
+#stay:hover {
+  background: #e4e0d2;
 }
 
 .pictures button:focus-visible {
@@ -173,10 +255,31 @@ body:has(.pictures:not([hidden])) :is(.bar, #words, #again, #season) {
   cursor: grabbing;
 }
 
-/* All of it shows on a phone too, in two rows. */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
+  #back,
+  #ways {
+    top: 10px;
+  }
+
+  #back {
+    left: 8px;
+  }
+
+  #ways {
+    right: 8px;
+    gap: 6px;
+  }
+
+  .corner-button {
+    padding: 0 12px;
+  }
+
+  .pictures .does button {
+    padding: 9px 11px;
+  }
+
   #season:not([hidden]) {
-    top: 52px;
+    top: 60px;
     right: 50%;
     translate: 50% 0;
     grid-template-columns: repeat(4, auto);
@@ -186,25 +289,48 @@ body:has(.pictures:not([hidden])) :is(.bar, #words, #again, #season) {
     padding: 8px 12px;
   }
 
-  .bar {
-    flex-wrap: wrap;
+  /* No wider than what is in it, as there are no drawers. */
+  #bench {
+    grid-template: "tray ends" auto / auto auto;
+    width: max-content;
+  }
+
+  #bench:has(#hurry:not([hidden])) {
+    grid-template: "tray ends" auto "hurry hurry" auto / auto auto;
+  }
+
+  #hurry:not([hidden]) {
+    grid-area: hurry;
     justify-content: center;
-    width: min(calc(100vw - 24px), 360px);
-    box-sizing: border-box;
-    border-radius: 26px;
-  }
-
-  .bar button {
-    padding: 10px 12px;
-  }
-
-  .bar .row {
-    flex-basis: 100%;
-    height: 0;
-    margin: 0;
+    border-top: 1px solid #d9d4c4;
+    border-left: 0;
   }
 
   #words {
-    bottom: 130px;
+    bottom: 112px;
+  }
+
+  body:has(#hurry:not([hidden])) #words {
+    bottom: 162px;
+  }
+}
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  :is(#bench, #season, .pictures .does) button,
+  .corner-button {
+    min-height: 44px;
+  }
+
+  #bench #bench-ends .icon,
+  #stay {
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* The place that was tapped last counts as pointed at, and would hide which tool is chosen. */
+  #bench button[aria-pressed="true"]:hover:not(:disabled) {
+    background: #6c7f58;
   }
 }
