@@ -2,13 +2,14 @@ import type { Find } from "../finds";
 import type { ItemKind } from "../items";
 import { createRandom } from "../random";
 import { SPECIES } from "../species";
-import { along, bend, between, blade, ease, GOLDEN, lathe, lerp, tube } from "./kit";
-import { linear, mix, noise, ShapeBuilder, type Shape, type Vec3 } from "./shape";
+import { youngCaps } from "./caps";
+import { FLOWER_BUDS } from "./flowerBuds";
+import { bend, between, blade, ease, GOLDEN, lathe, lerp, tube } from "./kit";
+import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "./shape";
 
 const [STALK, LEAF, FRESH] = [linear("#7f9a55"), linear("#6a8a4a"), linear("#a9c077")];
 /** The palest green, so that a rolled frond stands out from the moss. */
 const YOUNG = linear("#c9dc8c");
-const [MOSS, EARTH] = [linear("#7a8c3c"), linear("#5a4630")];
 const PLAIN = linear("#e9c9d3");
 /** These come up rolled. Everything else comes up as a folded pair of leaves. */
 const ROLLED: ReadonlySet<ItemKind> = new Set(["fern", "bronze-fern", "tree-fern"]);
@@ -29,8 +30,13 @@ export function budShape({ what, plant, seed }: Find, part: number): Shape {
   const shape = new ShapeBuilder();
   const random = createRandom(seed);
   const form = formOf(plant);
-  if (what === "mushrooms" || form === "caps") caps(shape, random, plant === "toadstool", part);
-  else if (what === "flower") bud(shape, random, petalsOf(plant, seed), part);
+  if (what === "mushrooms" || form === "caps") youngCaps(shape, random, plant === "toadstool", part);
+  else if (what === "flower") {
+    const own = plant === null ? undefined : FLOWER_BUDS[plant];
+    const petals = petalsOf(plant, seed);
+    if (own) own(shape, { random, petals, part, young: (growth) => SPECIES.get(plant!)!.grow(seed, growth, 0) });
+    else bud(shape, random, petals, part);
+  }
   else if (form === "rolled") rolled(shape, random, part);
   else if (form === "knob") knob(shape, random, part);
   else folded(shape, random, part);
@@ -56,40 +62,6 @@ function petalsOf(plant: ItemKind | null, seed: number): Vec3 {
   // The middle value, because a few bright stamens would tint all of it.
   const middle = (values: number[]) => values.sort((one, other) => one - other)[Math.floor(values.length / 2)]!;
   return petals[0].length === 0 ? PLAIN : [middle(petals[0]), middle(petals[1]), middle(petals[2])];
-}
-
-/** Round caps just out of the ground, with the moss they lifted still around and on them. */
-function caps(shape: ShapeBuilder, random: () => number, red: boolean, part: number): void {
-  const [low, high] = (red ? ["#a23322", "#c9492d"] : ["#6b4427", "#b9854d"]).map(linear) as [Vec3, Vec3];
-  const turn = random() * Math.PI * 2;
-  for (const [i, size] of [0.042, 0.03, 0.022].entries()) {
-    const angle = turn + i * 2.2;
-    const out = i === 0 ? 0 : 0.05 + 0.012 * i;
-    const [x, z] = [Math.cos(angle) * out, Math.sin(angle) * out];
-    const wide = size * lerp(0.85, 1.05, part);
-    // More than half of it is up at the end.
-    const foot = wide * lerp(-0.45, 0.05, part);
-    lathe(shape, [x, foot, z], [[wide * 0.4, -wide * 0.7], [wide * 0.42, 0], [wide * 0.95, 0.002], [wide, wide * 0.22], [wide * 0.93, wide * 0.44], [wide * 0.76, wide * 0.65], [wide * 0.5, wide * 0.8], [wide * 0.24, wide * 0.87], [0, wide * 0.89]], {
-      sides: 18,
-      up: [Math.cos(angle) * 0.18, 1, Math.sin(angle) * 0.18],
-      color: (t) => (t < 0.25 ? linear("#dccaa8") : mix(high, low, ease(0.3, 1, t))),
-    });
-    // A ring of moss that was pushed aside, and a few crumbs that lie on the cap.
-    for (let k = 0; k < 9; k++) {
-      const around = k * GOLDEN + angle;
-      const far = wide * between(random, 1.02, 1.3);
-      crumb(shape, [x + Math.cos(around) * far, 0.002, z + Math.sin(around) * far], wide * between(random, 0.2, 0.34), k % 4 === 0 ? EARTH : MOSS);
-    }
-    for (let k = 0; k < 3 - i; k++) {
-      const around = k * 2.4 + angle + 1;
-      crumb(shape, [x + Math.cos(around) * wide * 0.42, foot + wide * 0.8, z + Math.sin(around) * wide * 0.42], wide * 0.16, MOSS);
-    }
-  }
-}
-
-function crumb(shape: ShapeBuilder, at: Vec3, size: number, color: Vec3): void {
-  const lit = mix(color, FRESH, noise(3, at[0] * 40, 0, at[2] * 40) * 0.35);
-  lathe(shape, along(at, [0, 1, 0], -size * 0.4), [[size * 0.7, 0], [size, size * 0.5], [size * 0.6, size * 1.1], [0, size * 1.3]], { sides: 6, color: (t) => mix(mix(color, EARTH, 0.4), lit, t) });
 }
 
 /** One plump bud on a stalk, with the colour of its flower showing at the tip. */
