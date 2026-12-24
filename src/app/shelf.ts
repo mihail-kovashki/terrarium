@@ -592,8 +592,8 @@ function hashOf(text: string): number {
   return hash;
 }
 
-const TREES: Record<TreeKind, string> = { elm: "Elm", maple: "Maple" };
-const SAYS: Record<TreeKind, string> = { elm: "Green all year", maple: "Turns red in autumn" };
+const TREES: Record<TreeKind, string> = { elm: "Elm", maple: "Maple", pine: "Pine" };
+const SAYS: Record<TreeKind, string> = { elm: "Green all year", maple: "Turns red in autumn", pine: "Forgives less: no shoots from bare wood" };
 
 /** How long a tree has been with the player, because it was old already when it came. */
 function treeAge({ age, since }: Bonsai): string {

@@ -2,6 +2,7 @@ import { createRandom, deriveSeed } from "../random";
 import { between } from "../shapes/kit";
 import { DAY_MS } from "../growth";
 import { rounded, type Bonsai } from "./keep";
+import { HABITS } from "./kinds";
 import { collarOf, growLimbs, SPROUTS, type Cut, type Deed, type Limb, type Sprout } from "./tree";
 
 /** What is left counts with all that comes within this time, so that nothing wakes twice. The longest is autumn. */
@@ -25,7 +26,7 @@ const parentOf = (name: string): string => name.replace(/[/~+!][^/~+!]*$/, "");
  */
 export function sproutsAfter({ seed, kind }: Pick<Bonsai, "seed" | "kind">, deeds: readonly Deed[], at: number): Sprout[] {
   const cuts = deeds.filter((deed): deed is Cut => deed.do === "cut" && deed.at === at);
-  if (cuts.length === 0) return [];
+  if (cuts.length === 0 || !HABITS[kind].wakens) return [];
   const limbs = growLimbs(seed, deeds, at + SOON, undefined, kind);
   const now = new Map(growLimbs(seed, deeds, at, undefined, kind).map((limb) => [limb.name, limb]));
   const names = new Set(cuts.map(({ limb }) => limb));
