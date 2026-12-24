@@ -271,6 +271,8 @@ Measured that way with 30 grown items, the fish and the soft shade cost too litt
 
 A model may bring a second mesh named `turning`, with its origin at the hub and its z axis along the shaft (`with_turning` in `assets-src/kit.py`). `loadModel` joins both meshes, so that picking, measuring and drawing still see one thing, and `src/render/turning.ts` turns the marked vertices with the wind of the landscape. Its shadow turns too, because a still one would show on the grass. While a mill or washing stirs, the jar is drawn 30 times a second until it rests as always.
 
+Swings and weathercocks use the same part named "turning" and the same code, each with a rule of its own for the angle. A swing keeps its own time in any wind and goes further in a stronger one, never more than 25 degrees, because the models are checked up to there. Weathercocks all point to where the wind comes from, whichever way they were put down, and waver a little. What moves in another way needs a name of its own for its program, or the graphics card uses the wrong one.
+
 ## Plants that stand grow under an arch, not on it
 
 Only x and z are saved for a plant, so what it stands on follows from what is there. Under a model that is an arch (`ARCHES` in `src/sim/ground.ts`), where it is more than 0.3 high, a plant on its own foot stands on the soil below: flowers grow inside a whale's ribs and grass goes through a gate. Moss and vines still climb over the top. Stones and ornaments still come to rest on the highest thing there. Everything that is not such an arch keeps plants on top, even over a gap, because planted jars must open as they were left.

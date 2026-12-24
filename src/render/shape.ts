@@ -3,7 +3,7 @@ import { waterLook, type Landscape } from "../landscape";
 import { RIPPLES_OF_LIGHT } from "./groundShader";
 import { addModel } from "../sim/shapes";
 import { addFlutter, clothOf } from "./flutter";
-import { addTurning, axisOf, turningShadow, type Turning } from "./turning";
+import { addTurning, axisOf, motionOf, turningShadow, type Turning } from "./turning";
 import { shadeFoot } from "./shade";
 import type { InSeason } from "./seasons";
 import type { Shape } from "../sim/shapes/shape";
@@ -201,8 +201,10 @@ export function blow(time: number): void {
 }
 
 /** Adds the dusting to a material, on whatever faces the sky. */
-function addDusting(made: THREE.Material): void {
+export function addDusting(made: THREE.Material): void {
   const before = made.onBeforeCompile;
+  // By default this is the text of the function above, and those that make several programs name each of them.
+  const key = made.customProgramCacheKey;
   made.onBeforeCompile = (shader, renderer) => {
     before.call(made, shader, renderer);
     Object.assign(shader.uniforms, dusting, wetness, { season });
@@ -260,7 +262,7 @@ function addDusting(made: THREE.Material): void {
         ${BEADS}`,
       );
   };
-  made.customProgramCacheKey = () => `dusted ${made.type} ${before.toString().length}`;
+  made.customProgramCacheKey = () => `dusted ${made.type} ${key.call(made)}`;
 }
 
 function material(brightness: number): THREE.Material {
@@ -351,6 +353,7 @@ async function loadModel(name: string): Promise<Shape> {
   const positions = values("position");
   const standing = parts[0]!.getAttribute("position").count;
   const turning: Turning | undefined = moving && {
+    motion: motionOf(name),
     ...axisOf(moving),
     part: Float32Array.from({ length: positions.length / 3 }, (_, i) => (i < standing ? 0 : 1)),
   };
