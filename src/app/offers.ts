@@ -24,7 +24,7 @@ const ORNAMENTS: Record<string, readonly string[]> = {
   "buildings and ruins": ["arch", "block", "cog", "column", "lighthouse", "rail", "wall"],
   storybook: ["barrow", "beehive", "campfire", "cottage", "door", "frog", "hedgehog", "mouse", "signpost", "tea", "tent", "washing", "windmill"],
   "sea and shore": ["boat", "coral", "paperboat", "shell", "starfish", "urchin", "whale"],
-  "fossils and crystals": ["amethyst", "ammonite", "crystal", "fossil", "geode", "skull"],
+  "fossils and crystals": ["amethyst", "ammonite", "bones", "crystal", "fossil", "geode", "skull"],
 };
 
 /** Words that aren't in a family's name or group, but that people may well type. */
@@ -43,11 +43,14 @@ const ALSO: Record<string, string> = {
   "ornament-cottage": "house home mushroom",
   "ornament-crystal": "gem mineral",
   "ornament-door": "house home hill hole",
+  "ornament-frog": "character animal toad umbrella fishing",
   "ornament-gate": "door japanese torii moon",
   "ornament-geode": "gem mineral amethyst",
   "ornament-greenhouse": "glasshouse",
+  "ornament-hedgehog": "character animal lantern",
   "ornament-lantern": "lamp light japanese",
   "ornament-lighthouse": "tower lamp light",
+  "ornament-mouse": "character animal book scarf",
   "ornament-paperboat": "ship origami",
   "ornament-pot": "terracotta",
   "ornament-rail": "train track mine cart",

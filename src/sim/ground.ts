@@ -106,12 +106,16 @@ const STANCES: Record<StiffKind, { x: number; z: number; lean: number; sink: num
   ornament: { x: 0.12, z: 0.12, lean: 0.6, sink: 0.012 },
 };
 
+/** Those that keep their balance and stand upright on any slope. */
+const UPRIGHT = /^ornament-(frog|hedgehog|mouse)-/;
+
 /** Something tall stays upright on a slope, where something low lies along it. */
 function stanceOf({ kind, model }: Pick<Item, "kind" | "model">) {
   const stance = Object.hasOwn(STANCES, kind) ? STANCES[kind as StiffKind] : undefined;
   const footprint = footprintOf(model);
   if (!stance || !footprint) return stance;
   const [x, z] = footprint.base;
+  if (UPRIGHT.test(model ?? "")) return { ...stance, x, z, lean: 0, sink: 0.02 };
   return { ...stance, x, z, lean: Math.min(stance.lean, (0.9 * Math.min(x, z)) / footprint.height) };
 }
 
