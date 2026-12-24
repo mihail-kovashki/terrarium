@@ -195,6 +195,10 @@ export function createLayerTool({ canvas, view, pick, bed, allows, change, moved
       change(after);
       finish(before, "Dug everything out");
     },
+    /** Whether a press is under way that has not been let go. */
+    get dragging() {
+      return held !== undefined;
+    },
     press(event: PointerEvent): boolean {
       if (!active || held) return false;
       const hit = find(event);

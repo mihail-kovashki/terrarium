@@ -4,7 +4,7 @@ import { shortest } from "../src/app/seasonControl";
 import { landscapeOf, LANDSCAPES } from "../src/landscape";
 import { atHour } from "../src/render/daylight";
 import { createSeasonal } from "../src/render/seasonal";
-import { atSeason, hasSeasons, seasonSays, SEASONS, type InSeason } from "../src/render/seasons";
+import { atSeason, hasSeasons, seasonFelt, seasonSays, SEASONS, type InSeason } from "../src/render/seasons";
 import { PATCHES } from "../src/render/groundShader";
 import { isDark } from "../src/render/stage";
 import { JAR } from "../src/sim/jar";
@@ -129,4 +129,15 @@ it("stays dark all year where a landscape was made dark", () => {
 it("says what each season brings, but not what summer is", () => {
   for (const look of turning) expect(SEASONS.map((season) => seasonSays(look, season) !== "")).toEqual([true, false, true, true]);
   expect(seasonSays(landscapeOf("glow-cave"), "winter")).toBe("");
+});
+
+it("is felt as winter only where it is cold", () => {
+  const felt = (name: string) => SEASONS.map((season) => seasonFelt(landscapeOf(name), season));
+  expect(felt("hot-spring")).toEqual([...SEASONS]);
+  expect(felt("snowy-pines")).toEqual(["winter", "winter", "winter", "winter"]);
+  expect(felt("glow-cave")).toEqual(["summer", "summer", "summer", "summer"]);
+  const warm = turning.find(({ seasons }) => seasons === "tropics")!;
+  const mild = turning.find(({ seasons }) => seasons === "mild")!;
+  expect(seasonFelt(warm, "winter")).toBe("summer");
+  expect(seasonFelt(mild, "winter")).toBe("autumn");
 });

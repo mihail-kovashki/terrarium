@@ -180,6 +180,29 @@ async function mouse() {
   await page.keyboard.press("Control+z");
   check("a group can be dragged by one of its things, and that can be undone", spots(dragged) !== spots(together) && spots(await saved()) === spots(together));
 
+  // A jar has to survive leaving the browser, with its name.
+  await page.evaluate(() => localStorage.setItem("terrarium.names", JSON.stringify({ [JSON.parse(localStorage.getItem("terrarium.save")).seed]: "Traveller" })));
+  const leaving = await saved();
+  const [copy] = await Promise.all([page.waitForEvent("download"), page.evaluate(() => document.querySelector("#save-copy").click())]);
+  const elsewhere = await browser.newContext();
+  const there = await elsewhere.newPage();
+  there.on("pageerror", (error) => problems.push(String(error)));
+  await there.goto(address);
+  await there.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
+  await there.setInputFiles("#copy-file", await copy.path());
+  const arrivedThere = await there
+    .waitForFunction(
+      ([seed, items]) => {
+        const jar = JSON.parse(localStorage.getItem("terrarium.save") ?? "{}");
+        return jar.seed === seed && jar.items.length === items && JSON.parse(localStorage.getItem("terrarium.names") ?? "{}")[seed] === "Traveller";
+      },
+      [leaving.seed, leaving.items.length],
+      { polling: 100, timeout: 15_000 },
+    )
+    .then(() => true, () => false);
+  check("a copy of the jar opens in another browser, with its name", arrivedThere);
+  await elsewhere.close();
+
   // The bench gathers the controls of the page, so a change to them can break it. All other experiments are on as well.
   await open("?try=together");
   for (const drawer of ["Ground", "Time", "Ground", "Plant", "Water", "Plant"]) {

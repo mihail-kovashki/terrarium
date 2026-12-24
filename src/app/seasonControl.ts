@@ -6,6 +6,8 @@ import { keep, readKeptJson, type GetStore } from "./kept";
 export interface SeasonControl {
   /** Where in the year the light should show the jar, from 0 for spring up to 4. */
   readonly year: number;
+  /** The season it is by now. It changes when the jar is halfway to the next one. */
+  readonly season: SeasonName;
   /** Moves on towards the chosen season. Returns whether it is on its way. */
   step(seconds: number): boolean;
   /** Shows the buttons only for a landscape where the year passes, and says what each season brings there. */
@@ -40,17 +42,20 @@ export function createSeasonControl(getStore: GetStore, seed: number, still: () 
   let offered: Landscape["seasons"] | "unknown" = "unknown";
   let says = [] as string[];
   let year = middleOf(rememberedSeason(getStore, seed));
+  let season = SEASONS[year]!;
+  let chosen = season;
   let from = year;
   let way = 0;
   let gone = 1;
   show(year);
 
-  function choose(season: SeasonName) {
+  function choose(next: SeasonName) {
+    chosen = next;
     from = year;
-    way = shortest(year, middleOf(season));
+    way = shortest(year, middleOf(next));
     gone = 0;
-    show(middleOf(season));
-    rememberSeason(getStore, seed, season);
+    show(middleOf(next));
+    rememberSeason(getStore, seed, next);
   }
   function show(chosen: number) {
     buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === chosen)));
@@ -62,9 +67,13 @@ export function createSeasonControl(getStore: GetStore, seed: number, still: () 
     get year() {
       return year;
     },
+    get season() {
+      return season;
+    },
     step(seconds) {
       if (gone === 1) return false;
       gone = still() || way === 0 ? 1 : Math.min(gone + seconds / (SECONDS * Math.max(Math.abs(way), 0.5)), 1);
+      if (gone >= 0.5) season = chosen;
       year = (from + way * smooth(gone) + 4) % 4;
       // Exactly there, so that summer is the landscape as it was made.
       if (gone === 1) year = Math.round(year) % 4;

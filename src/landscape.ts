@@ -47,6 +47,8 @@ export interface Landscape {
   terrain: readonly Feature[];
   /** One colour, or one at the top that turns into another at the bottom. */
   backdrop: string | { top: string; bottom: string };
+  /** It is dark, but only from dusk, so that a night still comes. Without it, a dark place is the same at any hour. */
+  dusk?: true;
   /** What is far behind the jar. Keep it faint: the jar is the only sharp thing in the picture. */
   sky?: {
     /** A skyline in three rows, each paler than the one before it. Heights are parts of the screen. */
@@ -194,11 +196,13 @@ export const LANDSCAPES: ReadonlyMap<string, Landscape> = new Map(
   Object.entries(files).map(([path, file]) => [path.slice("./landscapes/".length, -".ts".length), file.default]),
 );
 
-export const FIRST_LANDSCAPE = "forest";
+export const FIRST_LANDSCAPE = "mossy-forest";
+/** How a jar shows whose landscape this version does not know. It stays the same when another one comes first. */
+const UNKNOWN = "forest";
 
 /** A jar can come from a version with more landscapes than this one. It then looks like a forest and keeps its own name. */
 export const landscapeOf = (name: string): Landscape =>
-  LANDSCAPES.get(name) ?? LANDSCAPES.get(FIRST_LANDSCAPE)!;
+  LANDSCAPES.get(name) ?? LANDSCAPES.get(UNKNOWN)!;
 
 /** Whether snow lies there. */
 export const isWinter = ({ ground }: Landscape): boolean => ground.sound === "snow";

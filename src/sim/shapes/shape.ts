@@ -19,6 +19,8 @@ export interface Shape {
   hangs?: Float32Array;
   /** 1 for each vertex of a part that turns by itself, such as a mill's sails. Left out when nothing does. */
   turning?: Float32Array;
+  /** What things rest on in its place, and how it rests itself. For a model whose looks were improved after jars with it were saved. */
+  lying?: Shape;
   /** What its leaves turn to in autumn. Left out for what never changes. */
   turns?: Exclude<Turning, "never">;
   /** How much of its own colour each vertex gives off as light, from 0. Left out when nothing glows. */
@@ -60,6 +62,11 @@ export class ShapeBuilder {
     this.anchored = true;
     add();
     this.anchor = LOOSE;
+  }
+
+  /** How many vertices there are so far. */
+  get size(): number {
+    return this.positions.length / 3;
   }
 
   /** Adds a vertex and returns its index. The normal does not need unit length. */

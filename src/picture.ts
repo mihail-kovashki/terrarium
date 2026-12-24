@@ -15,7 +15,7 @@
  */
 import * as THREE from "three";
 import { PICTURED, pictured, plantAsPictured } from "./app/planting";
-import { isWinter, landscapeOf, newJar, vesselOf, waterOf } from "./landscape";
+import { landscapeOf, newJar, vesselOf, waterOf } from "./landscape";
 import { createAir } from "./render/air";
 import { atHour } from "./render/daylight";
 import { groundHeight } from "./sim/ground";
@@ -29,7 +29,7 @@ import { dressItems, setItemsWater } from "./render/shape";
 import { createCarpetView } from "./render/carpet";
 import { createScatterView } from "./render/scatter";
 import { createSeasonal } from "./render/seasonal";
-import { atSeason } from "./render/seasons";
+import { atSeason, seasonFelt, SEASONS } from "./render/seasons";
 import { createSoilView } from "./render/soil";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
@@ -149,7 +149,7 @@ if (params.has("whole")) {
 }
 if (params.has("visitors")) {
   const visitors = new VisitorsView();
-  const guests = visitorsOf(state, Number(params.get("visitors")), 0, isWinter(landscape), level, params.has("guests") ? { misted: params.get("guests") === "misted" } : undefined);
+  const guests = visitorsOf(state, Number(params.get("visitors")), 0, seasonFelt(landscapeOf(name), SEASONS[Math.round(Number(params.get("season") ?? 1)) % 4]!), level, params.has("guests") ? { misted: params.get("guests") === "misted" } : undefined);
   const at = Number(params.get("at") ?? 600);
   visitors.dark = isDark(landscape) ? 1 : (day?.night ?? 0);
   visitors.show(guests);

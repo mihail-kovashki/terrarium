@@ -143,6 +143,10 @@
           <svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3" stroke-dasharray="3 2.500" /><circle cx="8" cy="11.500" r="2" /><circle cx="12.500" cy="8" r="2" /></svg>
           <span>Keep together</span>
         </button>
+        <button id="lives" type="button" title="Let it live here: when you come back, it may be doing something else" hidden>
+          <svg viewBox="0 0 20 20"><path d="M3.500 9.500L10 4l6.500 5.500M5.500 8.500V16h9V8.500M8.500 16v-4h3v4" /></svg>
+          <span>Lives here</span>
+        </button>
       </div>
     </div>
     <section id="shelf" aria-label="Your jars" hidden>
@@ -257,11 +261,13 @@
           <button id="new-jar" type="button" title="Choose a landscape and start with fresh ground. This jar is kept.">New jar</button>
           <button id="see-shelf" type="button" title="See all your jars side by side (L)">Your shelf</button>
           <button id="change-landscape" type="button" title="Give this jar other light and ground. Nothing in it moves.">Change the landscape</button>
+          <button id="bonsai" type="button" title="One small tree in an open tray, to cut and bend as it grows. This jar is kept." hidden>Tend a bonsai</button>
         </div>
         <div role="group" aria-label="Copies">
           <button id="watch" type="button" title="See this jar grow from its first plant to today. Any click or key ends it." hidden>Watch it grow</button>
           <button id="save-copy" type="button" title="Keep this jar as a file">Save a copy</button>
-          <button id="open-copy" type="button" title="Open a jar from a file. This one is kept.">Open a copy</button>
+          <button id="save-all" type="button" title="Keep this jar and all on your shelf in one file" hidden>Save all jars</button>
+          <button id="open-copy" type="button" title="Open a file with one jar or with all of them. Every jar you have is kept.">Open a copy</button>
           <button id="go-back" type="button" title="Swap this jar with the one it replaced. This one is kept." hidden>Go back to the jar before</button>
           <button id="older" type="button" aria-expanded="false" title="The game kept this jar as it was, before an update changed how jars are written" hidden></button>
           <div id="older-choices" role="group" aria-label="The copy from before the update" hidden>
@@ -277,7 +283,7 @@
       </details>
       <p id="unsaved" role="status"></p>
       <div id="copy-hint" role="status" hidden>
-        <p>Safari clears what a page has kept when you stay away for a week or more. A copy of your own keeps this jar safe.</p>
+        <p></p>
         <button id="copy-hint-save" type="button">Save a copy</button>
         <button id="copy-hint-close" type="button">Not now</button>
       </div>

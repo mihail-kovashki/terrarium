@@ -21,23 +21,32 @@ export const SHADER_NOISE = /* glsl */ `
     p += dot(p, p.zyx + 31.32);
     return fract((p.x + p.y) * p.z);
   }
+  /** hash3 for four corners at once. Windows pastes in every use of the noise, so it has to be short. */
+  vec4 hash3Corners(vec4 x, vec4 y, float z) {
+    vec4 d = x * (z + 31.32) + y * (y + 31.32) + z * (x + 31.32);
+    return fract((x + y + 2.0 * d) * (z + d));
+  }
   float noise3(vec3 p) {
     vec3 i = floor(p);
     vec3 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
-      mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y),
-      f.z);
+    vec4 x = fract(vec4(i.x, i.x + 1.0, i.x, i.x + 1.0) * 0.1031);
+    vec4 y = fract(vec4(i.y, i.y, i.y + 1.0, i.y + 1.0) * 0.1031);
+    vec2 z = fract(vec2(i.z, i.z + 1.0) * 0.1031);
+    vec4 four = mix(hash3Corners(x, y, z.x), hash3Corners(x, y, z.y), f.z);
+    vec2 two = mix(four.xy, four.zw, f.y);
+    return mix(two.x, two.y, f.x);
   }
   /** The same as noise3 at a whole z, for half the work. */
   float noise3At(vec2 p, float z) {
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash3(vec3(i, z)), hash3(vec3(i + vec2(1, 0), z)), f.x),
-      mix(hash3(vec3(i + vec2(0, 1), z)), hash3(vec3(i + vec2(1, 1), z)), f.x), f.y);
+    vec4 x = fract(vec4(i.x, i.x + 1.0, i.x, i.x + 1.0) * 0.1031);
+    vec4 y = fract(vec4(i.y, i.y, i.y + 1.0, i.y + 1.0) * 0.1031);
+    vec4 four = hash3Corners(x, y, fract(z * 0.1031));
+    vec2 two = mix(four.xy, four.zw, f.y);
+    return mix(two.x, two.y, f.x);
   }
 #endif
 `;
