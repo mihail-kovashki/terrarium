@@ -55,12 +55,11 @@ function opensOn(ready: Date, now: Date): Date {
   return morning < now ? morning : now;
 }
 
-/** One sentence about what a plant did. */
-export function sayTiding({ id, did, other, many = 1, ago }: Tiding, items: readonly Item[], now: Date): string {
+/** What a plant did, without saying when. */
+export function whatDid({ id, did, other, many = 1 }: Tiding, items: readonly Item[]): string {
   const item = items.find((one) => one.id === id)!;
   const who = nameOf(item, items);
-  const at = ago === undefined || many > 1 ? AWAY : whenWords(did === "flowered" ? opensOn(new Date(now.getTime() - ago), now) : new Date(now.getTime() - ago), now);
-  const what = {
+  return {
     flowered: () => `${who} came into flower`,
     reached: () => `${who} reached ${thingOf(other, items)}`,
     met: () => "two patches of moss grew together",
@@ -72,8 +71,41 @@ export function sayTiding({ id, did, other, many = 1, ago }: Tiding, items: read
     // Seen from above, that is about twice as much.
     wider: () => (item.kind === "vine" ? `${who} crept a good way further` : `${who} spread over twice as much ground`),
   }[did]();
-  return `${at}, ${what}.`;
 }
+
+/** One sentence about what a plant did, and when. */
+export function sayTiding(tiding: Tiding, items: readonly Item[], now: Date): string {
+  const { did, many = 1, ago } = tiding;
+  const then = new Date(now.getTime() - (ago ?? 0));
+  const at = ago === undefined || many > 1 ? AWAY : whenWords(did === "flowered" ? opensOn(then, now) : then, now);
+  return `${at}, ${whatDid(tiding, items)}.`;
+}
+
+const FEASTS: Record<string, string> = { "12-24": "Christmas Eve", "12-25": "Christmas Day", "12-31": "New Year's Eve", "1-1": "New Year's Day" };
+
+/** On which day a jar was planted. */
+export function sayPlanted(on: Date, now: Date): string {
+  const [day, month] = [on.getDate(), on.getMonth() + 1];
+  return `Planted on ${FEASTS[`${month}-${day}`] ?? `${day} ${on.toLocaleDateString("en", { month: "long" })}`}${on.getFullYear() === now.getFullYear() ? "" : ` ${on.getFullYear()}`}.`;
+}
+
+export const sentence = (words: string): string => `${words[0]!.toUpperCase()}${words.slice(1)}.`;
+
+/** Said once, when the player lets somebody live in the jar. */
+export const sayLives = (item: Item): string => `${callOf(item)} lives here now, and may be somewhere else when you come back.`;
+
+/** Somebody has come to see what is new. */
+export const sayLooking = (item: Item, plant: Item, items: readonly Item[]): string => `${callOf(item)} has come to look at ${nameOf(plant, items)} you planted.`;
+
+/** Somebody has a place that they like. */
+export function sayOwnPlace(item: Item, by: Item, items: readonly Item[]): string {
+  if (item.model?.includes("-mouse-")) return `The mouse has found light to read by, beside ${thingOf(by.id, items)}.`;
+  if (item.model?.includes("-hedgehog-")) return `The hedgehog has taken its lantern to ${thingOf(by.id, items)}.`;
+  return `${callOf(item)} likes the evening sun beside ${thingOf(by.id, items)}.`;
+}
+
+/** What the player would call one of the small figures. */
+const callOf = ({ model }: Item): string => `The ${/^ornament-([a-z]+)-/.exec(model ?? "")?.[1] ?? "figure"}`;
 
 /** One sentence about something that came by itself. */
 export function sayFind(find: Find, items: readonly Item[], ago: number, now: Date): string {

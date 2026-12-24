@@ -1,5 +1,13 @@
 import { familiesOf, FOR_THIS_PLACE, groupsOf, inFamily, inGroup, matching } from "./catalogue";
 import type { Offer, Offers } from "./offers";
+import { createSweepOut } from "./sweepOut";
+
+/** So many things that were taken from the catalogue stay in the bar. */
+export const LATEST = 3;
+
+/** The things taken last, newest first. What lies in the bar already stays where it is. */
+export const withLatest = (latest: readonly Offer[], taken: Offer, inBar: readonly Offer[]): readonly Offer[] =>
+  inBar.includes(taken) || latest.includes(taken) ? latest : [taken, ...latest].slice(0, LATEST);
 
 interface Options {
   carrying(): Offer | undefined;
@@ -32,6 +40,10 @@ export function createItemBar({ carrying, take, letGo, drop, fetch, benched }: O
   let everything: readonly Offer[] = [];
   let inBar: readonly Offer[] = [];
   let nearest: readonly string[] = [];
+  /** What was taken from the catalogue last, to have more of it at hand. */
+  let latest: readonly Offer[] = [];
+  const inFront = new Map<Offer, HTMLButtonElement>();
+  const sweep = createSweepOut(first);
   let all: Offers = { first: [], more: [], nearest: [] };
   let group: string | undefined;
 
@@ -48,6 +60,32 @@ export function createItemBar({ carrying, take, letGo, drop, fetch, benched }: O
     act(offer);
   };
 
+  /** Takes something in hand and shows it in the bar, also when it came from the catalogue. */
+  const takeUp = (offer: Offer) => {
+    if (benched) {
+      latest = withLatest(latest, offer, inBar);
+      fillBar();
+    }
+    take(offer);
+    if (benched) buttons.find((one) => one.offer === offer && first.contains(one.button))?.button.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+
+  /** Puts the latest things in front of those that always lie in the bar. */
+  const fillBar = () => {
+    for (const [offer, button] of inFront) {
+      if (latest.includes(offer)) continue;
+      inFront.delete(offer);
+      button.remove();
+      buttons = buttons.filter((one) => one.button !== button);
+    }
+    for (const offer of [...latest].reverse()) {
+      if (inFront.has(offer)) continue;
+      const button = addPictured(offer);
+      inFront.set(offer, button);
+      first.prepend(button);
+    }
+  };
+
   const add = (offer: Offer) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -62,7 +100,8 @@ export function createItemBar({ carrying, take, letGo, drop, fetch, benched }: O
       const again = carrying() === offer;
       wanted = undefined;
       letGo();
-      if (!again) void once(offer, button, take);
+      if (!again) void once(offer, button, takeUp);
+      if (first.contains(button)) sweep.begin(event, () => void once(offer, button, take));
     });
     button.addEventListener("click", (event) => {
       // A click made from the keyboard has no pointer to carry the item with.
@@ -122,6 +161,8 @@ export function createItemBar({ carrying, take, letGo, drop, fetch, benched }: O
   search.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") event.stopPropagation();
   });
+  // The finger scrolls, and what is still on its way was not meant.
+  window.addEventListener("pointercancel", () => void (wanted = undefined));
   // It closes once the player turns to something else.
   window.addEventListener(
     "pointerdown",
@@ -139,6 +180,10 @@ export function createItemBar({ carrying, take, letGo, drop, fetch, benched }: O
       ({ first: inBar, nearest } = offers);
       everything = [...offers.first, ...offers.more];
       first.replaceChildren(...offers.first.map(benched ? addPictured : add));
+      // Another landscape has offers of its own for the same things.
+      latest = latest.flatMap(({ name }) => everything.find((offer) => offer.name === name && !inBar.includes(offer)) ?? []);
+      inFront.clear();
+      fillBar();
       for (const offer of everything) tileOf.set(offer, addPictured(offer));
       const names = benched ? familiesOf(everything) : groupsOf(everything, nearest);
       if (group !== undefined && !names.includes(group)) group = undefined;
@@ -153,7 +198,7 @@ export function createItemBar({ carrying, take, letGo, drop, fetch, benched }: O
       const held = carrying();
       for (const { offer, button } of buttons) button.setAttribute("aria-pressed", String(offer === held));
       // The catalogue may be closed by now, so its button shows that something from it is in hand.
-      more.classList.toggle("holding", held !== undefined && !inBar.includes(held));
+      more.classList.toggle("holding", held !== undefined && !inBar.includes(held) && !inFront.has(held));
     },
   };
 }

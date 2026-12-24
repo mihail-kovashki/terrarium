@@ -72,7 +72,7 @@ class Person {
     return this.here(() => {
       const state = this.jar;
       state.hands = handsToSend(this.store, state, { name: this.name, words }, marks++);
-      const link = linkFor({ state, name: "Ours", sent: Date.now() }, PAGE)!;
+      const link = linkFor({ state, name: "Ours", sent: Date.now() }, false, PAGE)!;
       noteSent(this.store, state);
       this.save(state);
       return link;

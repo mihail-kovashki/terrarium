@@ -7,6 +7,7 @@ import { whatChanged } from "../sim/whatChanged";
 import { GIFT, type Accepted, type Arrival } from "./arrival";
 import { carryOver, howItComes, isAsSent, letIn, sentHere } from "./comingBack";
 import { nameOfJar, renameJar } from "./names";
+import { isWhole } from "./release";
 import { readBefore, SAVE_KEY, type Store } from "./storage";
 import { layOnTable } from "./unwrapping";
 
@@ -90,8 +91,14 @@ export function handsToSend(store: Store, state: JarState, by: Pick<Hand, "name"
   return again ? [...state.hands.slice(0, -1), { mark: last.mark, ...by }] : [...state.hands, { mark, ...by }];
 }
 
-/** A link that gives this jar to whoever opens it, or nothing when the jar is too full for one. */
-export function linkFor(gift: Gift, page = window.location.origin + window.location.pathname): string | undefined {
+/**
+ * A link that gives this jar to whoever opens it, or nothing when the jar is
+ * too full for one. A jar from the `whole` game opens there, because it would
+ * be a stranger in the other. Nothing else of the sender's address goes along.
+ */
+export function linkFor(gift: Gift, whole: boolean, page = pageFor(whole)): string | undefined {
   const letters = pack(gift);
   return letters && page + GIFT + letters;
 }
+
+const pageFor = (whole: boolean): string => window.location.origin + window.location.pathname + (whole && !isWhole("") ? "?game=whole" : "");

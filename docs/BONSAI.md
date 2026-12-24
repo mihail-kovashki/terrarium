@@ -8,6 +8,8 @@ MiKo's idea, 2026-12-24: a bonsai is an open terrarium of a sort, so the game co
 
 The shapes in the picture were cut by a script that made six visits, nine days apart. They show what the tree can become, not how the tools feel in the hand.
 
+Players see the tree grow only in its own time. To try things out, `bonsai.html?try=hurry` shows "+ 1 day" and "+ 1 week" beside the tools.
+
 ## How it plays
 
 **The first five minutes.** The first tree was shaped once and then left alone for three months, so its shape is there to be found. Its top has shot up far above the crown and glows a little, and a line says that a click there cuts it off. Two more branches hide the trunk, and the tree asks for these next. A click anywhere on what glows takes all of it, so nobody has to aim at their first cut. After three cuts, wherever they were, it asks for nothing more. Whoever began before there was a first tree gets it as their next. After that, a new tree is a young one with too many branches, and you look for the tree in it yourself. Shears open over the place under the pointer, what would fall lights up, and a line says how long it took to grow. A click closes them, slower through thick wood, and the branch drops into the tray. Cutting away shows the trunk, which is a pleasure at once and needs no waiting.
@@ -26,7 +28,7 @@ The shapes in the picture were cut by a script that made six visits, nine days a
 | Clip | A stroke over the leaves shortens the twigs, which then grow denser |
 | Wire | Bends a branch. It gives way slowly, thick wood more slowly than thin, so it wants a patient hand. The copper wire comes off by itself after twelve days, and the branch stays |
 
-With a finger, holding a branch shows the shears a little above the finger. Sliding moves them, lifting cuts, and a second finger calls it off. A quick tap only shows what would fall, and a second tap cuts it. Two fingers always look around and never work on the tree.
+With a finger, holding a branch shows the shears a little above the finger. Sliding moves them, lifting cuts, and a second finger calls it off. A quick tap only shows what would fall, and a second tap cuts it. Two fingers always look around and never work on the tree. With Wire, a tap lights the branch that would bend and leaves it lit. Holding there bends that one, and another tap chooses anew, because under a finger nobody sees which branch they hit.
 
 ![Shears over a branch, a branch being bent, and the same on a phone](pr/bonsai-tools.jpg)
 
@@ -46,6 +48,25 @@ MiKo asked whether a bonsai should want a firm hand, as real ones do: cut in the
 
 When the shears rest at a place, faint green points show where buds would wake. A tip shows a row of them close behind, and a cut near the trunk only the few that are left there. It is a hint and not advice.
 
+## A maple through the year
+
+![The same maple in spring, summer, autumn and winter](pr/bonsai-maple.jpg)
+
+A new tree is an elm or a maple. The elm is green all year, and every tree from before there was a choice is one. The maple opens its leaves in spring, turns red and sheds them in autumn, and stands bare in winter, when every cut that was ever made can be seen. A script cut the one in the picture: 344 cuts on six visits.
+
+The season follows the rule of the jars. The player picks it with one of four buttons, it is summer until they do, and it is kept in the browser beside the tree. The year only goes on, never back, because leaves do not fall upwards.
+
+Growers do different things in each season, so the tree answers by the season that a cut is made in. No season is a wrong one, and only the maple does this.
+
+| Season | What growers say | In the tree |
+|---|---|---|
+| Spring | New shoots come fast | As an elm answers |
+| Summer | Trimming [brings buds close to the trunk](https://www.bonsaigalinou.com/en/blog-module?id=42) and keeps growth compact | Shoots are about a quarter shorter, with smaller leaves that stand closer |
+| Autumn | [Leave it alone](https://www.bonsaigalinou.com/en/blog-module?id=42), it is storing strength for spring | The same answer as in spring, about a week later |
+| Winter | The time for big cuts, because every branch can be seen | Shoots are longer, and even a lighter cut wakes buds all the way back |
+
+**How it is drawn.** The shape of the tree is the same all year. Each leaf carries where its foot is and when its turn comes, and the graphics card opens, reddens and drops it. So a season costs nothing to work out, and no wood moves. Fallen leaves and snow belong to the season, as in the jars, and are never saved. How a kind of tree differs is in `src/sim/bonsai/kinds.ts`, the leaves in `src/bonsai/year.ts`.
+
 ## How it stays calm
 
 - **Nothing can go wrong.** No watering, no illness, no wrong cut. A fifth of the trunk always stays and sprouts again, and undo takes back any step, also after a reload.
@@ -61,7 +82,7 @@ The tree is a kind of its own because the trees in the jars are finished shapes.
 
 ## Your trees
 
-**Your trees** shows them all as small pictures. Taking another one, or a new one, puts the one in the tray on the shelf, where it grows on. None is ever thrown away, and there is no button for it. When the browser has no room left, the tree in the tray stays. The shelf is a list of saves under `terrarium.bonsai.shelf`.
+**Your trees** shows them all as small pictures, each in its own season. Taking another one, or a new one, puts the one in the tray on the shelf, where it grows on. None is ever thrown away, and there is no button for it. When the browser has no room left, the tree in the tray stays. The shelf is a list of saves under `terrarium.bonsai.shelf`.
 
 ## How it looks
 
@@ -80,7 +101,7 @@ It is a save like any other, written into `src/sim/bonsai/first.ts`. A script ma
 - **Nobody has held the shears yet.** The tools were tried by a script, with a mouse and on an emulated phone. How they feel is for a real hand to say.
 - **Speed has to be measured again on the Mac.** There, bending took 23 ms for each picture and 84 ms with a very dense tree. Since then only the bent branch is worked out anew, which takes about a sixth of the time of the whole tree, and the whole tree takes a little over half of what it took. Flowing branches and denser pads cost some of what was won.
 - **Leaves are flat,** so the camera stops a little further away than in a jar.
-- **There is one kind of tree.** It behaves like a Chinese elm, because elms sprout readily after a cut.
+- **There are two kinds of tree.** One behaves like a Chinese elm, because elms sprout readily after a cut, and the other is a Japanese maple. The maple has more triangles than the elm, 50,000 to 80,000 against 30,000 to 56,000, and was not timed on the Mac yet.
 - **An old clip is forgotten when the same twig is clipped again,** to keep the save small. Its story then shows that twig without the earlier one. After twenty full clippings a save has about 40 KB, against 8 to 15 KB for a jar. An ordinary tree needs far less.
 - **No sound,** and it can't be saved to a file.
 
@@ -88,7 +109,7 @@ It is a save like any other, written into `src/sim/bonsai/first.ts`. A script ma
 
 1. **Feel first.** MiKo plays it on the Mac, and the shears, the falling branch and the wire are improved until they are a pleasure.
 2. **Into the game.** The tray becomes a vessel in **Start a new jar**, and the tree something placed in it. Then moss, stones, the rake, seasons, day and night and photos work in it too. This needs one change to the save format.
-3. **More trees and trays.** A maple for its autumn, a pine with needles in pads, a cherry for its blossom. Each needs its own way of answering a cut. Three trays from Blender: a shallow oval, a deep square and a rough slab of stone.
+3. **More trees and trays.** After the maple, a pine with needles in pads, a cherry for its blossom. Each needs its own way of answering a cut. Three trays from Blender: a shallow oval, a deep square and a rough slab of stone.
 4. **Later:** roots over a rock, a small forest in one tray, silver dead wood.
 
 I would do step 1 now and leave the rest until the jars are one game, as [ROADMAP.md](ROADMAP.md) proposes. A second kind of terrarium should not arrive before the first is finished.

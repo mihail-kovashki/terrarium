@@ -14,7 +14,7 @@ const SHORT = 2000;
  * "Give this jar to somebody" in the Jar menu: a name, a line if you like, and
  * a link to send. A jar that somebody gave can be sent back to them.
  */
-export function createGiving({ state, putDown, changed }: Pick<Game, "state" | "putDown" | "changed">): void {
+export function createGiving({ state, putDown, changed, whole }: Pick<Game, "state" | "putDown" | "changed" | "whole">): void {
   const button = document.createElement("button");
   button.type = "button";
   button.id = "give";
@@ -66,7 +66,7 @@ export function createGiving({ state, putDown, changed }: Pick<Game, "state" | "
   const wrap = async () => {
     const { handsToSend, linkFor } = await import("./gift");
     hands = handsToSend(browserStore(), state, { name: plain(from.value, MOST_NAME), words: plain(words.value, MOST_LINE) }, mark);
-    link = linkFor({ state: { ...state, hands }, name: plain(nameOfJar(state.seed), MOST_NAME), sent: Date.now() });
+    link = linkFor({ state: { ...state, hands }, name: plain(nameOfJar(state.seed), MOST_NAME), sent: Date.now() }, whole);
     send.disabled = copy.disabled = link === undefined;
     file.hidden = link !== undefined && link.length <= SHORT;
     says.textContent =

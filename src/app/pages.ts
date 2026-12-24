@@ -1,27 +1,42 @@
-import { landscapeOf } from "../landscape";
+import { landscapeOf, type Landscape } from "../landscape";
 import { askCalm } from "../render/calm";
+import { atHour } from "../render/daylight";
 import { loadGlass } from "../render/glass";
 import { createPortraits } from "../render/portrait";
+import { seasonFelt } from "../render/seasons";
 import { loadModels } from "../render/shape";
 import { DAY_MS } from "../sim/growth";
 import { jarOn, MOST_WORDS } from "../sim/pages";
 import type { Hand } from "../sim/hands";
 import type { JarState } from "../sim/state";
+import { storyOf, type Chapter } from "../sim/story";
 import type { Cover } from "./covers";
 import type { Game } from "./game";
+import { download } from "./download";
 import { nameOfJar } from "./names";
+import { drawStory } from "./storyPicture";
+import { sayPlanted, sentence, whatDid } from "./tidingWords";
 
 /** Pixels to a unit. They are shown larger than on the shelf. */
 const SCALE = 300;
 /** A quiet moment between two pictures, in milliseconds, so that writing and turning pages stay quick. */
 const PAUSE = 60;
+/** The pictures run from the morning of the first day to the evening of today, in hours. Those between are spread over these. */
+const HOURS = { first: 7.4, from: 10, to: 17.2, last: 18.7 } as const;
+/** Milliseconds of work before the page gets a turn. */
+const WORK = 8;
 
 interface Leaf {
   title: string;
   note: string;
   jar: JarState;
+  /** The hour of the day it is shown in. */
+  hour: number;
+  /** What happened there, until the player writes something of their own. */
+  line: string;
   read(): string;
-  write(words: string): void;
+  /** Without it, there is nothing to write on. */
+  write?: ((words: string) => void) | undefined;
   picture: HTMLImageElement;
   small: HTMLImageElement;
   tab: HTMLButtonElement;
@@ -31,11 +46,13 @@ interface Leaf {
  * What is behind the label of a jar: how it looked after a day, a week, a month
  * and each year, how it looks today, and a few words for each. It opens only
  * when asked, and says nothing about pages that are missing or still to come.
+ * The best of it can be saved as one picture.
  */
-export function createPages({ renderer, state, putDown, dress, changed }: Game): Cover {
+export function createPages({ renderer, state, putDown, dress, changed, atDusk }: Game): Cover {
   const page = document.querySelector<HTMLElement>("#pages")!;
   const find = <E extends HTMLElement>(id: string) => page.querySelector<E>(`#pages-${id}`)!;
   const [stage, title, name, note] = [find("stage"), find("title"), find("name"), find("note")];
+  const save = find<HTMLButtonElement>("save");
   const words = find<HTMLTextAreaElement>("words");
   const strip = find("strip");
   const hands = find("hands");
@@ -50,8 +67,10 @@ export function createPages({ renderer, state, putDown, dress, changed }: Game):
   let leaves: Leaf[] = [];
   let chosen = 0;
   let addresses: string[] = [];
+  /** What the saved picture shows, once it is known. */
+  let story: { chapter: Chapter; leaf: Leaf }[] = [];
 
-  const createLeaf = (rest: Pick<Leaf, "title" | "note" | "jar" | "read" | "write">): Leaf => {
+  const createLeaf = (rest: Pick<Leaf, "title" | "note" | "jar" | "hour" | "line" | "read" | "write">): Leaf => {
     const [picture, small] = [new Image(), new Image()];
     picture.alt = "";
     small.alt = "";
@@ -75,16 +94,60 @@ export function createPages({ renderer, state, putDown, dress, changed }: Game):
     // They belong to the jar as it is today, and not to one of its days.
     hands.hidden = state.hands.length === 0 || at < leaves.length - 1;
     if (!hands.hidden) showHands(hands.querySelector("ol")!, state.hands);
+    words.placeholder = leaf.line || "A few words…";
+    words.readOnly = !leaf.write;
     leaves.forEach(({ picture, tab }, i) => {
       picture.classList.toggle("shown", i === at);
       if (i === at) tab.setAttribute("aria-current", "true");
       else tab.removeAttribute("aria-current");
     });
     leaf.tab.scrollIntoView({ block: "nearest", inline: "nearest", behavior: calm.matches ? "auto" : "smooth" });
-    const { backdrop } = landscapeOf(leaf.jar.landscape);
+    const { backdrop } = lookOf(leaf);
     const { top, bottom } = typeof backdrop === "string" ? { top: backdrop, bottom: backdrop } : backdrop;
     page.style.setProperty("--top", top);
     page.style.setProperty("--bottom", bottom);
+  };
+
+  const lay = () => {
+    stage.replaceChildren(...leaves.map(({ picture }) => picture));
+    strip.replaceChildren(...leaves.map(({ tab }) => tab));
+    // One picture needs no row to choose from.
+    strip.hidden = leaves.length < 2;
+  };
+
+  /** Finds out what happened between the pages, and puts the best of it among them. */
+  const tell = async (still: () => boolean) => {
+    const work = storyOf(state, seasonFelt(landscapeOf(state.landscape), "summer"));
+    const pages = state.pages.length;
+    const [own, today] = [leaves.slice(0, pages), leaves[pages]!];
+    let started = performance.now();
+    for (;;) {
+      const { done, value } = work.next();
+      if (done) {
+        story = value.map((chapter, i) => {
+          const { kind, page, day, jar, tiding } = chapter;
+          const line = tiding ? sentence(whatDid(tiding, jar.items)) : kind === "page" && i === 0 && !state.pages[0]!.guessed ? sayPlanted(new Date(state.lastSeen - state.age), new Date(state.lastSeen)) : "";
+          const leaf = kind === "today" ? today : page !== undefined ? own[page]! : createLeaf({ title: `Day ${Math.round(day)}`, note: oldAt(Math.round(day)), jar, hour: 0, line, read: () => "" });
+          leaf.line = line;
+          return { chapter, leaf };
+        });
+        break;
+      }
+      if (performance.now() - started < WORK) continue;
+      await new Promise((next) => window.setTimeout(next));
+      if (!still()) return;
+      started = performance.now();
+    }
+    const shown = leaves[chosen]!;
+    const dayOf = (leaf: Leaf) => leaf.jar.age;
+    leaves = [...new Set([...leaves, ...story.map(({ leaf }) => leaf)])].sort((a, b) => dayOf(a) - dayOf(b));
+    // The first and the last keep their hours, because one of them may be drawn already.
+    story.slice(1, -1).forEach(({ leaf }, i, { length }) => (leaf.hour = length < 2 ? (HOURS.from + HOURS.to) / 2 : HOURS.from + ((HOURS.to - HOURS.from) * i) / (length - 1)));
+    leaves.forEach((leaf, i) => {
+      if (i > 0 && !story.some((one) => one.leaf === leaf)) leaf.hour = Math.max(leaves[i - 1]!.hour, HOURS.from);
+    });
+    lay();
+    choose(leaves.indexOf(shown));
   };
 
   /** The page on view is drawn first, and then the others from the latest back. */
@@ -93,15 +156,19 @@ export function createPages({ renderer, state, putDown, dress, changed }: Game):
     const portraits = createPortraits(renderer);
     const still = () => open && mine === visit;
     let tallest = 0;
-    const waiting = leaves.toReversed();
-    while (waiting.length > 0) {
-      const next = Math.max(waiting.indexOf(leaves[chosen]!), 0);
-      const [leaf] = waiting.splice(next, 1) as [Leaf];
+    const tried = new Set<Leaf>();
+    for (;;) {
+      if (tried.size === 1) await tell(still);
+      if (!still()) break;
+      const waiting = leaves.filter((leaf) => !tried.has(leaf));
+      const leaf = waiting.includes(leaves[chosen]!) ? leaves[chosen]! : waiting.at(-1);
+      if (!leaf) break;
+      tried.add(leaf);
       try {
         await Promise.all([loadModels(leaf.jar.items.flatMap(({ model }) => model ?? [])), loadGlass(leaf.jar.soil.vessel)]);
         await new Promise((done) => window.setTimeout(done, PAUSE));
         if (!still()) break;
-        const drawn = await portraits.draw(leaf.jar, still, SCALE);
+        const drawn = await portraits.draw(leaf.jar, still, SCALE, lookOf(leaf));
         if (!drawn) break;
         const blob = await new Promise<Blob | null>((done) => drawn.toBlob(done, "image/webp", 0.9));
         if (!still()) break;
@@ -121,6 +188,7 @@ export function createPages({ renderer, state, putDown, dress, changed }: Game):
       }
     }
     portraits.rest();
+    if (still()) save.hidden = story.filter(({ leaf }) => leaf.picture.naturalWidth > 0).length < 2;
     // The jar was dressed again when this closed, but a last picture may have come after that.
     if (!open) dress();
   };
@@ -132,6 +200,8 @@ export function createPages({ renderer, state, putDown, dress, changed }: Game):
     visit += 1;
     page.hidden = !open;
     document.body.classList.toggle("remembering", open);
+    save.hidden = true;
+    story = [];
     if (!open) {
       stage.replaceChildren();
       strip.replaceChildren();
@@ -144,11 +214,13 @@ export function createPages({ renderer, state, putDown, dress, changed }: Game):
     }
     name.textContent = nameOfJar(state.seed) || landscapeOf(state.landscape).label;
     const known = state.pages.length;
-    leaves = state.pages.map((kept) =>
+    leaves = state.pages.map((kept, i) =>
       createLeaf({
         title: titleOf(kept.day),
         note: kept.guessed ? "Drawn from what still stands here" : oldAt(kept.day),
         jar: jarOn(kept, state),
+        hour: i === 0 ? HOURS.first : HOURS.from,
+        line: "",
         read: () => kept.words,
         write: (text) => void (kept.words = text),
       }),
@@ -157,7 +229,9 @@ export function createPages({ renderer, state, putDown, dress, changed }: Game):
       createLeaf({
         title: "Today",
         note: oldAt(Math.floor(state.age / DAY_MS)),
-        jar: state,
+        jar: atDusk(),
+        hour: HOURS.last,
+        line: "",
         // The jar may reach its next page while this is open, and takes the words along.
         read: () => state.pages[known]?.words ?? state.words,
         write(text) {
@@ -167,10 +241,7 @@ export function createPages({ renderer, state, putDown, dress, changed }: Game):
         },
       }),
     );
-    stage.replaceChildren(...leaves.map(({ picture }) => picture));
-    strip.replaceChildren(...leaves.map(({ tab }) => tab));
-    // One picture needs no row to choose from.
-    strip.hidden = leaves.length < 2;
+    lay();
     choose(leaves.length - 1);
     find("close").focus();
     void draw();
@@ -181,8 +252,18 @@ export function createPages({ renderer, state, putDown, dress, changed }: Game):
     show(true);
   });
   find("close").addEventListener("click", () => show(false));
+  save.addEventListener("click", () => {
+    const panels = story.filter(({ leaf }) => leaf.picture.naturalWidth > 0).map(({ chapter, leaf }) => ({
+      title: chapter.kind === "today" ? `Today, day ${dayIn(chapter.day)}` : `Day ${dayIn(chapter.day)}`,
+      line: leaf.read().trim() || leaf.line,
+      look: lookOf(leaf),
+      jar: leaf.picture,
+    }));
+    const called = name.textContent!;
+    drawStory(called, panels, window.innerWidth < window.innerHeight).toBlob((blob) => blob && download(`${called.replace(/[^\p{L}\p{N} -]/gu, "").trim() || "terrarium"} - story.png`, blob));
+  });
   words.addEventListener("input", () => {
-    leaves[chosen]?.write(words.value);
+    leaves[chosen]?.write?.(words.value);
     changed();
   });
   words.addEventListener("keydown", (event) => {
@@ -222,6 +303,8 @@ function showHands(list: HTMLElement, hands: readonly Hand[]): void {
   list.scrollTop = list.scrollHeight;
 }
 
+const lookOf = ({ jar, hour }: Leaf): Landscape => atHour(landscapeOf(jar.landscape), hour).look;
+const dayIn = (days: number): number => Math.max(Math.round(days), 1);
 const oldAt = (days: number): string => (days === 0 ? "Its first day" : days === 1 ? "One day old" : `${days} days old`);
 
 function titleOf(day: number): string {

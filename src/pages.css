@@ -130,6 +130,31 @@
   font-weight: 600;
 }
 
+#pages-words:read-only {
+  background: none;
+}
+
+#pages-save {
+  justify-self: start;
+  margin-top: 6px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #e4e9d6;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#pages-save:hover {
+  background: #d8e0c5;
+}
+
+#pages-save[hidden] {
+  display: none;
+}
+
 #pages-words::placeholder {
   color: #77746a;
   opacity: 1;

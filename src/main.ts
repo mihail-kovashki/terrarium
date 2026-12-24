@@ -22,6 +22,7 @@ import { createHands } from "./app/extras/hands";
 import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
 import { createPlaceSounds } from "./app/extras/sounds";
+import { createMomentSounds } from "./app/momentSounds";
 import { createVisitors } from "./app/extras/visitors";
 import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
@@ -64,6 +65,7 @@ import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
 import { createCarpetView } from "./render/carpet";
+import { atHour } from "./render/daylight";
 import { createGlass, stepRain } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createScatterView } from "./render/scatter";
@@ -303,6 +305,9 @@ const lately = createLately(state.seed);
 /** Whatever lies over the jar. Each is added below, once all of them are there. */
 const covers = createCovers();
 
+/** Whether this is the whole game, or the one with its experiments off. */
+const whole = tryouts.whole || tryouts.on("together");
+
 /** Experiments that need no line of their own here. */
 const found = makeExtras(tryouts, {
   canvas,
@@ -312,12 +317,14 @@ const found = makeExtras(tryouts, {
   state,
   items: itemsView,
   sounds,
+  whole,
   lately,
   pick,
   look: () => look.now,
   hour: () => day?.hour() ?? hourOf(new Date()),
   covers,
   dragging: () => arrange.dragging || ground.dragging,
+  atDusk: () => residents?.atDusk() ?? state,
   putDown,
   dress: showLandscape,
   changed: () => autosave.changed(),
@@ -329,7 +336,8 @@ const day = tryouts.on("day") || films ? createDay(state, itemsView, scene, tryo
 const seasons = tryouts.on("seasons") || films
   ? createSeasons(state, itemsView, scene, tryouts.on("seasons"), () => calm.matches, () => look.show())
   : undefined;
-const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, itemsView, () => day?.hour()) : undefined;
+const moments = createMomentSounds(sounds);
+const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, state, itemsView, () => day?.hour()) : undefined;
 const fish = hasWater ? createFishInJar(state, itemsView, scene) : undefined;
 
 /** From 0 to 1, while a gift is being opened. */
@@ -388,6 +396,13 @@ const photoMode = createPhotoMode({
     hands?.hide();
   },
   filmed: filming,
+  things: () => itemsView.group.children,
+  light: day && {
+    hour: () => day.hour() ?? hourOf(new Date()),
+    // Some places are dark at any hour.
+    changes: () => atHour(look.now, 0).look !== look.now,
+    pose: day.pose,
+  },
 });
 
 /** Raked lines flow around the rocks, wherever they are by now. */
@@ -658,6 +673,8 @@ comeBack = tryouts.on("return")
             look.showLight();
           }
         : undefined,
+      folk: () => residents?.news() ?? [],
+      heard: tryouts.on("sounds") ? moments : undefined,
       picture() {
         renderer.render(scene, orbit.camera);
         const copy = document.createElement("canvas");
@@ -698,7 +715,7 @@ const life = tryouts.on("life")
   : undefined;
 
 const residents = tryouts.on("residents")
-  ? createResidents({ state, items: itemsView, away, hour: () => day?.hour() ?? hourOf(new Date()), fetch: loadModels })
+  ? createResidents({ state, items: itemsView, away, hour: () => day?.hour() ?? hourOf(new Date()), fetch: loadModels, look: () => look.now, scene, notice, pick })
   : undefined;
 
 /** Tools that can be seen at work. */
@@ -719,6 +736,7 @@ const gift = arrival?.lay({
     notice.say(line, ids.map((id) => ({ ...sightOf(itemsView, id), mark: mark(id) })));
     notice.lead();
   },
+  heard: moments,
   warm(amount) {
     warmth = amount;
     look.showLight();
@@ -730,7 +748,7 @@ const gift = arrival?.lay({
 });
 if (gift?.cover) covers.add(gift.cover);
 // Whoever was given a jar can send it back, also without the switch.
-if (tryouts.on("gift") || state.hands.length > 0) createGiving({ state, putDown, changed: autosave.changed });
+if (tryouts.on("gift") || state.hands.length > 0) createGiving({ state, putDown, changed: autosave.changed, whole });
 
 const fullSize = tryouts.on("fullsize") ? createFullSize({ scene, items: itemsView, arrange }) : undefined;
 

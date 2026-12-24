@@ -106,8 +106,8 @@ const STANCES: Record<StiffKind, { x: number; z: number; lean: number; sink: num
   ornament: { x: 0.12, z: 0.12, lean: 0.6, sink: 0.012 },
 };
 
-/** Those that keep their balance and stand upright on any slope. */
-const UPRIGHT = /^ornament-(frog|hedgehog|mouse)-/;
+/** Those that keep their balance and stand upright on any slope. Whoever lies down or sits on a stone does as the ground does, or would hang over the lower side. */
+const UPRIGHT = /^ornament-(frog|hedgehog|mouse)-(?!asleep$|reading$)/;
 
 /** Something tall stays upright on a slope, where something low lies along it. */
 function stanceOf({ kind, model }: Pick<Item, "kind" | "model">) {

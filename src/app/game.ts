@@ -20,6 +20,8 @@ export interface Game {
   state: JarState;
   items: ItemsView;
   sounds: ReturnType<typeof createSounds>;
+  /** Whether this is the whole game, or the one with its experiments off. */
+  whole: boolean;
   /** What the player did to this jar of late that brings somebody. */
   lately: ReturnType<typeof createLately>;
   /** The ray from the eye through where the pointer is. */
@@ -32,6 +34,8 @@ export interface Game {
   covers: Covers;
   /** Whether the player is in the middle of a gesture, with a thing or with a tool. Close nothing and end nothing meanwhile. */
   dragging(): boolean;
+  /** The jar as it is on an evening, with whoever lives there where they like to be. */
+  atDusk(): JarState;
   /** Puts down every tool and whatever is being dragged. Before something opens over the jar. */
   putDown(): void;
   /** Dresses the jar again, after something else was drawn with what all jars share. */

@@ -5,6 +5,8 @@
  */
 import * as THREE from "three";
 import { keep, readKept } from "../app/kept";
+import { toolPicture } from "../app/toolPictures";
+import { isTried } from "../app/tried";
 import { askCalm } from "../render/calm";
 import { createOrbitCamera } from "../render/camera";
 import { askOf, firstBonsai } from "../sim/bonsai/first";
@@ -15,10 +17,11 @@ import { DAY_MS } from "../sim/growth";
 import { smooth } from "../sim/math";
 import { createTrayScene } from "./scene";
 import { createPictures } from "./pictures";
+import { createSeasons, SAYS } from "./season";
 import { createShelf } from "./shelf";
 import { createStory } from "./story";
 import { createTreeView, type Spot } from "./treeView";
-import { answersBetween, answerWords, ASKED, askWords } from "./words";
+import { AFTER_IN, answersBetween, answerWords, ASKED, askWords } from "./words";
 import { createWork, type Tool } from "./work";
 
 const KEY = "terrarium.bonsai";
@@ -31,6 +34,8 @@ const LIFE_S = 14;
 const REDRAW_MS = 10 * 60 * 1000;
 /** The camera comes no closer than this, because leaves are only flat pieces. */
 const CLOSEST = 1.7;
+/** The wood of a tree that comes reaches at most this far from the middle of the picture to its edge. The rest is for the leaves. */
+const FILLS = 0.86;
 /** Growing takes at most this part of the time while it plays, so that looking around stays smooth. */
 const GROWING_TAKES = 0.45;
 /** New shoots at old cuts are lit for this long, in seconds. */
@@ -66,10 +71,11 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
 canvas.addEventListener("webglcontextrestored", () => window.location.reload());
-const { scene, foot, shade } = createTrayScene(renderer);
+const stage = createTrayScene(renderer);
+const { scene, shade } = stage;
 const orbit = createOrbitCamera(canvas, TRAY.view, TRAY);
 orbit.controls.minDistance = CLOSEST;
-let tree = createTreeView(bonsai.seed, foot);
+let tree = createTreeView(bonsai, stage);
 scene.add(tree.group);
 const calm = askCalm();
 
@@ -107,6 +113,10 @@ const arrive = () => {
 };
 arrive();
 
+for (const name of Object.keys(WORDS)) element(name).insertAdjacentHTML("afterbegin", toolPicture(name));
+// Players let the tree grow in its own time, but whoever tries things out needs to see more of it.
+element("hurry").hidden = !isTried("hurry", window.location.search);
+
 const words = element("words");
 const refresh = () => {
   for (const name of Object.keys(WORDS)) element(name).setAttribute("aria-pressed", String(name === work.tool));
@@ -142,6 +152,14 @@ const stopPlaying = () => {
 };
 
 const AFTER: Partial<Record<Tool, string>> = { cut: "New shoots come from a cut within a day or two" };
+const seasons = createSeasons(() => calm.matches, (season) => say(SAYS[season]));
+/** Shows the tree and the tray at the time of the year that it is for them, or at another one for a picture. */
+const turn = (year: number = seasons.year) => {
+  stage.turn(year);
+  if (year === seasons.year) tree.year = year;
+};
+seasons.follow(bonsai);
+turn();
 /** What the first tree asks for, as a place on it. */
 const wished = (): Spot | undefined => {
   const wish = askOf(bonsai);
@@ -152,7 +170,8 @@ const work = createWork({
   canvas,
   orbit,
   tree: () => tree,
-  seed: () => bonsai.seed,
+  bonsai: () => bonsai,
+  season: () => seasons.season,
   begin() {
     stopPlaying();
     catchUp();
@@ -160,14 +179,13 @@ const work = createWork({
     if (dirty) redraw();
     return bonsai.age;
   },
-  deeds: () => bonsai.deeds,
   done(deeds, what) {
     undone = [];
     const asked = askOf(bonsai);
     setDeeds(deeds);
     redraw();
     if (what === "cut" && asked) say(askOf(bonsai) ? hint() : ASKED);
-    else if (AFTER[what]) say(AFTER[what]);
+    else if (AFTER[what]) say(seasons.season ? AFTER_IN[seasons.season] : AFTER[what]);
   },
   redraw,
   say: (text) => say(text ?? hint()),
@@ -181,7 +199,7 @@ const work = createWork({
 });
 scene.add(...work.shows);
 
-const pictures = createPictures({ renderer, scene, foot, shade, from: () => orbit.view().azimuth, hides: () => [tree.group, ...work.shows] });
+const pictures = createPictures({ renderer, scene, place: stage, turn, shade, from: () => orbit.view().azimuth, hides: () => [tree.group, ...work.shows] });
 const story = createStory(pictures, () => {
   stopPlaying();
   dirty = true;
@@ -192,16 +210,19 @@ const shelf = createShelf({
   worth: (one) => hasOwn(one) || one.age - one.since > DAY_MS,
   bring(next) {
     play = answers = undefined;
-    bonsai = next ?? (readKept(MET) ? newBonsai(randomSeed(), Date.now()) : meetFirst());
+    if (typeof next !== "string") bonsai = next;
+    else bonsai = next === "elm" && !readKept(MET) ? meetFirst() : newBonsai(randomSeed(), Date.now(), next);
     undone = [];
     asks.seconds = 0;
     scene.remove(tree.group);
     tree.dispose();
-    tree = createTreeView(bonsai.seed, foot);
+    tree = createTreeView(bonsai, stage);
+    seasons.follow(bonsai);
+    turn();
     scene.add(tree.group);
     arrive();
     shown = bonsai.age;
-    dirty = true;
+    dirty = arrived = true;
     refresh();
     say(hint());
   },
@@ -325,6 +346,23 @@ const ask = (seconds: number) => {
   drawAgain = true;
 };
 
+const leaf = new THREE.Vector3();
+/** Steps back until the whole tree is in the picture, which on a phone the usual view is too close for. It never goes closer. */
+const stepBack = () => {
+  const { camera } = orbit;
+  camera.updateMatrixWorld();
+  let out = 0;
+  for (const { path } of tree.limbs) {
+    for (const point of path) {
+      leaf.fromArray(point).add(tree.group.position).project(camera);
+      out = Math.max(out, Math.abs(leaf.x), leaf.y);
+    }
+  }
+  if (out > FILLS) orbit.nudge(0, 0, out / FILLS);
+};
+/** So once for each tree that comes. */
+let arrived = true;
+
 let last = performance.now();
 /** Until when growing gives way to everything else. */
 let rests = 0;
@@ -346,6 +384,8 @@ renderer.setAnimationLoop((time) => {
     const began = performance.now();
     redraw();
     const took = performance.now() - began;
+    if (arrived) stepBack();
+    arrived = false;
     if (play) rests = time + took / GROWING_TAKES;
   }
   if (over?.answers) showAnswers(over.from, over.to);
@@ -357,6 +397,10 @@ renderer.setAnimationLoop((time) => {
     drawAgain = true;
   }
   ask(seconds);
+  if (seasons.step(seconds)) {
+    turn();
+    drawAgain = true;
+  }
   if (work.step(seconds)) drawAgain = true;
   if (tree.step(seconds)) drawAgain = true;
   if (orbit.step(seconds)) drawAgain = true;
@@ -368,4 +412,4 @@ renderer.setAnimationLoop((time) => {
   document.body.dataset.ready = String(renderer.info.render.triangles);
 });
 
-if (import.meta.env.DEV) Object.assign(window, { bonsai: { tree: () => tree, orbit, state: () => bonsai, work, playing: () => play !== undefined } });
+if (import.meta.env.DEV) Object.assign(window, { bonsai: { tree: () => tree, orbit, stage, state: () => bonsai, work, playing: () => play !== undefined } });
