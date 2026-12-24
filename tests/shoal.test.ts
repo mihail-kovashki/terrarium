@@ -11,14 +11,19 @@ const pool: Pool = { vessel: TANK, level, floor };
 it("keeps every fish in the water, off the glass and out of the stones", () => {
   for (const seed of [1, 2, 3]) {
     const shoal = createShoal(seed, 9, pool);
+    // Only the worst of 27,000 places is compared, because comparing each of them takes seconds.
+    let [furthest, highest, clearance] = [0, 0, Infinity];
     for (let i = 0; i < 3000; i++) {
       stepShoal(shoal, pool, 1 / 25);
       for (const { x, y, z } of shoal.fish) {
-        expect(fromCore(TANK, x, z)).toBeLessThan(TANK.innerRadius - 0.1);
-        expect(y).toBeLessThan(level);
-        expect(y).toBeGreaterThan(floor(x, z));
+        furthest = Math.max(furthest, fromCore(TANK, x, z));
+        highest = Math.max(highest, y);
+        clearance = Math.min(clearance, y - floor(x, z));
       }
     }
+    expect(furthest).toBeLessThan(TANK.innerRadius - 0.1);
+    expect(highest).toBeLessThan(level);
+    expect(clearance).toBeGreaterThan(0);
   }
 });
 
