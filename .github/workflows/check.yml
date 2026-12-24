@@ -69,11 +69,15 @@ jobs:
       - run: npm install
       - run: npm test -- tests/plants
 
-  # Plays the built game for a moment, in the Chrome that is already on this machine.
+  # Plays the built game for a moment, in the Chrome that is already on this machine. Without a graphics card one page keeps it busy.
   smoke:
     needs: what
     if: needs.what.outputs.code
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [mouse, fingers]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -83,7 +87,7 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: npm install --no-save --no-package-lock playwright-core@1
-      - run: npm run smoke
+      - run: npm run smoke -- chromium ${{ matrix.part }}
 
   # The same moment of play in the engines of Firefox and Safari. Real Safari on a Mac can still differ.
   engines:

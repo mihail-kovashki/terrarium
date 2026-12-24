@@ -4,6 +4,7 @@
  *
  *   npm run build && npm run smoke
  *   npm run smoke -- webkit      in Safari's engine, or firefox in Firefox's
+ *   npm run smoke -- chromium fingers      only the part for fingers, or mouse for the rest
  *
  * It needs Playwright, installed for the project or globally, and uses its
  * browsers, or else the computer's own Chrome.
@@ -21,7 +22,7 @@ const launch = {
   firefox: () => firefox.launch({ headless: !process.env.DISPLAY, firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disable-fail-if-major-performance-caveat": true } }),
   webkit: () => webkit.launch(),
 };
-const engine = process.argv[2] ?? "chromium";
+const [engine = "chromium", part] = process.argv.slice(2);
 const browser = await launch[engine]();
 const page = await browser.newPage({ viewport: { width: 900, height: 675 } });
 
@@ -147,8 +148,9 @@ async function mouse() {
 }
 
 try {
-  // Only Chromium lets a test move a finger, or two of them. Most of the time goes to waiting, so both play at once.
-  await Promise.all([mouse(), engine === "chromium" && fingers()]);
+  if (part !== "fingers") await mouse();
+  // Only Chromium lets a test move a finger, or two of them.
+  if (engine === "chromium" && part !== "mouse") await fingers();
 } catch (error) {
   problems.push(String(error));
   problems.push(`The page says: ${await page.evaluate(() => document.querySelector("#trouble")?.innerText || document.body.innerText).catch(() => "nothing")}`);
