@@ -8,7 +8,7 @@ import { OWN_GROUND } from "../../sim/layers";
 import { soilHeight } from "../../sim/soil";
 import type { JarState } from "../../sim/state";
 import type { ArrangeTool } from "../arrangeTool";
-import type { createMister } from "../mister";
+import type { Mister } from "../mister";
 import type { SoilTool } from "../soilTool";
 import { NOW, RESTS, type Extra } from "./extra";
 
@@ -37,7 +37,7 @@ interface Options {
   state: JarState;
   arrange: ArrangeTool;
   soil: SoilTool;
-  mister: ReturnType<typeof createMister> | undefined;
+  mister: Mister | undefined;
   look(): Landscape;
   /** Whether the player asked for less movement. */
   calm(): boolean;

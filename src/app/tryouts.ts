@@ -1,3 +1,5 @@
+import type { Extra } from "./extras/extra";
+import type { Game } from "./game";
 import type { Store } from "./storage";
 
 /**
@@ -15,6 +17,8 @@ export interface Try {
   onBench?: string;
   /** Not ready for `together` yet. */
   apart?: boolean;
+  /** Makes what it adds to the game, once, when it is switched on. Some have nothing to add in some jars. */
+  make?(game: Game): Extra | undefined;
 }
 
 export interface Tryout extends Try {
@@ -74,6 +78,11 @@ export function readTryouts(getStore: () => Store, search: string): Tryouts {
       keep();
     },
   };
+}
+
+/** What the experiments that are switched on add to the game. */
+export function makeExtras(tryouts: Tryouts, game: Game): readonly Extra[] {
+  return TRYOUTS.flatMap(({ name, make }) => (make && tryouts.on(name) ? (make(game) ?? []) : []));
 }
 
 /** Lists the experiments under Time. With none, nothing shows. */
