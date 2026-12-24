@@ -36,6 +36,10 @@ export interface Vessel {
   closed?: boolean;
   /** How far below the glass the table is, for one that stands on a base. */
   base?: number;
+  /** How high what stands in it reaches, for one that is far lower than that. The rim when left out. */
+  stands?: number;
+  /** It is made of clay instead of glass, so it gathers no light on the table. */
+  clay?: boolean;
   /** The file with its glass, made in Blender. Without one, the glass is made from the silhouette. */
   glass?: string;
   /** How high it is filled with water, unless the player or the landscape says otherwise. */

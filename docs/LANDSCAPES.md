@@ -47,7 +47,7 @@ Agreed with the owner. They set the pattern that everything else follows.
 
 | # | Landscape | Name in the save | Status |
 |---|---|---|---|
-| 1 | [Mossy forest](#1-mossy-forest) | `forest` | Built |
+| 1 | [Mossy forest](#1-mossy-forest) | `mossy-forest` | Built |
 | 2 | [Dry sands](#2-dry-sands) | `dry-sands` | Built |
 | 3 | [Highlands](#3-highlands) | `highlands` | Built |
 
@@ -229,6 +229,8 @@ Little scenes with someone just out of sight. Each has one warm light, one small
 ## The landscapes
 
 ### 1. Mossy forest
+
+Built anew on 2026-12-24 as `mossy-forest`: an old root arch with the morning sun in it, a still puddle, and foxfire that shows after dark. The first one keeps its name `forest` and is retired, so jars that have it look as before.
 
 *Close, damp and lush.* Known by ferns leaning over a mossy log.
 

@@ -361,11 +361,20 @@ export const stirs = (model: string | null): boolean => model !== null && stirri
 
 type Mesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 
+/** Only the places and triangles of a shape that is never drawn. */
+const bareShape = (geometry: THREE.BufferGeometry): Shape => ({
+  positions: geometry.getAttribute("position").array as Float32Array,
+  normals: new Float32Array(),
+  colors: new Float32Array(),
+  indices: Uint32Array.from(geometry.index!.array),
+});
+
 async function loadModel(name: string): Promise<Shape> {
   const { scene } = await modelLoader.loadAsync(`models/${name}.glb`);
   const meshes: Mesh[] = [];
   scene.traverse((one) => void (one instanceof THREE.Mesh && meshes.push(one as Mesh)));
-  const mesh = meshes.find((one) => one.name !== "turning")!;
+  const mesh = meshes.find(({ name }) => name !== "turning" && name !== "lying")!;
+  const lying = meshes.find((one) => one.name === "lying");
   const moving = meshes.find((one) => one.name === "turning");
   // It joins the rest at once, so that one thing in the jar stays one thing for whatever picks, measures or draws it.
   const parts = [mesh, ...(moving ? [moving] : [])].map(unpacked);
@@ -387,6 +396,7 @@ async function loadModel(name: string): Promise<Shape> {
     indices: Uint32Array.from(parts.flatMap((part, i) => Array.from(part.index!.array, (at) => at + (i ? standing : 0)))),
     ...(hangs && { hangs }),
     ...(turning && { turning: turning.part }),
+    ...(lying && { lying: bareShape(unpacked(lying)) }),
   };
   if (mesh.material.map) mesh.material.map.anisotropy = 8;
   const lit = (brightness: number) => {

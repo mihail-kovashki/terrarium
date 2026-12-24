@@ -595,6 +595,11 @@ const watchLife = createWatchLife({
 });
 if (tryouts.on("grow")) watchLife.show();
 if (tryouts.on("copies")) createCopyHint(state);
+if (tryouts.on("bonsai")) {
+  const door = document.querySelector<HTMLButtonElement>("#bonsai")!;
+  door.hidden = false;
+  door.addEventListener("click", () => window.location.assign("bonsai.html"));
+}
 if (benched) {
   bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise: orbit.raise });
   refreshBar();
