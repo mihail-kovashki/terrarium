@@ -226,7 +226,7 @@
 }
 
 /* While a picture is taken, only the jar and its own bar are there. */
-.photographing > :not(#scene, #photo, #photo-frame, #film, #film-screen, script) {
+.photographing > :not(#scene, #photo, #photo-frame, #film, #film-screen, #sketch, script) {
   display: none !important;
 }
 

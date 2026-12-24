@@ -950,6 +950,16 @@ Trim could only make a whole plant younger or keep it to one of five shapes. Rea
 - **What they refuse:** what is thicker than about a tenth of the plant, and any cut that would take more than 60% of it. Remove is there for that.
 
 The shears themselves are those of the bonsai. Not done: a butterfly doesn't notice that the flower under it was cut.
+## A sketchbook page is drawn, not filtered
+
+A filter over a photograph of the jar looks like one: it treats a leaf and a shadow alike. The page (`src/app/sketch/`, switch `sketch`) is made the way somebody would draw it.
+
+- **Lines** come from the shapes themselves. `render/measure.ts` renders which leaf, thing and depth each point belongs to, `trace.ts` follows the borders between them, and leaves out what stands too close to a line that is there already. Nobody draws every leaflet. The pencil then strays, presses unevenly, lifts at the ends and draws long outlines twice.
+- **The wash** is the picture of the jar turned into thickness of paint, run together into a few tones, moved a little off the lines and left out where it is light.
+- **The glass** is never in the picture. Its outline, rim and highlights are drawn from the vessel's silhouette.
+- **Writing** is an alphabet of single strokes in `lettering.ts`, drawn with the same pencil, for Latin and Cyrillic. Other alphabets get a font.
+
+The same jar from the same side gives the same page. It is always drawn by day, and figures drawn singly are turned to show their face. The line at the bottom is only ever about plants, so it can't give away what a jar hides.
 ## Some parts of the game show themselves once
 
 Three visits played with nothing but what the screen shows never led to the shelf. A second jar opened, and nothing said where the first had gone. So a part that waits behind a menu may show itself once, when it fits (`src/app/doors.ts`):
