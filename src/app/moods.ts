@@ -29,7 +29,7 @@ export const MOODS: readonly Mood[] = [
   { label: "Cold and clear", suits: ({ group }) => group === "Winter" || group === "Mountains and moors" },
   { label: "After dark", suits: isDark },
   { label: "Room to breathe", suits: ({ sample }) => sample.length <= 7 },
-  { label: "Dreamt up", suits: ({ group }) => group === "Imagined" || group === "Far places" },
+  { label: "Dreamt up", suits: ({ group }) => group === "Storybook" || group === "Imagined" || group === "Far places" },
 ];
 
 export const inMood = ({ suits }: Mood): string[] =>
