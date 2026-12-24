@@ -7,6 +7,7 @@ import { shadeFoot } from "./shade";
 import type { InSeason } from "./seasons";
 import type { Shape } from "../sim/shapes/shape";
 import type { Vessel } from "../sim/vessel";
+import { SHADER_NOISE } from "./noise";
 
 export function shapeGeometry(shape: Shape): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
@@ -114,7 +115,7 @@ const BEADS = /* glsl */ `
           if (damp > 0.01) {
             // They stay on their leaf as it moves, so they are placed on the plant and not in the jar.
             vec3 cell = floor(vOwn * 27.0);
-            vec3 own = vec3(mossHash(cell), mossHash(cell + 7.3), mossHash(cell + 15.1));
+            vec3 own = vec3(hash3(cell), hash3(cell + 7.3), hash3(cell + 15.1));
             float size = (0.16 + 0.2 * own.x) * smoothstep(0.0, 0.25, damp * 1.1 - own.y);
             vec3 from = (fract(vOwn * 27.0) - 0.5 - (own - 0.5) * 0.3) / max(size, 0.001);
             float bead = 1.0 - smoothstep(0.8, 1.0, length(from));
@@ -143,23 +144,6 @@ export function setItemsWater(level: number | undefined): void {
   dusting.underWater.value.x = level ?? 0;
 }
 
-const MOSS = /* glsl */ `
-  float mossHash(vec3 p) {
-    p = fract(p * 0.1031);
-    p += dot(p, p.zyx + 31.32);
-    return fract((p.x + p.y) * p.z);
-  }
-  float mossNoise(vec3 p) {
-    vec3 i = floor(p);
-    vec3 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(mossHash(i), mossHash(i + vec3(1, 0, 0)), f.x), mix(mossHash(i + vec3(0, 1, 0)), mossHash(i + vec3(1, 1, 0)), f.x), f.y),
-      mix(mix(mossHash(i + vec3(0, 0, 1)), mossHash(i + vec3(1, 0, 1)), f.x), mix(mossHash(i + vec3(0, 1, 1)), mossHash(i + vec3(1, 1, 1)), f.x), f.y),
-      f.z);
-  }
-`;
-
 /** Only what is green changes, so stems, bark and petals keep their colours. */
 const LEAVES = /* glsl */ `
   vec3 inSeason(vec3 own, float kind, vec3 place) {
@@ -171,9 +155,9 @@ const LEAVES = /* glsl */ `
       return mix(now, mix(now, vec3(bright), 0.35), season.z * green * 0.6);
     }
     // Some leaves turn before others, and each turns in patches.
-    float early = mossNoise(place * 4.0) * 0.62 + mossNoise(place * 26.0) * 0.38;
+    float early = noise3(place * 4.0) * 0.62 + noise3(place * 26.0) * 0.38;
     float turned = smoothstep(0.0, 0.3, season.y - early * 0.92) * green;
-    float warm = mossNoise(place * 9.0 + 40.0);
+    float warm = noise3(place * 9.0 + 40.0);
     vec3 gold = mix(vec3(0.50, 0.24, 0.035), vec3(0.62, 0.40, 0.07), warm);
     vec3 russet = mix(vec3(0.27, 0.088, 0.03), vec3(0.50, 0.265, 0.06), warm);
     vec3 crimson = mix(vec3(0.27, 0.022, 0.026), vec3(0.46, 0.085, 0.03), warm);
@@ -212,29 +196,29 @@ function addDusting(made: THREE.Material): void {
       .replace("void main() {", "attribute float moss;\nattribute float turns;\nvarying float vTurns;\nvarying float vMoss;\nvarying vec3 vPlace;\nvarying vec3 vOwn;\nvoid main() {\n  vMoss = moss;\n  vTurns = turns;\n  vOwn = position;")
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvPlace = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `varying float vMoss;\nvarying float vTurns;\nuniform vec4 season;\nvarying vec3 vPlace;\nvarying vec3 vOwn;\nuniform vec2 wet;\nuniform vec4 wetPlaces[${MOST_WET}];\nuniform float wetLight;\n${MOSS}\n${LEAVES}\nuniform vec3 dustColor;\nuniform float dust;\nuniform vec2 underWater;\nuniform float folded;\n${RIPPLES_OF_LIGHT}\nvoid main() {`)
+      .replace("void main() {", `varying float vMoss;\nvarying float vTurns;\nuniform vec4 season;\nvarying vec3 vPlace;\nvarying vec3 vOwn;\nuniform vec2 wet;\nuniform vec4 wetPlaces[${MOST_WET}];\nuniform float wetLight;\n${SHADER_NOISE}\n${LEAVES}\nuniform vec3 dustColor;\nuniform float dust;\nuniform vec2 underWater;\nuniform float folded;\n${RIPPLES_OF_LIGHT}\nvoid main() {`)
       .replace(
         "#include <normal_fragment_maps>",
         /* glsl */ `#include <normal_fragment_maps>
         if (vMoss > 0.0) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
-          float broad = mossNoise(vPlace * 7.0) * 0.65 + mossNoise(vPlace * 19.0) * 0.35;
-          float tufts = mossNoise(vPlace * 95.0) * 0.6 + mossNoise(vPlace * 210.0) * 0.4;
+          float broad = noise3(vPlace * 7.0) * 0.65 + noise3(vPlace * 19.0) * 0.35;
+          float tufts = noise3(vPlace * 95.0) * 0.6 + noise3(vPlace * 210.0) * 0.4;
           // It starts on top and in the damp hollows, and creeps down the sides.
           float grown = up * 0.55 + (broad - 0.5) * 1.1 + (tufts - 0.5) * 0.22;
           float lies = smoothstep(0.0, 0.1, grown - (1.05 - 1.75 * vMoss));
           vec3 green = mix(vec3(0.035, 0.066, 0.014), vec3(0.18, 0.285, 0.062), clamp(tufts * 1.1 - 0.1 + (broad - 0.5) * 0.4, 0.0, 1.0));
           diffuseColor.rgb = mix(diffuseColor.rgb, green, lies);
-          vec3 rough = vec3(tufts, mossNoise(vPlace * 95.0 + 9.0), mossNoise(vPlace * 95.0 + 23.0)) - 0.5;
+          vec3 rough = vec3(tufts, noise3(vPlace * 95.0 + 9.0), noise3(vPlace * 95.0 + 23.0)) - 0.5;
           normal = normalize(normal + rough * 0.9 * lies);
         }
         if (vMoss < 0.0) {
           // Between the blades there are countless smaller ones.
-          float tufts = mossNoise(vOwn * 130.0) * 0.55 + mossNoise(vOwn * 290.0) * 0.45;
+          float tufts = noise3(vOwn * 130.0) * 0.55 + noise3(vOwn * 290.0) * 0.45;
           // Not on the brown stalks.
           float green = smoothstep(0.95, 1.1, diffuseColor.g / max(diffuseColor.r, 0.001));
           diffuseColor.rgb *= mix(1.0, 0.3 + 1.45 * tufts * tufts + 0.5 * tufts, green);
-          vec3 rough = vec3(tufts, mossNoise(vOwn * 150.0 + 9.0), mossNoise(vOwn * 150.0 + 23.0)) - 0.5;
+          vec3 rough = vec3(tufts, noise3(vOwn * 150.0 + 9.0), noise3(vOwn * 150.0 + 23.0)) - 0.5;
           normal = normalize(normal + rough * 1.1 * green);
         }
         if (vTurns > 0.5 && dot(season, season) > 0.0) diffuseColor.rgb = inSeason(diffuseColor.rgb, vTurns, vOwn);
@@ -250,7 +234,7 @@ function addDusting(made: THREE.Material): void {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
           // Only faces near the edge need its grain. It is smooth noise, because cells would show as chequers.
           if (up > 0.86 - dust) {
-            float uneven = mossNoise(vPlace * 48.0) * 0.55 + mossNoise(vPlace * 130.0 + 9.0) * 0.45;
+            float uneven = noise3(vPlace * 48.0) * 0.55 + noise3(vPlace * 130.0 + 9.0) * 0.45;
             float lies = smoothstep(1.0 - dust, 1.12 - dust, up + (uneven - 0.5) * 0.28);
             diffuseColor.rgb = mix(diffuseColor.rgb, dustColor, lies * 0.94);
           }

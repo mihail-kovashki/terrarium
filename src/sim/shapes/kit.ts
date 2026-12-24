@@ -1,5 +1,6 @@
 import type { Random } from "../random";
 import type { ShapeBuilder, Vec3 } from "./shape";
+export { clamp, ease, lerp } from "../math";
 
 /** Arithmetic and building blocks that plants share. Everything here gives the same result for the same input. */
 
@@ -16,14 +17,7 @@ export const cross = (a: Vec3, b: Vec3): Vec3 => [
 ];
 export const unit = (a: Vec3): Vec3 => scale(a, 1 / (Math.hypot(...a) || 1));
 
-export const clamp = (value: number, low = 0, high = 1): number => Math.min(Math.max(value, low), high);
 export const between = (random: Random, low: number, high: number): number => low + (high - low) * random();
-export const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
-/** 0 before `from`, 1 after `to`, and a smooth climb between. */
-export const ease = (from: number, to: number, value: number): number => {
-  const t = clamp((value - from) / (to - from));
-  return t * t * (3 - 2 * t);
-};
 /** Turns a heading towards another by a share of the way. */
 export const towards = (from: number, to: number, share: number): number =>
   from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * share;

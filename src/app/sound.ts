@@ -3,6 +3,7 @@ import type { ItemKind } from "../sim/items";
 import { SPECIES } from "../sim/species";
 import { createAmbience, type Ambience } from "./ambience";
 import type { Store } from "./storage";
+import { keep, readKept } from "./kept";
 
 export const MUTE_KEY = "terrarium.muted";
 
@@ -25,7 +26,7 @@ const about = (value: number, spread = 0.1) => value * (1 + (Math.random() * 2 -
  * touched the page, and without audio everything here quietly does nothing.
  */
 export function createSounds(getStore: () => Store) {
-  let muted = readMuted(getStore);
+  let muted = readKept(MUTE_KEY, getStore) === "true";
   let touched = false;
   let audio: { context: AudioContext; master: ReturnType<typeof createMaster> } | undefined;
   let soilBed: SoilBed | undefined;
@@ -181,22 +182,9 @@ export function createSounds(getStore: () => Store) {
       audio?.master.setOpen(!on);
       if (on) hush();
       wake();
-      try {
-        getStore().setItem(MUTE_KEY, String(on));
-      } catch (error) {
-        console.warn("Could not remember the sound setting.", error);
-      }
+      keep(MUTE_KEY, String(on), getStore);
     },
   };
-}
-
-function readMuted(getStore: () => Store): boolean {
-  try {
-    // Even asking for the storage throws when the browser blocks it.
-    return getStore().getItem(MUTE_KEY) === "true";
-  } catch {
-    return false;
-  }
 }
 
 /** Everything goes through here, which keeps many sounds together from getting loud. */

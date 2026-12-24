@@ -1,6 +1,8 @@
 import * as THREE from "three";
-import { aroundWall, DEW, MOST_RUNS, type Dew } from "../sim/dew";
+import { DEW, MOST_RUNS, type Dew } from "../sim/dew";
+import { aroundWall } from "../sim/wall";
 import type { Vessel } from "../sim/vessel";
+import { SHADER_NOISE } from "./noise";
 
 /** What the glass needs to know about its dew. Shared, as there is one jar to look at. */
 export const dewUniforms = {
@@ -46,7 +48,7 @@ export const DEW_FUNCTIONS = /* glsl */ `
   uniform float dewAround;
   uniform vec3 dewRuns[${MOST_RUNS}];
   uniform vec3 dewLight;
-  float dewHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  ${SHADER_NOISE}
   /** From 0 to 1 around the glass, as in the simulation. */
   float dewAlong(vec2 p) {
     float quarter = dewWall.x + dewWall.y + 1.5707963 * dewWall.z;
@@ -60,12 +62,12 @@ export const DEW_FUNCTIONS = /* glsl */ `
     float columns = floor(dewAround * finer + 0.5);
     vec2 p = vec2(at.x * columns, at.y * finer);
     vec2 cell = floor(p);
-    float own = dewHash(cell + finer);
+    float own = hash2(cell + finer);
     // Most cells have no drop, so this comes before the rest of the work.
     if (own >= share) return vec3(0.0);
-    float size = largest * (0.45 + 0.55 * dewHash(cell + 3.1)) * smoothstep(0.0, 0.3, share - own);
+    float size = largest * (0.45 + 0.55 * hash2(cell + 3.1)) * smoothstep(0.0, 0.3, share - own);
     if (size < 0.03) return vec3(0.0);
-    vec2 from = fract(p) - mix(vec2(size), vec2(1.0 - size), vec2(dewHash(cell + 5.7), dewHash(cell + 9.2)));
+    vec2 from = fract(p) - mix(vec2(size), vec2(1.0 - size), vec2(hash2(cell + 5.7), hash2(cell + 9.2)));
     from.y *= from.y > 0.0 ? 0.82 : 1.0;
     float away = length(from) / size;
     return vec3(from / size, 1.0) * smoothstep(1.0, 0.8, away) * step(away, 1.0);

@@ -9,6 +9,8 @@ import type { JarState } from "../sim/state";
 import { ageOf } from "./age";
 import { nameOfJar, renameJar } from "./names";
 import type { Shelved } from "./storage";
+import { keep, readKeptJson } from "./kept";
+import { askCalm } from "../render/calm";
 
 interface Options {
   renderer: THREE.WebGLRenderer;
@@ -54,12 +56,7 @@ export function createShelf(options: Options) {
 
   /** Jars keep their places, and a new one comes last. */
   const inOrder = (places: Place[]): Place[] => {
-    let order: unknown;
-    try {
-      order = JSON.parse(window.localStorage.getItem(ORDER_KEY) ?? "[]");
-    } catch {
-      order = [];
-    }
+    const order = readKeptJson(ORDER_KEY);
     const known = Array.isArray(order) ? (order as number[]) : [];
     const rank = ({ state }: Place) => {
       const at = known.indexOf(state.seed);
@@ -69,11 +66,7 @@ export function createShelf(options: Options) {
       .map((place, i) => ({ place, rank: rank(place), i }))
       .sort((a, b) => (a.rank === b.rank ? a.i - b.i : a.rank - b.rank))
       .map(({ place }) => place);
-    try {
-      window.localStorage.setItem(ORDER_KEY, JSON.stringify([...new Set(sorted.map(({ state }) => state.seed))]));
-    } catch {
-      // They stand as they come then.
-    }
+    keep(ORDER_KEY, JSON.stringify([...new Set(sorted.map(({ state }) => state.seed))]));
     return sorted;
   };
 
@@ -186,7 +179,7 @@ export function createShelf(options: Options) {
     return { card, image, place };
   };
 
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const calm = askCalm();
   const show = (next: boolean) => {
     if (next === open) return;
     if (next) options.opening();

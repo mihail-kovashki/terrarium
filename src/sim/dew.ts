@@ -2,7 +2,9 @@ import { createRandom, deriveSeed } from "./random";
 import { isPlant } from "./items";
 import type { JarState } from "./state";
 import { soilHeight, type Soil } from "./soil";
-import { fromCore, type Vessel } from "./vessel";
+import type { Vessel } from "./vessel";
+import { aroundWall, onWall } from "./wall";
+import { ease } from "./math";
 
 /** Dew is kept on a grid around the glass, from the front and back to there, and from the foot up. */
 export const DEW = { columns: 384, rows: 128 } as const;
@@ -25,47 +27,17 @@ export interface Run {
   readonly own: number;
 }
 
-const smooth = (from: number, to: number, value: number) => {
-  const t = Math.min(Math.max((value - from) / (to - from), 0), 1);
-  return t * t * (3 - 2 * t);
-};
-
 /** How much dew the hour brings, from 0 to 1. It gathers at night, is thickest as the sun comes up, and is gone by midday. */
 export function dewAtHour(hour: number): number {
   const since = (hour + 24 - 19) % 24;
   // Eleven hours from the evening to six in the morning, and six more until noon.
-  return since <= 11 ? 0.75 * smooth(0, 9, since) + 0.25 * smooth(8, 11, since) : 1 - smooth(12, 17, since);
+  return since <= 11 ? 0.75 * ease(0, 9, since) + 0.25 * ease(8, 11, since) : 1 - ease(12, 17, since);
 }
 
 /** How damp the air in the jar is, from 0 to 1. Water, plants and a lid all help. */
 export function dampnessOf({ items, soil }: Pick<JarState, "items" | "soil">, level: number | undefined): number {
   const plants = items.reduce((sum, { kind }) => sum + (isPlant(kind) ? 1 : 0), 0);
   return Math.min(0.35 + (level === undefined ? 0 : 0.3) + 0.35 * Math.min(plants / 14, 1) + (soil.vessel.closed ? 0.15 : 0), 1);
-}
-
-/** The way around the glass, from the middle of its front. The shader that draws the dew measures it in the same way. */
-export const aroundWall = ({ core, innerRadius }: Vessel): number => 4 * (core.x + core.z) + 2 * Math.PI * innerRadius;
-
-/** Where around the glass a place is, from 0 to 1. */
-export function alongWall({ core, innerRadius }: Vessel, x: number, z: number): number {
-  const quarter = core.x + core.z + (Math.PI / 2) * innerRadius;
-  const [ax, az] = [Math.abs(x), Math.abs(z)];
-  const way =
-    Math.min(ax, core.x) + innerRadius * Math.atan2(Math.max(ax - core.x, 0), Math.max(az - core.z, 1e-6)) + core.z - Math.min(az, core.z);
-  const from = x >= 0 ? (z >= 0 ? way : 2 * quarter - way) : z < 0 ? 2 * quarter + way : 4 * quarter - way;
-  return (from / (4 * quarter)) % 1;
-}
-
-/** The other way round: the place on the inside of the glass. */
-export function onWall({ core, innerRadius }: Vessel, along: number): { x: number; z: number } {
-  const quarter = core.x + core.z + (Math.PI / 2) * innerRadius;
-  const way = (((along % 1) + 1) % 1) * 4 * quarter;
-  const part = Math.min(Math.floor(way / quarter), 3);
-  const left = part % 2 === 0 ? way - part * quarter : (part + 1) * quarter - way;
-  const angle = Math.min(Math.max((left - core.x) / innerRadius, 0), Math.PI / 2);
-  const x = Math.min(left, core.x) + innerRadius * Math.sin(angle);
-  const z = core.z - Math.max(left - core.x - (Math.PI / 2) * innerRadius, 0) + innerRadius * Math.cos(angle);
-  return { x: part < 2 ? x : -x, z: part === 0 || part === 3 ? z : -z };
 }
 
 export interface Dew {
@@ -111,10 +83,10 @@ export function createDew(vessel: Vessel, seed: number): Dew {
   /** Where the fine dew of the air is by itself. As there is more, its patches grow together. */
   const fineAt = (row: number, column: number): number => {
     const y = heightOf(row);
-    const above = smooth(foot[column]! + 0.03, foot[column]! + 0.3, y);
+    const above = ease(foot[column]! + 0.03, foot[column]! + 0.3, y);
     // Warm air rises, so there is more of it towards the top.
-    const high = 0.72 + 0.28 * smooth(vessel.rim * 0.35, vessel.rim * 0.8, y);
-    return above * smooth(0, 0.5, natural * high * 1.45 - pattern[row * COLUMNS + column]!) * (0.45 + 0.55 * natural);
+    const high = 0.72 + 0.28 * ease(vessel.rim * 0.35, vessel.rim * 0.8, y);
+    return above * ease(0, 0.5, natural * high * 1.45 - pattern[row * COLUMNS + column]!) * (0.45 + 0.55 * natural);
   };
 
   const gather = () => {
@@ -259,7 +231,7 @@ function patches(random: () => number): Float32Array {
       for (let column = 0; column < COLUMNS; column++) {
         const [u, v] = [(column / COLUMNS) * columns, (row / ROWS) * rows];
         const [i, k] = [Math.floor(u), Math.floor(v)];
-        const [s, t] = [smooth(0, 1, u - i), smooth(0, 1, v - k)];
+        const [s, t] = [ease(0, 1, u - i), ease(0, 1, v - k)];
         const at = (a: number, b: number) => points[Math.min(b, rows) * columns + (a % columns)]!;
         made[row * COLUMNS + column]! += share * ((at(i, k) * (1 - s) + at(i + 1, k) * s) * (1 - t) + (at(i, k + 1) * (1 - s) + at(i + 1, k + 1) * s) * t);
       }
@@ -267,7 +239,3 @@ function patches(random: () => number): Float32Array {
   }
   return made;
 }
-
-/** How far a place on the glass is from the core, to tell a hit on the wall from one on the rim or the foot. */
-export const isWall = (vessel: Vessel, x: number, y: number, z: number): boolean =>
-  y > 0.1 && y < vessel.rim && fromCore(vessel, x, z) > vessel.innerRadius * 0.3;

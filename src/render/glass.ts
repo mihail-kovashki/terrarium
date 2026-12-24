@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Vessel } from "../sim/vessel";
 import { goAround } from "./around";
 import { DEW_FUNCTIONS, DEW_ON_GLASS, dewUniforms } from "./dew";
+import { SHADER_NOISE } from "./noise";
 
 const TINT = new THREE.Color("#5f7a70");
 /** What the edges of the glass look like now. Darker at night, when there is little light to catch. */
@@ -127,14 +128,14 @@ export function stepRain(time: number): void {
 const DROPS = /* glsl */ `
   varying vec3 onGlass;
   uniform vec2 rain;
-  float dropHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  ${SHADER_NOISE}
   /** One round drop in each cell. */
   vec3 dropIn(vec2 p, float share, float least, float most) {
     vec2 cell = floor(p);
-    float chance = dropHash(cell);
+    float chance = hash2(cell);
     if (chance > share) return vec3(0.0);
-    float size = mix(least, most, dropHash(cell + 3.1));
-    vec2 from = fract(p) - mix(vec2(size), vec2(1.0 - size), vec2(dropHash(cell + 5.7), dropHash(cell + 9.2)));
+    float size = mix(least, most, hash2(cell + 3.1));
+    vec2 from = fract(p) - mix(vec2(size), vec2(1.0 - size), vec2(hash2(cell + 5.7), hash2(cell + 9.2)));
     // A little heavier at the bottom.
     from.y *= from.y > 0.0 ? 0.78 : 1.0;
     float away = length(from) / size;
@@ -148,9 +149,9 @@ const DROPS = /* glsl */ `
     if (fine.z > drops.z) drops = fine;
     // Running drops, each in a column of its own.
     float column = floor(turn * 58.0);
-    float own = dropHash(vec2(column, 2.0));
+    float own = hash2(vec2(column, 2.0));
     if (own < 0.55 * rain.x) {
-      float pace = 0.12 + 0.2 * dropHash(vec2(column, 4.0));
+      float pace = 0.12 + 0.2 * hash2(vec2(column, 4.0));
       float cycle = rain.y * pace / 3.4 + own * 9.0;
       // It hesitates now and then on its way.
       float fallen = fract(cycle) + 0.02 * sin(fract(cycle) * 40.0);

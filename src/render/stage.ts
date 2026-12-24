@@ -118,20 +118,20 @@ const apart = (a: THREE.Color, b: THREE.Color) =>
 /** The colour of the shadow on the table. */
 export const shadeFor = (look: Landscape): string => (isDark(look) ? "#000000" : "#4a4030");
 
-/** From 0 to 1, as the eye sees it. */
-function brightness({ backdrop }: Landscape, end: "top" | "bottom"): number {
-  const { r, g, b } = new THREE.Color(typeof backdrop === "string" ? backdrop : backdrop[end]);
+/** The top of the backdrop, from 0 to 1 as the eye sees it. */
+function brightness({ backdrop }: Landscape): number {
+  const { r, g, b } = new THREE.Color(typeof backdrop === "string" ? backdrop : backdrop.top);
   return 0.21 * r + 0.72 * g + 0.07 * b;
 }
 
 /** Whether the backdrop is dark, as at night. */
-export const isDark = (look: Landscape): boolean => brightness(look, "top") < 0.16;
+export const isDark = (look: Landscape): boolean => brightness(look) < 0.16;
 
 /** In a dim place the glass has no light to gather, and on paper nobody would draw it. */
 const gathers = ({ fill, paper, filter }: Landscape): number => (paper || filter ? 0 : THREE.MathUtils.smoothstep(fill, 0.25, 0.5));
 
-/** Whether light words are easier to read than dark ones on that end of the backdrop. */
-export const needsLightWords = (look: Landscape, end: "top" | "bottom"): boolean => brightness(look, end) < 0.33;
+/** Whether light words are easier to read than dark ones on the top of the backdrop, where words stand. */
+export const needsLightWords = (look: Landscape): boolean => brightness(look) < 0.33;
 
 /**
  * What the glass reflects: a dim room with a large soft window on one side and

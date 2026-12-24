@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { isWinter, type Landscape } from "../landscape";
 import { isDark, shadeFor } from "./stage";
 import { JAR } from "../sim/jar";
+import { blend } from "./colors";
+import { lerp, smooth } from "../sim/math";
 
 /** Every landscape is lit for a jar as it is first seen. */
 const FRONT = JAR.front;
@@ -125,9 +127,6 @@ const MOODS: readonly Mood[] = [
 /** How strong the light of a landscape usually is. */
 const USUAL = 2.1;
 
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const blend = (a: string, b: string, t: number) =>
-  t === 0 ? a : t === 1 ? b : `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
 
 /** Bends a landscape's light to an hour of the day. The landscape itself is not changed. */
 export function atHour(look: Landscape, hour: number): Daylight {
@@ -137,32 +136,32 @@ export function atHour(look: Landscape, hour: number): Daylight {
   const from = MOODS.at(next === -1 ? -1 : next - 1)!;
   const gap = (to.hour - from.hour + 24) % 24;
   const part = ((now - from.hour + 24) % 24) / gap;
-  const t = part * part * (3 - 2 * part);
+  const t = smooth(part);
 
   const own = placeOf(look);
   const a = from.place ?? own;
   const b = to.place ?? own;
   // By the time it is day again, the light has gone all the way round.
   const lap = from.place && !to.place ? Math.PI * 2 : 0;
-  const around = mix(a.around, b.around + lap, t);
+  const around = lerp(a.around, b.around + lap, t);
   const angle = FRONT + around * own.side;
-  const height = mix(a.height, b.height, t);
+  const height = lerp(a.height, b.height, t);
 
   const tint = (value: string, of: (mood: Mood) => { color: string; share: number }) =>
     blend(blend(value, of(from).color, of(from).share), blend(value, of(to).color, of(to).share), t);
   const seen = look.backdrop;
   const behind = (part: "top" | "bottom") =>
     tint(typeof seen === "string" ? seen : seen[part], ({ backdrop }) => ({ color: backdrop[part], share: backdrop.share }));
-  const fill = mix(from.fill, to.fill, t);
+  const fill = lerp(from.fill, to.fill, t);
   const walls = blend(from.walls, to.walls, t);
   /** For what has a colour of its own but no light of its own, such as mist. */
   const dim = (value: string) =>
     `#${new THREE.Color(value).multiply(new THREE.Color(walls)).multiplyScalar(fill).getHexString()}`;
   // The more of the mood's own colour, the more alike the landscapes are in strength as well.
-  const strength = ({ light }: Mood) => light.strength * mix(look.light.strength, USUAL, light.share);
+  const strength = ({ light }: Mood) => light.strength * lerp(look.light.strength, USUAL, light.share);
   const { mist, specks } = look;
 
-  const night = mix(from.night, to.night, t);
+  const night = lerp(from.night, to.night, t);
   const fireflies = isWinter(look) || look.specks?.glow ? 0 : night;
   const asMade = {
     room: { window: DAY.window, walls: DAY.walls },
@@ -180,7 +179,7 @@ export function atHour(look: Landscape, hour: number): Daylight {
       backdrop: { top: behind("top"), bottom: behind("bottom") },
       light: {
         color: tint(look.light.color, (mood) => mood.light),
-        strength: mix(strength(from), strength(to), t),
+        strength: lerp(strength(from), strength(to), t),
         from: [
           Math.sin(angle) * Math.cos(height) * own.distance,
           Math.sin(height) * own.distance,
@@ -198,7 +197,7 @@ export function atHour(look: Landscape, hour: number): Daylight {
     room: { window: blend(from.window, to.window, t), walls },
     shade: {
       color: blend(from.shade.color, to.shade.color, t),
-      strength: mix(from.shade.strength, to.shade.strength, t),
+      strength: lerp(from.shade.strength, to.shade.strength, t),
     },
   };
 }

@@ -1,6 +1,7 @@
 import { createRandom, deriveSeed, type Random } from "../random";
 import { linear, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
 import type { Species } from "../species";
+import { ease, lerp } from "../math";
 
 export default {
   label: "Moss",
@@ -98,7 +99,7 @@ function moss(seed: number, growth: number): Shape {
 
 function createBuds(seed: number): Bud[] {
   const patch = createRandom(deriveSeed(seed, 0));
-  const width = mix(0.58, 0.72, patch());
+  const width = lerp(0.58, 0.72, patch());
   const turn = patch() * Math.PI * 2;
 
   const buds: Bud[] = [];
@@ -111,17 +112,17 @@ function createBuds(seed: number): Bud[] {
       parent: inner ? 0 : 1 + Math.floor(random() * 5),
       // Golden angles keep the patch roughly round without looking arranged.
       angle: turn + i * 2.4 + (random() - 0.5) * 1.1,
-      closeness: mix(0.55, 0.76, random()),
+      closeness: lerp(0.55, 0.76, random()),
       full:
         i === 0
-          ? mix(0.17, 0.21, random())
+          ? lerp(0.17, 0.21, random())
           : inner
-            ? mix(0.08, 0.17, random())
-            : mix(0.05, 0.1, random()),
-      rise: i === 0 ? mix(0.58, 0.68, random()) : mix(0.48, 0.74, random()),
+            ? lerp(0.08, 0.17, random())
+            : lerp(0.05, 0.1, random()),
+      rise: i === 0 ? lerp(0.58, 0.68, random()) : lerp(0.48, 0.74, random()),
       warmth: random(),
-      start: i < PLANTED ? 0 : mix(0, 0.5, (i - PLANTED + random()) / (CUSHIONS - PLANTED)),
-      startSize: i < PLANTED ? mix(0.3, 0.44, random()) : 0,
+      start: i < PLANTED ? 0 : lerp(0, 0.5, (i - PLANTED + random()) / (CUSHIONS - PLANTED)),
+      startSize: i < PLANTED ? lerp(0.3, 0.44, random()) : 0,
       lumps: [random() * 6.3, random() * 6.3, random() * 6.3],
     });
   }
@@ -144,7 +145,7 @@ function place(buds: Bud[], growth: number): Cushion[] {
       bud.startSize > 0
         ? growth
         : ease(bud.start, 1.15, growth) / ease(bud.start, 1.15, 1);
-    const radius = bud.full * mix(bud.startSize, 1, grown);
+    const radius = bud.full * lerp(bud.startSize, 1, grown);
     const parent = cushions[bud.parent];
     const distance = parent ? (parent.radius + radius * 0.6) * bud.closeness : 0;
     cushions.push({
@@ -170,7 +171,7 @@ function spotOn({ rise, lumps }: Bud, around: number, down: number): Spot {
         0.06 * Math.sin(3 * around + lumps[1]) +
         0.03 * Math.sin(5 * around + lumps[2]));
   // Flatter on top and steeper at the side than a ball, as cushions are.
-  const up = mix(Math.cos(slope), Math.sqrt(Math.max(Math.cos(slope), 0)), 0.3) * rise;
+  const up = lerp(Math.cos(slope), Math.sqrt(Math.max(Math.cos(slope), 0)), 0.3) * rise;
   return {
     offset: [x * lump, up * lump, z * lump],
     normal: unit([x * rise, Math.cos(slope) + 0.12, z * rise]),
@@ -213,13 +214,13 @@ function setting(near: Cushion[], own: Cushion, position: Vec3) {
     light = Math.min(light, ease(0, Math.min(SHADE, other.radius * 0.6) + 1e-6, -inside));
   }
   const height = position[1] / (own.radius * own.rise + 1e-6);
-  return { depth, light: light * mix(0.35, 1, ease(-0.1, 0.6, height)) };
+  return { depth, light: light * lerp(0.35, 1, ease(-0.1, 0.6, height)) };
 }
 
 function addDome(shape: ShapeBuilder, near: Cushion[], cushion: Cushion): void {
   const around = cushion.full > 0.1 ? 24 : 14;
   const rings = 5;
-  const colorAt = (p: Vec3) => blend(DEEP, BODY, mix(0.35, 0.95, setting(near, cushion, p).light));
+  const colorAt = (p: Vec3) => blend(DEEP, BODY, lerp(0.35, 0.95, setting(near, cushion, p).light));
 
   const crown = locate(cushion, spotOn(cushion, 0, 0).offset);
   let above = [shape.vertex(crown, [0, 1, 0], colorAt(crown))];
@@ -236,7 +237,7 @@ function addDome(shape: ShapeBuilder, near: Cushion[], cushion: Cushion): void {
       // The skirt goes below ground, so that no gap shows on uneven soil.
       const [x, , z] = position;
       const depth = -0.04 * Math.min(cushion.radius / 0.06, 1);
-      row.push(shape.vertex([mix(cushion.x, x, 0.9), depth, mix(cushion.z, z, 0.9)], normal, DEEP));
+      row.push(shape.vertex([lerp(cushion.x, x, 0.9), depth, lerp(cushion.z, z, 0.9)], normal, DEEP));
     }
     for (let i = 0; i < around; i++) {
       const next = (i + 1) % around;
@@ -269,11 +270,11 @@ function addBlade(
   const birth = random() * 0.5;
   const size =
     // On a steep stone the cushions lie further apart, and show what is hidden here.
-    mix(0.6, 1, ease(-BURIED, 0, -depth)) *
+    lerp(0.6, 1, ease(-BURIED, 0, -depth)) *
     (cushion.radius / cushion.full) ** 0.7 *
-    mix(0.6, 1, ease(birth, birth + 0.4, growth));
-  const height = size * mix(0.014, 0.027, random() ** 1.5);
-  const width = size * mix(0.0065, 0.0095, random());
+    lerp(0.6, 1, ease(birth, birth + 0.4, growth));
+  const height = size * lerp(0.014, 0.027, random() ** 1.5);
+  const width = size * lerp(0.0065, 0.0095, random());
 
   // Moss reaches for the light, so blades on the sides bend upwards and show
   // their faces, not their points, to someone looking at them.
@@ -291,9 +292,9 @@ function addBlade(
     position[2] - fx * side + uz * up + fz * front,
   ];
 
-  const root = blend(DEEP, BODY, light * mix(0.45, 0.8, random()));
+  const root = blend(DEEP, BODY, light * lerp(0.45, 0.8, random()));
   const bright = blend(TIP, TIP_WARM, random() * cushion.warmth);
-  const tip = blend(BODY, bright, light * mix(0.25, 0.8, random()));
+  const tip = blend(BODY, bright, light * lerp(0.25, 0.8, random()));
   const thickness = size * 0.0002;
   const left = shape.vertex(at(-width, -0.3 * height, 0), normal, root);
   const right = shape.vertex(at(width, -0.3 * height, 0), normal, root);
@@ -308,12 +309,12 @@ function addStalk(shape: ShapeBuilder, cushions: Cushion[], seed: number, growth
   const random = createRandom(seed);
   const cushion = cushions[Math.floor(random() ** 1.5 * 6)]!;
   const position = locate(cushion, spotOn(cushion, random() * 6.3, 0.1 + random() * 0.4).offset);
-  const birth = mix(0.6, 0.85, random());
+  const birth = lerp(0.6, 0.85, random());
   const { depth } = setting(neighbours(cushions, cushion), cushion, position);
   const grown = ease(birth, birth + 0.25, growth) * ease(-BURIED, 0, -depth);
-  const height = mix(0.08, 0.13, random()) * grown;
+  const height = lerp(0.08, 0.13, random()) * grown;
   const angle = random() * 6.3;
-  const lean = mix(0.1, 0.35, random()) * height;
+  const lean = lerp(0.1, 0.35, random()) * height;
   const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
   const along = (out: number, up: number): Vec3 => [
     position[0] + dx * lean * out,
@@ -354,18 +355,8 @@ function addStalk(shape: ShapeBuilder, cushions: Cushion[], seed: number, growth
   });
 }
 
-function mix(from: number, to: number, t: number): number {
-  return from + (to - from) * t;
-}
-
-/** 0 before `from`, 1 after `to`, and a smooth climb between. */
-function ease(from: number, to: number, value: number): number {
-  const t = Math.min(Math.max((value - from) / (to - from), 0), 1);
-  return t * t * (3 - 2 * t);
-}
-
 function blend(a: Vec3, b: Vec3, t: number): Vec3 {
-  return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+  return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 }
 
 function unit([x, y, z]: Vec3): Vec3 {
