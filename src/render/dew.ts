@@ -75,7 +75,7 @@ export const DEW_FUNCTIONS = /* glsl */ `
 `;
 
 export const DEW_ON_GLASS = /* glsl */ `
-  if (dewShown > 0.0) {
+  if (DEWY > 0 && dewShown > 0.0) {
     vec2 at = vec2(dewAlong(onGlass.xz), onGlass.y);
     vec2 wet = texture2D(dewMap, vec2(at.x, at.y / dewWall.w)).rg * step(at.y, dewWall.w);
     vec3 drop = vec3(0.0);

@@ -4,6 +4,7 @@ import { RIPPLES_OF_LIGHT } from "./groundShader";
 import { addModel } from "../sim/shapes";
 import { addFlutter, clothOf } from "./flutter";
 import { addTurning, axisOf, motionOf, turningShadow, type Turning } from "./turning";
+import { leanly, when } from "./lean";
 import { shadeFoot } from "./shade";
 import type { InSeason } from "./seasons";
 import type { Shape } from "../sim/shapes/shape";
@@ -111,7 +112,7 @@ export function dryItems(seconds: number, dew: number): boolean {
 }
 
 const BEADS = /* glsl */ `
-        if (wet.x > 0.0 && vPlace.y > underWater.x) {
+        if (WET > 0 && wet.x > 0.0 && vPlace.y > underWater.x) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
           float damp = wet.y * smoothstep(0.0, 0.8, up);
           // Most mornings nothing was sprayed, and plants cover each other many times over.
@@ -180,6 +181,7 @@ const LEAVES = /* glsl */ `
  * `crept` is what has come from the moss beside it, for each point.
  */
 export function setMoss(geometry: THREE.BufferGeometry, amount: number, crept?: Float32Array): void {
+  mossy ||= amount > 0 || crept !== undefined;
   if (crept) {
     geometry.setAttribute("moss", new THREE.BufferAttribute(crept.map((moss) => Math.max(moss, amount)), 1));
     return;
@@ -191,6 +193,21 @@ export function setMoss(geometry: THREE.BufferGeometry, amount: number, crept?: 
   const { count } = geometry.getAttribute("position");
   geometry.setAttribute("moss", new THREE.BufferAttribute(new Float32Array(count).fill(amount), 1));
 }
+
+/** Whether moss grows on anything yet. */
+let mossy = false;
+
+/** What the light and the weather may do to a thing. Most jars need only a little of it. */
+const abilities = (cushion: boolean) => ({
+  WET: when(() => wetness.wet.value.x > 0),
+  MOSSY: when(() => mossy),
+  // This never changes, because a cushion is one from the start.
+  CUSHION: { most: cushion ? 1 : 0, now: () => (cushion ? 1 : 0) },
+  SEASONAL: when(() => season.value.lengthSq() > 0),
+  FOLDED: when(() => dusting.folded.value > 0),
+  DUSTED: when(() => dusting.dust.value > 0),
+  RIPPLED: when(() => dusting.underWater.value.x > 0 && dusting.underWater.value.y > 0),
+});
 
 /** Strength, pace and time of the wind. */
 const wind = { value: new THREE.Vector3(0, 1, 0) };
@@ -216,7 +233,7 @@ export function addDusting(made: THREE.Material): void {
       .replace(
         "#include <normal_fragment_maps>",
         /* glsl */ `#include <normal_fragment_maps>
-        if (vMoss > 0.0) {
+        if (MOSSY > 0 && vMoss > 0.0) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
           float broad = noise3(vPlace * 7.0) * 0.65 + noise3(vPlace * 19.0) * 0.35;
           float tufts = noise3(vPlace * 95.0) * 0.6 + noise3(vPlace * 210.0) * 0.4;
@@ -228,7 +245,7 @@ export function addDusting(made: THREE.Material): void {
           vec3 rough = vec3(tufts, noise3(vPlace * 95.0 + 9.0), noise3(vPlace * 95.0 + 23.0)) - 0.5;
           normal = normalize(normal + rough * 0.9 * lies);
         }
-        if (vMoss < 0.0) {
+        if (CUSHION > 0 && vMoss < 0.0) {
           // Between the blades there are countless smaller ones.
           float tufts = noise3(vOwn * 130.0) * 0.55 + noise3(vOwn * 290.0) * 0.45;
           // Not on the brown stalks.
@@ -237,8 +254,8 @@ export function addDusting(made: THREE.Material): void {
           vec3 rough = vec3(tufts, noise3(vOwn * 150.0 + 9.0), noise3(vOwn * 150.0 + 23.0)) - 0.5;
           normal = normalize(normal + rough * 1.1 * green);
         }
-        if (vTurns > 0.5 && dot(season, season) > 0.0) diffuseColor.rgb = inSeason(diffuseColor.rgb, vTurns, vOwn);
-        if (folded > 0.0) {
+        if (SEASONAL > 0 && vTurns > 0.5 && dot(season, season) > 0.0) diffuseColor.rgb = inSeason(diffuseColor.rgb, vTurns, vOwn);
+        if (FOLDED > 0 && folded > 0.0) {
           // One flat face for each triangle, in one of a few plain colours, with a little grain.
           normal = normalize(cross(dFdx(-vViewPosition), dFdy(-vViewPosition)));
           float bright = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
@@ -246,7 +263,7 @@ export function addDusting(made: THREE.Material): void {
           float grain = fract(sin(dot(floor(vPlace * 260.0), vec3(12.99, 78.23, 37.72))) * 43758.5);
           diffuseColor.rgb = hue * (0.16 + 0.84 * (floor(sqrt(bright) * 5.0 + 0.5) / 5.0)) * (0.95 + 0.07 * grain);
         }
-        if (dust > 0.0) {
+        if (DUSTED > 0 && dust > 0.0) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
           // Only faces near the edge need its grain. It is smooth noise, because cells would show as chequers.
           if (up > 0.86 - dust) {
@@ -255,7 +272,7 @@ export function addDusting(made: THREE.Material): void {
             diffuseColor.rgb = mix(diffuseColor.rgb, dustColor, lies * 0.94);
           }
         }
-        if (vPlace.y < underWater.x && underWater.y > 0.0) {
+        if (RIPPLED > 0 && vPlace.y < underWater.x && underWater.y > 0.0) {
           float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
           diffuseColor.rgb *= 1.0 + underWater.y * smoothstep(-0.2, 0.7, up) * (ripplesOfLight(vPlace.xz + vPlace.y * 0.3) - 0.25);
         }
@@ -265,7 +282,7 @@ export function addDusting(made: THREE.Material): void {
   made.customProgramCacheKey = () => `dusted ${made.type} ${key.call(made)}`;
 }
 
-function material(brightness: number): THREE.Material {
+function material(brightness: number, cushion = false): THREE.Material {
   const made = new THREE.MeshStandardMaterial({
     vertexColors: true,
     color: new THREE.Color().setScalar(brightness),
@@ -300,7 +317,7 @@ function material(brightness: number): THREE.Material {
       .replace("#include <emissivemap_fragment>", "// A little glow is only daylight coming through a thin leaf, so it goes when the day does.\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * mix(smoothstep(0.5, 0.65, vGlow) * 2.4, 1.0, daylight);");
   };
   addDusting(made);
-  return shadeFoot(made);
+  return leanly(shadeFoot(made), abilities(cushion));
 }
 
 export type Materials = Record<"plain" | "hovered" | "selected", THREE.Material> & {
@@ -308,17 +325,23 @@ export type Materials = Record<"plain" | "hovered" | "selected", THREE.Material>
   shadow?: THREE.Material;
 };
 
-/** Everything made in code is coloured by its vertices, so these three cover it all. */
+/** Everything made in code is coloured by its vertices, so these three cover it all but cushions of moss. */
 export const MATERIALS: Materials = {
   plain: material(1),
   hovered: material(1.14),
   selected: material(1.2),
 };
+/** The fine look of moss is dear, and only cushions have it. */
+const CUSHIONS: Materials = {
+  plain: material(1, true),
+  hovered: material(1.14, true),
+  selected: material(1.2, true),
+};
 
 /** Models made in Blender bring their own pictures. */
 const modelled = new WeakMap<Shape, Materials>();
 
-export const materialsFor = (shape: Shape): Materials => modelled.get(shape) ?? MATERIALS;
+export const materialsFor = (shape: Shape): Materials => modelled.get(shape) ?? (shape.drapes ? CUSHIONS : MATERIALS);
 
 const loading = new Map<string, Promise<void>>();
 
@@ -375,7 +398,7 @@ async function loadModel(name: string): Promise<Shape> {
     if (hangs) addFlutter(copy, wind);
     if (turning) addTurning(copy, turning, wind);
     addDusting(copy);
-    return shadeFoot(copy);
+    return leanly(shadeFoot(copy), abilities(false));
   };
   modelled.set(shape, { plain: lit(1), hovered: lit(1.14), selected: lit(1.2), ...(turning && { shadow: turningShadow(turning, wind) }) });
   return shape;

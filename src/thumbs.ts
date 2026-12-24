@@ -4,7 +4,7 @@
  */
 import * as THREE from "three";
 import { landscapeOf } from "./landscape";
-import { MATERIALS, shapeGeometry } from "./render/shape";
+import { materialsFor, shapeGeometry } from "./render/shape";
 import { createStage } from "./render/stage";
 import { MATURE_MS } from "./sim/growth";
 import { itemShape } from "./sim/shapes";
@@ -30,7 +30,8 @@ const centre = new THREE.Vector3();
 const extent = new THREE.Vector3();
 const thumbs: Record<string, string> = {};
 for (const kind of SPECIES.keys()) {
-  const mesh = new THREE.Mesh(shapeGeometry(itemShape(kind, 2, MATURE_MS * 0.8)), MATERIALS.plain);
+  const shape = itemShape(kind, 2, MATURE_MS * 0.8);
+  const mesh = new THREE.Mesh(shapeGeometry(shape), materialsFor(shape).plain);
   scene.add(mesh);
   box.setFromObject(mesh);
   box.min.y = Math.max(box.min.y, 0);

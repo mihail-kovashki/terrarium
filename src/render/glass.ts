@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { Vessel } from "../sim/vessel";
 import { goAround } from "./around";
 import { DEW_FUNCTIONS, DEW_ON_GLASS, dewUniforms } from "./dew";
+import { leanly, when } from "./lean";
 import { SHADER_NOISE } from "./noise";
 import { modelLoader, unpacked } from "./packed";
 
@@ -183,7 +184,7 @@ const DROPS = /* glsl */ `
 
 /** Only for the near wall, because drops on the far one hardly show. */
 const RAIN = /* glsl */ `
-  if (rain.x > 0.0) {
+  if (RAINY > 0 && rain.x > 0.0) {
     vec3 drop = dropsAt(onGlass);
     // A drop shows the bright sky upside down: light at its foot and dark at its top.
     float light = smoothstep(-0.75, 0.75, -drop.y);
@@ -228,5 +229,6 @@ function createMaterial(side: THREE.Side): THREE.Material {
         `,
       );
   };
-  return material;
+  // Neither shows on the far wall.
+  return side === THREE.FrontSide ? leanly(material, { RAINY: when(() => rain.value.x > 0), DEWY: when(() => dewUniforms.dewShown.value > 0) }) : material;
 }

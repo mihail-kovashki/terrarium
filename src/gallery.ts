@@ -8,7 +8,7 @@
 import * as THREE from "three";
 import { landscapeOf } from "./landscape";
 import { createOrbitCamera } from "./render/camera";
-import { MATERIALS, shapeGeometry } from "./render/shape";
+import { materialsFor, shapeGeometry } from "./render/shape";
 import { createStage } from "./render/stage";
 import { itemShape } from "./sim/shapes";
 import { DAY_MS, letAge } from "./sim/growth";
@@ -36,7 +36,7 @@ const rows = kinds.length > 1 ? kinds.map((kind) => ({ kind, seed: seeds[0]! }))
 for (const [row, { kind, seed }] of rows.entries()) {
   for (const [column, day] of days.entries()) {
     const shape = itemShape(kind, seed, day * DAY_MS);
-    const mesh = new THREE.Mesh(shapeGeometry(shape), MATERIALS.plain);
+    const mesh = new THREE.Mesh(shapeGeometry(shape), materialsFor(shape).plain);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.position.set(
       (column - (days.length - 1) / 2) * gap,
