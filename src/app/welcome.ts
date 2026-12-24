@@ -10,9 +10,9 @@ const TOLD = "terrarium.toldAboutGrowing";
 
 /** With this many things in it, a jar is worth coming back to. */
 const FEW = 3;
-const LOOK_MS = 2_000;
-/** The jar has had this long to be looked at before a word is said about it. */
-const AFTER_MS = 8_000;
+const LOOK_MS = 1_000;
+/** The jar has had this long to be looked at before a word is said about it. Some leave after ten seconds, and it is what they should know. */
+const AFTER_MS = 3_000;
 /** Whoever turned away sooner than this may not have read the line, and hears it again. */
 const READ_MS = 4_000;
 
@@ -23,6 +23,8 @@ export const isWorthReturning = (state: Pick<JarState, "items">): boolean => sta
 
 interface Options {
   state: JarState;
+  /** Whether this visit begins with what grew meanwhile, which says it better than words. */
+  sawGrowth: boolean;
   plant(): Promise<void>;
   chooseLandscape(): void;
   notice: Notice;
@@ -31,7 +33,7 @@ interface Options {
 }
 
 /** The first minute of somebody to whom nobody explains anything. */
-export function createWelcome({ state, plant, chooseLandscape, notice, busy }: Options) {
+export function createWelcome({ state, sawGrowth, plant, chooseLandscape, notice, busy }: Options) {
   // Usually it was asked long before there was a jar.
   const answer = askedHow() ?? (state.items.length === 0 && looksNew() ? askHow() : undefined);
   void answer?.then((way) => {
@@ -40,6 +42,7 @@ export function createWelcome({ state, plant, chooseLandscape, notice, busy }: O
     // By now something may stand in the jar, because its buttons work beside a closed question.
     else if (way === "empty" && state.items.length === 0) document.body.classList.add("newcomer");
   });
+  if (sawGrowth) growingIsKnown();
   tellOnce(state, notice, busy);
 
   return {

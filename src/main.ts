@@ -704,6 +704,7 @@ if (jar.unread) {
 } else if (tryouts.on("welcome")) {
   welcome = createWelcome({
     state,
+    sawGrowth: comeBack?.on ?? false,
     plant: startPlanted,
     chooseLandscape: jarMenu.choose,
     notice,

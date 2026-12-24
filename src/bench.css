@@ -254,7 +254,7 @@
 }
 
 .benched :is(#hint, #noticed, #other-shape) {
-  bottom: calc(var(--bench-top, 106px) + 12px);
+  bottom: calc(var(--words-from, 106px) + 12px);
 }
 
 .benched :is(#ground-kinds, #more-brushes, #brush-row > .divider) {
@@ -471,6 +471,10 @@
   padding: 10px 14px;
 }
 
+.benched .time button[hidden] {
+  display: none;
+}
+
 .benched .time #try button {
   justify-content: center;
 }
@@ -492,13 +496,17 @@
   display: none;
 }
 
+.benched #views,
+[data-tone="dark"].benched #views:not(.open) {
+  background: #f6f3eaf2;
+}
+
 .benched #views {
   top: 20px;
   right: 74px;
   translate: none;
   padding: 4px;
   border-radius: 22px;
-  background: #f6f3eaf2;
   box-shadow: 0 6px 24px #4a403024;
 }
 
@@ -970,4 +978,31 @@
     min-width: 44px;
     min-height: 44px;
   }
+}
+
+/* A phone has no keys, and a finger is no match for millimetres. */
+@media (max-width: 600px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
+  .benched .time :is(#precise, #view-help) {
+    display: none;
+  }
+}
+
+.benched #show-or-give::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 0 3px 9px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  rotate: 45deg;
+}
+
+.benched #show-or-give[aria-expanded="true"]::after {
+  margin-bottom: -1px;
+  rotate: 225deg;
+}
+
+.benched #jar-message {
+  max-width: 230px;
 }
