@@ -85,6 +85,9 @@ export function wordsFor({ what, by, plant }: Find, items: readonly Item[], name
       return ["a bird", `left a feather${beside}`];
     case "clam":
       return ["a shell", `opened${beside}`];
+    // Nobody speaks of it. It is there to be come upon.
+    case "boat":
+      return ["a small boat", `stands there${beside}`];
   }
 }
 
