@@ -39,7 +39,13 @@ export function createGiving({ state, putDown }: Game): Extra {
   let link: string | undefined;
   /** Asks again and again while somebody writes, but a jar takes only a few milliseconds to pack. */
   const wrap = async () => {
-    const { linkFor } = await import("./gift");
+    const parts = await import("./gift").catch(() => undefined);
+    if (!parts) {
+      says.textContent = "This part of the game didn't load. Load the page again, and it works. Your jar is kept.";
+      send.disabled = copy.disabled = true;
+      return;
+    }
+    const { linkFor } = parts;
     const gift: Gift = { state, name: nameOfJar(state.seed), from: from.value.trim(), words: words.value.trim().replace(/\s+/g, " ") };
     link = linkFor(gift);
     send.disabled = copy.disabled = link === undefined;

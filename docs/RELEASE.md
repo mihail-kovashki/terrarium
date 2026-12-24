@@ -31,3 +31,12 @@ Only what is broken is mended while friends play. Start a branch from the tag (`
 - The whole game and the game with its experiments off share one save format. A jar goes from either to the other, and stands as it was left. The smoke test checks it.
 - A newer version opens every older jar, from the browser or from a file. `tests/saves` has one of each.
 - An older version can't read a jar that a newer format wrote. As long as `SAVE_VERSION` is the same in both, jars go both ways. Once main raises it, a jar saved there no longer opens in the friends' version, though the Jar menu keeps a copy from before the update. So a mended version should not raise it, and the friends' address should never show main, or going back would leave their jars unreadable.
+
+## The day after an update
+
+Rehearsed on 24 December 2026 with two frozen versions at one address, several jars and one that came in a link, from the first version to the second, back and forward again. No jar was lost or changed. What makes it safe:
+
+- **Keep the names of models and sounds.** A page can stay open while the version changes. The files of the game itself are named anew each time, so the old ones are gone. The small parts that a page needs later are therefore fetched as soon as the jar is showing. Models and sounds are fetched when they are wanted, by names that stay.
+- A page that the browser had kept may ask for files that are gone. It then loads once more by itself, and says so only if that doesn't help.
+- An open page notices when another one saves the jar, puts work of its own on the shelf and loads the newer version.
+- `npm run smoke` checks the first two.
