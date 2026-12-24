@@ -38,7 +38,7 @@ import { createLayerBar } from "./app/layerBar";
 import { createLayerTool } from "./app/layerTool";
 import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
-import { pictured, plantAsPictured } from "./app/planting";
+import { PICTURED, pictured, plantAsPictured, YOUNG } from "./app/planting";
 import { openJar } from "./app/storage";
 import { createSteps } from "./app/steps";
 import { createTimeControl } from "./app/timeControl";
@@ -77,7 +77,7 @@ const jarMenu = createJarMenu(jar, autosave.stop, (name) => {
   if (name === state.landscape) return;
   record(setLandscape(state, name), "Changed the landscape");
   showLandscape();
-}, () => tryouts.on("tank"), () => shelf.see(), () => tryouts.on("layers"));
+}, () => tryouts.on("tank"), () => shelf.see(), () => tryouts.on("layers"), () => tryouts.on("young"));
 jarMenu.saved(jar.save(state));
 followOtherTabs(autosave.stop);
 const tryouts = readTryouts(() => window.localStorage, window.location.search);
@@ -94,7 +94,7 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 const stage = createStage(renderer, vessel);
 const { scene } = stage;
 const soilView = createSoilView(state.soil);
-soilView.lay(state.layers, state.lines);
+soilView.lay(state.layers, state.lines, state.furrows);
 const itemsView = new ItemsView(state);
 const air = createAir(state.soil);
 const scatterView = createScatterView();
@@ -181,22 +181,23 @@ const handles = createHandles(arrange, itemsView, orbit.camera, precise.snapTurn
 const arrangeKey = createArrangeKeys(arrange, orbit.camera, precise.toggle);
 
 /** The ground, for the tools that work on it. */
-const bedNow = (): Bed => ({ soil: state.soil, layers: state.layers, scatter: state.scatter, lines: state.lines });
+const bedNow = (): Bed => ({ soil: state.soil, layers: state.layers, scatter: state.scatter, lines: state.lines, furrows: state.furrows });
 const onGround = {
   canvas,
   view: soilView,
   pick,
   bed: bedNow,
-  spoon: tryouts.on("hands"),
+  byHand: tryouts.on("hands"),
+  stones: () => rocksIn(state),
   allows: (soil: Bed["soil"]) => itemsView.allows(soil),
-  change({ soil, layers, scatter, lines }: Bed) {
+  change({ soil, layers, scatter, lines, furrows }: Bed) {
     if (soil !== state.soil) {
       soilView.update(soil);
       air.update(soil);
       dew?.cover(soil, itemsView.water);
     }
-    Object.assign(state, { soil, layers, scatter, lines });
-    soilView.lay(layers, lines);
+    Object.assign(state, { soil, layers, scatter, lines, furrows });
+    soilView.lay(layers, lines, furrows);
   },
   moved: sounds.soil,
   finish: (before: Bed, what: string) => record(groundChange(before, bedNow()), what),
@@ -401,7 +402,7 @@ const steps = createSteps(history, (position) => {
   if (state.landscape !== landscape) showLandscape();
   else showWater();
   soilView.update(state.soil);
-  soilView.lay(state.layers, state.lines);
+  soilView.lay(state.layers, state.lines, state.furrows);
   air.update(state.soil);
   arrange.refresh();
 });
@@ -445,7 +446,7 @@ async function startPlanted() {
   }
   // Meanwhile the player may have begun, or gone somewhere else.
   if (begun() || state.landscape !== landscape) return;
-  const ids = plantAsPictured(state, itemsView, picture);
+  const ids = plantAsPictured(state, itemsView, picture, tryouts.on("young") ? YOUNG : PICTURED);
   record(together(ids.map(placedChange)), "Planted as in the picture");
   arrange.refresh();
 }

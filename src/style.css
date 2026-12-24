@@ -733,6 +733,10 @@ body:has(#hint:not([hidden])) #views {
   color: #75725f;
 }
 
+#chooser-note span:not([hidden]) {
+  display: block;
+}
+
 /* One of two, beside the title, because it goes for every landscape below. */
 #chooser-begin:not([hidden]) {
   position: absolute;
@@ -978,4 +982,12 @@ body:has(#hint:not([hidden])) #views {
   .card {
     transition: none;
   }
+}
+
+/* With everything on as one game, time cannot be hurried. */
+.together [data-speed],
+.together [data-days],
+.together [aria-label="Speed"],
+.together [aria-label="Jump ahead"] {
+  display: none;
 }

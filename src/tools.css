@@ -392,7 +392,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  align-items: center;
   max-width: 232px;
   margin: 4px 0 10px;
 }
@@ -402,11 +401,21 @@
 }
 
 #exact-shapes button {
+  display: grid;
   flex: 1;
+  place-items: center;
+  align-content: center;
   width: auto;
+  min-width: 50px;
   margin: 0;
-  padding: 6px 9px;
+  padding: 6px;
+  border-radius: 14px;
   font-size: 12px;
+}
+
+#exact-shapes img {
+  width: 44px;
+  height: 44px;
 }
 
 #exact button[aria-pressed="true"] {
@@ -987,4 +996,22 @@ body:has(#catalogue:not([hidden])) #handles {
 #mist-ways button {
   padding: 8px 16px;
   font-size: 13px;
+}
+
+/* Nothing comes after the brushes. */
+#ground.plain:not(:has(#water-label:not([hidden]))) #brush-row > .divider {
+  display: none;
+}
+
+/* On the bench the brushes are elsewhere, and so nothing at all is left. */
+.benched #ground.plain:not(:has(#water-label:not([hidden]))) {
+  display: none;
+}
+
+#ground.spooning #materials::before {
+  content: "A click adds";
+  align-self: center;
+  padding: 0 6px;
+  color: #6b695c;
+  font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
 }
