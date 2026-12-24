@@ -166,6 +166,9 @@ export function turnTowards({ model, seed }: Pick<Item, "model" | "seed">, azimu
   return azimuth + (createRandom(deriveSeed(seed, 2))() - 0.5) * 0.7;
 }
 
+/** The side from which its front is seen, as an angle around the jar, or nothing when it has none. */
+export const frontOf = ({ model, turn }: Pick<Item, "model" | "turn">): number | undefined => (FRONTS.test(model ?? "") ? turn : undefined);
+
 /** The next item of a kind, not yet in the jar. Each comes turned and sized a little differently, as one of the models on offer. */
 export function nextItem(
   state: JarState,

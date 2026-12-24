@@ -1,13 +1,16 @@
 import * as THREE from "three";
 import type { OrbitCamera } from "../render/camera";
 import { createPhoto } from "../render/photo";
-import type { JarState } from "../sim/state";
+import type { JarState, View } from "../sim/state";
 import { ageOf } from "./age";
+import { angles } from "./angles";
 import { foundDoor } from "./doors";
 import { download, share, sharesPictures } from "./download";
 import type { FilmBar, Filmed } from "./filmBar";
 import { keep, readKept } from "./kept";
 import { nameOfJar, renameJar } from "./names";
+import { createReady, type Ready } from "./readyPictures";
+import type { Extent } from "./sight";
 import { tint } from "./tint";
 import { isTabbing } from "./focusTrail";
 
@@ -24,6 +27,8 @@ interface Options {
   things(): readonly THREE.Object3D[];
   /** With the experiment "day" or "film": lets the picture have another hour. */
   light?: { hour(): number; changes(): boolean; pose(hour: number | undefined): void } | undefined;
+  /** Only with the experiment "angles": what stands in the jar, for finding good pictures of it. */
+  extents?: (() => Extent[]) | undefined;
   /** Only with the experiment "film": lets the jar be filmed. */
   filmed?: Filmed;
 }
@@ -54,13 +59,18 @@ const WIDEST = 0.16;
 const BUDGET = 10;
 /** A postcard's paper, for each pixel of the picture's width: around it, and below. */
 const PAPER = { edge: 0.035, foot: 0.085 };
+/** The room for small pictures that are ready to choose from, and up to how wide a window they are above. The style sheet has the same. */
+const READY_ROOM = { beside: 132, above: 70 };
+const NARROW = 760;
+/** They are small, and this is fine enough for them. */
+const READY_SAMPLES = 10;
 /** Each picture of a film is made of this many, and of more the softer it is. */
 const FILM_SAMPLES = { least: 8, more: 40 };
 
 const byFinger = matchMedia("(pointer: coarse)").matches;
 
 /** Hides everything but the jar, for taking a picture of it. */
-export function createPhotoMode({ renderer, scene, orbit, state, under, opening, filmed, things, light }: Options) {
+export function createPhotoMode({ renderer, scene, orbit, state, under, opening, filmed, things, light, extents }: Options) {
   const canvas = renderer.domElement;
   const bar = document.querySelector<HTMLElement>("#photo")!;
   const blur = document.querySelector<HTMLInputElement>("#photo-blur")!;
@@ -100,9 +110,12 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     if (!ratio) return { x: 0, y: 0, width, height };
     // On a phone the bar has several rows. While a film is chosen there is another bar, and the picture stays where it was.
     if (!bar.hidden) below = height - bar.getBoundingClientRect().top;
-    const [most, tall] = [width - 48, Math.max(height - below - AROUND.top - AROUND.bottom - (chosen === "card" ? AROUND.foot : 0), 120)];
+    // The ready pictures stand to the left of it, or in a row above it on a phone.
+    const narrow = width <= NARROW;
+    const top = AROUND.top + (extents && narrow ? READY_ROOM.above : 0);
+    const [most, tall] = [width - (extents && !narrow ? 2 * READY_ROOM.beside : 48), Math.max(height - below - top - AROUND.bottom - (chosen === "card" ? AROUND.foot : 0), 120)];
     const wide = Math.min(most, tall * ratio);
-    return { x: (width - wide) / 2, y: AROUND.top + (tall - wide / ratio) / 2, width: wide, height: wide / ratio };
+    return { x: (width - wide) / 2, y: top + (tall - wide / ratio) / 2, width: wide, height: wide / ratio };
   };
   const shot = () => ({
     camera: orbit.camera,
@@ -135,19 +148,38 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     }
     return box;
   };
+  /** The same view, moved and drawn back until the jar and all that is in it fill the frame. */
+  const framed = (view: View): View => {
+    const part = area();
+    const camera = orbit.camera.clone();
+    camera.setViewOffset(canvas.clientWidth, canvas.clientHeight, 0, middleOf(part), canvas.clientWidth, canvas.clientHeight);
+    let { distance, at } = view;
+    for (let i = 0; i < 4; i++) {
+      stand(camera, { ...view, distance, at });
+      const { left, right, top, bottom } = everything(camera);
+      const grows = Math.max((right - left) / (part.width * FILLS), (bottom - top) / (part.height * FILLS));
+      const unit = (2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / canvas.clientHeight;
+      // What `everything` gives back is where things would be if the picture were not moved up.
+      at = { ...at, y: at.y + ((canvas.clientHeight / 2 - (top + bottom) / 2) * unit) / Math.max(Math.sin(view.polar), 0.3) };
+      distance *= grows;
+    }
+    return { ...view, distance, at };
+  };
+  /** How far the picture is moved up on the page, so that its middle is in the middle of the frame. */
+  const middleOf = ({ y, height }: { y: number; height: number }) => canvas.clientHeight / 2 - (y + height / 2);
   const isWhole = (seen: ReturnType<typeof outline>) =>
     seen.left >= 0 && seen.right <= canvas.clientWidth && seen.top >= -20 && seen.bottom <= canvas.clientHeight + 20;
   /** The outline together with whatever stands out of the vessel, such as a tree in a low bowl. */
-  const everything = () => {
-    const seen = outline();
+  const everything = (camera = orbit.camera) => {
+    const seen = outline(camera);
     const box = new THREE.Box3();
     const at = new THREE.Vector3();
     for (const thing of things()) {
       box.setFromObject(thing);
       if (box.isEmpty()) continue;
       for (let i = 0; i < 8; i++) {
-        at.set(box[i & 1 ? "max" : "min"].x, box[i & 2 ? "max" : "min"].y, box[i & 4 ? "max" : "min"].z).project(orbit.camera);
-        const [x, y] = [((at.x + 1) / 2) * canvas.clientWidth, ((1 - at.y) / 2) * canvas.clientHeight + (orbit.camera.view?.offsetY ?? 0)];
+        at.set(box[i & 1 ? "max" : "min"].x, box[i & 2 ? "max" : "min"].y, box[i & 4 ? "max" : "min"].z).project(camera);
+        const [x, y] = [((at.x + 1) / 2) * canvas.clientWidth, ((1 - at.y) / 2) * canvas.clientHeight + (camera.view?.offsetY ?? 0)];
         seen.left = Math.min(seen.left, x);
         seen.right = Math.max(seen.right, x);
         seen.top = Math.min(seen.top, y);
@@ -187,6 +219,38 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     orbit.controls.mouseButtons.LEFT = turns ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
     orbit.controls.touches.ONE = turns ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
   };
+  /** Goes to where one of the ready pictures was taken from. */
+  const goTo = (one: Ready) => {
+    own = true;
+    orbit.raise(middleOf(area()));
+    orbit.travel(one.view);
+    focus.set(one.view.at.x, one.view.at.y, one.view.at.z);
+    blur.value = String(one.soft);
+    if (light?.changes()) {
+      hour.value = String(one.hour);
+      light.pose(one.hour);
+    }
+    restart();
+  };
+  const readyOnes = extents && createReady({
+    choose: goTo,
+    /** A small one, in its own light. Nobody sees that light, because all of this happens between two pictures. */
+    take(one, width) {
+      const part = area();
+      const camera = orbit.camera.clone();
+      camera.setViewOffset(canvas.clientWidth, canvas.clientHeight, 0, middleOf(part), canvas.clientWidth, canvas.clientHeight);
+      stand(camera, one.view);
+      const changes = light?.changes();
+      if (changes) light!.pose(one.hour);
+      const { x, y, z } = one.view.at;
+      const height = Math.round((width * part.height) / part.width);
+      const image = photo!.take({ ...shot(), camera, frame: part, focus: new THREE.Vector3(x, y, z), aperture: one.soft ** 1.5 * WIDEST }, width, height, READY_SAMPLES);
+      if (changes) light!.pose(Number(hour.value) % 24);
+      covered = undefined;
+      return image;
+    },
+  });
+  orbit.controls.addEventListener("start", () => readyOnes?.leave());
   const showRest = (shown: boolean) => {
     rest.hidden = !shown;
     moreButton.setAttribute("aria-expanded", String(shown));
@@ -201,7 +265,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     restart();
   };
 
-  const show = (next: boolean) => {
+  const show = (next: boolean, at?: number) => {
     if (next === open) return;
     if (next) opening();
     open = next;
@@ -216,6 +280,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     if (open) foundDoor("picture");
     else {
       photo?.rest();
+      readyOnes?.clear();
       ready = undefined;
       light?.pose(undefined);
       orbit.raise(0);
@@ -234,11 +299,28 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     name.value = nameOfJar(state.seed);
     lightLabel.hidden = !light?.changes();
     if (light) hour.value = String(light.hour());
+    if (at !== undefined && light?.changes()) {
+      hour.value = String(at);
+      light.pose(at);
+    }
     whole = isWhole(outline());
     own = false;
     orbit.loosen(true);
     layOut();
     fit();
+    readyOnes?.lay(
+      angles({
+        now: { view: orbit.view(), hour: Number(hour.value) % 24, soft: Number(blur.value) },
+        extents: extents!(),
+        vessel: state.soil.vessel,
+        // What fills the frame from top to bottom at a distance of one.
+        reach: (2 * Math.tan(THREE.MathUtils.degToRad(orbit.camera.fov / 2)) * area().height) / canvas.clientHeight,
+        ratio: area().width / area().height,
+        lit: !!light?.changes(),
+        framed,
+      }),
+      canvas.style.filter,
+    );
     if (isTabbing()) frameButtons.find((button) => button.dataset.frame === chosen)?.focus();
   };
 
@@ -493,13 +575,7 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
     },
     toggle: () => show(!open),
     /** Opens it in the light of another hour, which can be changed there like any other. */
-    openAt(at: number) {
-      show(true);
-      if (!light?.changes()) return;
-      hour.value = String(at);
-      light.pose(at);
-      restart();
-    },
+    openAt: (at: number) => show(true, at),
     /** Draws the picture while it is open. The jar itself stands still. */
     step(moved: boolean) {
       if (!photo || film?.busy) return;
@@ -523,6 +599,14 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
       return open || event.key === "p";
     },
   };
+}
+
+/** Puts a camera where a view is seen from. */
+function stand(camera: THREE.PerspectiveCamera, { at, distance, polar, azimuth }: View): void {
+  const middle = new THREE.Vector3(at.x, at.y, at.z);
+  camera.position.setFromSphericalCoords(distance, polar, azimuth).add(middle);
+  camera.lookAt(middle);
+  camera.updateMatrixWorld();
 }
 
 function once<T>(make: () => Promise<T>): () => Promise<T> {
