@@ -1,0 +1,46 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Orchid branch",
+  group: "Woods",
+  feel: "Everything blooms in the clouds",
+  vessel: "bell",
+  terrain: [
+    { kind: "level", height: -0.08 },
+    { kind: "mound", x: -0.62, z: -0.2, height: 0.34, width: 0.42 },
+    { kind: "rough", height: 0.02, size: 0.4 },
+  ],
+  backdrop: { top: "#5f8f8a", bottom: "#f3dfd2" },
+  sky: { horizon: { shape: "trees", color: "#6f9a8c", height: 0.3, shows: 0.45, from: 0.4 } },
+  light: { color: "#fff0d6", strength: 3.2, from: [-2.6, 6, 2] },
+  fill: 0.62,
+  tint: { sky: "#dcebe4", ground: "#6f7a52", strength: 0.45 },
+  mist: { color: "#f6f4ee", amount: 0.5, from: 0.34, to: 0.85 },
+  ground: {
+    sound: "leaves",
+    color: "#3a3024",
+    crumbs: "#6d5a40",
+    crumbsShow: 0.4,
+    patches: [{ color: "#5a7440", amount: 0.75, size: 0.4, fuzzy: true }],
+    layers: [
+      { to: 0.14, color: "#201d1c", stones: { size: 0.06, dark: "#1c1a1a", light: "#454242" } },
+      { to: 0.26, color: "#4a3a2a", streaks: "#6a5640", wavy: 0.03 },
+    ],
+  },
+  sounds: ["drips", "birds"],
+  seasons: "tropics",
+  first: ["orchid", "bromeliad", "vine", "baby-tears", "fern", "wood-mossbranch", "wood-root"],
+  sample: [
+    ["wood-mossbranch-leaning", -0.1, -0.1, 2.1, 0.2],
+    ["orchid", -0.5, -0.14, 1.7],
+    ["orchid", -0.24, -0.08, 1.7],
+    ["orchid", 0.02, -0.12, 1.7],
+    ["orchid", 0.28, -0.08, 1.6],
+    ["orchid", 0.5, -0.12, 1.5],
+    ["bromeliad", -0.38, -0.12, 0.9],
+    ["fern", -0.72, 0.16, 1],
+    ["fern", 0.56, -0.56, 1.2],
+    ["baby-tears", 0.2, 0.46, 0.8],
+    ["calathea", 0.62, 0.32, 0.9],
+  ],
+} satisfies Landscape;

@@ -1,0 +1,55 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Purple heath",
+  group: "Mountains and moors",
+  feel: "Up to your knees in heather",
+  vessel: "bowl",
+  terrain: [
+    { kind: "level", height: 0.06 },
+    { kind: "ridge", x: 0, z: -0.6, angle: 8, height: 0.34, width: 0.4 },
+    { kind: "mound", x: -0.6, z: 0.2, height: 0.16, width: 0.42 },
+    { kind: "ridge", x: 0.12, z: 0.1, angle: 74, height: -0.17, width: 0.13, winding: 0.2 },
+  ],
+  backdrop: { top: "#8e7fb0", bottom: "#ffc48e" },
+  sky: {
+    moon: { x: -0.4, y: 0.56, size: 0.06, color: "#ffe6b4", halo: 0.35 },
+    horizon: { shape: "hills", color: "#8a5f92", height: 0.12, shows: 0.7, from: 0.41 },
+  },
+  light: { color: "#ffc58c", strength: 3.6, from: [-5, 2.7, 0.9] },
+  fill: 0.55,
+  tint: { sky: "#b7a0cc", ground: "#8a4f5c", strength: 0.5 },
+  wind: { strength: 0.8 },
+  seasons: "heights",
+  ground: {
+    sound: "sand",
+    color: "#d8bd8e",
+    crumbs: "#f0dcb4",
+    crumbsShow: 0.35,
+    fine: 1.8,
+    patches: [
+      { color: "#5f6a34", amount: 1, size: 0.3, fuzzy: true, between: [0.42, 2] },
+      { color: "#8a4a78", amount: 0.66, size: 0.24, fuzzy: true, between: [0.45, 2] },
+    ],
+    layers: [
+      { to: 0.18, color: "#c9ae84", wavy: 0.02 },
+      { to: 0.3, color: "#1e1714", streaks: "#33261f", wavy: 0.03 },
+    ],
+  },
+  sounds: ["crickets"],
+  first: ["heather", "dry-grass", "wood-snag", "lavender", "wood-root"],
+  sample: [
+    ["wood-snag-windswept", 0.5, -0.56, 1.4, 0.2],
+    ["rock-granite-boulder", -0.5, -0.5, 0.9, 0.5],
+    ["heather", -0.2, -0.56, 1.25],
+    ["heather", -0.78, -0.14, 1.15],
+    ["heather", -0.44, 0.02, 1.1],
+    ["heather", -0.66, 0.38, 1.1],
+    ["heather", -0.3, 0.44, 0.95],
+    ["heather", 0.62, 0.42, 1.05],
+    ["heather", 0.84, 0.04, 1.05],
+    ["heather", 0.5, 0.06, 1],
+    ["heather", 0.36, 0.76, 0.85],
+    ["dry-grass", -0.1, -0.2, 0.8],
+  ],
+} satisfies Landscape;
