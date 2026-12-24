@@ -430,11 +430,13 @@ Things that had been written twice, such as noise, easing and what the browser r
 
 ## A place is mixed from shared layers
 
-With the switch `sounds` on, what a place sounds like is a mix of fourteen layers, all made in code, so there is nothing to download but a few kilobytes. `src/app/soundMix.ts` says how much there is of each. It works that out from what a landscape already says (its group, its named sounds, wind, rain, brook, snow and season) and from the hour, so a new landscape needs nothing extra. Only a cave or a room has to say so, with `indoors`. `src/app/soundscape.ts` plays the mix and glides from one to the next in a few seconds.
+With the switch `sounds` on, what a place sounds like is a mix of thirteen layers, all made in code, so there is nothing to download but a few kilobytes. `src/app/soundMix.ts` says how much there is of each. It works that out from what a landscape already says (its group, its named sounds, wind, rain, brook, snow and season) and from the hour, so a new landscape needs nothing extra. Only a cave or a room has to say so, with `indoors`. `src/app/soundscape.ts` plays the mix and glides from one to the next in a few seconds.
 
 Birds are busiest at dawn, bees come at noon, crickets, frogs and an owl after sunset. Snow silences everything that lives, and on the moon there is nothing to hear. Without `day`, it is mid-morning, or night where a landscape is dark by itself.
 
 A mix rests and stops as the older sounds do: two minutes after the last touch, when the page is hidden, and with the mute button. Measured in offline renders, the steady layers are no louder than the wind and the leaves were before. All of it was made by looking at pictures of the sound, and nobody had listened to it when it was merged.
+
+The owner then listened: the animals stayed, but the wind sounded like a fan and the quiet parts like static. Both came from noise that never stops and swells evenly. Now `src/app/gusts.ts` works out single gusts, stirring leaves and waves with a beginning and an end, no two alike, and between gusts there is silence. The steady air of the night is gone. This holds with the switch off too, because both ways of playing a place share these sounds.
 
 ## A tool in the hand saves steps
 

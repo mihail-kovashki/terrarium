@@ -1,4 +1,4 @@
-import { bed, between, chirp, LEVEL, MAKERS, NOTHING, nowAndThen, sway, type Bench } from "./ambience";
+import { bed, between, chirp, LEVEL, MAKERS, NOTHING, nowAndThen, type Bench } from "./ambience";
 import { LAYERS, type Layer, type Mix } from "./soundMix";
 
 /** How long a layer takes to come or go, in seconds until about two thirds of the way. */
@@ -13,7 +13,6 @@ const FAINT = 0.02;
 /** Layers of its own, each as loud as in `LEVEL`: far below the sounds of putting things down. */
 const LEVELS: Record<Layer, number> = {
   ...LEVEL,
-  night: 0.01,
   birds: 0.012,
   crickets: 0.011,
   bees: 0.011,
@@ -61,7 +60,7 @@ export function createSoundscape(context: BaseAudioContext, output: AudioNode, f
     const bench: Bench = { context, output: gain, sources: [] };
     const made: Playing = { gain, sources: bench.sources, plan: NOTHING, amount: 0, end: Infinity };
     const often = () => 0.3 + 0.7 * made.amount;
-    made.plan = CALLS[layer]?.(bench, often) ?? BEDS[layer]?.(bench) ?? MAKERS[layer as keyof typeof MAKERS](bench);
+    made.plan = (CALLS[layer] ?? MAKERS[layer as keyof typeof MAKERS])(bench, often);
     return made;
   };
   const end = (layer: Layer, { gain, sources }: Playing) => {
@@ -118,26 +117,6 @@ export function createSoundscape(context: BaseAudioContext, output: AudioNode, f
     },
   };
 }
-
-/** Steady layers of its own. The others are those of `ambience.ts`. */
-const BEDS: Partial<Record<Layer, (bench: Bench) => typeof NOTHING>> = {
-  /** The air of a night, more felt than heard. */
-  night(bench) {
-    const air = bed(bench, "bandpass", 250, 0.5, 0.6);
-    sway(bench, air.gain.gain, 23, 0.2);
-    return NOTHING;
-  },
-  /** A crown that is never quite still. It is heard in many places, so it swells slowly and in no rhythm. */
-  leaves(bench) {
-    const low = bed(bench, "bandpass", 2600, 0.5, 0.36);
-    sway(bench, low.gain.gain, 19, 0.12);
-    sway(bench, low.gain.gain, 7.1, 0.06);
-    const high = bed(bench, "bandpass", 4600, 0.7, 0.16, 1.2);
-    sway(bench, high.gain.gain, 11.3, 0.07);
-    sway(bench, high.filter.frequency, 29, 700);
-    return NOTHING;
-  },
-};
 
 /** The same bench a little to the left (below 0) or the right. */
 function aside({ context, output, sources }: Bench, where: number): Bench {
