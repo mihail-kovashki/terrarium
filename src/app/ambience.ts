@@ -1,22 +1,23 @@
 import type { PlaceSound } from "../landscape";
-import { airGust, leafGust, leafStir, RATE, wave, type Sides } from "./gusts";
+import { airGust, BREEZE, breeze, RATE, type Sides } from "./gusts";
+import { playRecording } from "./recordings";
 
 /** Fading in and out takes this long, in seconds, so that a place never starts or stops with a jolt. */
 const FADE = 2.5;
 /** Single sounds, such as a bird, are planned this far ahead, in seconds. */
 const AHEAD = 1.5;
 
-/** Everything a place can sound like. Levels are far below the sounds of putting things down. */
+/** Everything a place can sound like. Recordings are quieter by themselves than what is made here. Levels are far below the sounds of putting things down. */
 export const LEVEL: Record<PlaceSound, number> = {
   wind: 0.016,
-  waves: 0.016,
+  waves: 0.025,
   stream: 0.02,
   rain: 0.03,
   crickets: 0.008,
   birds: 0.013,
   drips: 0.013,
   underwater: 0.011,
-  leaves: 0.028,
+  leaves: 0.034,
 };
 
 export interface Ambience {
@@ -28,7 +29,7 @@ export interface Ambience {
 
 export const between = (low: number, high: number) => low + Math.random() * (high - low);
 
-/** The quiet background of a place, made in code like every other sound. */
+/** The quiet background of a place. */
 export function createAmbience(context: BaseAudioContext, output: AudioNode, places: readonly PlaceSound[]): Ambience {
   const all = context.createGain();
   all.gain.value = 0;
@@ -122,11 +123,11 @@ export function chirp({ context, output }: Bench, at: number, from: number, to: 
   tone.onended = () => gain.disconnect();
 }
 
-/** Calls something at uneven times, this many seconds apart, or further apart when `often` is below 1. */
-export function nowAndThen(least: number, most: number, play: (at: number) => void, often = () => 1) {
+/** Calls something at uneven times, this many seconds apart, or further apart when `often` is below 1. The first time comes within `first` seconds. */
+export function nowAndThen(least: number, most: number, play: (at: number) => void, often = () => 1, first = most) {
   let next: number | undefined;
   return (from: number, to: number) => {
-    next = next === undefined || next < from ? from + between(0, most) : next;
+    next = next === undefined || next < from ? from + between(0, first) : next;
     for (; next < to; next += between(least, most) / often()) play(next);
   };
 }
@@ -135,8 +136,17 @@ export function nowAndThen(least: number, most: number, play: (at: number) => vo
 const made = new WeakMap<BaseAudioContext, Map<(chance: () => number) => Sides, AudioBuffer[]>>();
 const ENOUGH = 5;
 
+interface Blown {
+  /** Seconds from one to the next, and at most until the first. */
+  every: readonly [number, number];
+  first?: number;
+  often?: (() => number) | undefined;
+  /** How loud the weakest and the strongest are. */
+  loud?: readonly [number, number];
+}
+
 /** Plays one of a few sounds at uneven times, each time at another pace, strength and place. */
-function blown({ context, output }: Bench, make: (chance: () => number) => Sides, least: number, most: number, often?: () => number, share = 1) {
+function blown({ context, output }: Bench, make: (chance: () => number) => Sides, { every: [least, most], first, often, loud = [0.35, 1] }: Blown) {
   const kinds = made.get(context) ?? new Map<typeof make, AudioBuffer[]>();
   made.set(context, kinds);
   const known = kinds.get(make) ?? [];
@@ -158,20 +168,28 @@ function blown({ context, output }: Bench, make: (chance: () => number) => Sides
     source.buffer = buffer;
     source.playbackRate.value = between(0.85, 1.12);
     const gain = context.createGain();
-    gain.gain.value = share * between(0.35, 1);
+    gain.gain.value = between(...loud);
     const pan = context.createStereoPanner();
     pan.pan.value = between(-0.5, 0.5);
     source.connect(gain).connect(pan).connect(output);
     source.start(at);
     source.onended = () => pan.disconnect();
-  }, often);
+  }, often, first);
 }
 
 export const MAKERS: Record<PlaceSound, (bench: Bench, often?: () => number) => (from: number, to: number) => void> = {
-  /** Gusts, with silence between them. The less wind there is, the longer it waits. */
-  wind: (bench, often) => blown(bench, airGust, 6, 16, often),
-  /** Waves come in one by one, no two alike, and now and then two at once. */
-  waves: (bench, often) => blown(bench, wave, 3.5, 8, often),
+  /** Long gusts that often run into each other, over a breeze that never quite stops. The less wind there is, the longer they wait. */
+  wind(bench, often) {
+    const gusts = blown(bench, airGust, { every: [7, 15], often });
+    // Each stretch begins while the last one fades, so that nobody hears where one ends.
+    const every = BREEZE.seconds - BREEZE.fade;
+    const under = blown(bench, breeze, { every: [every * 0.85, every], first: 0, loud: [0.36, 0.45] });
+    return (from, to) => {
+      gusts(from, to);
+      under(from, to);
+    };
+  },
+  waves: (bench) => playRecording(bench, "waves"),
   stream(bench) {
     bed(bench, "bandpass", 700, 0.8, 0.5);
     const bright = bed(bench, "bandpass", 2300, 0.7, 0.22, 1.3);
@@ -236,15 +254,7 @@ export const MAKERS: Record<PlaceSound, (bench: Bench, often?: () => number) => 
       }
     });
   },
-  /** A crown in a gust, and in between a few leaves that stir for a moment. */
-  leaves(bench, often) {
-    const gusts = blown(bench, leafGust, 8, 20, often);
-    const stirs = blown(bench, leafStir, 4, 15, often, 0.4);
-    return (from, to) => {
-      gusts(from, to);
-      stirs(from, to);
-    };
-  },
+  leaves: (bench) => playRecording(bench, "leaves"),
 };
 
 const buffers = new WeakMap<BaseAudioContext, AudioBuffer>();

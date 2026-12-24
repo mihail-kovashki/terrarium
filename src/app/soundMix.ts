@@ -19,7 +19,7 @@ export interface Mix {
 
 /** What is there without a landscape saying so. Creatures come only where something grows. */
 const USUAL: Record<LandscapeGroup, Partial<Record<Layer, number>>> = {
-  "Woods": { wind: 0.2, leaves: 0.4, birds: 0.7, owl: 1, crickets: 0.3 },
+  "Woods": { wind: 0.2, leaves: 0.6, birds: 0.7, owl: 1, crickets: 0.3 },
   "Mountains and moors": { wind: 0.5, birds: 0.35, crickets: 0.3 },
   "Meadows and gardens": { wind: 0.25, leaves: 0.15, birds: 0.6, bees: 1, crickets: 0.6, owl: 0.5 },
   "Dry places": { wind: 0.4, grasshoppers: 0.6, crickets: 0.7 },
