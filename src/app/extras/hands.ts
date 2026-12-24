@@ -2,9 +2,10 @@ import * as THREE from "three";
 import type { Landscape } from "../../landscape";
 import { materialOf } from "../../materials";
 import { createGrains, createMisterView, createRakeView, createSpoonView, createTweezers } from "../../render/handTools";
+import { createCrumbs } from "../../render/crumbs";
 import type { ItemsView } from "../../render/items";
-import { isPlant } from "../../sim/items";
-import { OWN_GROUND } from "../../sim/layers";
+import { isPlant, type Item } from "../../sim/items";
+import { groundAt, OWN_GROUND } from "../../sim/layers";
 import { soilHeight } from "../../sim/soil";
 import type { JarState } from "../../sim/state";
 import type { ArrangeTool } from "../arrangeTool";
@@ -17,6 +18,10 @@ const FOLLOWS = 22;
 /** How long the tweezers take to let go and to be drawn out of the jar, in seconds. */
 const LETS_GO = 0.16;
 const LEAVES = 0.45;
+/** A stone that is pressed in pushes some crumbs aside each time it has gone this much deeper. */
+const CRUMBS_EVERY = 0.008;
+/** Half of how wide the foot of a stone is, measured in how wide the whole stone is. */
+const FOOT = 0.36;
 /** How high the spoon is held over the ground. */
 const HOVERS = 0.13;
 /** The same for the rake, and how quickly it turns into its way. Per second. */
@@ -28,6 +33,8 @@ const MIST = { before: 0.06, right: 0.1, down: -0.012, size: 0.085 } as const;
 export interface Hands extends Extra {
   /** Puts the tools away at once, before a picture is taken. */
   hide(): void;
+  /** Something with a weight has come down. */
+  landed(item: Item, heft: number): void;
 }
 
 interface Options {
@@ -50,8 +57,9 @@ export function createHands({ scene, camera, items, state, arrange, soil, mister
   const spoon = createSpoonView(vessel);
   const rake = createRakeView(vessel);
   const grains = createGrains();
+  const crumbs = createCrumbs();
   const bottle = createMisterView();
-  scene.add(tweezers.group, spoon.group, rake.group, grains.points, bottle.group);
+  scene.add(tweezers.group, spoon.group, rake.group, grains.points, crumbs.mesh, bottle.group);
 
   const grip = new THREE.Vector3();
   /** Seconds since the tweezers let go, once they have. */
@@ -72,6 +80,37 @@ export function createHands({ scene, camera, items, state, arrange, soil, mister
     tweezers.pose(grip, Math.min(gone / LETS_GO, 1), camera);
     tweezers.withdraw(out * out * 2.6);
     return true;
+  };
+
+  /** Where crumbs can come from: not from under water. */
+  const dry = (x: number, z: number) => {
+    const height = soilHeight(state.soil, x, z);
+    return height < (items.water ?? -Infinity) ? undefined : height;
+  };
+  /** Crumbs of the ground come out from under a stone, unless it lies on something else. */
+  const crumble = (item: Item, count: number, strong: number) => {
+    const extent = items.extentOf(item.id);
+    // Uneven ground holds a wide one up a little.
+    if (calm() || !extent || items.footOf(item) > soilHeight(state.soil, item.x, item.z) + 0.05 + extent.x * 0.12) return;
+    const name = groundAt(state, item.x, item.z);
+    const own = look().ground;
+    const { dark, light } = materialOf(name);
+    const colors = name === OWN_GROUND ? ([own.color, own.crumbs ?? own.color] as const) : ([dark, light] as const);
+    crumbs.push({ x: item.x, z: item.z, wide: extent.x * FOOT, deep: extent.z * FOOT, count: Math.round(count), strong, colors }, dry);
+  };
+
+  /** How deep what is being pressed in has gone since the last crumbs. */
+  let pressed: { id: number; lift: number } | undefined;
+  /** Pressing a stone into the earth pushes some of it aside too. */
+  const stepPressing = () => {
+    const held = arrange.handled;
+    const item = held?.planting && !isPlant(held.kind) ? arrange.inHand : undefined;
+    if (!item) pressed = undefined;
+    else if (pressed?.id !== item.id || item.lift > pressed.lift) pressed = { id: item.id, lift: item.lift };
+    else if (pressed.lift - item.lift > CRUMBS_EVERY) {
+      crumble(item, 3, 0.35);
+      pressed.lift = item.lift;
+    }
   };
 
   const place = new THREE.Vector3();
@@ -149,7 +188,7 @@ export function createHands({ scene, camera, items, state, arrange, soil, mister
     return aim.sprays || squeezed > 0.01 || spout.distanceTo(wanted) > 1e-3;
   };
 
-  const tools = [tweezers.group, spoon.group, rake.group, grains.points, ...(mister ? [bottle.group] : [])];
+  const tools = [tweezers.group, spoon.group, rake.group, grains.points, crumbs.mesh, ...(mister ? [bottle.group] : [])];
   const show = (visible: boolean, scale: number) => {
     for (const tool of tools) {
       tool.visible = visible;
@@ -163,7 +202,9 @@ export function createHands({ scene, camera, items, state, arrange, soil, mister
     hide() {
       for (const tool of tools) tool.visible = false;
     },
+    landed: (item, heft) => crumble(item, 8 + 34 * heft, 0.35 + 0.65 * heft),
     step({ seconds }) {
+      stepPressing();
       if (prepared === "not yet") {
         prepared = "now";
         show(true, 1e-5);
@@ -173,7 +214,7 @@ export function createHands({ scene, camera, items, state, arrange, soil, mister
         prepared = "done";
         show(false, 1);
       }
-      const moves = [stepTweezers(seconds), stepSpoon(seconds), stepRake(seconds), stepBottle(seconds), grains.step(seconds)];
+      const moves = [stepTweezers(seconds), stepSpoon(seconds), stepRake(seconds), stepBottle(seconds), grains.step(seconds), crumbs.step(seconds, dry)];
       return moves.includes(true) ? NOW : RESTS;
     },
   };

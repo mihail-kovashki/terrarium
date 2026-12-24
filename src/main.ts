@@ -142,7 +142,10 @@ const scatterView = createScatterView();
 const carpet = createCarpetView(vessel);
 const lamps = createLamps();
 const ripple = createRipple(vessel);
-itemsView.onLand = (item) => {
+itemsView.weighs = { falls: tryouts.on("hands"), shakes: tryouts.on("hands") && !calm.matches };
+calm.addEventListener("change", () => (itemsView.weighs.shakes = tryouts.on("hands") && !calm.matches));
+itemsView.onLand = (item, heft) => {
+  if (heft > 0) hands?.landed(item, heft);
   const { water } = itemsView;
   if (water === undefined || itemsView.footOf(item) > water + 0.001) return sounds.land(item.kind, item.scale);
   sounds.splash(item.scale);
