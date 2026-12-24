@@ -134,6 +134,7 @@ function createWater(vessel: Vessel, patient: boolean) {
         put(x * wide.x, -z * wide.z, 0, level - soilHeight(soil, x, z));
       });
       surface.mesh.position.y = level;
+      mirror.cover(shore(surface.depths, steps.length).map((i) => new THREE.Vector3(surface.positions[i * 3]!, level, -surface.positions[i * 3 + 1]!)));
       side.fill((row, { cx, cz, nx, nz }, put) => {
         const foot = soilHeight(soil, cx + nx * vessel.innerRadius, cz + nz * vessel.innerRadius);
         const y = level + (Math.min(foot, level) - level) * (row / (SIDE - 1));
@@ -165,6 +166,8 @@ function sheet(rows: number, steps: readonly Step[], mesh: THREE.Mesh<THREE.Buff
   geometry.setIndex(indices);
   return {
     mesh,
+    positions,
+    depths,
     fill(place: (row: number, step: Step, put: (x: number, y: number, z: number, depth: number) => void) => void) {
       let i = 0;
       const put = (x: number, y: number, z: number, depth: number) => {
@@ -180,6 +183,25 @@ function sheet(rows: number, steps: readonly Step[], mesh: THREE.Mesh<THREE.Buff
       geometry.computeBoundingSphere();
     },
   };
+}
+
+/** The points of a sheet around all the water on it: the last wet ones, and the dry ones beside them. */
+export function shore(depths: Float32Array, columns: number): number[] {
+  const points: number[] = [];
+  const rows = depths.length / columns;
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      let [wet, dry] = [false, row === rows - 1];
+      for (let r = Math.max(row - 1, 0); r <= Math.min(row + 1, rows - 1); r++) {
+        for (let c = Math.max(column - 1, 0); c <= Math.min(column + 1, columns - 1); c++) {
+          if (depths[r * columns + c]! > 0) wet = true;
+          else dry = true;
+        }
+      }
+      if (wet && dry) points.push(row * columns + column);
+    }
+  }
+  return points;
 }
 
 /** Ice grows from the banks. It is thin and clear, with a few pale cracks, and snow lies on it only at the edge. */

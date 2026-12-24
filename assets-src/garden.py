@@ -1,5 +1,5 @@
 """
-Old garden things: pots, stacked stones, ruins, bridges, gates, cottages and wells.
+Old garden things: pots, stacked stones, ruins, bridges, gates and wells.
 
   python3 assets-src/build.py ornament-pot
 
@@ -28,7 +28,6 @@ FAMILIES = [
     {"kind": "ornament", "look": "cairn", "label": "Stacked stones", "shapes": ["tall", "balanced", "heap"], "triangles": 3200, "cage": 0.011},
     {"kind": "ornament", "look": "bridge", "label": "Little bridge", "shapes": ["stone", "planks"], "triangles": 3400, "cage": 0.014},
     {"kind": "ornament", "look": "gate", "label": "Garden gate", "shapes": ["red", "moon"], "triangles": 3400, "cage": 0.014},
-    {"kind": "ornament", "look": "cottage", "label": "Tiny cottage", "shapes": ["thatched", "stump"], "triangles": 3400, "cage": 0.012},
     {"kind": "ornament", "look": "well", "label": "Old well", "shapes": ["roofed", "open"], "triangles": 3400, "cage": 0.012},
     {"kind": "ornament", "look": "boat", "label": "Old rowing boat", "shapes": ["beached", "wreck"], "triangles": 3400, "cage": 0.010},
 ]
@@ -949,7 +948,7 @@ def gate_moon():
     return dict(parts=parts, moss=0.13, soft=0.002, fine=0.0046, wet=0.05)
 
 
-# Cottages
+# Windows and doors
 
 
 def window(x, y, z, wide, tall, seed):
@@ -965,149 +964,6 @@ def window(x, y, z, wide, tall, seed):
         beam((x - w, y - 0.002, z + 0.002), (x + w, y - 0.002, z + 0.002), 0.012, 0.006, seed + 5, BROWN, round=0.002),
     ]
     return parts
-
-
-def cottage_thatched():
-    random, parts = np.random.default_rng(4), []
-    long, deep, wall = 0.185, 0.125, 0.205
-    parts.append(Part(box((long, deep, 0.13), round=0.012), (long, deep, 0.13), plaster, (0, 0, 0.085)))
-    gable = lambda p: np.maximum.reduce([np.abs(p[:, 0]) - long + 0.002, np.abs(p[:, 1]) - deep + 0.002, (np.abs(p[:, 1]) * 1.25 + p[:, 2] - 0.36) * 0.62, 0.15 - p[:, 2]])
-    parts.append(Part(gable, (long, deep, 0.11), plaster, middle=(0, 0, 0.255)))
-    # A footing of field stones, all the way round.
-    for (ax, ay), (bx, by) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
-        a, b = np.array([ax * long, ay * deep]), np.array([bx * long, by * deep])
-        run_, u = np.linalg.norm(b - a), 0.0
-        while u < run_ - 0.01:
-            wide = min(random.uniform(0.045, 0.075), run_ - u + 0.01)
-            m = a + (b - a) * (u + wide / 2) / run_
-            tall = random.uniform(0.042, 0.062)
-            solid = block((wide * 0.54, 0.026, tall), 60 + len(parts), 0.12, 10, 0.8)
-            parts.append(Part(solid, (wide * 0.6, 0.03, tall * 1.1), GRIT, (*m, 0.0), [(Z, np.degrees(np.arctan2(*(b - a)[::-1])))], tint=random.uniform(-1, 1)))
-            u += wide
-    front = -deep - 0.001
-    # Timbers in the plaster.
-    for k, x in enumerate((-long + 0.007, long - 0.007)):
-        for y in (-deep + 0.005, deep - 0.005):
-            parts.append(beam((x, y, 0.03), (x, y, wall + 0.005), 0.024, 0.024, 200 + k * 3 + int(y > 0), BROWN))
-    parts += [
-        beam((-long, front, wall - 0.010), (long, front, wall - 0.004), 0.014, 0.020, 210, BROWN),
-        beam((-0.020, front, 0.045), (-0.017, front, wall), 0.018, 0.013, 211, BROWN),
-        beam((-0.018, front, 0.055), (0.052, front, 0.10), 0.013, 0.016, 219, BROWN),
-    ]
-    for side in (-1, 1):
-        x = side * long
-        parts += [
-            beam((x, -deep, wall), (x, deep, wall + 0.004), 0.013, 0.020, 212 + side, BROWN),
-            beam((x, 0.0, wall), (x, 0.003, 0.35), 0.018, 0.013, 215 + side, BROWN),
-            beam((x, -0.005, 0.06), (x, deep - 0.02, wall - 0.01), 0.013, 0.018, 218 + side, BROWN),
-        ]
-    # The door, under a crooked lintel, with a step.
-    door = -0.100
-    for k in range(4):
-        x = door - 0.030 + k * 0.020
-        parts.append(beam((x, front - 0.002, 0.012), (x + 0.001, front - 0.002, 0.140 + 0.010 * (k in (1, 2))), 0.0205, 0.012, 230 + k, wood("#3f4a44", "#8b8f80", "#5d6a5c", 0.05), round=0.002))
-    parts += [
-        beam((door - 0.048, front - 0.003, 0.005), (door - 0.046, front - 0.003, 0.155), 0.017, 0.022, 236, BROWN),
-        beam((door + 0.047, front - 0.003, 0.005), (door + 0.046, front - 0.003, 0.152), 0.017, 0.022, 237, BROWN),
-        beam((door - 0.064, front - 0.004, 0.158), (door + 0.062, front - 0.004, 0.162), 0.026, 0.021, 238, BROWN, -0.006),
-        Part(ball(0.0055), 0.006, iron, (door + 0.022, front - 0.011, 0.080)),
-        Part(slab((0.060, 0.034, 0.020), 5, 6, 12), (0.07, 0.04, 0.022), GRIT, (door, front - 0.030, 0.002)),
-    ]
-    parts += window(0.088, front, 0.128, 0.066, 0.056, 240)
-    side = window(0.0, 0.0, 0.0, 0.048, 0.050, 250)
-    parts += together(side, (long + 0.001, -0.052, 0.140), (Z, 90))
-
-    # The roof hangs low, sags along its ridge and lifts over the window.
-    def roof(p):
-        x, y, z = p.T
-        ridge = 0.425 - 0.018 * np.cos(x * 9) - 0.42 * np.maximum(np.abs(x) - 0.14, 0) ** 1.15
-        brow = 0.040 * np.exp(-(((x - 0.088) / 0.058) ** 2)) * smoothstep(-0.03, -0.15, y)
-        brow += 0.034 * np.exp(-(((x + 0.100) / 0.062) ** 2)) * smoothstep(-0.03, -0.15, y)
-        top = ridge - 1.32 * (np.sqrt(y * y + 0.0009) - 0.03) + brow + 0.004 * np.sin(x * 40)
-        over = np.maximum(np.abs(x) - 0.232 + 0.08 * np.abs(y), np.abs(y) - 0.180 + 0.022 * (y < 0) + 0.006 * np.sin(x * 31 + 1))
-        shell_ = np.maximum((z - top) * 0.6, (top - 0.082 - z) * 0.6)
-        h = np.maximum(0.03 - np.abs(shell_ - over), 0) / 0.03
-        return np.maximum(shell_, over) + h * h * 0.0075
-
-    parts.append(Part(roof, (0.24, 0.20, 0.17), straw(), middle=(0, 0, 0.29)))
-    # A roll of straw along the ridge, pegged with hazel.
-    parts.append(Part(lambda p: (np.hypot(p[:, 1] * 0.75, (p[:, 2] - 0.424 + 0.018 * np.cos(p[:, 0] * 9) + 0.42 * np.maximum(np.abs(p[:, 0]) - 0.14, 0) ** 1.15)) - 0.021 + 0.10 * np.maximum(np.abs(p[:, 0]) - 0.17, 0)) * 0.9, (0.225, 0.032, 0.05), straw(), middle=(0, 0, 0.42)))
-    z = 0.30
-    for row in range(5):
-        for k, (x, y) in enumerate(((-0.017, -0.016), (0.017, -0.016), (-0.017, 0.016), (0.017, 0.016))):
-            parts.append(ashlar((0.036, 0.034, 0.040), 270 + row * 4 + k, (0.135 + x, 0.052 + y, z + 0.02), [(Z, row * 3)], 0.13, 0.78, GRIT))
-        z += 0.039
-    parts.append(ashlar((0.092, 0.088, 0.016), 295, (0.135, 0.052, z + 0.007), [(Y, 3)], 0.06, 0.8, GRIT))
-    parts.append(Part(cut(turned([(0.021, 0), (0.018, 0.045)], 0.002), turned([(0.012, 0.02), (0.012, 0.06)])), (0.024, 0.024, 0.026), clay, (0.137, 0.052, z + 0.012), [(X, 5)], (0, 0, 0.023)))
-
-    def crooked(p):
-        q = p.copy()
-        q[:, 0] += 0.13 * p[:, 2] + 0.10 * p[:, 2] ** 2 - 0.018
-        q[:, 2] += 0.05 * p[:, 0] + 0.006 * np.sin(p[:, 0] * 14)
-        q[:, 1] += 0.035 * p[:, 2] * np.sin(p[:, 0] * 8)
-        return q
-
-    return dict(parts=parts, moss=0.10, soft=0.002, fine=0.0036, wet=0.03, size=1.12, shift=crooked)
-
-
-def cottage_stump():
-    parts = []
-
-    def trunk(p):
-        a, r, z = np.arctan2(p[:, 1], p[:, 0]), np.hypot(p[:, 0], p[:, 1]), p[:, 2]
-        # Roots run out from it, but not in front of the door.
-        root = np.maximum(np.cos(a * 2.5 + 0.7 + 0.5 * np.sin(a)), 0) ** 2 * (1 - 0.9 * np.exp(-(((a + np.pi / 2) / 0.5) ** 2)))
-        size = 0.142 + 0.016 * np.exp(-((z - 0.02) / 0.09) ** 1.0 * (z > 0.02)) + 0.105 * root * np.exp(-np.maximum(z + 0.03, 0) / 0.055)
-        size += 0.007 * np.cos(3 * a + 1) + 0.006 * np.sin(7 * a + z * 9) + 0.02 * smoothstep(0.2, 0.32, z)
-        return np.maximum((r - size) * 0.7, z - 0.315)
-
-    parts.append(Part(trunk, (0.27, 0.27, 0.19), bark, middle=(0, 0, 0.13)))
-    limb = log((0.12, 0.03, 0.17), (0.235, 0.055, 0.275), 0.036, 0.026, 7, turned_stuff(bark, lambda q: q[:, [1, 2, 0]]), 0.004)
-    parts.append(limb)
-    front = -0.150
-    # A round door of boards in a round frame.
-    x0, z0, r = -0.018, 0.098, 0.066
-    round_ = lambda p: np.hypot(p[:, 0], p[:, 2])
-    for k in range(5):
-        x = (k - 2) * 0.0262
-        solid = lambda p, x=x: np.maximum.reduce([round_(p + [x, 0, 0]) - r, np.abs(p[:, 0]) - 0.0122, np.abs(p[:, 1]) - 0.012])
-        part = Part(solid, (0.013, 0.012, r), DOOR, (x0 + x, front - 0.010, z0), tint=(-1) ** k * 0.6)
-        parts.append(upright_grain(part))
-    ring_ = lambda p: np.maximum(np.abs(round_(p) - r - 0.009) - 0.0105, np.abs(p[:, 1]) - 0.023)
-    parts.append(Part(ring_, (0.09, 0.024, 0.09), hoop(BROWN), (x0, front - 0.006, z0)))
-    parts.append(Part(ball(0.0062), 0.007, iron, (x0 + 0.036, front - 0.026, z0 - 0.002)))
-    for z in (0.034, -0.034):
-        parts.append(beam((x0 - 0.058, front - 0.0225, z0 + z), (x0 + 0.018, front - 0.0225, z0 + z), 0.004, 0.008, 3, iron, round=0.0015))
-    parts.append(Part(slab((0.075, 0.045, 0.026), 15, 7, 12), (0.09, 0.05, 0.03), GRIT, (x0, front - 0.052, 0.002)))
-    parts.append(Part(slab((0.046, 0.036, 0.018), 17, 6, 12), (0.05, 0.04, 0.02), GRIT, (x0 + 0.03, front - 0.140 + 0.03, -0.004), tint=0.7))
-    # A little round window to its right, higher up.
-    pane = Part(lambda p: np.maximum(round_(p) - 0.026, np.abs(p[:, 1]) - 0.008), (0.028, 0.009, 0.028), lamplight)
-    frame = Part(lambda p: np.maximum(np.abs(round_(p) - 0.029) - 0.006, np.abs(p[:, 1]) - 0.015), (0.036, 0.016, 0.036), hoop(BROWN))
-    bars = [beam((-0.028, -0.008, 0), (0.028, -0.008, 0.001), 0.007, 0.005, 1, BROWN, round=0.002), beam((0, -0.008, -0.028), (0.001, -0.008, 0.028), 0.005, 0.007, 2, BROWN, round=0.002)]
-    parts += together([pane, frame, *bars], np.array([np.sin(np.radians(48)), -np.cos(np.radians(48)), 0]) * 0.150 + [0, 0, 0.198], (Z, 48))
-
-    # A tall straw hat for a roof, bent at the tip.
-    def roof(p):
-        z = p[:, 2]
-        high = np.clip((z - 0.27) / 0.318, 0, 1.2)
-        q = p[:, :2] - np.stack([0.075 * high**2.2, 0.01 * high], -1)
-        a, r = np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1])
-        eave = 0.272 + 0.022 * np.sin(a * 2 + 0.6) + 0.008 * np.sin(a * 5)
-        lift = 0.030 * np.exp(-(((a + np.pi / 2) / 0.55) ** 2))
-        size = 0.232 * np.clip(1 - high, 0, 1) ** 0.86 + 0.007 + 0.006 * np.sin(a * 5 + 2) * (1 - np.clip(high, 0, 1))
-        outer = (r - size) * 0.72
-        under = (eave + lift - z + 0.16 * (r - 0.21)) * 0.9
-        h = np.maximum(0.03 - np.abs(outer - under), 0) / 0.03
-        return np.maximum.reduce([outer, under, z - 0.592]) + h * h * 0.0075
-
-    parts.append(Part(roof, (0.26, 0.26, 0.19), straw(True), middle=(0.02, 0, 0.43)))
-    z = 0.38
-    for row in range(5):
-        for k, (x, y) in enumerate(((-0.014, -0.013), (0.014, -0.013), (-0.014, 0.013), (0.014, 0.013))):
-            parts.append(ashlar((0.030, 0.028, 0.034), 370 + row * 4 + k, (-0.112 + x - row * 0.002, 0.03 + y, z), [(Z, row * 4)], 0.13, 0.78, GRIT))
-        z += 0.033
-    parts.append(ashlar((0.072, 0.068, 0.013), 395, (-0.122, 0.03, z - 0.010), [(Y, -4)], 0.06, 0.8, GRIT))
-    return dict(parts=parts, moss=0.12, soft=0.003, fine=0.0040, wet=0.03, size=1.0)
 
 
 DOOR = wood("#4a3a2c", "#95795a", "#70503a", 0.12)
@@ -1389,7 +1245,6 @@ SHAPES = {
     "cairn": dict(tall=tall, balanced=balanced, heap=heap),
     "bridge": dict(stone=bridge_stone, planks=bridge_planks),
     "gate": dict(red=gate_red, moon=gate_moon),
-    "cottage": dict(thatched=cottage_thatched, stump=cottage_stump),
     "well": dict(roofed=well_roofed, open=well_open),
     "boat": dict(beached=boat_beached, wreck=boat_wreck),
 }
@@ -1399,6 +1254,6 @@ def detailed(look, shape, draft):
     return assemble(draft=draft, **SHAPES[look][shape]())
 
 
-AWAY = {"arch": 3.0, "wall": 2.4, "column": 2.9, "step": 0.9, "block": 1.0, "pot": 1.15, "gate": 2.8, "bridge": 2.2, "cottage": 2.1, "well": 2.2, "boat": 2.2}
+AWAY = {"arch": 3.0, "wall": 2.4, "column": 2.9, "step": 0.9, "block": 1.0, "pot": 1.15, "gate": 2.8, "bridge": 2.2, "well": 2.2, "boat": 2.2}
 if __name__ == "__main__":
     run(FAMILIES, detailed, away=next((far for look, far in AWAY.items() if look in sys.argv), 1.9))
