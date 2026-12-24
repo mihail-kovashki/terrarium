@@ -23,10 +23,11 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
     button.textContent = place.label;
     button.dataset.brush = place.brushes.length > 1 ? place.first.within! : place.first.name;
     button.classList.toggle("further", place.first.further ?? false);
-    button.title = `${place.brushes.length > 1 && place.label === "Flatten" ? "Level the ground, lay a slope or cut terraces" : place.first.hint} (${i + 1})`;
+    button.title = `${place.brushes.length > 1 && place.label === "Flatten" ? "Level the ground, lay a slope or cut terraces" : place.first.hint}${i < 9 ? ` (${i + 1})` : ""}`;
     button.addEventListener("click", () => choose(place.last));
-    // It has the last number, but is the first to be seen.
+    // Hand tools have the last numbers, but are the first to be seen.
     if (place.first.name === "spoon") group.prepend(button);
+    else if (place.first.name === "rake") group.querySelector("[data-brush=spoon]")!.after(button);
     else group.append(button);
     return { place, button };
   });
@@ -104,6 +105,11 @@ export function createGroundBar(tool: SoilTool, raise: (pixels: number) => void)
     showMaterials(tool.brush.needs === "material");
     showScatters(tool.brush.needs === "scatter");
     strengthLabel.hidden = !tool.brush.held;
+    // The rake is as wide as it is, so only the level of the water may be left there.
+    size.parentElement!.hidden = tool.brush.name === "rake";
+    // A drag carries whatever is there, so the row says what the chosen material is for.
+    bar.classList.toggle("spooning", tool.brush.name === "spoon");
+    bar.classList.toggle("plain", tool.brush.name === "rake");
     size.value = String(tool.reach);
     strength.value = String(tool.strength);
   };

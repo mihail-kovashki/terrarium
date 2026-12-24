@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { materialOf } from "../materials";
 import { MOST_LAYERS, type Layer } from "../sim/layers";
 import { createDragged, type Line } from "../sim/lines";
+import { createRaked, type Furrow } from "../sim/rake";
 import { FLOOR, type Vessel } from "../sim/vessel";
 import { wayAround } from "./around";
 
@@ -33,9 +34,14 @@ export function createPouredUniforms(vessel: Vessel) {
     lineSheet: { value: null as THREE.Texture | null },
     /** The lowest place on it and its height, or no height where no line was drawn. */
     lineRange: { value: new THREE.Vector2() },
+    rakedSheet: { value: null as THREE.Texture | null },
+    /** 1 when anything was raked by hand. */
+    rakedHere: { value: 0 },
   };
   let shown: readonly Layer[] = [];
   let drawn: readonly Line[] = [];
+  /** What the rake left. Made with the first furrow. */
+  let raked: ReturnType<typeof createRakedSheet> | undefined;
 
   return {
     uniforms,
@@ -66,7 +72,23 @@ export function createPouredUniforms(vessel: Vessel) {
       uniforms.lineSheet.value = dragged.sheet;
       uniforms.lineRange.value.set(FLOOR, lines.length > 0 ? dragged.height : 0);
     },
+    /** Shows where the ground was raked. */
+    rake(furrows: readonly Furrow[]) {
+      if (furrows.length === 0 && !raked) return;
+      raked ??= createRakedSheet(vessel);
+      raked.follow(furrows);
+      uniforms.rakedSheet.value = raked.sheet;
+      uniforms.rakedHere.value = furrows.length > 0 ? 1 : 0;
+    },
+    /** The furrows that later ones have not covered. */
+    seen(furrows: readonly Furrow[]): readonly Furrow[] {
+      if (furrows.length === 0) return furrows;
+      raked ??= createRakedSheet(vessel);
+      raked.follow(furrows);
+      return raked.seen();
+    },
     dispose() {
+      raked?.sheet.dispose();
       for (const { sheet } of sheets) sheet.dispose();
       dragged?.sheet.dispose();
     },
@@ -90,6 +112,22 @@ function createDraggedSheet(vessel: Vessel) {
   };
 }
 
+function createRakedSheet(vessel: Vessel) {
+  const field = createRaked(vessel);
+  const data = new Uint16Array(field.cells.length);
+  const sheet = new THREE.DataTexture(data, field.columns, field.rows, THREE.RGBAFormat, THREE.HalfFloatType);
+  sheet.magFilter = sheet.minFilter = THREE.LinearFilter;
+  return {
+    sheet,
+    seen: field.seen,
+    follow(furrows: readonly Furrow[]) {
+      if (!field.follow(furrows)) return;
+      field.cells.forEach((value, i) => void (data[i] = THREE.DataUtils.toHalfFloat(value)));
+      sheet.needsUpdate = true;
+    },
+  };
+}
+
 /**
  * Finds the layer that a point of the ground belongs to by going down from the
  * surface. It builds on `GROUND_FUNCTIONS`.
@@ -106,6 +144,15 @@ export const POURED_FUNCTIONS = /* glsl */ `
   uniform sampler2D lineSheet;
   uniform vec2 lineRange;
   varying vec2 soilOut;
+
+  uniform sampler2D rakedSheet;
+  uniform float rakedHere;
+
+  /** What the rake left here: how the sand leans, how high it is, and how much of it was raked. */
+  vec4 rakedAt() {
+    if (rakedHere < 0.5 || soilUp < 0.2) return vec4(0.0);
+    return texture2D(rakedSheet, clamp(soilPoint.xz / pouredHalf * 0.5 + 0.5, 0.0, 1.0));
+  }
 
   /** Which layer is here, or -1 where the jar's own ground shows. */
   int pouredHere() {
@@ -181,9 +228,17 @@ export const POURED_FUNCTIONS = /* glsl */ `
 /** Colours a point as the poured layer it belongs to, or else as the jar's own ground, by `own`. */
 export const colorOfLayers = (own: string) => /* glsl */ `
   int which = pouredCount > 0 ? pouredHere() : -1;
+  vec4 rakedNow = rakedAt();
+  ownLines = 1.0 - rakedNow.w;
   // From above, a poured layer still has to know how wet the ground is. At the glass, nothing of what it covers shows.
   if (which < 0 || soilUp >= 0.2) {
     ${own}
   }
   if (which >= 0) diffuseColor.rgb = pouredColor(which) * (1.0 - 0.38 * groundShine);
+  // Stones and moss don't take it.
+  rakedNow *= which >= 0 ? step(pouredGrain[which].x, 0.5) : 1.0 - groundCover;
+  if (rakedNow.w > 0.0) {
+    groundTilt = mix(groundTilt, vec3(rakedNow.x, 0.0, rakedNow.y) * 0.75, rakedNow.w * 0.9);
+    diffuseColor.rgb *= 1.0 + rakedNow.w * (0.2 * rakedNow.z - 0.02);
+  }
 `;

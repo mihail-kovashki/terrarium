@@ -303,9 +303,13 @@ The chooser shows every landscape planted, but a new jar is bare, and nothing to
 
 Since 2026-12-24 the owner lets the player choose this along with the landscape: "Planted" or "Empty" beside the title of the chooser, for every landscape below it. It begins with "Planted", because that is what the pictures show, and this browser remembers the choice. The page opens the new jar with bare ground and then plants it, so one undo still gives the empty jar. The line under an empty jar stays for those who start with one.
 
+## A planted jar can start young
+
+The plants in a landscape's picture are ten and a half days old, which is 97% of their size, so a jar that starts like that has little left to come back for. Behind the switch `young` they start at five days, or about two thirds, and the chooser says that the jar grows into its picture. Three days was tried first and disappointed: the tulips were green buds and the cherry had no blossom, so the colours that the picture promises were missing. At five days the tulips are open and half the blossom is still to come.
+
 ## Landscapes are found by mood
 
-With over seventy landscapes, one long list hides most of them. The chooser begins with a few that are as different as can be, and other ones each time, and has a button for each mood in `src/app/moods.ts`. A mood reads what a landscape already says about itself, such as its group, its water or how dark it is, so a new landscape needs nothing extra. The catalogue likewise begins with the groups of plants that the landscape offers first.
+With over seventy landscapes, one long list hides most of them. The chooser begins with a few that are as different as can be, and other ones each time, and has a button for each mood in `src/app/moods.ts`. A mood reads what a landscape already says about itself, such as its group, its water or how dark it is, so a new landscape needs nothing extra. Storybook is the first mood, because the owner likes it most and wants to add to it. The catalogue likewise begins with the groups of plants that the landscape offers first.
 
 ## One real jar for each save version
 
@@ -332,6 +336,8 @@ In one and the same jar, low landscapes looked lost under a lot of empty glass. 
 A new player downloaded 2 MB before the jar appeared, and 1.3 MB of that was rocks and wood that were only on offer. Now the start waits for the glass and for what is in the jar, about 750 KB. The rest follows at once, and anything wanted sooner is fetched when it is pointed at. `npm run smoke` fails above 850 KB.
 
 Plants and landscapes stay in the first download. All of them together are about 90 KB zipped, and the simulation needs them at hand without waiting. Splitting them would complicate every place that asks for one, to save about a tenth.
+
+The glass of the jar was almost half of what was left, 386 of 842 KB. `scripts/pack-glass.mjs` packs it and the other vessels with meshopt, which Three.js can read: every triangle stays, and the jar takes 105 KB, plus 8 KB for the reader. Normals keep 14 bits, because 8 would show as bands in the reflections. In pictures of all six, fewer than 200 of 490,000 pixels differ by more than a hair, all of them along edges.
 
 ## Moss lies on slopes in whole cushions
 
@@ -414,6 +420,8 @@ In winter still water has a skin of ice, drawn by the water's own material in `s
 
 A turn, a day and a year end where they began, but snow, leaves and wind do not. The last half second therefore melts into the half second before the beginning. While it is filmed, the jar is only drawn differently: `filming` in `main.ts` stands in for the hour and the season, a copy of the camera goes round, and nothing is saved.
 
+On a Mac in Chrome, with 30 grown items at 1080 × 1080, a turn of 12 seconds takes 16 seconds to make and is 13 MB, and a year of 16 seconds takes 23 seconds and is 18 MB. The longest pause was 0.22 seconds.
+
 ## A planted jar is the jar in the picture
 
 Each new jar used to shift its hills a little, and its stones leaned and turned in their own way. A landscape's things are arranged for one ground, so in some jars a cactus came to stand on top of the pinnacle it should stand beside. Now the ground of a new jar, its sand and everything that "start with a planted jar" puts in it come from the seed of the picture (`PICTURE_SEED` in `src/landscape.ts`). The jar keeps a seed of its own for its name, its visitors and what the player adds, so jars still grow apart. Jars from before keep their ground.
@@ -427,6 +435,14 @@ Climbing plants follow a filled-in slope at the side of everything tall, because
 After a night of experiments, `main.ts` held a part of each: a variable, a rule for when to draw, a few lines in the loop. Each is now an `Extra` in `src/app/extras/`. It moves on in `step` and returns after how many milliseconds it needs a new picture, and the loop draws when the most impatient of them is due. An experiment can so be added or taken out without reading the others. The tools behind Ground, the keys and the way a landscape shows moved to files of their own.
 
 Things that had been written twice, such as noise, easing and what the browser remembers, are kept once. `CLAUDE.md` lists them.
+
+## A slow computer draws less sharply
+
+Computers used to be left alone, because something else may keep one busy for a moment. But an ordinary laptop's graphics chip can be ten or twenty times slower than the Mac this is made on, and there the jar would never turn smoothly. Now a computer gets there after three slow seconds in a row, step by step down to 0.8 pixels for each on the page. If the last step is no quicker than the first, the drawing was not to blame, as on a laptop that saves its battery with 30 pictures a second, and it is sharp again for the rest of the visit. After about 40 good seconds it tries one step sharper, once.
+
+Only frames that follow each other at once are counted. Snow, fish and wind are drawn more slowly on purpose, and used to make a quick phone look slow.
+
+Without graphics, or when the game's files don't arrive, the page says so (`src/app/trouble.ts`). It used to show buttons that did nothing.
 
 ## The bench moves the controls and makes none
 
@@ -450,6 +466,10 @@ Working by hand (the switch `hands`) is only worth keeping if it is still pleasa
 
 A spoonful keeps its size wherever it goes. While it fills and while it tips out, the ground is always worked out from how it was before, so nothing adds up from picture to picture. One pull with the usual brush raises as much ground as about eight spoonfuls, which is why the spoon stands beside the brushes and does not replace them.
 
+## Raked lines are kept as the way of the rake
+
+The soil's grid is far too coarse for the lines of a rake, so they are not part of its height. A jar keeps the way each pull took (`furrows`, save version 19), and `src/sim/rake.ts` works out from it, on a grid of a millimetre, how the sand leans. The ground's shader reads that as one picture, only in jars where something was raked. A later pull lies over an earlier one, and pulls that nothing is left of are dropped when one ends. Any brush cuts the lines out where it works, except pulling, which carries the ground along as it is. Where the player raked, a landscape's own ripples and lines don't show.
+
 ## The jar grows before your eyes when you return
 
 With the switch `return` the plants are drawn as they were when the jar was last saved, and then as they grow to today. Growth slows down with age, so playing the time evenly would show all of it in the first moment after two months away. `ageBetween` therefore spreads the change evenly and not the time. Only the drawing waits, and the jar can be used from the first moment. The first click, key or scroll does what it always does, and the plants catch up in the usual way, which takes about a second.
@@ -458,4 +478,18 @@ With the switch `return` the plants are drawn as they were when the jar was last
 
 After two weeks nothing in a jar changed any more. With `year` switched on, moss, ferns, vines, eight kinds of trees and three desert plants go on, far more slowly, until they are a year old. `stageAt` counts on from 1 to 2, and a plant gets the second part as `elder`. A fern stands on a short trunk with its first fronds dry around it, moss swells, turns golden and sends up stalks, a vine turns woody and runs on, a tree gets a stout trunk with moss at its foot, and a cactus grows tall and corky. Up to two weeks every plant is exactly what it was, and a plant that takes no `elder` stays as it is.
 
+At first the ageing was spread so evenly that a forest looked the same at two weeks and at two months. So the first months now show most of it: at two months a plant is a bit over a third of the way, at half a year most of it. Old moss also starts up to seven small cushions on the ground around it, one after the other from the third week on. They belong to the moss that started them and are worked out from its seed and age, so there is nothing to save.
+
 Old moss also creeps onto the stones and logs near it. That is worked out from where things lie and how old the moss is, for each point of a stone, so it is in no save and goes when the two are moved apart. Ornaments stay clean. Trimming makes a plant young again. Wood that turns silver was left out, because wood and stones have no age in a save.
+
+## Small things come by themselves
+
+With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence names the best of them, and leads to it.
+
+## A jar keeps a page of itself at certain ages
+
+After a day, a week, a month and every year, `grow` in `sim/growth.ts` puts the jar as it then is on a page (`sim/pages.ts`). That is the one place where time passes, so a jar left alone for a year has the same pages as one that was watched. The page holds the arrangement and never a picture, and is drawn when somebody looks at it, so later improvements to plants show on it too.
+
+In the save, a page says only how it differs from the one after it, and the last how it differs from the jar. Four pages of a jar where little was moved take less than a kilobyte. Pages that can't be read are left out, because a jar without its past is better than no jar.
+
+Older jars get their pages from the plants that are still there. They say "Drawn from what still stands here", because what was moved or taken out is not known. Missing pages and those still to come are not mentioned anywhere, so there is nothing to collect.

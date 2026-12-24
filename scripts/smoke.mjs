@@ -3,18 +3,26 @@
  * the bar shows, a thing can be put down, and it is still there after a reload.
  *
  *   npm run build && npm run smoke
+ *   npm run smoke -- webkit      in Safari's engine, or firefox in Firefox's
  *
  * It needs Playwright, installed for the project or globally, and uses its
- * Chromium or else the computer's own Chrome.
+ * browsers, or else the computer's own Chrome.
  */
 import { preview } from "vite";
 import { findPlaywright } from "./playwright.mjs";
 
 const server = await preview({ preview: { port: 0, open: false }, logLevel: "error" });
 const address = server.resolvedUrls.local[0];
-const { chromium } = findPlaywright();
+const { chromium, firefox, webkit } = findPlaywright();
 const args = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
-const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, channel: "chrome" }));
+const launch = {
+  chromium: () => chromium.launch({ args }).catch(() => chromium.launch({ args, channel: "chrome" })),
+  // Without a graphics card, Firefox has to be told that slow drawing will do, and only finds a driver for it beside a screen.
+  firefox: () => firefox.launch({ headless: !process.env.DISPLAY, firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disable-fail-if-major-performance-caveat": true } }),
+  webkit: () => webkit.launch(),
+};
+const engine = process.argv[2] ?? "chromium";
+const browser = await launch[engine]();
 const page = await browser.newPage({ viewport: { width: 900, height: 675 } });
 
 /** What a new player downloads before the jar shows, in kilobytes. Raise it only for something that is worth the wait. */
@@ -45,7 +53,11 @@ await page.addInitScript(() => {
   };
 });
 
+/** Models that are still on their way when the page is left would be reported as broken by some browsers. */
+const arrived = () => page.waitForLoadState("networkidle").then(() => page.waitForTimeout(500));
+
 const open = async (search = "") => {
+  await arrived();
   await page.goto(address + search);
   await page.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
   await page.evaluate(() => window.frames(2));
@@ -82,8 +94,8 @@ try {
   await open();
   check("it is still there after a reload", (await placed()) === 1);
 
-  // The bench gathers the controls of the page, so a change to them can break it.
-  await open("?try=bench,dew");
+  // The bench gathers the controls of the page, so a change to them can break it. All other experiments are on as well.
+  await open("?try=together");
   for (const drawer of ["Ground", "Time", "Ground", "Plant", "Water", "Plant"]) {
     await page.locator(".drawer", { hasText: drawer }).click({ timeout: 5_000 });
     const opened = await page.evaluate(() => {
@@ -97,8 +109,10 @@ try {
   await page.locator("#more").click({ timeout: 5_000 });
   await page.locator("#tiles button").first().click({ timeout: 5_000 });
   check("the bench shows everything there is, and something can be taken from it", await page.evaluate(() => document.querySelector("#catalogue").hidden));
+  await arrived();
 } catch (error) {
   problems.push(String(error));
+  problems.push(`The page says: ${await page.evaluate(() => document.querySelector("#trouble")?.innerText || document.body.innerText).catch(() => "nothing")}`);
 } finally {
   await browser.close();
   await server.close();

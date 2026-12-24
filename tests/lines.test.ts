@@ -67,7 +67,7 @@ describe("lines drawn with the stick", () => {
 });
 
 describe("layers poured at the glass", () => {
-  const start: Bed = { soil, layers: [], scatter: [], lines: [down(0.3)] };
+  const start: Bed = { soil, layers: [], scatter: [], lines: [down(0.3)], furrows: [] };
 
   it("starts again from the bottom", () => {
     const empty = digOut(start);

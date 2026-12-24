@@ -15,6 +15,8 @@ export default {
 const CUSHIONS = 13;
 /** Cushions that are already there when the moss is planted. */
 const PLANTED = 4;
+/** Small cushions that an old moss starts on the bare ground around it, one after the other. */
+const LATE_CUSHIONS = 7;
 const BLADES = 2700;
 const STALKS = 8;
 /** Stalks that only an old moss has. */
@@ -48,6 +50,8 @@ interface Bud {
   warmth: number;
   start: number;
   startSize: number;
+  /** How far a cushion that came late has got, from 0 to 1. */
+  arrived?: number;
   lumps: [number, number, number];
 }
 
@@ -64,14 +68,16 @@ interface Spot {
   normal: Vec3;
 }
 
-/** Moss in cushions. As it grows old they swell into each other, turn golden at the tips and send up more stalks. */
+/** Moss in cushions. As it grows old they swell into each other, turn golden at the tips, send up more stalks and start new ones around them. */
 function moss(seed: number, growth: number, elder: number): Shape {
   const shape = new ShapeBuilder();
-  const buds = age(createBuds(seed), elder);
+  const own = createBuds(seed);
+  const buds = age(own, elder);
+  if (elder > 0) buds.push(...lateBuds(seed, own, elder));
   const cushions = place(buds, growth);
   const stages = [1, 0.2].map((stage) => place(buds, stage));
 
-  const area = buds.reduce((sum, bud) => sum + bud.full ** 2, 0);
+  const area = buds.slice(0, CUSHIONS).reduce((sum, bud) => sum + bud.full ** 2, 0);
   for (const [i, cushion] of cushions.entries()) {
     const near = neighbours(cushions, cushion);
     const lives = stages.map((stage) => ({
@@ -152,6 +158,33 @@ function createBuds(seed: number): Bud[] {
   return buds.map((bud) => ({ ...bud, full: bud.full * fit }));
 }
 
+/** The cushions an old moss has started so far. Most come in the first months, when little else changes. */
+function lateBuds(seed: number, own: Bud[], elder: number): Bud[] {
+  const cushions = place(own, 1);
+  const turn = createRandom(deriveSeed(seed, 800))() * Math.PI * 2;
+  return Array.from({ length: LATE_CUSHIONS }, (_, i): Bud => {
+    const random = createRandom(deriveSeed(seed, 801 + i));
+    const angle = turn + i * 2.4 + (random() - 0.5) * 0.7;
+    // From the outermost cushion on that side, so that it lands on open ground.
+    const reach = ({ x, z, radius }: Cushion) => x * Math.cos(angle) + z * Math.sin(angle) + radius;
+    const parent = cushions.reduce((most, cushion, at) => (reach(cushion) > reach(cushions[most]!) ? at : most), 0);
+    const born = i * 0.09;
+    return {
+      seed: deriveSeed(seed, 820 + i),
+      parent,
+      angle,
+      closeness: lerp(1.08, 1.6, random()),
+      full: lerp(0.05, 0.105, random()),
+      rise: lerp(0.5, 0.72, random()),
+      warmth: random(),
+      start: 0,
+      startSize: 0,
+      arrived: ease(born, born + 0.4, elder),
+      lumps: [random() * 6.3, random() * 6.3, random() * 6.3],
+    };
+  }).filter(({ arrived }) => arrived! > 0);
+}
+
 /** Sizes every cushion for this growth, pushing buds outwards as their parents swell. */
 function place(buds: Bud[], growth: number): Cushion[] {
   const cushions: Cushion[] = [];
@@ -162,7 +195,7 @@ function place(buds: Bud[], growth: number): Cushion[] {
       bud.startSize > 0
         ? growth
         : ease(bud.start, 1.15, growth) / ease(bud.start, 1.15, 1);
-    const radius = bud.full * lerp(bud.startSize, 1, grown);
+    const radius = bud.full * lerp(bud.startSize, 1, grown) * (bud.arrived ?? 1);
     const parent = cushions[bud.parent];
     const distance = parent ? (parent.radius + radius * 0.6) * bud.closeness : 0;
     cushions.push({
