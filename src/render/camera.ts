@@ -83,6 +83,9 @@ export function createOrbitCamera(
   // The player's own hand always comes first.
   controls.addEventListener("start", () => void (trip = undefined));
 
+  // While something else covers the page, the canvas has no size. A turn measured by that is no number at all, and would stay so.
+  window.addEventListener("pointermove", (event) => void (canvas.clientHeight === 0 && event.stopPropagation()), { capture: true });
+
   /** Moves what the camera circles back into the jar, and the camera with it. */
   const shift = new THREE.Vector3();
   const stayInside = () => {

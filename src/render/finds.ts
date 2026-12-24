@@ -6,7 +6,7 @@ import { smooth } from "../sim/math";
 import { findShape } from "../sim/shapes/found";
 import { fitPlant } from "../sim/shapes/fit";
 import { soilHeight } from "../sim/soil";
-import { stays, type Find, type FindName } from "../sim/finds";
+import { belongs, stays, type Find, type FindName } from "../sim/finds";
 import type { JarState } from "../sim/state";
 import type { ItemsView } from "./items";
 import { MATERIALS, shapeGeometry } from "./shape";
@@ -109,7 +109,7 @@ export function createFindsView(state: JarState, items: ItemsView) {
         const { mesh } = one;
         one.left = Math.max(one.left - seconds, 0);
         const come = 1 - Math.min(one.left / COMES, 1);
-        const at = come > 0 && stays(find, state.age) && !covered(find) ? foot(find) : undefined;
+        const at = come > 0 && stays(find, state.age) && belongs(find, state) && !covered(find) ? foot(find) : undefined;
         mesh.visible = !!at;
         if (one.left > 0) busy = true;
         if (!at) continue;

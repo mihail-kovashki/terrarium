@@ -53,6 +53,7 @@ export function createLife({ state, items, scene, orbit, waits, changed }: Optio
   const text = document.querySelector<HTMLElement>("#noticed-text")!;
   const look = document.querySelector<HTMLButtonElement>("#noticed-show")!;
   let opened = false;
+  let begins = true;
   let fresh: readonly Find[] = [];
   /** What came and has not been shown yet. */
   const coming: Find[] = [];
@@ -83,7 +84,8 @@ export function createLife({ state, items, scene, orbit, waits, changed }: Optio
       view.group.visible = !watching;
       if (watching) return RESTS;
       const climate = state.soil.vessel.water === undefined ? CLIMATES[landscapeOf(state.landscape).group] ?? ELSEWHERE : UNDER_WATER;
-      const came = live(state, climate, items.water);
+      const came = live(state, climate, items.water, begins);
+      begins = false;
       view.show();
       if (came.length > 0) coming.push(...came);
       if (came.length > 0 && !calm.matches) view.hold(came);

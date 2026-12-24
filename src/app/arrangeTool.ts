@@ -163,7 +163,7 @@ export function createArrangeTool(options: Options) {
   const items = () => [...chosen].flatMap((id) => findItem(state, id) ?? []);
   /** The one chosen thing, if there is only one. */
   const only = () => (chosen.size === 1 ? items()[0] : undefined);
-  const edit = createEdit({ state, view, chosen: items, record: (change, what) => options.record(change, `${what} ${nameOf(items())}`), changed: () => show(), fetch: options.fetch });
+  const edit = createEdit({ state, view, chosen: items, record: (change, what, changed) => options.record(change, `${what} ${nameOf(changed)}`), changed: () => show(), fetch: options.fetch });
 
   /** A thing with everything it was grouped with. */
   const withGroup = (id: number): number[] => {

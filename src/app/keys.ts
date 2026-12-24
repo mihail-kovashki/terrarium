@@ -17,8 +17,8 @@ interface Options {
   soilBar: ReturnType<typeof createGroundBar>;
   ground: GroundTools;
   mister?: ReturnType<typeof createMister> | undefined;
-  /** What fills the whole page, and then has the keys to itself. */
-  above: readonly TakesKey[];
+  /** What fills the whole page, and then has the keys to itself. Each of them may also open with a key. */
+  above: readonly { readonly open: boolean; key: TakesKey }[];
   viewKey: TakesKey;
   announce(text: string): void;
   undo(steps: 1 | -1): void;
@@ -82,7 +82,11 @@ export function createKeys(options: Options): void {
       return;
     }
     if (event.defaultPrevented) return;
-    if (!event.metaKey && !event.ctrlKey && above.some((key) => key(event))) return;
+    const held = event.metaKey || event.ctrlKey;
+    const cover = above.find(({ open }) => open);
+    // Nothing may happen to a jar that cannot be seen, and a dialog closes by itself.
+    if (cover || document.querySelector("dialog[open]")) return void (!held && cover?.key(event));
+    if (!held && above.some(({ key }) => key(event))) return;
     if (lookKey(event) || (!ground.held && arrangeKey(event))) {
       event.preventDefault();
     } else if (event.metaKey || event.ctrlKey) {

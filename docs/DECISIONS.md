@@ -515,3 +515,9 @@ Older jars get their pages from the plants that are still there. They say "Drawn
 Before the game first writes a jar in a newer format, its text is put aside untouched under `terrarium.older` (`src/app/olderCopies.ts`), and the Jar menu offers it: to open, or as a file that an earlier version can read. There is one copy for each jar, known by its seed. It is replaced only when it is a week old, because updates can follow each other quickly, and the last good copy should not be lost to the next one. All copies together take at most a million letters, about a fifth of what a browser allows. Whenever a jar itself finds no room, the oldest copy gives way.
 
 An earlier version of the game that meets a jar from a later one puts it aside under `terrarium.unreadable.` and starts afresh. Such a jar now comes back to the shelf by itself as soon as the game can read it.
+
+## Nothing unreadable replaces a jar
+
+Every save is read back before it takes the place of the last one (`save` in `src/app/storage.ts`). It costs a tenth of a millisecond, and whatever goes wrong elsewhere can then no longer cost a jar. It came from a real case: opening the shelf in the middle of turning the jar left the canvas without a size, the camera's angles became no numbers at all, and the jar with them could not be opened again. A jar also opens without a readable view now, seen from its usual place.
+
+While something covers the page, all keys belong to that. Keys with Cmd used to reach the jar behind it.
