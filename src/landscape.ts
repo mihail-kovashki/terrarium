@@ -20,6 +20,7 @@ export const LANDSCAPE_GROUPS = [
   "Night",
   "Far places",
   "Imagined",
+  "Storybook",
 ] as const;
 export type LandscapeGroup = (typeof LANDSCAPE_GROUPS)[number];
 

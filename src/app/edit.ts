@@ -1,4 +1,4 @@
-import { FAMILIES, modelsOf } from "./models";
+import { shapesLike } from "./models";
 import type { ItemsView } from "../render/items";
 import { trimPlant } from "../sim/growth";
 import { arrangedChange, arrangementOf, type Arrangement, type Change } from "../sim/history";
@@ -17,10 +17,6 @@ interface Options {
   /** Fetches models that may not be here yet. */
   fetch(models: readonly string[]): Promise<void>;
 }
-
-/** Every shape of the family that a model belongs to. */
-const siblings = (model: string | null): readonly string[] =>
-  model === null ? [] : (FAMILIES.map(modelsOf).find((models) => models.includes(model)) ?? []);
 
 /**
  * Changes to whatever is chosen, one thing or several. Any number of changes
@@ -68,6 +64,29 @@ export function createEdit({ state, view, chosen, record, changed, fetch }: Opti
     const items = chosen();
     const sum = (of: (item: Item) => number) => items.reduce((total, item) => total + of(item), 0) / items.length;
     return { x: sum(({ x }) => x), z: sum(({ z }) => z) };
+  };
+
+  /** Makes the chosen things into others in the same places, if there is room for them. */
+  const swap = async (name: string, models: readonly string[], next: (item: Item) => void): Promise<void> => {
+    const now = chosen();
+    await fetch(models);
+    // Something else was chosen or done meanwhile.
+    if (chosen().length !== now.length || chosen().some((item, i) => item !== now[i])) return;
+    finish();
+    what = name;
+    before = arrangementOf(now);
+    now.forEach(next);
+    view.refresh(state);
+    // The new one may be larger, and has to fit where the old one was.
+    if (!place(() => ({}))) {
+      for (const item of now) {
+        const { seed, model } = before.get(item.id)!;
+        Object.assign(item, { seed, model });
+      }
+      view.refresh(state);
+    }
+    changed();
+    finish();
   };
 
   return {
@@ -165,30 +184,16 @@ export function createEdit({ state, view, chosen, record, changed, fetch }: Opti
       changed();
     },
     /** Swaps the chosen things for others of their kind, in the same places. */
-    async another() {
-      const now = chosen();
-      const shapes = now.map(({ model }) => siblings(model));
-      await fetch(shapes.flat());
-      // Something else was chosen or done meanwhile.
-      if (chosen().length !== now.length || chosen().some((item, i) => item !== now[i])) return;
-      this.begin("Swapped");
-      now.forEach((item, i) => {
+    another() {
+      const siblings = (item: Item) => shapesLike(item.model).map(({ model }) => model);
+      return swap("Swapped", chosen().flatMap(siblings), (item) => {
+        const models = siblings(item);
         item.seed = deriveSeed(item.seed, 3);
-        const models = shapes[i]!;
         if (models.length > 0) item.model = models[(models.indexOf(item.model!) + 1) % models.length]!;
       });
-      view.refresh(state);
-      // The new one may be larger, and has to fit where the old one was.
-      if (!place(() => ({}))) {
-        for (const item of now) {
-          const { seed, model } = before!.get(item.id)!;
-          Object.assign(item, { seed, model });
-        }
-        view.refresh(state);
-      }
-      changed();
-      finish();
     },
+    /** Gives the chosen thing exactly this shape. Everything else about it stays. */
+    shape: (model: string) => swap("Reshaped", [model], (item) => void (item.model = model)),
     tiltOf: (item: Item): Tilt => view.tiltNow(item),
   };
 }
