@@ -5,7 +5,7 @@ import { ease } from "../sim/math";
 
 /** Everything a place can sound like. Each is made once, and a landscape is a mix of a few. */
 export const LAYERS = [
-  "wind", "leaves", "waves", "stream", "rain", "underwater", "drips", "night",
+  "wind", "leaves", "waves", "stream", "rain", "underwater", "drips",
   "birds", "bees", "grasshoppers", "crickets", "frogs", "owl",
 ] as const;
 export type Layer = (typeof LAYERS)[number];
@@ -47,7 +47,6 @@ const HOURS: Partial<Record<Layer, (hour: number) => number>> = {
   crickets: (hour) => during(hour, 18.8, 5),
   frogs: (hour) => during(hour, 19.5, 4),
   owl: (hour) => during(hour, 20.8, 5),
-  night: (hour) => during(hour, 19.5, 6.5),
   // The air is quieter when the sun is gone.
   wind: (hour) => 0.65 + 0.35 * during(hour, 8, 20),
   leaves: (hour) => 0.5 + 0.5 * during(hour, 8, 20),
@@ -71,14 +70,13 @@ export function mixOf(look: Landscape, { hour, water }: { hour?: number | undefi
   if (look.brook) layers.stream = Math.max(layers.stream, 0.8);
   layers.rain = Math.max(layers.rain, look.rain ?? 0);
   if (indoors === "cave") layers.drips = 1;
-  else layers.night = 1;
   if (!water || look.group === "Coasts") layers.frogs = 0;
 
   const { strength = 0.5 } = look.wind ?? {};
   layers.wind *= Math.min(0.4 + strength * 0.8, 1.2);
   layers.leaves *= Math.min(0.5 + strength, 1.2);
   // On the moon there is no air to hear anything through.
-  if (strength === 0) layers.wind = layers.leaves = layers.night = 0;
+  if (strength === 0) layers.wind = layers.leaves = 0;
 
   // It is always night where a landscape is dark by itself, unless it is only shady, as a wood is.
   const shady = look.group === "Woods" || named.has("birds");

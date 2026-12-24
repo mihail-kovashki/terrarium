@@ -19,6 +19,24 @@ export function ageAt(growth: number): number {
   return MATURE_MS * (1 - (1 - Math.min(Math.max(growth, 0), 1)) ** (1 / 2.5));
 }
 
+/**
+ * The age on the way from one to another at which a plant has changed by this
+ * part of the whole. Growth slows down with age, so the time in between passes
+ * more and more quickly, and all of the way shows the same amount of growing.
+ */
+export function ageBetween(from: number, to: number, part: number, stage: (age: number) => number = growthAt): number {
+  if (part <= 0) return from;
+  if (part >= 1) return to;
+  const wanted = stage(from) + (stage(to) - stage(from)) * part;
+  let [low, high] = [from, to];
+  for (let i = 0; i < 24; i++) {
+    const middle = (low + high) / 2;
+    if (stage(middle) < wanted) low = middle;
+    else high = middle;
+  }
+  return high;
+}
+
 /** The age a plant looks, which trimming holds back. */
 export const looksAge = ({ age, trim }: Pick<Item, "age" | "trim">): number =>
   trim === null ? age : Math.min(age, trim);

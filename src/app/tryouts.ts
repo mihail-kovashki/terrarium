@@ -12,6 +12,7 @@ export interface Tryout {
 }
 
 export const TRYOUTS: readonly Tryout[] = [
+  { name: "return", label: "See what grew", where: "Come back after an hour or more, and watch" },
   { name: "grow", label: "Watch it grow", where: "It is in the Jar menu" },
   { name: "water", label: "Still water", where: "Set its height under Ground" },
   { name: "visitors", label: "Visitors", where: "They like a planted jar, and change by the day" },
@@ -22,6 +23,7 @@ export const TRYOUTS: readonly Tryout[] = [
   { name: "dew", label: "Dew and mist", where: "In the morning, or with Mist, behind Ground" },
   { name: "sounds", label: "Sounds of the place", where: "Birds by day, crickets by night. M turns all sound off" },
   { name: "remember", label: "What it remembers", where: "In the Jar menu: the jar on its first day, after a week, a month and a year" },
+  { name: "hands", label: "Work by hand", where: "Press and hold to plant with tweezers, and try the spoon behind Ground" },
   { name: "film", label: "Film", where: "Beside Save when you take a picture (P)" },
 ];
 

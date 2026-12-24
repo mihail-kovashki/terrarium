@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupsOf, inGroup, matching } from "../src/app/catalogue";
+import { FAMILIES, modelsOf } from "../src/app/models";
 import { offers } from "../src/app/offers";
 
 const everything = [...offers("forest").first, ...offers("forest").more];
@@ -42,5 +43,15 @@ describe("the catalogue", () => {
   it("has no group that takes long to look through, and no ornament without one", () => {
     for (const group of groupsOf(everything)) expect(inGroup(everything, group).length, group).toBeLessThanOrEqual(16);
     expect(groupsOf(everything)).not.toContain("ornaments");
+  });
+});
+
+describe("the small pictures", () => {
+  const drawn = Object.keys(import.meta.glob("../public/thumbs/*.webp", { query: "?url" }));
+
+  it("show every shape that a player can choose between", () => {
+    const wanted = FAMILIES.filter(({ shapes }) => shapes.length > 1).flatMap(modelsOf);
+    const missing = wanted.filter((model) => !drawn.includes(`../public/thumbs/${model}.webp`));
+    expect(missing, "python3 assets-src/build.py --pictures makes them").toEqual([]);
   });
 });
