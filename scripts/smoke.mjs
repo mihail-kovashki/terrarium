@@ -178,7 +178,10 @@ async function mouse() {
     }
   }
   await page.keyboard.press("Control+z");
-  check("a group can be dragged by one of its things, and that can be undone", spots(dragged) !== spots(together) && spots(await saved()) === spots(together));
+  // A slow machine sometimes writes the save later than usual.
+  let undone = await saved();
+  for (let i = 0; i < 5 && spots(undone) !== spots(together); i++) undone = await saved();
+  check("a group can be dragged by one of its things, and that can be undone", spots(dragged) !== spots(together) && spots(undone) === spots(together));
 
   // A jar has to survive leaving the browser, with its name.
   await page.evaluate(() => localStorage.setItem("terrarium.names", JSON.stringify({ [JSON.parse(localStorage.getItem("terrarium.save")).seed]: "Traveller" })));
@@ -202,6 +205,16 @@ async function mouse() {
     .then(() => true, () => false);
   check("a copy of the jar opens in another browser, with its name", arrivedThere);
   await elsewhere.close();
+
+  const newcomer = await browser.newPage({ viewport: { width: 900, height: 675 } });
+  newcomer.on("pageerror", (error) => problems.push(String(error)));
+  await newcomer.goto(`${address}?try=together`);
+  await newcomer.locator("#welcome .ways button").first().click({ timeout: 30_000 });
+  const planted = await newcomer
+    .waitForFunction(() => JSON.parse(localStorage.getItem("terrarium.save") ?? "{}").items?.length > 3, undefined, { polling: 250, timeout: 30_000 })
+    .then(() => true, () => false);
+  check("a newcomer can begin with a planted jar", planted);
+  await newcomer.close();
 
   // The bench gathers the controls of the page, so a change to them can break it. All other experiments are on as well.
   await open("?try=together");

@@ -572,3 +572,11 @@ A plant or vessel this version has never heard of means that the file is from a 
 With the switch `touch`, what the hand tools do is cut from real recordings (`docs/ASSETS.md`) into one file, `public/sounds/hand.mp3`, which is fetched only with the switch on. Sand and soil from the spoon, the rake and the cloth on glass are strips that sound for as long as the hand moves, louder and brighter when it is quick. A plant and the spray are single takes, never the same twice in a row. Until the file is there, today's sounds play.
 
 The recorded hand had strokes of its own, so `hand.py` evens them out, and the player's hand brings them back. The rake keeps most of its strokes, because an even hiss sounds like a fan. A stone keeps the sound made in code: the only recording found was a dropped brick, a short tap without weight. All of it was set by measuring and not by ear.
+
+## A newcomer chooses between two pictures
+
+With the switch `welcome`, somebody without a jar in this browser is asked how to begin: with a planted jar or an empty one, in two pictures of the same size, and a quiet line for another landscape. The planted picture is as young as the jar one gets. Neither is marked as chosen. Escape leaves the bare jar with the hint as it was.
+
+Whoever takes the empty jar sees only Plant and Ground, and one line about dragging something in. Water, Time, undo and the settings come with the first thing that stands in the jar, because before that there is nothing to do with them.
+
+Eight seconds after three things stand in the jar, at least one of them a plant, one line says that the jar grows while the player is away and is kept in this browser. It waits its turn (`src/app/quiet.ts`), and is only counted as said once it has stood there for four seconds.

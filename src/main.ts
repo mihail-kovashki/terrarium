@@ -53,6 +53,7 @@ import { readTryouts, showTryouts } from "./app/tryouts";
 import { createWaterControl } from "./app/waterControl";
 import { landscapeOf, waterOf } from "./landscape";
 import { seasonFelt } from "./render/seasons";
+import { createWelcome } from "./app/welcome";
 import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
@@ -136,6 +137,8 @@ orbit.controls.addEventListener("change", () => {
 
 /** Only with the experiment "bench". It gathers the controls once all of them are there. */
 let bench: ReturnType<typeof createBench> | undefined;
+/** Only with the experiment "welcome". */
+let welcome: ReturnType<typeof createWelcome> | undefined;
 
 const soundButton = document.querySelector<HTMLButtonElement>("#sound")!;
 const hint = document.querySelector<HTMLElement>("#hint")!;
@@ -400,6 +403,7 @@ function refreshBar() {
   soundButton.setAttribute("aria-pressed", String(!sounds.muted));
   hint.hidden = planting || begun();
   bench?.refresh();
+  welcome?.refresh();
 }
 
 /** Whether there is something in the jar, or on its way there. */
@@ -606,6 +610,16 @@ const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.mat
 const waits = () => comeBack?.on ?? false;
 const notice = createNotice(orbit);
 sayKeptAside((line) => notice.say(line, []));
+if (tryouts.on("welcome")) {
+  welcome = createWelcome({
+    state,
+    others: jar.hasBefore(),
+    plant: () => void startPlanted(),
+    chooseLandscape: jarMenu.choose,
+    notice,
+    busy: () => planting || arrange.carrying !== undefined || waits(),
+  });
+}
 /** What the player has built decides who and what turns up. */
 const invites = tryouts.on("guests");
 
