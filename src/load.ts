@@ -1,5 +1,7 @@
 import { receive } from "./app/arrival";
+import { askedHow } from "./app/beginning";
 import { offers } from "./app/offers";
+import { pictured } from "./app/planting";
 import { modelsAtHome } from "./app/residents";
 import { peekJar } from "./app/storage";
 import { FIRST_LANDSCAPE } from "./landscape";
@@ -20,6 +22,9 @@ export async function load(): Promise<void> {
     loadModels(inJar),
     rehearseRoom(document.querySelector<HTMLCanvasElement>("#scene")!),
   ]);
-  await (await import("./main")).shown;
+  const { shown } = await import("./main");
+  // Most will want the planted jar, so its models are fetched while the question is on the screen.
+  if (askedHow()) void pictured(FIRST_LANDSCAPE).load();
+  await shown;
   void loadModels(offers(jar?.landscape ?? FIRST_LANDSCAPE).first.flatMap(({ models }) => models));
 }

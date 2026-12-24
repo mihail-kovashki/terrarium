@@ -1,13 +1,16 @@
 import { askHow, asksFirst, looksNew, questionShown } from "./app/beginning";
 import { showTrouble } from "./app/trouble";
-import { fetchPicture, melt, standIn } from "./app/waiting";
+import { fetchPicture, melt, standIn, waitFor } from "./app/waiting";
 
 // This file and what it imports are all that a first visit waits for, so nothing large may come in here.
 
 // Somebody may also come with a link that says what there is to see.
 const asks = window.location.hash.length <= 1 && asksFirst(window.location.search) && looksNew();
 if (asks) {
-  void askHow().then((way) => void (way === "planted" && standIn("planted")));
+  const answer = askHow();
+  // The picture stays behind the question, so that nobody sees a bare jar after choosing a planted one.
+  waitFor(answer, "person");
+  void answer.then((way) => void (way === "planted" && standIn("planted")));
   // What the question itself shows comes first.
   void questionShown().then(() => {
     void standIn("empty");

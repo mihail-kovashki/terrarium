@@ -750,6 +750,7 @@ Between the first question and the jar there was only the outline of one. Now a 
 - The pictures are taken by `npm run pictures -- --welcome` with the game's own camera, one wide and one tall for phones, 10 to 17 KB each. Held against the real jar in windows of five shapes, the best match was with no shift and no change of size.
 - The game moves the jar up to make room for the tools, but not what is behind it. The usual room is in the pictures already, and only the few points that are left move the whole picture.
 - The reflection in water comes about a second after the jar on a first visit, so it is not in the pictures either. Waiting for it kept the tools away for a second longer.
+- The picture stays behind the question until it is answered, however long that takes, and the models of the planted jar are fetched meanwhile. So nobody who chose plants sees a bare jar first. Where one is seen all the same, it is "being planted" and not "still empty".
 - They show the jar by day. At other hours the melting takes twice as long, and looks as if the light changed.
 - When the first landscape or its planting changes, the pictures have to be taken again.
 A flat drag along the tray belongs to the browser, which scrolls and cancels the pointer. It goes on telling where the finger touches, so `sweepOut.ts` hands the thing over once the finger leaves the tray upwards. Scrolling by hand instead would have lost the way a phone glides.

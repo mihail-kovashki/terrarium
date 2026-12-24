@@ -652,7 +652,7 @@ if (tryouts.on("bonsai")) {
   door.addEventListener("click", () => window.location.assign("bonsai.html"));
 }
 if (benched) {
-  bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise });
+  bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise, planting: () => planting });
   refreshBar();
 }
 

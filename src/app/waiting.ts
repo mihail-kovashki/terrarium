@@ -91,9 +91,10 @@ export function lift(pixels: number): void {
 }
 
 const awaited = new Set<Promise<unknown>>();
-/** Something that belongs in the first picture of the jar, such as its plants. */
-export function waitFor(something: Promise<unknown>): void {
-  const waits = Promise.race([something.catch(() => {}), new Promise((done) => setTimeout(done, LONGEST_MS))]).then(() => void awaited.delete(waits));
+/** Something that belongs in the first picture of the jar, such as its plants. A person may take as long as they like. */
+export function waitFor(something: Promise<unknown>, by: "game" | "person" = "game"): void {
+  const late = by === "game" ? [new Promise((done) => setTimeout(done, LONGEST_MS))] : [];
+  const waits = Promise.race([something.catch(() => {}), ...late]).then(() => void awaited.delete(waits));
   awaited.add(waits);
 }
 /** Whether everything that belongs in the first picture is there. */
