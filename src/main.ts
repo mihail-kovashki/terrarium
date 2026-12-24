@@ -468,6 +468,11 @@ createKeys({
   close() {
     itemBar.close();
     steps.close();
+    for (const menu of document.querySelectorAll<HTMLDetailsElement>("details[open]")) {
+      const inside = menu.contains(document.activeElement);
+      menu.open = false;
+      if (inside) menu.querySelector("summary")!.focus();
+    }
   },
   settle,
   others: {
