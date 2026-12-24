@@ -1,0 +1,82 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { creeperOf, creepOver } from "../src/sim/creep";
+import { DAY_MS, growthAt, letAge, looksAge, MATURE_MS, stageAt, trimPlant, YEAR_MS } from "../src/sim/growth";
+import { itemShape } from "../src/sim/shapes";
+import { SPECIES } from "../src/sim/species";
+import type { Item } from "../src/sim/items";
+
+const OLD = ["fern", "bronze-fern", "moss", "vine"];
+
+afterEach(() => letAge(false));
+
+const ITEM: Item = { id: 1, group: null, kind: "rock", seed: 5, x: 0, z: 0, turn: 0, scale: 1, age: 0, trim: null, cut: null, model: null, moss: 0, tilt: null, lift: 0 };
+
+it("changes nothing until it is switched on", () => {
+  for (const age of [0, DAY_MS, MATURE_MS, YEAR_MS]) expect(stageAt(age)).toBe(growthAt(age));
+  for (const kind of OLD) expect(itemShape(kind, 3, YEAR_MS)).toEqual(itemShape(kind, 3, MATURE_MS));
+});
+
+describe("a year in the jar", () => {
+  beforeEach(() => letAge(true));
+
+  it("goes on slowly from two weeks to a year, and then stops", () => {
+    const stages = [MATURE_MS, MATURE_MS + DAY_MS, 90 * DAY_MS, 200 * DAY_MS, YEAR_MS].map(stageAt);
+    expect(stages[0]).toBe(1);
+    expect(stages[1]! - 1).toBeLessThan(0.01);
+    expect(stages.at(-1)).toBe(2);
+    expect([...stages].sort((a, b) => a - b)).toEqual(stages);
+    expect(stageAt(YEAR_MS * 9)).toBe(2);
+  });
+
+  it("leaves the first two weeks as they are", () => {
+    for (const kind of OLD) {
+      const now = [0, DAY_MS, MATURE_MS].map((age) => itemShape(kind, 3, age));
+      letAge(false);
+      expect([0, DAY_MS, MATURE_MS].map((age) => itemShape(kind, 3, age))).toEqual(now);
+      letAge(true);
+    }
+  });
+
+  it("begins without a jump and gives sound shapes", () => {
+    const top = (kind: string, age: number) => Math.max(...itemShape(kind, 3, age).positions.filter((_, i) => i % 3 === 1));
+    for (const kind of OLD) {
+      expect(Math.abs(top(kind, MATURE_MS + DAY_MS / 24) - top(kind, MATURE_MS))).toBeLessThan(0.005);
+      for (const age of [90 * DAY_MS, YEAR_MS]) {
+        const { positions, normals, indices } = itemShape(kind, 3, age);
+        expect(positions.every(Number.isFinite) && normals.every(Number.isFinite)).toBe(true);
+        expect(indices.every((at) => at < positions.length / 3)).toBe(true);
+        expect(itemShape(kind, 3, age)).toEqual(itemShape(kind, 3, age));
+      }
+    }
+  });
+
+  it("leaves every other plant as it is", () => {
+    for (const [kind, { grow }] of SPECIES) if (!OLD.includes(kind)) expect(grow.length, kind).toBeLessThan(3);
+  });
+
+  it("can be undone by trimming", () => {
+    const fern: Item = { ...ITEM, kind: "fern", age: YEAR_MS };
+    trimPlant(fern, 0.1);
+    expect(stageAt(looksAge(fern))).toBeCloseTo(0.9, 5);
+  });
+});
+
+describe("creeping moss", () => {
+  beforeEach(() => letAge(true));
+  const stone = (kind: string) => ({ item: { ...ITEM, kind }, shape: itemShape("rock", 5, 0) });
+  const pose = { y: 0, up: [0, 1, 0] as [number, number, number] };
+  const creep = (kind: string, x: number, age: number) => creepOver(stone(kind), pose, [creeperOf(x, 0, 0, age, 1)]);
+
+  it("comes from old moss close by, and grows with its age", () => {
+    expect(creep("rock", 0.4, MATURE_MS)).toBeUndefined();
+    const [early, late] = [creep("rock", 0.4, 60 * DAY_MS)!, creep("rock", 0.4, YEAR_MS)!];
+    const sum = (moss: Float32Array) => moss.reduce((a, b) => a + b, 0);
+    expect(sum(late)).toBeGreaterThan(sum(early));
+    expect(Math.max(...late)).toBeLessThan(0.8);
+  });
+
+  it("does not reach far stones, and leaves ornaments alone", () => {
+    expect(creep("rock", 2, YEAR_MS)).toBeUndefined();
+    expect(creep("ornament", 0.4, YEAR_MS)).toBeUndefined();
+  });
+});

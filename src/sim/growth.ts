@@ -3,6 +3,7 @@ import type { JarState } from "./state";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const MATURE_MS = 14 * DAY_MS;
+export const YEAR_MS = 365 * DAY_MS;
 
 /**
  * How grown a plant is, from 0 when planted to 1 when mature. Growth is
@@ -12,6 +13,27 @@ export function growthAt(ageMs: number): number {
   const t = Math.min(Math.max(ageMs / MATURE_MS, 0), 1);
   return 1 - (1 - t) ** 2.5;
 }
+
+/** Set by the experiment `year`. Until then, a plant stays as it is at two weeks. */
+let ageing = false;
+
+/** Lets mature plants go on ageing. */
+export function letAge(on: boolean): void {
+  ageing = on;
+}
+
+/**
+ * How far along a plant is: from 0 to 1 as it grows up, and on to 2 as it grows
+ * old over the rest of its first year. After that it stays as it is.
+ */
+export function stageAt(ageMs: number): number {
+  if (!ageing || ageMs <= MATURE_MS) return growthAt(ageMs);
+  const t = Math.min((ageMs - MATURE_MS) / (YEAR_MS - MATURE_MS), 1);
+  return 2 - (1 - t) ** 1.8;
+}
+
+/** How old a mature plant has become, from 0 at two weeks to 1 after a year. */
+export const elderAt = (ageMs: number): number => Math.max(stageAt(ageMs) - 1, 0);
 
 /** The age at which a plant is this grown. */
 export function ageAt(growth: number): number {

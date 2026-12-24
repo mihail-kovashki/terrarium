@@ -1,12 +1,16 @@
 import { createRandom, deriveSeed, type Random } from "../random";
 import { clamp, ease, lerp } from "./kit";
-import { mix, ShapeBuilder, type Shape, type Vec3 } from "./shape";
+import { linear, mix, ShapeBuilder, type Shape, type Vec3 } from "./shape";
 
 /** Fronds already up when the fern is planted. They stay the smallest. */
 const FIRST_FRONDS = 5;
 const RACHIS_STEPS = 21;
 /** Where the leaflets start along a frond. Below it the stalk is bare. */
 const STALK = 0.16;
+/** Fronds that an old fern adds at its heart, above the others. */
+const LATE_FRONDS = 7;
+const DRY = { deep: linear("#574a38"), leaf: linear("#8a7655"), fresh: linear("#ab9871") };
+const BARK = linear("#4b3a2a");
 
 export interface FrondColors {
   deep: Vec3;
@@ -39,22 +43,33 @@ interface Habit {
   droop: number;
   /** Above 0 is yellower, below 0 is deeper. */
   tint: number;
+  /** How old it is once mature, from 0 to 1. */
+  elder: number;
+  /** The height of the trunk that an old fern stands on. */
+  trunk: number;
 }
 
-/** A fern: a crown of fronds that come up rolled, one after another, and unroll. */
-export function growFern(seed: number, growth: number, palette: FernPalette): Shape {
+/**
+ * A fern: a crown of fronds that come up rolled, one after another, and unroll.
+ * An old one stands on a short trunk of its own making. Its first fronds dry and
+ * hang down around it, while new ones go on unrolling at the heart.
+ */
+export function growFern(seed: number, growth: number, elder: number, palette: FernPalette): Shape {
   const shape = new ShapeBuilder();
   const random = createRandom(deriveSeed(seed, 0));
   const habit: Habit = {
     fronds: 13 + Math.floor(random() * 3),
     turn: random() * Math.PI * 2,
-    size: lerp(0.92, 1.08, random()) * lerp(0.72, 1, growth),
+    size: lerp(0.92, 1.08, random()) * lerp(0.72, 1, growth) * lerp(1, 1.07, elder),
     upright: lerp(-0.03, 0.14, random()),
     droop: lerp(0.75, 1.1, random()),
     tint: lerp(-0.12, 0.12, random()),
+    elder,
+    trunk: lerp(0.07, 0.17, random()) * elder,
   };
-  addCrown(shape, habit.size * lerp(0.35, 1, growth), palette.earthy);
-  for (let i = 0; i < habit.fronds; i++) {
+  addCrown(shape, habit.size * lerp(0.35, 1, growth), palette.earthy, habit.trunk);
+  if (elder > 0) addTrunk(shape, createRandom(deriveSeed(seed, 900)), habit);
+  for (let i = 0; i < habit.fronds + (elder > 0 ? LATE_FRONDS : 0); i++) {
     // Its colours have a stream of their own, so that ferns of every palette have the same shape.
     const colors = palette.frond(newness(i, habit), createRandom(deriveSeed(seed, 1000 + i)));
     addFrond(shape, createRandom(deriveSeed(seed, i + 1)), i, habit, growth, palette.earthy, colors);
@@ -66,13 +81,13 @@ export function growFern(seed: number, growth: number, palette: FernPalette): Sh
 const newness = (index: number, { fronds }: Habit) => clamp((index - FIRST_FRONDS) / (fronds - FIRST_FRONDS - 1));
 
 /** The low brown mound that the fronds come out of. */
-function addCrown(shape: ShapeBuilder, size: number, earthy: Vec3): void {
+function addCrown(shape: ShapeBuilder, size: number, earthy: Vec3, height: number): void {
   const sides = 8;
-  const top = shape.vertex([0, 0.02 * size, 0], [0, 1, 0], earthy);
+  const top = shape.vertex([0, height + 0.02 * size, 0], [0, 1, 0], earthy);
   for (let i = 0; i < sides; i++) {
     const [x, z] = [Math.cos((i / sides) * Math.PI * 2), Math.sin((i / sides) * Math.PI * 2)];
-    shape.vertex([x * 0.028 * size, 0.012 * size, z * 0.028 * size], [x, 1, z], earthy);
-    shape.vertex([x * 0.045 * size, -0.02, z * 0.045 * size], [x, 0.4, z], earthy);
+    shape.vertex([x * 0.028 * size, height + 0.012 * size, z * 0.028 * size], [x, 1, z], earthy);
+    shape.vertex([x * 0.045 * size, height - 0.02, z * 0.045 * size], [x, 0.4, z], earthy);
   }
   for (let i = 0; i < sides; i++) {
     const inner = top + 1 + i * 2;
@@ -80,6 +95,28 @@ function addCrown(shape: ShapeBuilder, size: number, earthy: Vec3): void {
     shape.triangle(top, next, inner);
     shape.triangle(inner, next, inner + 1);
     shape.triangle(next, next + 1, inner + 1);
+  }
+}
+
+/** A shaggy trunk, ringed by the stumps of fronds that are long gone. */
+function addTrunk(shape: ShapeBuilder, random: Random, { trunk, elder, size }: Habit): void {
+  const [sides, rings] = [9, 7];
+  let below: number[] = [];
+  for (let ring = 0; ring <= rings; ring++) {
+    const up = ring / rings;
+    const row = Array.from({ length: sides }, (_, side) => {
+      const angle = (side / sides + (ring % 2) / sides / 2) * Math.PI * 2;
+      const [x, z] = [Math.cos(angle), Math.sin(angle)];
+      // Wide at the foot, then slim, with every other knob standing out.
+      const wide = size * lerp(0.6, 1, elder) * (0.036 + 0.026 * (1 - up) ** 2) * lerp(0.82, 1.22, random());
+      return shape.vertex([x * wide, lerp(-0.03, trunk, up), z * wide], [x, 0.25, z], mix(BARK, DRY.leaf, random() * 0.45));
+    });
+    below.forEach((corner, i) => {
+      const next = (i + 1) % sides;
+      shape.triangle(corner, row[i]!, below[next]!);
+      shape.triangle(below[next]!, row[i]!, row[next]!);
+    });
+    below = row;
   }
 }
 
@@ -98,23 +135,30 @@ function addFrond(
   habit: Habit,
   growth: number,
   earthy: Vec3,
-  colors: FrondColors,
+  green: FrondColors,
 ): void {
   const vary = (from: number, to: number) => lerp(from, to, random());
   const first = index < FIRST_FRONDS;
   const rank = newness(index, habit);
+  const { elder } = habit;
+  const late = index - habit.fronds;
+  /** How far a first frond has withered. The oldest goes first. */
+  const dry = first ? ease(index * 0.1, 0.45 + index * 0.1, elder) : 0;
+  const colors = dry > 0 ? { deep: mix(green.deep, DRY.deep, dry), leaf: mix(green.leaf, DRY.leaf, dry), fresh: mix(green.fresh, DRY.fresh, dry) } : green;
 
   const born = first ? -0.42 + index * 0.05 + vary(0, 0.05) : lerp(0.02, 0.76, rank) + vary(0, 0.05);
-  const age = clamp((growth - born) / vary(0.5, 0.62));
+  const unfolding = vary(0.5, 0.62);
+  // At a year the last of the late ones is still a rolled-up tip.
+  const age = late < 0 ? clamp((growth - born) / unfolding) : clamp((elder - late * 0.115) / 0.42);
   // Golden angle, so that each new frond comes up in a gap.
   const azimuth = habit.turn + index * 2.4 + vary(-0.35, 0.35);
   const fullLength = first ? vary(0.34, 0.46) : vary(0.58, 0.75);
-  const lean = habit.upright + (first ? vary(0.55, 0.85) : lerp(1.14, 1.48, rank) + vary(-0.12, 0.12));
-  const droop = habit.droop * (first ? vary(0.7, 1.1) : vary(1.2, 1.9));
+  const lean = habit.upright + (first ? vary(0.55, 0.85) : lerp(1.14, 1.48, rank) + vary(-0.12, 0.12)) - 0.26 * elder * (1 - rank) - 0.55 * dry;
+  const droop = habit.droop * (first ? vary(0.7, 1.1) : vary(1.2, 1.9)) * lerp(1, 1.06, elder) * (1 - 0.45 * dry);
   const sway = vary(-0.5, 0.5);
   const roll = vary(-0.35, 0.35);
   const pairs = first ? 12 : 19;
-  const width = vary(0.17, 0.21);
+  const width = vary(0.17, 0.21) * (1 - 0.25 * dry);
   const tint = habit.tint + vary(-0.15, 0.15);
   if (age <= 0) return;
 
@@ -142,7 +186,7 @@ function addFrond(
 
   // Shorter steps towards the tip, where the roll is tightest.
   const place = (step: number) => 1 - (1 - step / RACHIS_STEPS) ** 1.5;
-  const joints = [joint(0, [Math.cos(azimuth) * 0.012 * habit.size, -0.02, Math.sin(azimuth) * 0.012 * habit.size])];
+  const joints = [joint(0, [Math.cos(azimuth) * 0.012 * habit.size, habit.trunk - 0.02, Math.sin(azimuth) * 0.012 * habit.size])];
   for (let step = 1; step <= RACHIS_STEPS; step++) {
     const from = joints[step - 1]!;
     const middle = joint((place(step - 1) + place(step)) / 2, from.at);

@@ -50,8 +50,11 @@ export interface Species {
   turns?: Turning;
   /** What it sounds like when it is put down: a few overlapping brushes, each a leaf or two moving. */
   rustle: { brushes: number; spread: number; frequency: number; fade: number; level: number };
-  /** The plant for a seed, from 0 when planted to 1 when mature. The same numbers always give the same plant. */
-  grow(seed: number, growth: number): Shape;
+  /**
+   * The plant for a seed, from 0 when planted to 1 when mature. The same numbers always give the same plant.
+   * `elder` then runs from 0 to 1 over the rest of its first year. A plant that leaves it out stays as it is.
+   */
+  grow(seed: number, growth: number, elder: number): Shape;
 }
 
 const files = import.meta.glob<{ default: Species }>("./plants/*.ts", { eager: true });
