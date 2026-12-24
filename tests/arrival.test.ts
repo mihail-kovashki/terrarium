@@ -20,9 +20,17 @@ describe("a plant that is put in by hand", () => {
     for (const kind of SPECIES.keys()) {
       const growth = growthAt(arrivalAge(kind));
       expect(growth, kind).toBeGreaterThan(0.4);
-      expect(growth, kind).toBeLessThan(0.7);
+      expect(growth, kind).toBeLessThan(0.8);
     }
     expect(arrivalAge("rock")).toBe(0);
+  });
+
+  it("brings a tree with a trunk, older than a fern", () => {
+    for (const kind of ["maple", "acacia", "pine", "tree-fern"]) {
+      const height = (age: number) => tall(itemShape(kind, 7, age).positions);
+      expect(arrivalAge(kind)).toBeGreaterThan(arrivalAge("fern"));
+      expect(height(arrivalAge(kind)) / height(14 * DAY_MS), kind).toBeGreaterThan(0.75);
+    }
   });
 
   it("has something to show after two days, whatever it is", () => {

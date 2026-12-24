@@ -6,15 +6,20 @@ import { SPECIES } from "./species";
 
 /** Like a plant from a nursery: anybody can see what it is, and most of its growing is still ahead. */
 const LEAVES = 3 * DAY_MS;
+/** Whoever buys a tree gets one with a trunk. Often the whole jar is built around it. */
+const WITH_A_TRUNK = 6 * DAY_MS;
 /** Flowers come in bud, this long before they open. Younger than that they are hard to tell apart. */
 const IN_BUD = 1.4 * DAY_MS;
 
 /** How old a plant is that the player puts in by hand. Stones and wood have no age. */
 export function arrivalAge(kind: ItemKind): number {
   if (!SPECIES.has(kind)) return 0;
+  if (hasTrunk(kind)) return WITH_A_TRUNK;
   const opens = opensAt(kind);
   return opens === undefined ? LEAVES : Math.round(ageAt(opens) - IN_BUD);
 }
+
+const hasTrunk = (kind: ItemKind): boolean => kind === "tree-fern" || SPECIES.get(kind)?.group === "trees";
 
 /** How far a plant that was just put in has settled, from 0 in the hand to 1. Most of it shows in the first moments. */
 export const settledAt = (seconds: number): number => 1 - (1 - Math.min(Math.max(seconds / SETTLES_S, 0), 1)) ** 2.5;

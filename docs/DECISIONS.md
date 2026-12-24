@@ -331,7 +331,7 @@ The plants in a landscape's picture are ten and a half days old, which is 97% of
 
 ## A plant put in by hand is young, and not a sprout
 
-A plant started from nothing and stayed a sprout for all of its first day, so ten minutes of planting looked bare. Behind the switch `nursery` a new plant comes three days old. That is about two thirds of its height, and less than half of its growing. A flower comes in bud, a day and a half before it opens, because the green tufts of younger ones can't be told apart, and because something then opens for whoever comes back on the second or third day.
+A plant started from nothing and stayed a sprout for all of its first day, so ten minutes of planting looked bare. Behind the switch `nursery` a new plant comes three days old. That is about two thirds of its height, and less than half of its growing. A flower comes in bud, a day and a half before it opens, because the green tufts of younger ones can't be told apart, and because something then opens for whoever comes back on the second or third day. A tree comes six days old, with a trunk and about 85 percent of its height, because a jar is often built around it.
 
 In the hand it is still a little folded, and it opens over the first minute and a half, quickest at first. This is only drawn. The jar has the real age from the start, so closing the page in the middle loses nothing, and nobody gains by waiting. Players who asked for less movement see it open at once.
 
