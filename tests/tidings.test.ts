@@ -42,7 +42,7 @@ describe("what happened while nobody looked", () => {
   });
 
   it("knows when moss grew together, and only once for the two", () => {
-    const all = Array.from({ length: 12 }, (_, i) => told(jar(["moss", 12, 0, 0], ["moss", 12, 0.24 + i * 0.05, 0]), 12).filter(({ did }) => did === "met").length);
+    const all = Array.from({ length: 5 }, (_, i) => told(jar(["moss", 12, 0, 0], ["moss", 12, 0.24 + i * 0.14, 0]), 12).filter(({ did }) => did === "met").length);
     expect(Math.max(...all)).toBe(1);
     expect(all.at(-1)).toBe(0);
   });

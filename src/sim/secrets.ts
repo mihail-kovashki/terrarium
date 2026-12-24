@@ -103,3 +103,12 @@ export function shootingStar(now: number, shower: boolean): { part: number; wher
   const part = ((now % every) - chance(span, 1) * (every - STARS.lasts)) / STARS.lasts;
   return part > 0 && part < 1 ? { part, where: [chance(span, 2), chance(span, 3), chance(span, 4)] } : undefined;
 }
+
+/** On one morning in three somebody has been there. New snow then covers the way they came. */
+const CAME = { oneIn: 3, from: 6, to: 11, covers: 1.5 };
+
+/** How clearly the footprints of a morning show, from 0 to 1. `day` counts the days, whatever it starts from. */
+export function footprints(day: number, hour: number): number {
+  if (day % CAME.oneIn !== 0 || !isBetween(hour, CAME.from, CAME.to)) return 0;
+  return climb((CAME.to - hour) / CAME.covers);
+}
