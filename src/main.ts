@@ -665,6 +665,8 @@ const hand = createHand(() => ground.inHand() || arrange.carrying !== undefined,
 /** What was lit up in the last picture. */
 let attention = itemsView.attention;
 let drawn = -Infinity;
+/** When the shadows were last worked out. */
+let shadowed = -Infinity;
 /** Whether the jar may look different from its picture in the corner of the bench. */
 let changedLook = true;
 /** The picture waits until the player has paused for this long. */
@@ -716,6 +718,8 @@ renderer.setAnimationLoop((now) => {
   const spreading = ripple.step(seconds);
   const stirred = look.blows && state.items.some(({ model }) => stirs(model));
   const lively = air.lively || seasons?.lively || look.rains || fish?.out || stirred || (look.blows && plantsIn(state).length > 0);
+  // Shadows stay as they are while only the camera turns or the wind blows. Whatever else moves may throw one.
+  const casting = falling || frame.busy || spreading || acting || noticed || !!fish?.out || !!seasons?.lively || stirred || wanted.some((after) => after < STILL_MS);
   if (lively && awake > 0) wanted.push(fish?.out || stirred ? QUICK_FRAME_MS : look.every);
   if (turning || falling || frame.busy || spreading || acting || noticed) wanted.push(NOW);
   if (now - drawn < Math.min(STILL_MS, ...wanted)) return;
@@ -730,7 +734,11 @@ renderer.setAnimationLoop((now) => {
   handles.follow();
   exactPanel.refresh();
   precise.follow();
+  // Once a second they are worked out anyway, for what nobody announced.
+  renderer.shadowMap.autoUpdate = casting || now - shadowed >= STILL_MS;
+  if (renderer.shadowMap.autoUpdate) shadowed = now;
   renderer.render(scene, orbit.camera);
+  renderer.shadowMap.autoUpdate = true;
   if (acting || frame.busy || turning) changedLook = true;
   else if (bench && changedLook && quiet > PORTRAIT_AFTER_MS && !ground.inHand()) {
     bench.portray(canvas, orbit.camera);
