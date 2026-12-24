@@ -4,6 +4,7 @@ import { swell } from "../shapes/flower";
 import { along, bend, between, clamp, cross, ease, GOLDEN, lathe, lerp, sideOf, subtract, tube, unit } from "../shapes/kit";
 import { linear, mix, noise, ShapeBuilder, type Shape, type Vec3 } from "../shapes/shape";
 import { sheet } from "../shapes/sheet";
+import { seeding } from "../shapes/seedlings";
 import type { Species } from "../species";
 
 export default {
@@ -11,7 +12,7 @@ export default {
   group: "flowers",
   foot: 0.13,
   rustle: { brushes: 5, spread: 0.22, frequency: 2100, fade: 0.042, level: 0.1 },
-  grow: tulip,
+  grow: seeding(tulip, 0.13),
 } satisfies Species;
 
 const DEEP = linear("#4f705c");
