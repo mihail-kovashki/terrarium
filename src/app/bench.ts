@@ -1,0 +1,209 @@
+import { LANDSCAPES, landscapeOf } from "../landscape";
+import type { JarState } from "../sim/state";
+import { ageOf } from "./age";
+import type { GroundTools } from "./groundTools";
+import { START_HERE } from "./moods";
+import { nameOfJar } from "./names";
+import { toolPicture } from "./toolPictures";
+
+interface Options {
+  state: JarState;
+  ground: GroundTools;
+  /** Whether there is anything to do with water. */
+  hasWater: boolean;
+  /** Moves the jar up by some pixels. */
+  raise(pixels: number): void;
+}
+
+const DRAWERS = {
+  plant: "Things to put in the jar",
+  ground: "Shape the ground, pour and paint (S)",
+  water: "Mist, and how high the water stands",
+  time: "The hour, the season and growing ahead",
+} as const;
+type Drawer = keyof typeof DRAWERS;
+
+/** This much at the bottom of the window is free without moving the jar, and it moves by this part of the rest. */
+const FREE = 78;
+const PART = 0.7;
+/** Further up, the rim of the jar would leave the window. */
+const MOST = 150;
+
+const SETTINGS = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7" /><circle cx="12" cy="6" r="2" /><circle cx="8" cy="14" r="2" /></svg>`;
+
+const find = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+
+function make<K extends keyof HTMLElementTagNameMap>(tag: K, id = "", label = ""): HTMLElementTagNameMap[K] {
+  const made = document.createElement(tag);
+  if (id) made.id = id;
+  if (label) made.setAttribute("aria-label", label);
+  return made;
+}
+
+/**
+ * One tray at the bottom with pictures, and drawers for what lies in it. It
+ * makes no controls of its own: it gathers those of the page, which go on
+ * working as they did, so that both ways of showing them can live side by side.
+ */
+export function createBench({ state, ground, hasWater, raise }: Options) {
+  document.body.classList.add("benched");
+  const bench = make("div", "bench", "Tools");
+  // "all" shows the brushes that wait behind three dots in the bar.
+  bench.className = "bar all";
+  bench.setAttribute("role", "toolbar");
+  const tabs = make("div", "bench-drawers", "Drawers");
+  const tray = make("div", "bench-tray");
+  const ends = make("div", "bench-ends", "Steps");
+  for (const group of [tabs, ends]) group.setAttribute("role", "group");
+  bench.append(tabs, tray, ends);
+
+  const pane = (...inside: Element[]) => {
+    const made = make("div");
+    made.className = "pane";
+    made.append(...inside);
+    tray.append(made);
+    return made;
+  };
+  /** Shows a button of the page as one of the real things on the bench. */
+  const pictured = (button: HTMLElement, picture: string): HTMLElement => {
+    button.classList.add("thing");
+    button.insertAdjacentHTML("afterbegin", toolPicture(picture));
+    return button;
+  };
+
+  const oldBar = find("#items").closest<HTMLElement>(".bar")!;
+  const seeAll = find("#more");
+  seeAll.textContent = "See all";
+  // The tray fades at its edge, and would do so to the catalogue as well.
+  bench.append(find("#catalogue"));
+  for (const button of document.querySelectorAll<HTMLElement>("#brushes button")) pictured(button, button.dataset.brush ?? "");
+  const water = find("#water-label");
+  const panes: Record<Drawer, HTMLElement> = {
+    plant: pane(find("#items")),
+    ground: pane(find("#brushes"), pictured(find("#pour-layers"), "stick")),
+    water: pane(pictured(find("#mist"), "mister"), water),
+    time: pane(find("#hour"), find("#season"), find("[aria-label='Jump ahead']"), find("#watch")),
+  };
+  // Beside the tray and not in it, because on a phone it would be out of sight.
+  ends.append(seeAll, find("#undo"), find("#redo"), find("#steps").parentElement!);
+  oldBar.before(bench);
+  oldBar.hidden = true;
+
+  let open: Drawer = "plant";
+  const drawers = (Object.keys(DRAWERS) as Drawer[]).map((name) => {
+    const button = make("button");
+    button.type = "button";
+    button.className = "drawer";
+    button.title = DRAWERS[name];
+    button.innerHTML = toolPicture(name);
+    button.append(name[0]!.toUpperCase() + name.slice(1));
+    button.hidden = name === "water" && !hasWater;
+    button.addEventListener("click", () => {
+      // Opening a drawer takes the first tool out of it, and puts away what was in hand from another.
+      if (name === "ground") ground.shape(true);
+      else ground.shape(false);
+      if (name === "water") ground.mist(true);
+      // Only now, because putting tools away brings the drawer of the last one forward for a moment.
+      open = name;
+      tray.scrollLeft = 0;
+      refresh();
+    });
+    tabs.append(button);
+    return { name, button };
+  });
+  // The brushes stay in sight while layers are poured, and choosing one takes it in hand again.
+  find("#brushes").addEventListener("click", () => {
+    if (!isInHand("#shape-ground")) ground.shape(true);
+  });
+
+  // The jar's own label, in the corner.
+  const jar = find<HTMLDetailsElement>(".jar");
+  const label = jar.querySelector("summary")!;
+  const picture = make("img");
+  picture.alt = "";
+  const [name, age] = [make("strong"), make("span")];
+  const words = make("span");
+  words.append(name, age);
+  label.replaceChildren(picture, words);
+  label.title = "This jar, your other jars and the landscapes";
+  const fresh = find("#new-jar");
+  const few = make("span");
+  few.className = "few";
+  for (const landscape of START_HERE.slice(1, 4)) {
+    const one = make("img");
+    one.src = `landscapes/${landscape}.webp`;
+    one.alt = "";
+    few.append(one);
+  }
+  fresh.replaceChildren(few, "Start a new jar");
+
+  // Everything that is seldom needed.
+  const settings = find<HTMLDetailsElement>(".time");
+  const gear = settings.querySelector("summary")!;
+  gear.innerHTML = SETTINGS;
+  gear.title = document.body.classList.contains("together") ? "Sound, precise tools and keys" : "Sound, precise tools, keys, how fast it grows, and what is still being tried";
+  gear.setAttribute("aria-label", "Settings");
+  const precise = find("#precise");
+  const emptied = precise.parentElement!;
+  const usual = make("div", "", "Settings");
+  usual.setAttribute("role", "group");
+  find("#sound").append("Sound");
+  find("#view-help").append("Keys");
+  usual.append(find("#sound"), precise, find("#view-help"));
+  emptied.remove();
+  const pace = make("h3");
+  pace.textContent = "How fast it grows";
+  find("[aria-label='Speed']").prepend(pace);
+  gear.after(usual);
+
+  // Like any menu, they close when the player turns to something else, and only one is open.
+  window.addEventListener(
+    "pointerdown",
+    ({ target }) => {
+      for (const menu of [jar, settings]) if (!(target instanceof Node && menu.contains(target))) menu.open = false;
+    },
+    { capture: true },
+  );
+
+  const isInHand = (button: string) => find(button).getAttribute("aria-pressed") === "true";
+  const panels = ["#ground", "#layers", "#misting"].map((id) => find(id));
+  /** Moves the jar up as far as the bench and what stands above it need. */
+  const makeRoom = () => {
+    // A picture is taken without the bench, and has its own idea of where the jar should be.
+    if (document.body.matches(".photographing, .shelving")) return;
+    const top = Math.min(...[bench, ...panels].filter((one) => one.offsetHeight > 0).map((one) => one.getBoundingClientRect().top));
+    document.body.style.setProperty("--bench-top", `${Math.round(window.innerHeight - bench.getBoundingClientRect().top)}px`);
+    raise(Math.min(Math.max(window.innerHeight - top - FREE, 0) * PART, MOST));
+  };
+  const sized = new ResizeObserver(makeRoom);
+  for (const one of [bench, ...panels]) sized.observe(one);
+  window.addEventListener("resize", makeRoom);
+  // Back from taking a picture or from the shelf.
+  new MutationObserver(makeRoom).observe(document.body, { attributeFilter: ["class"] });
+
+  function refresh() {
+    // Keys and other tools can take something in hand as well, and the drawers follow.
+    if (isInHand("#mist")) open = "water";
+    else if (ground.inHand()) open = "ground";
+    else if (open === "ground") open = "plant";
+    seeAll.hidden = open !== "plant";
+    bench.dataset.brushing = String(isInHand("#shape-ground"));
+    for (const { name, button } of drawers) {
+      button.setAttribute("aria-pressed", String(name === open));
+      panes[name].hidden = name !== open;
+    }
+    const landscape = LANDSCAPES.has(state.landscape) ? state.landscape : START_HERE[0]!;
+    const shown = `landscapes/${landscape}.webp`;
+    if (picture.getAttribute("src") !== shown) picture.src = shown;
+    show(name, nameOfJar(state.seed) || landscapeOf(state.landscape).label);
+    show(age, ageOf(state));
+  }
+  refresh();
+
+  return { refresh };
+}
+
+/** Writing the same words again would still make the browser lay out the page. */
+function show(element: HTMLElement, text: string) {
+  if (element.textContent !== text) element.textContent = text;
+}

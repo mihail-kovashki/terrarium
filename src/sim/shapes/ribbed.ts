@@ -1,7 +1,7 @@
 import { createRandom, deriveSeed } from "../random";
 import { add, along, between, blade, clamp, cross, dot, ease, lathe, lerp, scale, sideOf, subtract, unit } from "./kit";
 import { skin } from "./flesh";
-import { mix, type ShapeBuilder, type Vec3 } from "./shape";
+import { linear, mix, type ShapeBuilder, type Vec3 } from "./shape";
 
 /** Cactus stems: ribs with a row of spines along each crest. */
 export interface Ribbed {
@@ -18,6 +18,8 @@ export interface Ribbed {
   young: Vec3;
   /** How far the young colour reaches down from the tip. */
   fresh: number;
+  /** How far up from the ground its skin has turned to cork. */
+  cork?: number;
   spines: {
     /** Between two bunches along a rib. */
     apart: number;
@@ -29,6 +31,8 @@ export interface Ribbed {
     newest: Vec3;
   };
 }
+
+const CORK = linear("#8d7a60");
 
 /** A stem that grows at its tip. Bunches of spines are made there and stay with the skin around them as it moves down. */
 export function ribbed(shape: ShapeBuilder, seed: number, r: Ribbed): void {
@@ -60,7 +64,10 @@ export function ribbed(shape: ShapeBuilder, seed: number, r: Ribbed): void {
     const base = mix(r.crest, r.valley, valleyAt(s, corners));
     const lit = mix(base, r.young, 0.8 * (1 - ease(0, r.fresh, down[i]!)));
     // Old skin near the ground is duller.
-    return mix(lit, r.valley, 0.6 * ease(total * 0.7, total, down[i]!));
+    const old = mix(lit, r.valley, 0.6 * ease(total * 0.7, total, down[i]!));
+    if (!r.cork) return old;
+    const [, y] = rings[i]![s % rings[i]!.length]!;
+    return mix(old, mix(CORK, r.valley, 0.55 * valleyAt(s, corners)), 0.9 * (1 - ease(r.cork * 0.35, r.cork, y)));
   });
 
   for (let rib = 0; rib < ribs; rib++) {

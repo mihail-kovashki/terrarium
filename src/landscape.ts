@@ -85,6 +85,8 @@ export interface Landscape {
   specks?: { color: string; count: number; size: number; from: number; to: number; glow?: number; /** How fast they rise, or fall when negative, in jar units a second. */ moves?: number; sways?: number };
   /** What can be heard there. One or two are enough, and many places are best left silent. */
   sounds?: readonly PlaceSound[];
+  /** Under a roof of rock, or in a room. Sounds come back from the walls, and little is heard of what lives outside. */
+  indoors?: "cave" | "room";
   /** What comes first in the bar: plants by kind, and models by family, such as "rock-river". */
   first: readonly string[];
   /** Layers of sand that a new jar starts with, while that is being tried. */

@@ -22,13 +22,14 @@ const CREAM = linear("#f3ecd6");
 const WHITE = linear("#faf6ea");
 const POLLEN = linear("#e2c46c");
 
-function saguaro(seed: number, growth: number): Shape {
+/** An old one is taller, corky at its foot, and has one more arm. */
+function saguaro(seed: number, growth: number, elder: number): Shape {
   const shape = new ShapeBuilder();
   const random = createRandom(deriveSeed(seed, 0));
   const full = between(random, 0.68, 0.86);
   const thick = between(random, 0.052, 0.064);
-  const height = full * lerp(0.24, 1, growth);
-  const radius = thick * lerp(0.62, 1, growth);
+  const height = full * lerp(0.24, 1, growth) * lerp(1, 1.2, elder);
+  const radius = thick * lerp(0.62, 1, growth) * lerp(1, 1.2, elder);
   const lean: Vec3 = [between(random, -0.05, 0.05), 1, between(random, -0.05, 0.05)];
   const crest = mix(CREST, GREYER, random());
   const look: Omit<Ribbed, "spine" | "ribs"> = {
@@ -38,6 +39,7 @@ function saguaro(seed: number, growth: number): Shape {
     crest,
     young: YOUNG,
     fresh: 0.07,
+    ...(elder > 0 && { cork: 0.24 * elder }),
     spines: { apart: 0.041, each: 3, length: 0.024, width: 0.0013, color: STRAW, newest: PALE },
   };
   const arms = 1 + Math.floor(random() * 3);
@@ -55,23 +57,24 @@ function saguaro(seed: number, growth: number): Shape {
     });
     tips.push({ at: trunk(height + 0.03), size: radius });
 
-    for (let i = 0; i < arms; i++) {
+    for (let i = 0; i < arms + (elder > 0 ? 1 : 0); i++) {
       const own = createRandom(deriveSeed(seed, i + 10));
       const from = full * between(own, 0.34, 0.5);
       // An arm comes out of a trunk that is already well above it.
       const born = 0.3 + i * 0.1 + own() * 0.06;
-      const age = ease(born, born + 0.85, growth);
+      const late = i === arms;
+      const age = late ? 0.7 * ease(0.1, 1, elder) : ease(born, born + 0.85, growth);
       const longest = Math.min(full * between(own, 0.5, 0.82), full * 1.02 - from + REACH);
       const heading = turn + i * GOLDEN + between(own, -0.3, 0.3);
-      const arm = thick * between(own, 0.64, 0.76) * ease(0, 0.35, age);
-      const length = longest * age;
+      const arm = thick * between(own, 0.64, 0.76) * ease(0, 0.35, age) * lerp(1, 1.18, elder);
+      const length = longest * age * lerp(1, 1.22, elder);
       if (length < 0.004) continue;
       const path = elbow(trunk(from), heading, thick * 0.6, own);
       ribbed(shape, deriveSeed(seed, i + 20), { ...look, ribs: 8, spine: column(path, length, () => arm, 10, 1.4) });
       tips.push({ at: path(length), size: arm });
     }
 
-    tips.forEach(({ at, size }, tip) => addFlowers(shape, createRandom(deriveSeed(seed, tip + 30)), at, size, growth));
+    tips.forEach(({ at, size }, tip) => addFlowers(shape, createRandom(deriveSeed(seed, tip + 30)), at, size, growth, elder));
   });
   return shape.build();
 }
@@ -94,12 +97,13 @@ function elbow(from: Vec3, heading: number, start: number, random: Random): (dis
 }
 
 /** A few waxy white flowers around the crown of each stem. */
-function addFlowers(shape: ShapeBuilder, random: Random, top: Vec3, radius: number, growth: number): void {
-  const count = 2 + Math.floor(random() * 3);
+function addFlowers(shape: ShapeBuilder, random: Random, top: Vec3, radius: number, growth: number, elder: number): void {
+  const usual = 2 + Math.floor(random() * 3);
+  const count = usual + (elder > 0 ? 3 : 0);
   const turn = random() * Math.PI * 2;
   for (let i = 0; i < count; i++) {
     const born = 0.62 + random() * 0.2;
-    const age = ease(born, born + 0.18, growth);
+    const age = i < usual ? ease(born, born + 0.18, growth) : ease(born - 0.3, born + 0.1, elder);
     const size = between(random, 0.03, 0.037);
     const wide = between(random, 0.7, 1);
     if (age <= 0) continue;

@@ -21,12 +21,13 @@ const RUST = linear("#c98f5c");
 const PALE = linear("#f1e2b2");
 const FLOWERS = [["#dcae55", "#ecd488"], ["#cf7458", "#e5a585"], ["#c9798a", "#e2b0b4"]].map((pair) => pair.map(linear));
 
-function barrel(seed: number, growth: number): Shape {
+/** An old one is a tall barrel with a corky foot and a full ring of flowers. */
+function barrel(seed: number, growth: number, elder: number): Shape {
   const shape = new ShapeBuilder();
   const random = createRandom(deriveSeed(seed, 0));
-  const radius = between(random, 0.155, 0.21) * lerp(0.36, 1, growth);
+  const radius = between(random, 0.155, 0.21) * lerp(0.36, 1, growth) * lerp(1, 1.08, elder);
   // It starts as a ball and slowly grows into a barrel.
-  const tall = radius * lerp(1.65, between(random, 1.7, 2.6), growth);
+  const tall = radius * lerp(1.65, between(random, 1.7, 2.6), growth) * lerp(1, 1.3, elder);
   const lean: Vec3 = [between(random, -0.06, 0.06), 1, between(random, -0.06, 0.06)];
   const hue = random();
   const spineColor = mix(STRAW, RUST, random() ** 2 * 0.8);
@@ -51,20 +52,24 @@ function barrel(seed: number, growth: number): Shape {
       crest: mix(CREST, BLUER, hue),
       young: WOOL,
       fresh: radius * 0.5,
+      ...(elder > 0 && { cork: tall * 0.42 * elder }),
       spines: { apart: 0.036, each: 6, length: 0.046, width: 0.0017, color: spineColor, newest: PALE },
     });
 
     const flowers = 4 + Math.floor(random() * 5);
     const turn = random() * Math.PI * 2;
-    for (let i = 0; i < flowers; i++) {
+    // The late ones stand in a second ring, outside the first.
+    for (let i = 0; i < flowers + (elder > 0 ? LATE_FLOWERS : 0); i++) {
       const own = createRandom(deriveSeed(seed, i + 10));
       const born = 0.6 + own() * 0.2;
-      const age = ease(born, born + 0.2, growth);
+      const late = i >= flowers;
+      const age = late ? ease(born - 0.5, born, elder) : ease(born, born + 0.2, growth);
       if (age <= 0) continue;
-      const around = turn + ((i + between(own, -0.2, 0.2)) / flowers) * Math.PI * 2;
+      const around = turn + ((i + between(own, -0.2, 0.2)) / (late ? LATE_FLOWERS : flowers)) * Math.PI * 2;
       const [c, s] = [Math.cos(around), Math.sin(around)];
-      const [x, z] = [radius * 0.36 * c, radius * 0.36 * s];
-      const y = tall * 0.955;
+      const wide = radius * (late ? 0.56 : 0.36);
+      const [x, z] = [wide * c, wide * s];
+      const y = tall * (late ? 0.9 : 0.955);
       cactusFlower(shape, own, [x + lean[0] * y, y, z + lean[2] * y], [c * 0.45, 1, s * 0.45], {
         petals: 12,
         size: between(own, 0.044, 0.054) * age,
@@ -79,3 +84,4 @@ function barrel(seed: number, growth: number): Shape {
 }
 
 const ROWS = 13;
+const LATE_FLOWERS = 8;

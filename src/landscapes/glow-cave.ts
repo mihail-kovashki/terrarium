@@ -32,6 +32,7 @@ export default {
   },
   water: { level: 0.3, shallow: "#2f6f78", deep: "#0b2a36", clear: 0.2 },
   sounds: ["drips"],
+  indoors: "cave",
   first: ["glowcap", "moss", "fern", "lichen", "rock-limestone", "rock-river"],
   sample: [
     ["rock-limestone-tall", -0.56, -0.46, 1.6],
