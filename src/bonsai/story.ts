@@ -82,7 +82,7 @@ export function createStory(pictures: Pictures, look: () => void) {
       row.scrollLeft = 0;
       told[0]!.button.focus({ preventScroll: true });
       pictures.take(
-        told.map(({ moment, canvas }) => ({ canvas, shows: { kind: bonsai.kind, seed: bonsai.seed, deeds: bonsai.deeds.slice(0, moment.deeds), age: moment.age } })),
+        told.map(({ moment, canvas }) => ({ canvas, shows: { kind: bonsai.kind, seed: bonsai.seed, id: bonsai.id, deeds: bonsai.deeds.slice(0, moment.deeds), age: moment.age } })),
         () => (save.disabled = false),
       );
     },
