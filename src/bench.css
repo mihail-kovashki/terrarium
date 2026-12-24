@@ -247,11 +247,15 @@
   display: none;
 }
 
-.benched .jar summary img {
+.benched .jar summary :is(img, canvas) {
   width: 46px;
   height: 46px;
   border-radius: 12px;
   object-fit: cover;
+}
+
+.benched .jar summary :is(img, canvas)[hidden] {
+  display: none;
 }
 
 .benched .jar summary > span {

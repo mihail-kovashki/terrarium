@@ -606,6 +606,10 @@ const SETTLE_MS = 6000;
 const FISH_FRAME_MS = 32;
 let touched = performance.now();
 let drawn = -Infinity;
+/** Whether the jar may look different from its picture in the corner of the bench. */
+let changedLook = true;
+/** The picture waits until the player has paused for this long. */
+const PORTRAIT_AFTER_MS = 1000;
 for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "keydown", "click", "resize", "focus"]) {
   window.addEventListener(type, () => void (touched = performance.now()), { capture: true, passive: true });
 }
@@ -660,6 +664,11 @@ renderer.setAnimationLoop((now) => {
   exactPanel.refresh();
   precise.follow();
   renderer.render(scene, orbit.camera);
+  if (quiet <= PORTRAIT_AFTER_MS || frame.busy || turning) changedLook = true;
+  else if (bench && changedLook && !ground.inHand()) {
+    bench.portray(canvas, orbit.camera);
+    changedLook = false;
+  }
 });
 
 if (import.meta.env.DEV) {
