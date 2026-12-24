@@ -116,7 +116,7 @@
   bottom: calc(100% + 10px);
   left: 50%;
   translate: -50% 0;
-  width: min(780px, calc(100vw - 24px));
+  width: min(880px, calc(100vw - 24px));
   background: #f6f3ea;
 }
 

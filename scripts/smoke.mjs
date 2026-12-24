@@ -86,7 +86,7 @@ try {
   await open("?try=bench");
   for (const drawer of ["Ground", "Time", "Plant"]) {
     await page.locator(".drawer", { hasText: drawer }).click({ timeout: 5_000 });
-    const shown = await page.evaluate(() => [...document.querySelectorAll("#bench .pane")].filter((pane) => pane.querySelector("button")?.offsetWidth > 0).length);
+    const shown = await page.evaluate(() => [...document.querySelectorAll("#bench .pane")].filter((pane) => pane.offsetWidth > 0).length);
     check(`the bench opens its drawer ${drawer}`, shown === 1);
   }
   await page.locator("#more").click({ timeout: 5_000 });
