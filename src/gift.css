@@ -122,7 +122,7 @@ body.wrapped > :not(#scene, .gift, .gift-note, #trouble) {
 }
 
 .gift-note button,
-#giving button {
+#giving div button {
   padding: 8px 16px;
   border: 0;
   border-radius: 999px;
@@ -147,31 +147,8 @@ body.wrapped > :not(#scene, .gift, .gift-note, #trouble) {
   background: #3a322433;
 }
 
-#giving #giving-close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  display: grid;
-  padding: 9px;
-  background: none;
-}
-
-#giving #giving-close:hover {
-  background: #e4e8d6;
-}
-
-#giving-close svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-
 #giving h2 {
-  padding-right: 32px;
-  margin: 0 0 6px;
+  margin: 0 40px 6px 0;
   font-size: 18px;
   font-weight: 600;
 }

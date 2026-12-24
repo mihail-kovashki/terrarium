@@ -537,6 +537,29 @@
   content: "More";
 }
 
+/* It may come over the jar's name when there is no other room, so nothing shines through. */
+.benched #handles {
+  background: #f6f3ea;
+  max-width: 348px;
+}
+
+/* What waits behind More is a second row of the same buttons. */
+.benched #further {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.benched #handles #further button {
+  flex-direction: column;
+  gap: 3px;
+  height: auto;
+  min-width: 52px;
+  padding: 7px 8px 6px;
+  border-radius: 15px;
+  font-size: 12px;
+}
+
 /* Choosing a landscape: the pictures come first, and everything else is one line above them. */
 .benched #chooser header {
   display: flex;
@@ -788,6 +811,12 @@
 
 /* A phone held sideways: one row, so that the jar keeps most of the height. */
 @media (max-height: 480px) {
+  /* Three sliders still fit between the top and the tray. */
+  #amounts {
+    gap: 0 12px;
+    margin: 4px 10px 0;
+  }
+
   #bench {
     display: flex;
     bottom: max(6px, env(safe-area-inset-bottom));

@@ -79,7 +79,7 @@ With the switch `film` on, Film stands beside Save. It makes a silent clip that 
 
 ## Things in the jar
 
-The bar above a chosen thing has turn, tilt, bury or lift, size and trim. Drag a button, or click it for sliders. Tilting follows the screen: to the right tips it to the right, and down tips it towards you. "Let it rest" in the numbers panel undoes tilting and lifting.
+The bar above a chosen thing has turn, size, trim and remove, and behind More a second row: tilt or bury, moss for what is no plant, another shape and copy. Drag a button, or click it for sliders. Tilting follows the screen: to the right tips it to the right, and down tips it towards you. Burying and lifting has a slider beside those for tilting, and Page Up and Page Down. "Let it rest" in the numbers panel undoes tilting and lifting.
 
 Moss grows over rocks and wood as far as its slider says: first on top and in the hollows, then down the sides.
 
