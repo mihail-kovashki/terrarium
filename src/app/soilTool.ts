@@ -75,6 +75,10 @@ const DONE: Record<Exclude<Brush["name"], ByHand>, string> = {
   sweep: "Swept",
 };
 
+/** A press that misses the ground by up to so many pixels was still meant for it, or the jar would turn away under the tool. */
+const NEARLY = [8, 16, 24] as const;
+const AROUND = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)] as const);
+
 /** Stands for the keyboard among the pointers. */
 const KEYS = -1;
 
@@ -151,6 +155,18 @@ export function createSoilTool(options: Options) {
 
   const find = (event: PointerEvent, offset?: readonly [number, number]) =>
     pick(event, offset).intersectObject(view.mesh)[0];
+  /** The ground right under a press, or else the nearest beside it. */
+  const findNear = (event: PointerEvent) => {
+    const hit = find(event);
+    if (hit) return hit;
+    for (const far of NEARLY) {
+      for (const [right, down] of AROUND) {
+        const beside = find(event, [right * far, down * far]);
+        if (beside) return beside;
+      }
+    }
+    return undefined;
+  };
   /** Where the spoon or the rake is. The spoon digs right under a finger and rises from there, and the rake is always held above it. */
   const findTool = (event: PointerEvent) =>
     find(event, heldAbove(event, brush === RAKING ? undefined : Math.hypot(event.clientX - from.x, event.clientY - from.y)));
@@ -321,13 +337,13 @@ export function createSoilTool(options: Options) {
       const name = brushFor(event);
       if (!name) {
         from = { x: event.clientX, y: event.clientY };
-        const spot = (findTool(event) ?? find(event))?.point;
+        const spot = (findTool(event) ?? findNear(event))?.point;
         if (!spot) return false;
         spooning = event.pointerId;
         tool().press({ x: spot.x, z: spot.z });
         return true;
       }
-      const hit = find(event);
+      const hit = findNear(event);
       if (!hit) return false;
       const { x, z } = hit.point;
       stroke = {

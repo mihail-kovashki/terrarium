@@ -218,6 +218,12 @@ textarea {
   flex-wrap: wrap;
   justify-content: center;
   border-radius: 21px;
+  transition: opacity 0.25s;
+}
+
+/* What it covers is just what one looks at. */
+#handles.faint {
+  opacity: 0.22;
 }
 
 #amounts {

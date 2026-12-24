@@ -1,4 +1,4 @@
-import { beyond, passed, type Deed, type Limb } from "../sim/bonsai/tree";
+import { beyond, collarOf, passed, type Deed, type Limb } from "../sim/bonsai/tree";
 import { DAY_MS } from "../sim/growth";
 import type { SeasonName } from "../sim/season";
 import type { Spot } from "./treeView";
@@ -16,7 +16,9 @@ function agesWords(days: number): string {
 export function whatGoes(limbs: readonly Limb[], { limb, from }: Spot, now: number): string {
   const twigs = beyond(limbs, limb, from).size;
   const grown = `${agesWords((now - passed(limbs[limb]!, from)) / DAY_MS)} of growth`;
-  return twigs === 0 ? grown : `${grown}, with ${count(twigs, "twig")}`;
+  const what = twigs === 0 ? grown : `${grown}, with ${count(twigs, "twig")}`;
+  const { order, length, name } = limbs[limb]!;
+  return order === 1 && length > 0.1 && from < collarOf(limbs[limb]!) && BRANCH.test(name) ? `The whole branch, for good: ${what[0]!.toLowerCase()}${what.slice(1)}` : what;
 }
 
 /** A trunk is called "0", or "0~1a" after it was cut and grew on. */

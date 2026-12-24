@@ -234,6 +234,51 @@ export function putBack(whole: BonsaiShape, part: BonsaiShape, first: number): B
   };
 }
 
+/** A tree as it stood before it was bent. */
+export interface Still {
+  positions: Float32Array;
+  normals: Float32Array;
+  starts: Uint32Array;
+  paths: Vec3[][];
+}
+export const stillOf = ({ positions, normals, starts }: BonsaiShape, limbs: readonly Limb[]): Still => ({
+  positions: positions.slice(),
+  normals: normals.slice(),
+  starts: starts.slice(),
+  paths: limbs.map(({ path }) => path),
+});
+
+/**
+ * Moves the limbs from `first` up to `end` to where they are now, each in one piece, instead of drawing them again.
+ * That is many times quicker and nearly the same, so it serves for as long as a hand bends what they stand on.
+ */
+export function carryAlong(whole: BonsaiShape, still: Still, limbs: readonly Limb[], first: number, end: number): void {
+  for (let i = first; i < end; i++) {
+    const [was, is] = [still.paths[i]!, limbs[i]!.path];
+    const [foot, to] = [was[0]!, is[0]!];
+    // The smallest turn that brings the one way onto the other: around `x, y, z`, with `c` as its cosine.
+    const [a, b] = [unit(subtract(was.at(-1)!, foot)), unit(subtract(is.at(-1)!, to))];
+    const [x, y, z] = cross(a, b);
+    const c = dot(a, b);
+    const k = 1 / Math.max(1 + c, 1e-6);
+    const [xx, xy, xz] = [c + x * x * k, x * y * k - z, x * z * k + y];
+    const [yx, yy, yz] = [x * y * k + z, c + y * y * k, y * z * k - x];
+    const [zx, zy, zz] = [x * z * k - y, y * z * k + x, c + z * z * k];
+    const [from, until, at] = [still.starts[i * 2]! * 3, still.starts[(i + 1) * 2]! * 3, whole.starts[i * 2]! * 3];
+    const { positions: p, normals: n } = whole;
+    for (let v = from, w = at; v < until; v += 3, w += 3) {
+      const [px, py, pz] = [still.positions[v]! - foot[0], still.positions[v + 1]! - foot[1], still.positions[v + 2]! - foot[2]];
+      p[w] = to[0] + xx * px + xy * py + xz * pz;
+      p[w + 1] = to[1] + yx * px + yy * py + yz * pz;
+      p[w + 2] = to[2] + zx * px + zy * py + zz * pz;
+      const [nx, ny, nz] = [still.normals[v]!, still.normals[v + 1]!, still.normals[v + 2]!];
+      n[w] = xx * nx + xy * ny + xz * nz;
+      n[w + 1] = yx * nx + yy * ny + yz * nz;
+      n[w + 2] = zx * nx + zy * ny + zz * nz;
+    }
+  }
+}
+
 function crownOf(limbs: readonly Limb[]): Crown {
   const tips = limbs.filter(({ order }) => order > 0).map(({ path }) => path.at(-1)!);
   if (tips.length === 0) return { at: limbs[0]!.path.at(-1)!, high: 0.1, wide: 0.1 };

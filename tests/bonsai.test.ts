@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { askOf, firstBonsai } from "../src/sim/bonsai/first";
 import { addCut, hasOwn, newBonsai, readBonsai, takeBack, writeBonsai } from "../src/sim/bonsai/keep";
-import { bonsaiShape, putBack, type BonsaiShape } from "../src/sim/bonsai/shape";
+import { bonsaiShape, carryAlong, putBack, stillOf, type BonsaiShape } from "../src/sim/bonsai/shape";
 import { dayOf, momentsOf } from "../src/sim/bonsai/story";
 import { bendTowards } from "../src/bonsai/bend";
 import { fallen, hangs } from "../src/bonsai/year";
-import { deedWords } from "../src/bonsai/words";
-import { beyond, growLimbs, LEAST_TRUNK, pointAt, radiusAt, STARTS_AT, STEP, WIRE_STAYS, type Deed, type Limb } from "../src/sim/bonsai/tree";
+import { deedWords, whatGoes } from "../src/bonsai/words";
+import { beyond, growLimbs, LEAST_TRUNK, pointAt, radiusAt, STARTS_AT, STEP, WIRE_STAYS, wholeUpTo, type Deed, type Limb } from "../src/sim/bonsai/tree";
 import { newsBetween } from "../src/bonsai/news";
 import { sproutsAfter } from "../src/sim/bonsai/sprout";
 import { TREE_KINDS, type TreeKind } from "../src/sim/bonsai/kinds";
@@ -162,6 +162,42 @@ describe("a bonsai", () => {
     expect(same(putBack(bare(), some, first), all)).toEqual([]);
     expect(same(putBack(putBack(bare(), some, first), some, first), all)).toEqual([]);
     expect(same(putBack(putBack(bare(), some, first), again, first), bare())).toEqual([]);
+  });
+
+  it("carries along what stands on a trunk that bends, hardly anywhere else than it belongs", () => {
+    const bent = growLimbs(SEED, [{ do: "wire", at: NOW, limb: "0", turn: 0.4, rise: -0.1 }], NOW, "0");
+    const shape = bonsaiShape(young, SEED, NOW);
+    const still = stillOf(shape, young);
+    const quick = putBack(shape, bonsaiShape(bent.slice(0, 1), SEED, NOW, 0, shape.crown), 0);
+    carryAlong(quick, still, bent, 1, bent.length);
+    const exact = bonsaiShape(bent, SEED, NOW, 0, shape.crown);
+    const off: number[] = [];
+    let moved = 0;
+    bent.forEach((_, i) => {
+      const [a, b] = [quick.starts[i * 2]! * 3, exact.starts[i * 2]! * 3];
+      const size = quick.starts[i * 2 + 2]! * 3 - a;
+      // Now and then, a leaf more or less finds room on a limb.
+      if (size !== exact.starts[i * 2 + 2]! * 3 - b) return;
+      for (let v = 0; v < size; v += 3) {
+        const far = (one: Float32Array, at: number, other: Float32Array, to: number) => Math.hypot(one[at]! - other[to]!, one[at + 1]! - other[to + 1]!, one[at + 2]! - other[to + 2]!);
+        off.push(far(quick.positions, a + v, exact.positions, b + v));
+        moved = Math.max(moved, far(exact.positions, b + v, still.positions, still.starts[i * 2]! * 3 + v));
+      }
+    });
+    off.sort((a, b) => a - b);
+    expect(off.length).toBeGreaterThan(exact.owner.length * 0.9);
+    expect(moved).toBeGreaterThan(0.1);
+    expect(off[Math.floor(off.length * 0.95)]).toBeLessThan(0.01);
+  });
+
+  it("takes a whole branch where one cuts close to the bark, and says so before", () => {
+    const [trunk, i] = [young[branch.parent]!, young.indexOf(branch)];
+    const close = wholeUpTo(branch, trunk, NOW);
+    // What one sees of a branch begins at the bark of the trunk.
+    expect(close).toBeGreaterThan(radiusAt(trunk, branch.foot, NOW));
+    expect(close).toBeLessThan(branch.length / 2);
+    expect(whatGoes(young, { limb: i, from: 0.01 }, NOW)).toMatch(/^The whole branch, for good: /);
+    expect(whatGoes(young, { limb: i, from: close + 0.05 }, NOW)).not.toMatch(/whole/);
   });
 
   it("follows the hand slowly, thick wood slower than thin, and never away from it", () => {

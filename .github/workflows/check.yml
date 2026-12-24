@@ -19,10 +19,13 @@ concurrency:
   group: check-${{ inputs.commit || github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+# Nothing here takes longer than five minutes. A job that reaches its limit counts as stopped by hand, which also stops the queue.
+# A step that does counts as failed, and the queue goes on. So the steps that could wait for something for ever have a lower limit of their own.
 jobs:
   # Looks at which files change, compared to main. Documents need no tests, and a landscape is only a list of settings, so one browser is enough for it.
   what:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       code: ${{ steps.files.outputs.code }}
       engines: ${{ steps.files.outputs.engines }}
@@ -44,6 +47,7 @@ jobs:
     needs: what
     if: needs.what.outputs.code
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       matrix:
         # The oldest version we promise works, and a current one.
@@ -62,6 +66,7 @@ jobs:
       - run: npm install
       - run: npm run types
       - run: npm test -- --exclude 'tests/plants*'
+        timeout-minutes: 8
       - run: npm run build
 
   # Growing every plant many times takes as long as all other tests together.
@@ -69,6 +74,7 @@ jobs:
     needs: what
     if: needs.what.outputs.code
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -79,12 +85,14 @@ jobs:
           cache: npm
       - run: npm install
       - run: npm test -- tests/plants
+        timeout-minutes: 8
 
   # Plays the built game for a moment, in the Chrome that is already on this machine. Without a graphics card one page keeps it busy.
   smoke:
     needs: what
     if: needs.what.outputs.code
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -101,12 +109,14 @@ jobs:
       - run: npm run build
       - run: npm install --no-save --no-package-lock playwright-core@1
       - run: npm run smoke -- chromium ${{ matrix.part }}
+        timeout-minutes: 8
 
   # The same moment of play in the engines of Firefox and Safari. Real Safari on a Mac can still differ.
   engines:
     needs: what
     if: needs.what.outputs.engines
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -137,3 +147,4 @@ jobs:
           }
           timeout 100 npx playwright install ${{ matrix.engine }} || timeout 240 npx playwright install ${{ matrix.engine }}
       - run: xvfb-run -a npm run smoke -- ${{ matrix.engine }}
+        timeout-minutes: 8

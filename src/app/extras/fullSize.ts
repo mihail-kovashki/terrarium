@@ -20,7 +20,7 @@ interface Options {
   arrange: ArrangeTool;
 }
 
-/** While a young plant is in the hand, it shows faintly beside itself, full-grown. */
+/** While a young plant is in the hand or its size is being changed, it shows faintly around itself, full-grown. One that is cut to a shape stays in it. */
 export function createFullSize({ scene, items, arrange }: Options): Extra {
   const view = createFullSizeView();
   scene.add(view.group);
@@ -30,9 +30,9 @@ export function createFullSize({ scene, items, arrange }: Options): Extra {
 
   return {
     step({ seconds, watching }) {
-      const id = watching ? undefined : arrange.handled?.id;
+      const id = watching ? undefined : (arrange.handled?.id ?? arrange.resizing);
       const item = id === undefined ? undefined : items.drawn.find((one) => one.id === id);
-      if (item && isPlant(item.kind) && growthAt(looksAge(item)) < NEARLY) {
+      if (item && !item.cut && isPlant(item.kind) && growthAt(looksAge(item)) < NEARLY) {
         if (id !== held) {
           held = id;
           waited = 0;
