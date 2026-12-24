@@ -1,13 +1,16 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { landscapeOf, waterOf, type Landscape } from "../landscape";
-import { rocksIn } from "../sim/items";
+import { plantsIn, rocksIn } from "../sim/items";
+import { soilHeight } from "../sim/soil";
 import type { JarState } from "../sim/state";
 import { standingWater } from "../sim/water";
 import { createAir } from "./air";
 import { createCarpetView } from "./carpet";
 import { createCutout } from "./cutout";
+import { atHour, type Daylight } from "./daylight";
 import { dewUniforms } from "./dew";
+import { createFireflies } from "./fireflies";
 import { createGlass, setRain, stepRain } from "./glass";
 import { ItemsView } from "./items";
 import { createLamps } from "./lamps";
@@ -28,6 +31,22 @@ export const AWAY = 16;
 /** Milliseconds of work before the page gets a turn. */
 const WORK = 8;
 
+/** Something that glows in a picture: where it is, from 0 to 1 across and down, and how. */
+export interface Glow {
+  x: number;
+  y: number;
+  /** As in a style sheet. Fireflies all have the same. */
+  color: string;
+  strength: number;
+}
+/** A jar in the light of an hour, with what glows in it. */
+export interface LitPicture {
+  picture: HTMLCanvasElement;
+  lamps: Glow[];
+  /** Fireflies are not in the picture, so that they can come and go. */
+  flies: Glow[];
+}
+
 /**
  * Draws whole jars by themselves, with nothing behind them. It uses the same
  * renderer as the game and dresses everything that jars share, such as the
@@ -36,8 +55,10 @@ const WORK = 8;
 export function createPortraits(renderer: THREE.WebGLRenderer) {
   let stage: Stage | undefined;
   const cutout = createCutout(renderer);
+  /** Whether the room around the last jar was that of another hour. */
+  let tinted = false;
 
-  return {
+  const portraits = {
     /**
      * Every model in the jar has to be loaded before, and its glass. A full jar
      * is a lot of work, so the page gets a turn again and again. Once `wanted`
@@ -45,6 +66,11 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
      * `look` is its landscape in another light.
      */
     async draw(state: JarState, wanted: () => boolean, scale = SCALE, look: Landscape = landscapeOf(state.landscape)): Promise<HTMLCanvasElement | undefined> {
+      return (await portraits.lit(state, wanted, scale, look))?.picture;
+    },
+    /** The same, and with a `day` it also has the room, the lamps and the fireflies of that hour. */
+    async lit(state: JarState, wanted: () => boolean, scale: number, plain: Landscape, day?: Daylight): Promise<LitPicture | undefined> {
+      const look = day?.look ?? plain;
       const { vessel } = state.soil;
       const level = standingWater(state.soil, state.water, waterOf(look));
       const items = new ItemsView({ ...state, items: [] });
@@ -80,8 +106,12 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
 
       stage ??= createStage(renderer);
       const { scene } = stage;
-      stage.dress(look);
-      setMoonlight(0);
+      if (day || tinted) stage.light(day ?? { ...atHour(look, 12), look });
+      else stage.dress(look);
+      tinted = !!day;
+      // A landscape that is dark at any hour was made to look right as it is.
+      const night = day && look !== plain ? day.night : 0;
+      setMoonlight(night);
       // Its shadow would end at the edge of the picture. The shelf has one of its own.
       for (const part of stage.around) part.visible = false;
 
@@ -104,7 +134,7 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       const carpet = createCarpetView(vessel);
       carpet.step(state.layers, items.lying.tops);
       const lamps = createLamps();
-      lamps.dress(look);
+      lamps.dress(look, night);
       items.group.updateMatrixWorld(true);
       lamps.follow(items.group, state);
       parts.push(soil.mesh, carpet.mesh, scatter.group, lamps.group, air.group, glass);
@@ -121,15 +151,25 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       camera.position.setFromSphericalCoords(AWAY, 1.42, vessel.view.azimuth).add(target3);
       camera.lookAt(target3);
 
+      camera.updateMatrixWorld();
+      const seen = new THREE.Vector3();
+      const glowAt = (at: THREE.Vector3, color: string, strength: number): Glow => {
+        const { x, y } = seen.copy(at).project(camera);
+        return { x: (x + 1) / 2, y: (1 - y) / 2, color, strength };
+      };
+      const lit = day ? lamps.lights.filter(({ intensity }) => intensity > 0).map(({ position, color, intensity }) => glowAt(position, `#${color.getHexString()}`, intensity)) : [];
+      const flies = day && day.fireflies > 0 ? restingFlies(state, items).map((at) => glowAt(at, "", 1)) : [];
+
       await cutout.prepare(scene, camera);
       if (!wanted()) return void clear();
       // The dew is on the glass of the jar that is open, not on this one.
       const dew = dewUniforms.dewShown.value;
       dewUniforms.dewShown.value = 0;
-      const picture = cutout.take(scene, camera, width, height, wanted);
+      const taken = cutout.take(scene, camera, width, height, wanted);
       dewUniforms.dewShown.value = dew;
       clear();
-      return picture;
+      const picture = await taken;
+      return picture && { picture, lamps: lit, flies };
     },
     rest(): void {
       cutout.rest();
@@ -137,4 +177,21 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       stage = undefined;
     },
   };
+  return portraits;
+}
+
+/** Where the fireflies of a jar rest in the middle of a flight. */
+function restingFlies(state: JarState, items: ItemsView): THREE.Vector3[] {
+  const flies = createFireflies(
+    state.soil.vessel,
+    state.seed,
+    { topOf: (id, target) => items.topOf(id, target), heightAt: (x, z) => Math.max(soilHeight(state.soil, x, z), items.water ?? 0) },
+    true,
+  );
+  flies.step(plantsIn(state), 1, 0);
+  const { position, glow } = flies.points.geometry.attributes as { position: THREE.BufferAttribute; glow: THREE.BufferAttribute };
+  flies.points.geometry.dispose();
+  return Array.from({ length: glow.count }, (_, i) => i)
+    .filter((i) => glow.getX(i) > 0)
+    .map((i) => new THREE.Vector3().fromBufferAttribute(position, i));
 }
