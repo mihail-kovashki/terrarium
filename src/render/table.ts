@@ -3,7 +3,7 @@ import type { Landscape } from "../landscape";
 import { WALL, type Vessel } from "../sim/vessel";
 
 /** How far a wooden base reaches from the core. */
-const BASE_RADIUS = 1.4;
+export const BASE_RADIUS = 1.4;
 /** How far from the vessel the table is still touched by it. */
 const REACH = 2.4;
 

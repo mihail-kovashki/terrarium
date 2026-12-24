@@ -25,9 +25,9 @@ import { createStage, type Stage } from "./stage";
 /** Pixels to a unit of ten centimetres, the same for every vessel, so that they stand on a shelf at their real sizes. */
 export const SCALE = 190;
 /** Room around the vessel, in units. */
-const SIDE = 0.4;
+export const SIDE = 0.4;
 const ABOVE = 0.2;
-const BELOW = 0.22;
+export const BELOW = 0.22;
 /** Far away with a long lens, as things on a shelf are seen. */
 export const AWAY = 16;
 /** Milliseconds of work before the page gets a turn. */

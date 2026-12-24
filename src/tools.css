@@ -544,6 +544,26 @@
   opacity: 1;
 }
 
+/* The outline of a vessel, until its picture is there. */
+.outline {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 50%;
+  translate: -50%;
+  fill: #fbfaf43d;
+  stroke: color-mix(in srgb, #8b8674, #9fb0d8 calc(var(--dark, 0) * 100%));
+  stroke-width: 0.018;
+  stroke-linejoin: round;
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 700ms;
+}
+
+.shelved:has(img.there) .outline {
+  opacity: 0;
+}
+
 .shelved.taken {
   transform: translateY(-26px) scale(1.07);
 }
