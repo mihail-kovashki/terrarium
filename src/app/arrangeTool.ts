@@ -49,8 +49,8 @@ interface Options {
   fetch(models: readonly string[]): Promise<void>;
   /** Whether a press plants what is in hand and goes on holding it, instead of a click. */
   byHand: boolean;
-  /** Called with how far something is pressed into the ground. */
-  pressedIn(distance: number): void;
+  /** Called with how far something is pressed into the ground, and where. */
+  pressedIn(distance: number, at: { x: number; z: number }): void;
   /** What was copied, which outlives this jar. */
   clipboard: Clipboard;
 }
@@ -316,7 +316,7 @@ export function createArrangeTool(options: Options) {
     // Always from where it was set down, so that turning back brings it back.
     const next = view.placeInHand(item, { ...place, turn, lift: place.lift - sunk });
     if (!next) return;
-    options.pressedIn(Math.abs(next.lift - item.lift));
+    options.pressedIn(Math.abs(next.lift - item.lift), next);
     Object.assign(item, next);
     show();
   };

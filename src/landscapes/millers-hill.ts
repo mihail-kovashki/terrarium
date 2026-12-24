@@ -47,5 +47,6 @@ export default {
     ["ornament-step-a", -0.12, 0.12, 0.7],
     ["ornament-step-c", -0.16, 0.36, 0.7],
     ["ornament-beehive-straw", 0.68, 0.56, 0.85, -0.3],
+    ["ornament-mouse-scarf", 0.12, 0.44, 0.9, 0.4],
   ],
 } satisfies Landscape;
