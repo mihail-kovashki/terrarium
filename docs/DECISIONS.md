@@ -737,6 +737,8 @@ On a pine, which wood is dead is worked out from the cuts every time (`findDead`
 
 The flower buds of a cherry are worked out too (`budsOn` in `src/sim/bonsai/tree.ts`), from how old the wood is, how long the shoot is and in which season it was cut. So flowers need nothing in the save. They are part of the shape all year, and the shader closes them, opens them and lets them fall.
 
+A repotting is one of the deeds of a tree and not a field beside them, so undo, the story and an old picture of it all know the pot without more work. The roots it bares are drawn beside the tree and are no limbs, because nobody can cut them.
+
 A tree on the shelf is drawn by `src/bonsai/portrait.ts`, which shares `src/render/cutout.ts` with the jars and is only fetched when there is a tree. Two windows may tend different trees: each saves its own tree wherever it is kept (`saveTree` in `src/app/trees.ts`), never over the other one.
 
 ## All jars in one file

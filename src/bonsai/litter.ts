@@ -1,10 +1,12 @@
 import * as THREE from "three";
-import { TRAY, TRAY_WALL } from "../sim/bonsai/tray";
+import type { PotName } from "../sim/bonsai/pots";
+import { TRAY_WALL, TRAYS } from "../sim/bonsai/tray";
 import { LOBES } from "../sim/bonsai/shape";
 import { groundHeight, type Ground } from "../sim/ground";
 import { ease, lerp } from "../sim/math";
 import { createRandom, deriveSeed } from "../sim/random";
-import { STAND } from "./pot";
+import { fromCore } from "../sim/vessel";
+import { standOf } from "./pot";
 
 const MOST = 190;
 /** They lie around the tree up to this far, most of them close to it. */
@@ -30,23 +32,26 @@ function shape(outline: typeof LOBES): THREE.BufferGeometry {
 }
 
 /** How high it is at a place in or around the pot, or undefined where nothing would stay lying. */
-function floorAt(ground: Ground, x: number, z: number): number | undefined {
-  const { core, innerRadius } = TRAY;
-  const off = Math.hypot(Math.max(Math.abs(x) - core.x, 0), Math.max(Math.abs(z) - core.z, 0));
+function floorAt({ ground, pot }: Place, x: number, z: number): number | undefined {
+  const vessel = TRAYS[pot];
+  const { innerRadius, baseReach, base } = vessel;
+  const off = fromCore(vessel, x, z);
   if (off < innerRadius - 0.03) return groundHeight(ground, x, z);
   if (off < innerRadius + TRAY_WALL + 0.06) return undefined;
-  if (off < TRAY.baseReach! - 0.02) return STAND;
-  return off < TRAY.baseReach! + 0.04 ? undefined : -TRAY.base!;
+  if (off < baseReach! - 0.02) return standOf(pot);
+  return off < baseReach! + 0.04 ? undefined : -base!;
 }
 
 /** Where a tree stands, and what is around its foot. */
 export interface Place {
   foot: THREE.Vector3;
   ground: Ground;
+  pot: PotName;
 }
 
 /** The leaves that have fallen, on the moss, the stand and the table. As in the jars they belong to the season, so nothing of them is kept. They are placed from the foot of the tree. */
-export function createLitter(seed: number, { foot, ground }: Place, kind: keyof typeof KINDS, down: (year: number) => number) {
+export function createLitter(seed: number, place: Place, kind: keyof typeof KINDS, down: (year: number) => number) {
+  const { foot, pot } = place;
   const { colors, outline, size: whole } = KINDS[kind];
   const material = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
   const mesh = new THREE.InstancedMesh(shape(outline), material, MOST);
@@ -57,12 +62,12 @@ export function createLitter(seed: number, { foot, ground }: Place, kind: keyof 
   const lies = Array.from({ length: MOST }, (_, i) => {
     const [way, away, turn, size, shade, lean] = [random() * Math.PI * 2, random() ** 0.62 * WIDE, random() * Math.PI * 2, lerp(0.045, 0.068, random()), lerp(0.75, 1.1, random()), random()];
     const [x, z] = [foot.x + Math.cos(way) * away, foot.z + Math.sin(way) * away * 0.85];
-    const y = floorAt(ground, x, z);
+    const y = floorAt(place, x, z);
     if (y === undefined) return undefined;
     const slope = 0.02;
-    const flat = floorAt(ground, x + slope, z) === undefined || floorAt(ground, x, z + slope) === undefined || y <= STAND;
+    const flat = floorAt(place, x + slope, z) === undefined || floorAt(place, x, z + slope) === undefined || y <= standOf(pot);
     if (flat) up.set(0, 1, 0);
-    else up.set(y - floorAt(ground, x + slope, z)!, slope, y - floorAt(ground, x, z + slope)!).normalize();
+    else up.set(y - floorAt(place, x + slope, z)!, slope, y - floorAt(place, x, z + slope)!).normalize();
     up.x += Math.sin(turn * 3) * 0.2 * lean;
     up.z += Math.cos(turn * 5) * 0.2 * lean;
     const turned = new THREE.Quaternion().setFromUnitVectors(THREE.Object3D.DEFAULT_UP, up.normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn));

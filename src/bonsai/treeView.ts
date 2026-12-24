@@ -4,6 +4,12 @@ import type { Bonsai } from "../sim/bonsai/keep";
 import { HABITS } from "../sim/bonsai/kinds";
 import { beyond, budsOn, growLimbs, LEAST_TRUNK, radiusAt, STEP, wholeUpTo, type Deed, type Limb } from "../sim/bonsai/tree";
 import { lerp } from "../sim/math";
+import { castShade } from "../render/shade";
+import { rootsShown } from "../sim/bonsai/pots";
+import { rootsShape } from "../sim/bonsai/roots";
+import { TRAYS } from "../sim/bonsai/tray";
+import { soilHeight } from "../sim/soil";
+import { fromCore } from "../sim/vessel";
 import { createLitter, type Place } from "./litter";
 import { createWood } from "./wood";
 import { fallen, isThere, petalsDown, yearShadow, type Changes } from "./year";
@@ -39,6 +45,8 @@ const MANY_BUDS = 1000;
 /** How long what was cut lies in the tray, in seconds, and how long it takes to go. */
 const LIES = 1.1;
 const GOES = 0.7;
+/** Roots stay this far from the rim of the pot. */
+const NEAR_RIM = 0.035;
 
 interface Falling {
   mesh: THREE.Mesh;
@@ -67,7 +75,7 @@ export type TreeView = ReturnType<typeof createTreeView>;
 
 /** Draws the tree, finds what the pointer is on, and lets fall what was cut. */
 export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, stands: Place) {
-  const { foot } = stands;
+  const { foot, ground, pot } = stands;
   const group = new THREE.Group();
   group.position.copy(foot);
   /** Of the leaves, from 0 for spring to 4, with summer for a tree that is the same all year. */
@@ -87,6 +95,34 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
     group.add(litter.mesh);
   }
   group.add(mesh);
+  /** Roots that a repotting has bared. They are only looked at. */
+  const roots = new THREE.Mesh(new THREE.BufferGeometry(), wood);
+  roots.castShadow = roots.receiveShadow = true;
+  roots.visible = false;
+  castShade(roots);
+  group.add(roots);
+  const vessel = TRAYS[pot];
+  const soilAt = (x: number, z: number) => (fromCore(vessel, x + foot.x, z + foot.z) > vessel.innerRadius - NEAR_RIM ? undefined : soilHeight(ground.soil, x + foot.x, z + foot.z) - foot.y);
+  let rooted = "";
+  /** How much of the roots shows, and with it how little moss is left on them. */
+  let clean = 0;
+  const showRoots = (deeds: readonly Deed[], trunk: Limb | undefined, age: number) => {
+    const shown = (clean = trunk ? rootsShown(deeds, age) : 0);
+    roots.visible = shown > 0;
+    // They grow so slowly that they are drawn again only when somebody could see it.
+    const name = trunk && shown > 0 ? `${shown.toFixed(3)} ${radiusAt(trunk, 0, age).toFixed(4)}` : "";
+    if (name === rooted || !trunk || shown === 0) return;
+    rooted = name;
+    const { positions, normals, colors, grain, indices } = rootsShape(trunk, seed, age, shown, soilAt, kind);
+    const { geometry } = roots;
+    geometry.dispose();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+    geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    geometry.setAttribute("grain", new THREE.BufferAttribute(grain, 4));
+    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+    geometry.computeBoundingSphere();
+  };
   const through = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: "#ffd488", transparent: true, opacity: 0.5, depthFunc: THREE.AlwaysDepth, depthWrite: false, side: THREE.DoubleSide }));
   through.visible = false;
   through.frustumCulled = false;
@@ -210,7 +246,8 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
     show(deeds: readonly Deed[], age: number) {
       now = age;
       limbs = growLimbs(seed, deeds, age, undefined, kind);
-      shape = bonsaiShape(limbs, seed, age, 0, undefined, kind);
+      showRoots(deeds, limbs[0], age);
+      shape = bonsaiShape(limbs, seed, age, 0, undefined, kind, clean);
       // A tree with few flowers drops few petals.
       if (flowers) litters[1]!.share = Math.min(limbs.reduce((sum, limb) => sum + budsOn(limb, age).length, 0) / MANY_BUDS, 1);
       still = undefined;
@@ -227,7 +264,7 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
       if (!shape || first < 0 || from < 0) return;
       const trunk = part[from]!.order === 0;
       if (trunk) still ??= stillOf(shape, limbs);
-      const moved = bonsaiShape(trunk ? part.slice(0, from + 1) : part, seed, now, from, shape.crown, kind);
+      const moved = bonsaiShape(trunk ? part.slice(0, from + 1) : part, seed, now, from, shape.crown, kind, clean);
       shape = putBack(shape, moved, first);
       for (let i = 0; i < part.length - from; i++) {
         const { path, wiredAt } = part[from + i]!;
@@ -238,7 +275,7 @@ export function createTreeView({ seed, kind }: Pick<Bonsai, "seed" | "kind">, st
       // What the trunk goes on as bends too, and old cuts are part of the bark, so they would stand out from it. They are few.
       for (let i = from + 1; i < part.length; i++) {
         const { order, length, cutAt } = part[i]!;
-        if (order === 0 || (order === 1 && cutAt !== undefined && length < SHORT)) shape = putBack(shape, bonsaiShape(part.slice(0, i + 1), seed, now, i, shape.crown, kind), first + i - from);
+        if (order === 0 || (order === 1 && cutAt !== undefined && length < SHORT)) shape = putBack(shape, bonsaiShape(part.slice(0, i + 1), seed, now, i, shape.crown, kind, clean), first + i - from);
       }
       draw();
     },

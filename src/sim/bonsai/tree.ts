@@ -4,6 +4,7 @@ import { add, along, between, clamp, cross, ease, lerp, scale, sideOf, unit } fr
 import { noise, type Vec3 } from "../shapes/shape";
 import type { SeasonName } from "../season";
 import { HABITS, type Habit, type TreeKind } from "./kinds";
+import type { PotName } from "./pots";
 
 /**
  * A tree made of limbs that a player can cut and bend. What is kept is its seed,
@@ -12,7 +13,7 @@ import { HABITS, type Habit, type TreeKind } from "./kinds";
  * It grows as wood does: only at the tips. A place on a limb never moves once it is
  * there, so growth can add to what the player shaped and never undo it.
  */
-export type Deed = Cut | Wire | Sprout | Strip;
+export type Deed = Cut | Wire | Sprout | Strip | Repot;
 
 /** Everything on a limb beyond this place went. */
 export interface Cut {
@@ -54,6 +55,16 @@ export interface Strip {
   limb: string;
   from: number;
 }
+
+/** The tree was put into a pot with fresh soil. It changes no limb. */
+export interface Repot {
+  do: "pot";
+  at: number;
+  pot: PotName;
+}
+
+/** Whether something was done to a limb, and not to the whole tree. */
+export const onLimb = (deed: Deed): deed is Exclude<Deed, Repot> => deed.do !== "pot";
 
 /** Where the bark of dead wood is off, and since when. */
 interface Stripped {
@@ -305,7 +316,8 @@ const standsOn = (name: string, on: string): boolean => name.startsWith(on) && /
  * All limbs of the tree at this age, each after the one it grows on, and all that stand on one limb right after it.
  * With `only`, just that one, what stands on it and what it stands on.
  */
-export function growLimbs(seed: number, deeds: readonly Deed[], now: number, only?: string, tree: TreeKind = "elm"): Limb[] {
+export function growLimbs(seed: number, all: readonly Deed[], now: number, only?: string, tree: TreeKind = "elm"): Limb[] {
+  const deeds = all.filter(onLimb);
   const habit = HABITS[tree];
   const longs = (part: number) => (habit.uneven === 1 ? part : 1 + (part - 1) * habit.uneven);
   const done = new Map<string, Deed[]>();

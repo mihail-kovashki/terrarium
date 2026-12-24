@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Bonsai } from "../sim/bonsai/keep";
-import { TRAY } from "../sim/bonsai/tray";
+import { potOf, type PotName } from "../sim/bonsai/pots";
+import { TRAY, TRAYS } from "../sim/bonsai/tray";
 import type { Place } from "./litter";
 import { yearOf } from "./season";
 import { createTreeView, type TreeView } from "./treeView";
@@ -22,7 +23,7 @@ interface Picture {
 interface Options {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
-  place: Place;
+  place: Place & { stand(pot: PotName): void };
   /** Puts the tray in the light of a time of the year, and then in that of the player's own tree again. */
   turn(year: number | undefined): void;
   shade: { update(): void };
@@ -41,7 +42,7 @@ export function createPictures({ renderer, scene, place, turn, shade, from, hide
   camera.userData.wide = 1;
   let wanted: Picture[] = [];
   let finished: (() => void) | undefined;
-  let tree: { kind: Shown["kind"]; seed: number; view: TreeView } | undefined;
+  let tree: { kind: Shown["kind"]; seed: number; pot: PotName; view: TreeView } | undefined;
 
   const clear = () => {
     tree?.view.dispose();
@@ -49,9 +50,12 @@ export function createPictures({ renderer, scene, place, turn, shade, from, hide
   };
 
   const draw = ({ shows: { kind, seed, id, deeds, age }, canvas }: Picture) => {
-    if (tree?.seed !== seed || tree.kind !== kind) {
+    const own = place.pot;
+    const pot = potOf(deeds, age);
+    place.stand(pot);
+    if (tree?.seed !== seed || tree.kind !== kind || tree.pot !== pot) {
       clear();
-      tree = { kind, seed, view: createTreeView({ kind, seed }, place) };
+      tree = { kind, seed, pot, view: createTreeView({ kind, seed }, place) };
     }
     const { view } = tree!;
     const year = yearOf({ kind, id });
@@ -60,6 +64,9 @@ export function createPictures({ renderer, scene, place, turn, shade, from, hide
     view.show(deeds, age);
     const hidden = hides().filter(({ visible }) => visible);
     for (const one of hidden) one.visible = false;
+    // A deep pot stands lower, and has to be in the picture down to its stand.
+    camera.zoom = 1 - (TRAYS[pot].base! - TRAY.base!) * 0.6;
+    camera.updateProjectionMatrix();
     scene.add(view.group);
     shade.update();
     const screen = renderer.domElement;
@@ -72,6 +79,7 @@ export function createPictures({ renderer, scene, place, turn, shade, from, hide
     renderer.setViewport(0, 0, screen.width / ratio, screen.height / ratio);
     scene.remove(view.group);
     for (const one of hidden) one.visible = true;
+    place.stand(own);
     turn(undefined);
   };
 

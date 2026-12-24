@@ -111,6 +111,20 @@ What this follows: cherries carry their flower buds on spurs, cutting in summer 
 
 In full flower it has about 100,000 triangles, more than any other tree here. Nobody has timed it on a real graphics card yet.
 
+## A pot, and roots at the surface
+
+![An elm as it comes and after three repottings, with its roots at the surface, and four trees in other pots: bare clay, a white oval, a deep green square and a dark round one](pr/bonsai-pots.jpg)
+
+**Repot** shows the player's own tree in five pots. A click puts it there at once, and another click changes that again. Only the last choice of one visit counts, so trying pots leaves no trace in the story, and Undo takes the tree back to the pot from before.
+
+- **The pot is a matter of taste.** It changes nothing about how the tree grows, and the lines under the pictures only say what growers often do.
+- **The fresh soil is for the roots.** Each repotting shows a little more of them: at once a little, and the rest within about five weeks. The moss goes from the foot of the trunk, and roots run down over it and on over the soil. This works three times, at least 30 days apart. More often does no harm and nothing else.
+- **Any season will do,** and the same pot can be chosen again.
+
+What growers say: a pot is often about as deep as the trunk is thick, conifers often stand in earthy colours and flowering trees in glazed ones ([Bonsai Direct](https://www.bonsaidirect.co.uk/blog/bonsai-tree-care/bonsai-pots/what-is-the-rule-for-bonsai-pots/)). A tree is repotted every one to five years at the end of winter, and is weaker for some weeks after ([Bonsai4me](https://bonsai4me.com/repotting-and-root-pruning-bonsai-part-1/)). Here there is no wrong time and no weakness, because nothing may go wrong. That three repottings bring the roots to the surface is our own shortcut for what takes growers many years.
+
+A repotting is a deed like a cut, so the save has version 6. The pots are in `src/sim/bonsai/tray.ts` (their size) and `src/bonsai/pot.ts` (their look), the roots in `src/sim/bonsai/roots.ts`. The five pots are made in code. The soil is at the same height in all of them, and a deeper pot stands lower instead, so the tree never moves.
+
 ## Two trees raised by hand
 
 ![An elm and a maple: where leaves were wanted before the first cut, and after 12 weeks](pr/bonsai-raised.jpg)
@@ -173,7 +187,7 @@ It is a save like any other, written into `src/sim/bonsai/first.ts`. A script ma
 
 1. **Feel first.** MiKo plays it on the Mac, and the shears, the falling branch and the wire are improved until they are a pleasure.
 2. **Into the game.** It stands on the shelf now. A next step would be one set of tools: the tray becomes a vessel in **Start a new jar**, and the tree something placed in it. Then moss, stones, the rake, seasons, day and night and photos work in it too. This needs one change to the save format.
-3. **More trees and trays.** Each needs its own way of answering a cut. Three trays from Blender: a shallow oval, a deep square and a rough slab of stone.
+3. **More trees and pots.** Each tree needs its own way of answering a cut. A rough slab of stone, from Blender.
 4. **Later:** roots over a rock, a small forest in one tray.
 
 I would do step 1 now and leave the rest until the jars are one game, as [ROADMAP.md](ROADMAP.md) proposes. A second kind of terrarium should not arrive before the first is finished.

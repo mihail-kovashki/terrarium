@@ -1,6 +1,7 @@
 import { DAY_MS } from "../sim/growth";
 import type { Bonsai } from "../sim/bonsai/keep";
 import { HABITS } from "../sim/bonsai/kinds";
+import { baredAt, ROOTS_TAKE } from "../sim/bonsai/pots";
 import { budsOn, growLimbs, radiusAt, WIRE_STAYS, type Limb } from "../sim/bonsai/tree";
 import { BRANCH, TRUNK } from "./words";
 
@@ -59,8 +60,11 @@ export function newsBetween(tree: Pick<Bonsai, "seed" | "kind" | "deeds">, limbs
   const blooming = HABITS[tree.kind].flowers && from >= 0 ? budded(tree, limbs, from, to) : [];
   const silver = limbs.flatMap(({ dead }, i) => (dead?.stripped.some(({ at }) => at + SILVER_AFTER > from && at + SILVER_AFTER <= to) ? [i] : []));
 
+  const rooted = baredAt(tree.deeds).some((at) => at + ROOTS_TAKE > from && at + ROOTS_TAKE <= to);
+
   const words = [
     ...(set.length > 0 ? [set.length === 1 ? "the wire came off, and the branch stayed as you bent it" : "the wires came off, and the branches stayed as you bent them"] : []),
+    ...(rooted ? ["the roots have thickened at the foot of the trunk"] : []),
     ...(silver.length > 0 ? ["the wood you stripped has turned silver"] : []),
     ...(blooming.length > 0 ? ["flower buds have set on the short twigs. They open in spring"] : []),
     // Shoots from bare wood come seldom, so they are the news.

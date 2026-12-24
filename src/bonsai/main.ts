@@ -15,6 +15,7 @@ import { createOrbitCamera } from "../render/camera";
 import { askOf, firstBonsai } from "../sim/bonsai/first";
 import { hasOwn, newBonsai, takeBack, type Bonsai } from "../sim/bonsai/keep";
 import { TREE_KINDS } from "../sim/bonsai/kinds";
+import { potOf, repotted, type PotName } from "../sim/bonsai/pots";
 import { TRAY } from "../sim/bonsai/tray";
 import { beyond, type Deed } from "../sim/bonsai/tree";
 import { DAY_MS } from "../sim/growth";
@@ -23,10 +24,11 @@ import { needsLightWords } from "../render/stage";
 import { createTrayScene } from "./scene";
 import { createPictures } from "./pictures";
 import { createSeasons, saysOf } from "./season";
+import { createPots } from "./pots";
 import { createStory } from "./story";
 import { createTreeView, type Spot } from "./treeView";
 import { newsBetween, type News } from "./news";
-import { afterWords, ASKED, askWords, WAKING } from "./words";
+import { afterWords, ASKED, askWords, pottedWords, WAKING } from "./words";
 import { createWork, type Tool } from "./work";
 
 /** Kept once the player has met the first tree. Whoever began before there was one gets it as their next elm. */
@@ -49,6 +51,9 @@ const GLOWS = 3.2;
 const READS = 9;
 /** What the first tree asks for is lit this much. It breathes for some seconds, until it was surely seen. */
 const ASKS = { lit: 0.42, breathes: 0.36, every: 3, lasts: 12 };
+
+/** So much of the window the row with the pots takes, in pixels. */
+const POTS_HIGH = 250;
 
 const finger = window.matchMedia("(pointer: coarse)").matches;
 const WORDS: Record<Tool, string> = finger
@@ -102,6 +107,7 @@ renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
 canvas.addEventListener("webglcontextrestored", () => window.location.reload());
 const stage = createTrayScene(renderer);
+stage.stand(potOf(bonsai.deeds));
 const { scene, shade } = stage;
 const orbit = createOrbitCamera(canvas, TRAY.view, TRAY);
 orbit.controls.minDistance = CLOSEST;
@@ -225,15 +231,50 @@ const work = createWork({
     const wish = wished();
     return wish && (wish.limb === spot.limb ? spot.from >= wish.from : beyond(tree.limbs, wish.limb, wish.from).has(spot.limb)) ? wish : spot;
   },
-  rests: () => story.open,
+  rests: () => story.open || pots.open,
 });
 scene.add(...work.shows);
 
+/** Puts the tree into the pot that it stands in at this age, or did. */
+const standIn = (pot: PotName) => {
+  if (pot === stage.pot) return;
+  stage.stand(pot);
+  scene.remove(tree.group);
+  tree.dispose();
+  tree = createTreeView(bonsai, stage);
+  tree.year = seasons.year;
+  scene.add(tree.group);
+  work.forget();
+};
 const pictures = createPictures({ renderer, scene, place: stage, turn, shade, from: () => orbit.view().azimuth, hides: () => [tree.group, ...work.shows] });
 const story = createStory(pictures, () => {
   stopPlaying();
   dirty = true;
 });
+/** What is said about a repotting once the tools are back. */
+let potted: string | undefined;
+const pots = createPots(pictures, (pot) => {
+  catchUp();
+  bonsai = { ...bonsai, age: Math.round(bonsai.age) };
+  undone = [];
+  setDeeds(repotted(bonsai.deeds, pot, bonsai.age));
+  potted = pottedWords(bonsai.deeds);
+});
+/** Makes the picture smaller while the pots are open, so that all of the tree stands above them. */
+const makeRoom = () => {
+  const { camera } = orbit;
+  const [wide, high] = [window.innerWidth, window.innerHeight];
+  const by = high / Math.max(high - POTS_HIGH, high / 2);
+  if (pots.open) camera.setViewOffset(wide, high, (wide * (1 - by)) / 2, 0, wide * by, high * by);
+  else camera.clearViewOffset();
+  drawAgain = true;
+};
+const closePots = () => {
+  pots.close();
+  makeRoom();
+  if (potted) say(potted);
+  potted = undefined;
+};
 /** Everything that is under way ends here, before something else takes the place of the tools. */
 const rest = () => {
   work.finish();
@@ -279,12 +320,19 @@ element("tell").addEventListener("click", () => {
   story.tell(bonsai);
 });
 element("done").addEventListener("click", () => story.close());
+element("pot").addEventListener("click", () => {
+  rest();
+  pots.show(bonsai);
+  makeRoom();
+});
+element("potted").addEventListener("click", closePots);
 element("life").addEventListener("click", () => {
   story.leave();
   playTo(DAY_MS, LIFE_S, false);
 });
 window.addEventListener("keydown", (event) => {
   if (story.open) return void (event.key === "Escape" && story.close());
+  if (pots.open) return void (event.key === "Escape" && closePots());
   const key = event.key.toLowerCase();
   if (event.metaKey || event.ctrlKey) {
     if (key !== "z") return;
@@ -309,6 +357,7 @@ const resize = () => {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   orbit.fit(window.innerWidth / window.innerHeight);
+  makeRoom();
   drawAgain = true;
 };
 window.addEventListener("resize", resize);
@@ -320,6 +369,7 @@ function redraw() {
   if (!play) shown = bonsai.age;
   const { bends } = work;
   const { looksAt } = story;
+  standIn(potOf(bonsai.deeds.slice(0, looksAt?.deeds), looksAt?.age ?? shown));
   if (bends && !dirty) tree.showBent(work.underWay!, bends, shown);
   else {
     tree.show(work.underWay ?? bonsai.deeds.slice(0, looksAt?.deeds), looksAt?.age ?? shown);
@@ -336,7 +386,7 @@ function redraw() {
 const asks = { seconds: 0, amount: 0 };
 /** Lights what it asks for, as long as the hand is not on the tree. */
 const ask = (seconds: number) => {
-  const wish = play || answers || story.open || work.busy || work.points || work.tool !== "cut" ? undefined : wished();
+  const wish = play || answers || story.open || pots.open || work.busy || work.points || work.tool !== "cut" ? undefined : wished();
   if (!wish) return void (asks.amount = 0);
   asks.seconds += seconds;
   const breathes = !calm.matches && asks.seconds < ASKS.lasts;
