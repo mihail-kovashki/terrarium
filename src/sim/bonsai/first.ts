@@ -26,9 +26,9 @@ const ASKS: readonly Ask[] = [
 const ENOUGH = 3;
 
 /** What the first tree asks for next, and which of its three wishes it is. They are only suggestions. */
-export function askOf({ seed, since, deeds }: Bonsai): (Ask & { place: number }) | undefined {
+export function askOf({ kind, seed, since, deeds }: Bonsai): (Ask & { place: number }) | undefined {
   const first = firstBonsai(0);
-  if (seed !== first.seed || since !== first.since) return undefined;
+  if (kind !== first.kind || seed !== first.seed || since !== first.since) return undefined;
   const own = deeds.filter(({ at }) => at >= since);
   if (new Set(own.map(({ at }) => at)).size >= ENOUGH) return undefined;
   const place = ASKS.findIndex(({ limb }) => !own.some((deed) => deed.limb === limb));
