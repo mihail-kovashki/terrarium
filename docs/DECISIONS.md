@@ -585,6 +585,15 @@ With the switch `soon`, one thing in the jar is always about to happen, where th
 
 The buds have shapes of their own (`src/sim/shapes/bud.ts`), because young mushrooms and crocuses look much like grown ones.
 
+## Small flowers spread once the plants are grown
+
+Plants have nearly grown up after ten days, and with `year` they only change over months. So a planted jar looked the same on day 28 as on day 14. With the switch `spread`, small flowers now spread over the bare ground around the plants, from the second week to the fifth. They are three to five hundredths of the jar's radius high, lower than anything that is planted, so they never stand in front of anything.
+
+- **All of it follows from the plants** (`src/sim/spread.ts`): their place, seed and age. Nothing is saved, and older jars have theirs at once.
+- **Each plant has its own days.** The first begins on the seventh day at the earliest, the last on the sixteenth, so there is something new every few days. None goes again while time passes: whichever was there first keeps its place.
+- **What the player made stays free**: poured sand, paths, water, moss, stones and steep ground.
+- They come where the ground is soil or leaves and there are seasons. Heath, sand, snow, caves and the sea have none.
+- They are one mesh of at most some 30,000 triangles, worked out again only when something was moved or a quarter of a day has passed.
 ## In the evening, what is told is shown in the last light
 
 Friends mostly come after dark, and in the playtest of 2026-12-24 the mushrooms that the news spoke of could hardly be seen. So the days that pass over the jar now stop at 18:36, when it is dark at the hour the player comes. What is told is seen in that light, and night falls over six seconds as the view goes back, or in two and a half for whoever goes on at once (`dusk` in `src/app/comeBack.ts`). A lamp of its own was the other idea, but one more light means new shaders for everything in the jar. Without news, and after a short evening away, the nights end where they did.
