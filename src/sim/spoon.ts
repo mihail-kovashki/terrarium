@@ -47,7 +47,7 @@ export function scoop(bed: Bed, spot: Spot, full: number): { bed: Bed; load: Spo
     if (far < least) [nearest, least] = [at, far];
   }
   return {
-    bed: { ...bed, furrows: wiped(bed, spot), soil: after, layers: dug(layers, soil, after) },
+    bed: { ...bed, ...wiped(bed, spot), soil: after, layers: dug(layers, soil, after) },
     // It comes up mixed, and looks like what lay on top.
     load: { material: surfaceAt(layers, nearest) ?? OWN_GROUND, amount: Math.max(between(after, soil), 0) },
   };
@@ -75,7 +75,7 @@ export function tip(bed: Bed, { material, amount }: Spoonful, spot: Spot): Bed {
   const uncovered = dug(layers, soil, after);
   return {
     ...bed,
-    furrows: wiped(bed, spot),
+    ...wiped(bed, spot),
     soil: after,
     // A jar without layers is its own ground all the way down.
     layers:

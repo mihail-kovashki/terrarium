@@ -119,6 +119,6 @@ describe("a link from anywhere", () => {
   });
 
   it("may come from a newer version", () => {
-    expect(unpack(`c${letters.slice(1)}`, NOW)).toEqual({ ok: false, why: "newer" });
+    expect(unpack(`d${letters.slice(1)}`, NOW)).toEqual({ ok: false, why: "newer" });
   });
 });

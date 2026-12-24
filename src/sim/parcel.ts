@@ -3,6 +3,7 @@ import { DAY_MS } from "./growth";
 import { MOST_HANDS, MOST_LINE, MOST_NAME, plain, type Hand } from "./hands";
 import { fitPlacement, isItemKind, LIFT, type Item } from "./items";
 import type { Layer } from "./layers";
+import type { Trail } from "./path";
 import { createRandom, deriveSeed } from "./random";
 import { MOST_PIECES, type Piece } from "./scatter";
 import { CUT_FORMS } from "./shapes/cut";
@@ -29,11 +30,11 @@ const TOO_LONG = 20_000;
 /**
  * The first letter of a parcel says how it is packed. A new way of packing gets
  * a new letter, and the ones before stay readable for good. The first one knew
- * only one sender.
+ * only one sender, and the first two no trodden paths.
  */
-const PACKINGS = ["a", "b"] as const;
+const PACKINGS = ["a", "b", "c"] as const;
 type Packing = (typeof PACKINGS)[number];
-const PACKING: Packing = "b";
+const PACKING: Packing = "c";
 
 /** How exactly heights are kept, in units of 10 cm. The first is 0.2 mm, which nobody can see. The others are for jars that are too full. */
 const STEPS = [0.002, 0.003, 0.005, 0.008, 0.012, 0.02] as const;
@@ -118,6 +119,12 @@ function walk(coder: Coder, packing: Packing, step: number, gift: Gift | undefin
   const lines = strokes("line", 3, from?.lines);
   const furrows = strokes("furrow", 2, from?.furrows);
   const scatter = strewn(coder, from?.scatter);
+  const trails = ["a", "b"].includes(packing)
+    ? []
+    : listOf(coder, "trail", MOST_STROKES, from?.trails, (trail): Trail => ({
+        at: Math.min(count(coder, "trodden", Math.round((trail?.at ?? 0) / HOUR)) * HOUR, OLDEST),
+        places: points(coder, "path", 2, trail?.places),
+      }));
 
   return {
     name: plain(name, MOST_NAME),
@@ -130,6 +137,7 @@ function walk(coder: Coder, packing: Packing, step: number, gift: Gift | undefin
       scatter,
       lines,
       furrows,
+      trails,
       water,
       items,
       nextId: items.length + 1,

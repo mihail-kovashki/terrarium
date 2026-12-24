@@ -14,6 +14,7 @@ import { createPouredUniforms, colorOfLayers, POURED_FUNCTIONS } from "./pouredS
 import type { Layer } from "../sim/layers";
 import type { Line, LinePoint } from "../sim/lines";
 import { FLOOR, innerRadiusAt } from "../sim/vessel";
+import type { Trail } from "../sim/path";
 import type { Furrow } from "../sim/rake";
 import { goAround, spread, wayAround } from "./around";
 import { SOIL, soilSampler, type Soil } from "../sim/soil";
@@ -33,6 +34,10 @@ export interface SoilView {
   update(soil: Soil): void;
   /** Shows what was poured or painted on the ground. */
   lay(layers: readonly Layer[], lines: readonly Line[], furrows: readonly Furrow[]): void;
+  /** Shows where feet went, in a jar of this age. Returns whether anything changed. */
+  tread(trails: readonly Trail[], age: number): boolean;
+  /** How worn the ground is at a place, from 0 to 1. */
+  wornAt(x: number, z: number): number;
   /** The furrows that later ones have not covered. */
   seen(furrows: readonly Furrow[]): readonly Furrow[];
   /** The place at the glass that a ray met, or undefined where it met the ground elsewhere. */
@@ -150,6 +155,8 @@ export function createSoilView(soil: Soil): SoilView {
     },
     update,
     seen: poured.seen,
+    tread: poured.tread,
+    wornAt: poured.wornAt,
     lay(layers, lines, furrows) {
       poured.lay(layers);
       poured.draw(lines);

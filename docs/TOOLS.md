@@ -47,7 +47,7 @@ The corner on the left has the jar's picture and name, which lead to the shelf, 
 
 ## Ground
 
-`S` opens the brushes. `1` to `8` choose one, and `[` and `]` change its size. Shift smooths with any brush, and Alt swaps raising and digging.
+`S` opens the brushes. `1` to `8` choose one, and `[` and `]` change its size. Shift smooths with any brush but Path, and Alt swaps raising and digging.
 
 Pour adds a layer on top, and every layer shows through the glass. Paint changes only the surface and leaves the height alone. Dig, smooth, level, slope and terrace cut into the layers and uncover what lies below, while pull and raise carry them along. A new material is one line in `src/materials.ts`.
 
@@ -60,6 +60,8 @@ With the experiment on, Water sets how high the water stands. Pressing the groun
 With the switch `hands` on, tweezers hold whatever plant is in hand. A click plants as always. Pressing and holding sets it down, dragging sideways then turns it, dragging down presses it into the ground, dragging up draws it larger, and letting go is the end of it. `-` and `=` set the size of what is in hand, and `,` and `.` turn it, as they do in the jar. With Shift, the next one comes in the same size. Rocks and wood follow the same press without tweezers. Beside the jar, a drag still turns the view.
 
 The spoon is the first of the brushes. Dragging carries a spoonful from one place to another, a click adds one of the chosen material, and letting go beside the ground takes it out of the jar. Each is one step to undo. For whole hills the other brushes are quicker.
+
+**Path**, behind the switch `path` and beside the rake, wears a way into moss and grass under the hand, a little deeper each time over. In sand and snow it leaves a track. Shift wipes a path away without touching the one next to it, and undo takes back one way there or back at a time. Left alone, a path slowly grows over from its edges.
 
 The rake follows the pointer as if on a short string, which rounds off its way, and slides around stones, so that lines run around them in rings. Working on the ground wipes the lines away there. Moss and gravel don't take them. A press that misses the ground by a few pixels, with the rake or any brush, still begins there instead of turning the jar.
 
