@@ -60,10 +60,14 @@ interface Options {
   redraw(): void;
   say(text: string | undefined): void;
   calm(): boolean;
+  /** The cut that is meant by pointing here, which may be a larger one. */
+  means(spot: Spot): Spot;
+  /** Whether the hands rest, because what is shown is not the tree of today. */
+  rests(): boolean;
 }
 
 /** The hands: what the pointer does to the tree with each tool, and the shears that show it. */
-export function createWork({ canvas, orbit, tree, seed, begin, deeds, done, redraw, say, calm }: Options) {
+export function createWork({ canvas, orbit, tree, seed, begin, deeds, done, redraw, say, calm, means, rests }: Options) {
   const { camera, controls } = orbit;
   const shears = createShears();
   const buds = createBuds();
@@ -78,8 +82,10 @@ export function createWork({ canvas, orbit, tree, seed, begin, deeds, done, redr
   let clipped = Infinity;
   let moved = true;
 
-  const pick = (x: number, y: number) =>
-    tree().pick(x, y, camera, window.innerWidth, window.innerHeight, tool === "cut" ? canCut : tool === "clip" ? isTwig : canBend);
+  const pick = (x: number, y: number) => {
+    const spot = tree().pick(x, y, camera, window.innerWidth, window.innerHeight, tool === "cut" ? canCut : tool === "clip" ? isTwig : canBend);
+    return spot && tool === "cut" ? means(spot) : spot;
+  };
   const placeOf = ({ limb, from }: Spot): Place => ({ name: tree().limbs[limb]!.name, from });
   const spotOf = ({ name, from }: Place): Spot | undefined => {
     const limb = tree().limbs.findIndex((one) => one.name === name);
@@ -184,7 +190,7 @@ export function createWork({ canvas, orbit, tree, seed, begin, deeds, done, redr
   };
 
   const start = (event: PointerEvent) => {
-    if (event.button !== 0 || hold) return;
+    if (event.button !== 0 || hold || rests()) return;
     cutThrough();
     const at = begin();
     const [x, y] = [event.clientX, event.clientY];
@@ -215,7 +221,7 @@ export function createWork({ canvas, orbit, tree, seed, begin, deeds, done, redr
     if (gestures.active) return;
     const [x, y] = [event.clientX, event.clientY];
     if (!hold) {
-      if (event.pointerType === "touch" || closing) return;
+      if (event.pointerType === "touch" || closing || rests()) return;
       const spot = event.target === canvas && !event.buttons ? pick(x, y) : undefined;
       canvas.classList.toggle("cutting", !!spot);
       if (spot || marked) mark(spot);
@@ -304,6 +310,10 @@ export function createWork({ canvas, orbit, tree, seed, begin, deeds, done, redr
     /** While this is so, the tree does not grow. */
     get busy() {
       return hold !== undefined || closing !== undefined;
+    },
+    /** Whether something on the tree is lit because the hand is there. */
+    get points() {
+      return marked !== undefined;
     },
     /** The name of the branch that is being bent. */
     get bends() {

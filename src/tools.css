@@ -114,9 +114,27 @@
   font: 400 13px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
 }
 
+/* The columns are inside, so that a low window scrolls down and not sideways. */
 #help[open] {
+  box-sizing: border-box;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+#help > div {
   columns: 2;
   column-gap: 40px;
+}
+
+/* A laptop's window is low and wide, and three columns fit there. */
+@media (max-height: 760px) and (min-width: 1100px) {
+  #help {
+    max-width: 1060px;
+  }
+
+  #help > div {
+    columns: 3;
+  }
 }
 
 #help::backdrop {
@@ -835,9 +853,11 @@
   }
 
   #help[open] {
-    columns: 1;
     max-height: 80vh;
-    overflow-y: auto;
+  }
+
+  #help > div {
+    columns: 1;
   }
 
   #shelf-jars {

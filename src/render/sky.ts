@@ -44,7 +44,7 @@ export function createSky(): Sky {
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
-    depthTest: false,
+    // It lies as far away as can be and comes last of all that is solid, so only what shows of it is worked out.
     depthWrite: false,
     vertexShader: /* glsl */ `
       varying vec2 place;
@@ -165,7 +165,7 @@ export function createSky(): Sky {
   geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -10;
+  mesh.renderOrder = 100;
   const size = new THREE.Vector2();
   const back = new THREE.Vector3();
   mesh.onBeforeRender = (renderer, _scene, camera) => {
@@ -174,7 +174,9 @@ export function createSky(): Sky {
     back.setFromMatrixColumn(camera.matrixWorld, 2);
     const down = Math.asin(THREE.MathUtils.clamp(back.y, -1, 1)) - USUAL_TILT;
     // From low down it would sink below the jar, as if it were in front of the table.
-    uniforms.view.value.set(size.x / size.y, Math.atan2(back.x, back.z) / -(Math.PI * 2), down * (down > 0 ? 0.9 : 0.12));
+    // A camera that draws a small picture in a corner of the canvas says itself how wide that is for its height.
+    const wide = (camera.userData.wide as number | undefined) ?? size.x / size.y;
+    uniforms.view.value.set(wide, Math.atan2(back.x, back.z) / -(Math.PI * 2), down * (down > 0 ? 0.9 : 0.12));
     // A picture shows only what is inside its frame, and that has to be what was there on the screen.
     uniforms.part.value.copy((camera.userData.part as THREE.Vector4 | undefined) ?? WHOLE);
   };

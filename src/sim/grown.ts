@@ -37,7 +37,7 @@ const PLAIN = 1.15;
 /** So many plants are looked at closely, since that means growing each of them twice. */
 const MOST = 4;
 
-const opensAt = (kind: ItemKind): number | undefined =>
+export const opensAt = (kind: ItemKind): number | undefined =>
   SPECIES.get(kind)!.group === "flowers" || FLOWERS_IN_WATER.has(kind) ? (EARLY.get(kind) ?? IN_FLOWER) : undefined;
 
 /** How tall a plant is, and how far it reaches from its foot. */
@@ -52,7 +52,7 @@ function sizeOf({ kind, seed }: Item, age: number): { tall: number; wide: number
 }
 
 /** How old a plant looked this long ago. */
-const lookedAge = (item: Item, ms: number): number => looksAge({ ...item, age: Math.max(item.age - ms, 0) });
+export const lookedAge = (item: Item, ms: number): number => looksAge({ ...item, age: Math.max(item.age - ms, 0) });
 
 /** Whether its flowers opened in this time. */
 function flowered(item: Item, ms: number): boolean {

@@ -18,12 +18,14 @@ export interface OrbitCamera {
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
   view(): View;
-  /** Travels to another view. What is left out stays as it is. */
-  travel(to: Partial<View>): void;
+  /** Travels to another view, in as many seconds. What is left out stays as it is. */
+  travel(to: Partial<View>, seconds?: number): void;
   /** Goes to have a look at something. Until the player takes over, that is not where they want to stand. */
-  visit(to: Partial<View>): void;
+  visit(to: Partial<View>, seconds?: number): void;
   /** Where the jar should be seen from the next time: as now, or as before a visit. */
   home(): View;
+  /** Stays where it is, on whatever way it was. */
+  stay(): void;
   /** Turns and tilts by these angles, and zooms by a factor. */
   nudge(azimuth: number, polar: number, zoom: number): void;
   /** Takes the shape of the window. In one that is narrower than the vessel, it sees more from top to bottom instead. */
@@ -88,7 +90,7 @@ export function createOrbitCamera(
     at: { x: controls.target.x, y: controls.target.y, z: controls.target.z },
   });
 
-  let trip: { from: View; to: View; part: number } | undefined;
+  let trip: { from: View; to: View; part: number; seconds: number } | undefined;
   const calm = askCalm();
   // The player's own hand always comes first.
   controls.addEventListener("start", () => void (trip = home = undefined));
@@ -143,20 +145,21 @@ export function createOrbitCamera(
     controls,
     view: current,
     home: () => before ?? home ?? current(),
-    visit(to) {
+    visit(to, seconds) {
       const from = home ?? trip?.to ?? current();
-      this.travel(to);
+      this.travel(to, seconds);
       home = from;
     },
-    travel(to) {
+    travel(to, seconds = TRAVEL) {
       home = undefined;
       const from = current();
       highest = Math.max(usual, to.at?.y ?? usual);
       // The short way round.
       const turn = (to.azimuth ?? from.azimuth) - from.azimuth;
       const azimuth = from.azimuth + Math.atan2(Math.sin(turn), Math.cos(turn));
-      trip = { from, to: { ...from, ...to, azimuth }, part: calm.matches ? 1 : 0 };
+      trip = { from, to: { ...from, ...to, azimuth }, part: calm.matches ? 1 : 0, seconds };
     },
+    stay: () => void (trip = home = undefined),
     fit,
     nudge(azimuth, polar, zoom) {
       trip = home = undefined;
@@ -210,7 +213,7 @@ export function createOrbitCamera(
         return moved || raising;
       }
       const { from, to } = trip;
-      trip.part = Math.min(trip.part + seconds / TRAVEL, 1);
+      trip.part = Math.min(trip.part + seconds / trip.seconds, 1);
       const t = smooth(trip.part);
       show({
         azimuth: lerp(from.azimuth, to.azimuth, t),

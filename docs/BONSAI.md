@@ -10,11 +10,15 @@ The shapes in the picture were cut by a script that made six visits, nine days a
 
 ## How it plays
 
-**The first five minutes.** You get a young tree that was left alone for six weeks, so it has too many branches. You look for the tree in it. Shears open over the place under the pointer, what would fall lights up, and a line says how long it took to grow. A click closes them, slower through thick wood, and the branch drops into the tray. Cutting away shows the trunk, which is a pleasure at once and needs no waiting.
+**The first five minutes.** The first tree was shaped once and then left alone for three months, so its shape is there to be found. Its top has shot up far above the crown and glows a little, and a line says that a click there cuts it off. Two more branches hide the trunk, and the tree asks for these next. A click anywhere on what glows takes all of it, so nobody has to aim at their first cut. After three cuts, wherever they were, it asks for nothing more. Whoever began before there was a first tree gets it as their next. After that, a new tree is a young one with too many branches, and you look for the tree in it yourself. Shears open over the place under the pointer, what would fall lights up, and a line says how long it took to grow. A click closes them, slower through thick wood, and the branch drops into the tray. Cutting away shows the trunk, which is a pleasure at once and needs no waiting.
 
 **The next day.** Pale green shoots stand where you cut. They are lit for a moment when you come back.
 
-**The tenth visit.** The crown is denser where you clipped it, the trunk is a little thicker, and the cuts have healed. You shorten what grew too long, or change your mind about a branch. **Watch its life** shows how it came to be.
+**The tenth visit.** The crown is denser where you clipped it, the trunk is a little thicker, and the cuts have healed. You shorten what grew too long, or change your mind about a branch. **Its story** shows how it came to be.
+
+**Its story.** A row of small pictures shows the tree as it came, after each time you worked on it, and today, from the side that you look at it from. Clicking one shows that day large. All of them can be saved side by side as one picture, or the whole life can be watched from the first shoot.
+
+![The first tree as it came, after each of three cuts, and three weeks later](pr/bonsai-story.jpg)
 
 | Tool | What it does |
 |---|---|
@@ -55,13 +59,29 @@ The tray is a vessel like the others, only of clay and open. So the soil, moss, 
 
 The tree is a kind of its own because the trees in the jars are finished shapes. Their branches have no lasting names, so a cut could not be remembered.
 
+## Your trees
+
+**Your trees** shows them all as small pictures. Taking another one, or a new one, puts the one in the tray on the shelf, where it grows on. None is ever thrown away, and there is no button for it. When the browser has no room left, the tree in the tray stays. The shelf is a list of saves under `terrarium.bonsai.shelf`.
+
+## How it looks
+
+![Before and now](pr/bonsai-looks.jpg)
+
+The pot is made in code: blue glaze that ran in the kiln, pale where it is thin, on a foot of bare clay and a low walnut stand. It is a little narrower than the crown, as growers like it.
+
+The tree is one piece of wood. A branch begins as a ring on the bark of the trunk and flows out of it, so there is no seam where the hand works most. The trunk widens into roots that reach into the soil, and moss climbs them. Twigs spread out flat, so every branch carries a pad with air around it. Pads get denser with every tip cut. Where a branch was taken off at the trunk, the wound is pale at first and closes over in some months.
+
+## The first tree
+
+It is a save like any other, written into `src/sim/bonsai/first.ts`. A script made it from seed 1: it cut the trunk at 0.7 and three branches at their foot, trimmed the rest on six visits towards six flat pads, and left two branches in front of the trunk alone. If growing changes, the test for its three wishes says whether it still works, but look at it too.
+
 ## Not good yet
 
 - **Nobody has held the shears yet.** The tools were tried by a script, with a mouse and on an emulated phone. How they feel is for a real hand to say.
-- **Speed has to be measured again on the Mac.** There, bending took 23 ms for each picture and 84 ms with a very dense tree. Since then only the bent branch is worked out anew, which takes about a sixth of the time of the whole tree, and the whole tree takes less than half of what it took.
-- **The tray is a stand-in,** and leaves are flat, so the camera stops a little further away than in a jar.
+- **Speed has to be measured again on the Mac.** There, bending took 23 ms for each picture and 84 ms with a very dense tree. Since then only the bent branch is worked out anew, which takes about a sixth of the time of the whole tree, and the whole tree takes a little over half of what it took. Flowing branches and denser pads cost some of what was won.
+- **Leaves are flat,** so the camera stops a little further away than in a jar.
 - **There is one kind of tree.** It behaves like a Chinese elm, because elms sprout readily after a cut.
-- **An old clip is forgotten when the same twig is clipped again,** to keep the save small. Watch its life then shows that twig without the earlier one. After twenty full clippings a save has about 40 KB, against 8 to 15 KB for a jar. An ordinary tree needs far less.
+- **An old clip is forgotten when the same twig is clipped again,** to keep the save small. Its story then shows that twig without the earlier one. After twenty full clippings a save has about 40 KB, against 8 to 15 KB for a jar. An ordinary tree needs far less.
 - **No sound,** and it can't be saved to a file.
 
 ## If MiKo likes it

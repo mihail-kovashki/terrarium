@@ -421,6 +421,8 @@ export class VisitorsView {
     place.shift = (x, z) => groundHeight(layout.tops, x, z) - groundHeight(old, x, z);
     if (this.work?.key !== key || this.work.layout !== layout) {
       this.work = { key, layout, steps: layingSurface(layout, items) };
+      // While plants grow before the player's eyes, the next frame would already want another one.
+      return false;
     }
     const started = performance.now();
     do {

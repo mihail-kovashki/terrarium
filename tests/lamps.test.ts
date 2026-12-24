@@ -28,3 +28,12 @@ describe("lamps", () => {
     expect(lightAt("millers-hill", 12)).toBe(0);
   });
 });
+
+describe("a lamp that is out", () => {
+  // three.js may word this part of its shader differently one day, and the lamps would then cost time again without anybody noticing.
+  it("is passed over at every point it could light", () => {
+    const [, lights] = /NUM_POINT_LIGHTS; i \+\+ \) \{([\s\S]*?)#pragma unroll_loop_end/.exec(THREE.ShaderChunk.lights_fragment_begin)!;
+    expect(lights).toContain("if ( pointLight.color != vec3( 0.0 ) )");
+    expect(lights).toContain("if ( directLight.visible ) { RE_Direct(");
+  });
+});

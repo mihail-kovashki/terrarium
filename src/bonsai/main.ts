@@ -7,17 +7,23 @@ import * as THREE from "three";
 import { keep, readKept } from "../app/kept";
 import { askCalm } from "../render/calm";
 import { createOrbitCamera } from "../render/camera";
-import { newBonsai, readBonsai, takeBack, writeBonsai } from "../sim/bonsai/keep";
+import { askOf, firstBonsai } from "../sim/bonsai/first";
+import { hasOwn, newBonsai, readBonsai, takeBack, writeBonsai } from "../sim/bonsai/keep";
 import { TRAY } from "../sim/bonsai/tray";
-import type { Deed } from "../sim/bonsai/tree";
+import { beyond, type Deed } from "../sim/bonsai/tree";
 import { DAY_MS } from "../sim/growth";
 import { smooth } from "../sim/math";
 import { createTrayScene } from "./scene";
-import { createTreeView } from "./treeView";
-import { answersBetween, answerWords } from "./words";
+import { createPictures } from "./pictures";
+import { createShelf } from "./shelf";
+import { createStory } from "./story";
+import { createTreeView, type Spot } from "./treeView";
+import { answersBetween, answerWords, ASKED, askWords } from "./words";
 import { createWork, type Tool } from "./work";
 
 const KEY = "terrarium.bonsai";
+/** Kept once the player has met the first tree. Whoever began before there was one gets it as their next. */
+const MET = "terrarium.bonsai.met";
 /** What grew while the player was away is shown in this many seconds, and a whole life in these. */
 const CATCH_UP_S = 3.5;
 const LIFE_S = 14;
@@ -29,6 +35,8 @@ const CLOSEST = 1.7;
 const GROWING_TAKES = 0.45;
 /** New shoots at old cuts are lit for this long, in seconds. */
 const GLOWS = 3.2;
+/** What the first tree asks for is lit this much. It breathes for some seconds, until it was surely seen. */
+const ASKS = { lit: 0.42, breathes: 0.36, every: 3, lasts: 12 };
 
 const finger = window.matchMedia("(pointer: coarse)").matches;
 const WORDS: Record<Tool, string> = finger
@@ -46,7 +54,11 @@ const WORDS: Record<Tool, string> = finger
 const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
 const canvas = element<HTMLCanvasElement>("scene");
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
-let bonsai = readBonsai(readKept(KEY) ?? "") ?? newBonsai(randomSeed(), Date.now());
+const meetFirst = () => {
+  keep(MET, "yes");
+  return firstBonsai(Date.now());
+};
+let bonsai = readBonsai(readKept(KEY) ?? "") ?? meetFirst();
 let undone: Deed[][] = [];
 const save = () => keep(KEY, writeBonsai(bonsai));
 
@@ -86,23 +98,30 @@ const catchUp = () => {
   const now = Date.now();
   bonsai = { ...bonsai, age: bonsai.age + Math.max(now - bonsai.lastSeen, 0), lastSeen: now };
 };
-{
+/** A tree comes before the player, who sees what grew since the last time. */
+const arrive = () => {
   const before = bonsai.age;
   catchUp();
   save();
   if (bonsai.age - before > DAY_MS / 24) playTo(before, CATCH_UP_S);
-}
+};
+arrive();
 
 const words = element("words");
 const refresh = () => {
   for (const name of Object.keys(WORDS)) element(name).setAttribute("aria-pressed", String(name === work.tool));
-  element<HTMLButtonElement>("undo").disabled = bonsai.deeds.length === 0;
+  element<HTMLButtonElement>("undo").disabled = !hasOwn(bonsai);
   element<HTMLButtonElement>("redo").disabled = undone.length === 0;
 };
 const say = (text: string) => void (words.textContent = text);
+/** What can be done now, or what the first tree asks for. */
+const hint = () => {
+  const ask = work.tool === "cut" ? askOf(bonsai) : undefined;
+  return ask ? askWords(ask.place, finger) : WORDS[work.tool];
+};
 const choose = (name: Tool) => {
   work.choose(name);
-  say(WORDS[name]);
+  say(hint());
   refresh();
   drawAgain = true;
 };
@@ -123,6 +142,12 @@ const stopPlaying = () => {
 };
 
 const AFTER: Partial<Record<Tool, string>> = { cut: "New shoots come from a cut within a day or two" };
+/** What the first tree asks for, as a place on it. */
+const wished = (): Spot | undefined => {
+  const wish = askOf(bonsai);
+  const limb = wish ? tree.limbs.findIndex(({ name }) => name === wish.limb) : -1;
+  return wish && limb >= 0 ? { limb, from: wish.from } : undefined;
+};
 const work = createWork({
   canvas,
   orbit,
@@ -138,25 +163,68 @@ const work = createWork({
   deeds: () => bonsai.deeds,
   done(deeds, what) {
     undone = [];
+    const asked = askOf(bonsai);
     setDeeds(deeds);
     redraw();
-    if (AFTER[what]) say(AFTER[what]);
+    if (what === "cut" && asked) say(askOf(bonsai) ? hint() : ASKED);
+    else if (AFTER[what]) say(AFTER[what]);
   },
   redraw,
-  say: (text) => say(text ?? WORDS[work.tool]),
+  say: (text) => say(text ?? hint()),
   calm: () => calm.matches,
+  // Anywhere on what the first tree asks for means all of it, so that nobody has to aim at their first cut.
+  means(spot) {
+    const wish = wished();
+    return wish && (wish.limb === spot.limb ? spot.from >= wish.from : beyond(tree.limbs, wish.limb, wish.from).has(spot.limb)) ? wish : spot;
+  },
+  rests: () => story.open || shelf.open,
 });
 scene.add(...work.shows);
+
+const pictures = createPictures({ renderer, scene, foot, shade, from: () => orbit.view().azimuth, hides: () => [tree.group, ...work.shows] });
+const story = createStory(pictures, () => {
+  stopPlaying();
+  dirty = true;
+});
+const shelf = createShelf({
+  pictures,
+  current: () => bonsai,
+  worth: (one) => hasOwn(one) || one.age - one.since > DAY_MS,
+  bring(next) {
+    play = answers = undefined;
+    bonsai = next ?? (readKept(MET) ? newBonsai(randomSeed(), Date.now()) : meetFirst());
+    undone = [];
+    asks.seconds = 0;
+    scene.remove(tree.group);
+    tree.dispose();
+    tree = createTreeView(bonsai.seed, foot);
+    scene.add(tree.group);
+    arrive();
+    shown = bonsai.age;
+    dirty = true;
+    refresh();
+    say(hint());
+  },
+  say: (text) => say(text),
+});
+/** Everything that is under way ends here, before something else takes the place of the tools. */
+const rest = () => {
+  work.finish();
+  work.cancel();
+  stopPlaying();
+  catchUp();
+};
 
 // Buttons and keys
 
 const undo = () => {
   work.finish();
   if (work.busy) return;
-  const { left, taken } = takeBack(bonsai.deeds);
+  const { left, taken } = takeBack(bonsai.deeds, bonsai.since);
   if (taken.length === 0) return;
   undone.push(taken);
   setDeeds(left);
+  say(hint());
 };
 const redo = () => {
   work.finish();
@@ -179,20 +247,25 @@ element("undo").addEventListener("click", undo);
 element("redo").addEventListener("click", redo);
 element("day").addEventListener("click", () => pass(1));
 element("week").addEventListener("click", () => pass(7));
-element("life").addEventListener("click", () => playTo(DAY_MS, LIFE_S, false));
+element("tell").addEventListener("click", () => {
+  rest();
+  story.tell(bonsai);
+});
+element("done").addEventListener("click", () => story.close());
+element("life").addEventListener("click", () => {
+  story.leave();
+  playTo(DAY_MS, LIFE_S, false);
+});
 element("again").addEventListener("click", () => {
-  if (bonsai.deeds.length > 0 && !window.confirm("Start with another tree? This one is not kept.")) return;
-  work.finish();
-  play = answers = undefined;
-  bonsai = newBonsai(randomSeed(), Date.now());
-  undone = [];
-  shown = bonsai.age;
-  scene.remove(tree.group);
-  tree = createTreeView(bonsai.seed, foot);
-  scene.add(tree.group);
-  setDeeds([]);
+  rest();
+  shelf.show();
 });
 window.addEventListener("keydown", (event) => {
+  if (story.open || shelf.open) {
+    if (event.key !== "Escape") return;
+    story.close();
+    return shelf.close();
+  }
   const key = event.key.toLowerCase();
   if (event.metaKey || event.ctrlKey) {
     if (key !== "z") return;
@@ -224,16 +297,33 @@ choose("cut");
 function redraw() {
   if (!play) shown = bonsai.age;
   const { bends } = work;
+  const { looksAt } = story;
   if (bends && !dirty) tree.showBent(work.underWay!, bends, shown);
   else {
-    tree.show(work.underWay ?? bonsai.deeds, shown);
+    tree.show(work.underWay ?? bonsai.deeds.slice(0, looksAt?.deeds), looksAt?.age ?? shown);
     work.forget();
   }
   dirty = false;
+  asks.amount = 0;
   // What lies under a branch darkens a moment later, when the hand rests.
   if (!bends) shade.update();
   drawAgain = true;
 }
+
+/** For how long the first tree has been asking, and how brightly. */
+const asks = { seconds: 0, amount: 0 };
+/** Lights what it asks for, as long as the hand is not on the tree. */
+const ask = (seconds: number) => {
+  const wish = play || answers || story.open || shelf.open || work.busy || work.points || work.tool !== "cut" ? undefined : wished();
+  if (!wish) return void (asks.amount = 0);
+  asks.seconds += seconds;
+  const breathes = !calm.matches && asks.seconds < ASKS.lasts;
+  const amount = ASKS.lit - (breathes ? ASKS.breathes * Math.cos((asks.seconds / ASKS.every) * 2 * Math.PI) : 0);
+  if (amount === asks.amount) return;
+  asks.amount = amount;
+  tree.glow(wish, amount);
+  drawAgain = true;
+};
 
 let last = performance.now();
 /** Until when growing gives way to everything else. */
@@ -266,9 +356,12 @@ renderer.setAnimationLoop((time) => {
     if (part === 1) answers = undefined;
     drawAgain = true;
   }
+  ask(seconds);
   if (work.step(seconds)) drawAgain = true;
   if (tree.step(seconds)) drawAgain = true;
   if (orbit.step(seconds)) drawAgain = true;
+  // It borrows the canvas for a moment, so the tree itself is drawn again right after.
+  if (pictures.step()) drawAgain = true;
   if (!drawAgain) return;
   drawAgain = false;
   renderer.render(scene, orbit.camera);

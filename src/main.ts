@@ -1,3 +1,4 @@
+import { arrivalTrouble, arrived } from "./app/arrival";
 import * as THREE from "three";
 import { groundAt, type Bed } from "./sim/layers";
 import { createArrangeKeys } from "./app/arrangeKeys";
@@ -23,6 +24,7 @@ import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
 import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
+import { onMac } from "./app/keyNames";
 import { createLately } from "./app/lately";
 import { createLook } from "./app/look";
 import { createHand } from "./app/hand";
@@ -66,7 +68,7 @@ import { createScatterView } from "./render/scatter";
 import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
-import { blow, loadModels, setItemsWater, standIns, stirs } from "./render/shape";
+import { blow, loadModels, prepareModelsWith, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
@@ -77,7 +79,9 @@ import { askCalm } from "./render/calm";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
-const jar = openJar(() => window.localStorage, Date.now(), newSeed());
+/** A jar that somebody sent, still wrapped. */
+const arrival = arrived();
+const jar = openJar(() => arrival?.store ?? window.localStorage, Date.now(), newSeed());
 const { state } = jar;
 const away = Date.now() - state.lastSeen;
 const { vessel } = state.soil;
@@ -324,6 +328,8 @@ const seasons = tryouts.on("seasons") || films
 const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, itemsView, () => day?.hour()) : undefined;
 const fish = hasWater ? createFishInJar(state, itemsView, scene) : undefined;
 
+let comeBack: ReturnType<typeof createComeBack> | undefined;
+
 const look = createLook({
   canvas,
   state,
@@ -338,8 +344,8 @@ const look = createLook({
   // A year in a few seconds would be a lot to hear.
   hushed: () => !!filming?.on,
   lit() {
-    // The glass stays as it is while a film shows other hours.
-    if (!filming?.on) for (const extra of found) extra.lit?.();
+    // The glass stays as it is while a film shows other hours, or the days that were missed go by.
+    if (!filming?.on && !comeBack?.on) for (const extra of found) extra.lit?.();
   },
 });
 
@@ -529,6 +535,9 @@ for (const end of ["pointerup", "pointercancel"] as const) {
   });
 }
 
+// A Mac shows scrollbars only while they are used, and others all the time.
+if (!onMac()) document.documentElement.dataset.bars = "always";
+
 // Ctrl and a click would otherwise open the browser's menu on a Mac.
 canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
@@ -621,11 +630,29 @@ if (benched) {
   refreshBar();
 }
 
-const comeBack = tryouts.on("return") ? createComeBack(itemsView, away, calm.matches) : undefined;
+const notice = createNotice(orbit);
+comeBack = tryouts.on("return")
+  ? createComeBack({
+      state,
+      items: itemsView,
+      orbit,
+      notice,
+      away,
+      calm: () => calm.matches,
+      season: () => season(),
+      light: day && tryouts.on("day")
+        ? (hour) => {
+            day.hold(hour);
+            look.showLight();
+          }
+        : undefined,
+    })
+  : undefined;
 
 const waits = () => comeBack?.on ?? false;
-const notice = createNotice(orbit);
 sayKeptAside((line) => notice.say(line, []));
+const lost = arrivalTrouble();
+if (lost) notice.say(lost, []);
 if (tryouts.on("welcome")) {
   welcome = createWelcome({
     state,
@@ -648,7 +675,7 @@ const visitors = (tryouts.on("visitors") || invites) && vessel.water === undefin
   : undefined;
 
 const life = tryouts.on("life")
-  ? createLife({ state, items: itemsView, scene, notice, waits, season, lately: invites ? lately.now : undefined, changed: autosave.changed })
+  ? createLife({ state, items: itemsView, scene, notice, waits, hand: comeBack?.take, season, lately: invites ? lately.now : undefined, changed: autosave.changed })
   : undefined;
 
 const residents = tryouts.on("residents")
@@ -660,7 +687,19 @@ const hands = tryouts.on("hands")
   ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, mister, look: () => look.now, calm: () => calm.matches })
   : undefined;
 
-const extras: readonly Extra[] = [seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
+const gift = arrival?.lay({
+  scene,
+  orbit,
+  vessel,
+  calm: () => calm.matches,
+  accepted(kept) {
+    jarMenu.saved(kept);
+    if (kept) autosave.changed();
+  },
+});
+if (gift?.cover) covers.add(gift.cover);
+
+const extras: readonly Extra[] = [gift, seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
@@ -691,6 +730,16 @@ window.addEventListener("pointerdown", () => void delete document.body.dataset.t
 // What is still to be put in the jar comes along, because one shader takes longer than all the others.
 scene.add(standIns());
 renderer.compile(scene, orbit.camera);
+/** Stands for the reflection in water, because whatever is drawn into a picture needs shaders of its own. */
+const picture = new THREE.WebGLRenderTarget(1, 1);
+prepareModelsWith((thing) => {
+  const onScreen = renderer.compileAsync(thing, orbit.camera, scene);
+  const before = renderer.getRenderTarget();
+  renderer.setRenderTarget(picture);
+  const mirrored = renderer.compileAsync(thing, orbit.camera, scene);
+  renderer.setRenderTarget(before);
+  return Promise.all([onScreen, mirrored]);
+});
 
 let last = performance.now();
 /**
@@ -703,13 +752,13 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  if (covers.top && covers.top !== photoMode) return;
+  if (covers.top && !covers.top.shows && covers.top !== photoMode) return;
   if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);
   const shaping = (layerTool?.step(seconds) ?? false) || soilTool.step(seconds);
-  comeBack?.step(now);
-  const moving = itemsView.step(state.soil, seconds) || !!comeBack?.on;
+  const growing = comeBack?.step(now) ?? false;
+  const moving = itemsView.step(state.soil, seconds) || growing;
   // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
   const quiet = hand.quiet(now);
   // Pointing at something lights it up, and that takes one picture.
