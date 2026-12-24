@@ -5,7 +5,7 @@ import { createSpray } from "../render/spray";
 import type { Dew } from "../sim/dew";
 import { alongWall, isWall } from "../sim/wall";
 import type { Vessel } from "../sim/vessel";
-import type { Picker } from "./pointer";
+import { heldAbove, type Picker } from "./pointer";
 
 interface Options {
   canvas: HTMLCanvasElement;
@@ -29,6 +29,7 @@ const FINGER = 0.055;
  */
 export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sprays }: Options) {
   const button = document.querySelector<HTMLButtonElement>("#mist")!;
+  const wipes = ({ shiftKey }: PointerEvent) => shiftKey;
   const spray = createSpray();
   const nozzle = new THREE.Vector3();
   let active = false;
@@ -43,7 +44,8 @@ export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sp
   /** What is under the pointer. Worked out again only once the pointer or the camera has moved. */
   const find = (event: PointerEvent) => {
     if (found?.event === event && found.from.equals(camera.matrixWorld)) return found;
-    const ray = pick(event);
+    // The bottle wets what is above a finger, and a finger that wipes does so where it is.
+    const ray = pick(event, wipes(event) ? undefined : heldAbove(event));
     const wall = ray.intersectObject(glass).find(({ point: { x, y, z } }) => isWall(vessel, x, y, z))?.point;
     return (found = { event, from: camera.matrixWorld.clone(), wall, item: items.pick(ray)?.point });
   };
@@ -77,7 +79,7 @@ export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sp
     /** What the bottle is pointed at, or undefined while it is not over the jar or a finger is wiping. */
     get aim(): { place: THREE.Vector3; wall: THREE.Vector3 | undefined; sprays: boolean } | undefined {
       const event = held?.event ?? over;
-      if (!active || !event || event.shiftKey || held?.wipes) return undefined;
+      if (!active || !event || wipes(event) || held?.wipes) return undefined;
       const { wall, item } = find(event);
       const place = item ?? wall;
       return place && { place, wall, sprays: held !== undefined };
@@ -87,7 +89,7 @@ export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sp
       if (!active) return false;
       const { wall, item } = find(event);
       if (!wall && !item) return false;
-      held = { pointer: event.pointerId, event, wipes: event.shiftKey };
+      held = { pointer: event.pointerId, event, wipes: wipes(event) };
       if (held.wipes) wipe(event);
       return true;
     },

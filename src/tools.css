@@ -1007,6 +1007,8 @@ body:has(#catalogue:not([hidden])) #handles {
 
 #ground.spooning #materials::before {
   content: "A click adds";
+  flex: none;
+  white-space: nowrap;
   align-self: center;
   padding: 0 6px;
   color: #6b695c;
@@ -1017,5 +1019,8 @@ body:has(#catalogue:not([hidden])) #handles {
 @media (hover: none) and (pointer: coarse) {
   .with-keys {
     display: none;
+  }
+  #ground.spooning #materials::before {
+    content: "A tap adds";
   }
 }
