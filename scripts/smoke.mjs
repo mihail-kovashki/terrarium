@@ -61,10 +61,22 @@ const arrived = () => page.waitForLoadState("networkidle").then(() => page.waitF
 const BEFORE = "?game=before";
 /** What the friends get. */
 const WHOLE = "?game=whole";
+/** The jar shows once its programs are made, with a frame that has to be asked for here. */
+const showing = (page) =>
+  page.waitForFunction(
+    () => {
+      // Every window has something of this name. Only on a page whose frames are held is it a function.
+      if (typeof window.frames === "function") window.frames(1);
+      return document.querySelector("#items button") && !document.querySelector("#coming");
+    },
+    undefined,
+    { polling: 100, timeout: 60_000 },
+  );
+
 const open = async (search = BEFORE) => {
   await arrived();
   await page.goto(address + search);
-  await page.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
+  await showing(page);
   await page.evaluate(() => window.frames(2));
 };
 const placed = () =>
@@ -75,7 +87,7 @@ async function fingers() {
   const phone = await browser.newPage({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
   phone.on("pageerror", (error) => problems.push(String(error)));
   await phone.goto(`${address}?try=bench`);
-  await phone.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
+  await showing(phone);
   const touches = await phone.context().newCDPSession(phone);
   const touch = (type, ...points) => touches.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
   const inJar = () => phone.evaluate(() => new Promise((done) => setTimeout(() => done(JSON.parse(localStorage.getItem("terrarium.save") ?? "{}").items?.length ?? 0), 2500)));
@@ -214,7 +226,7 @@ async function mouse() {
   const there = await elsewhere.newPage();
   there.on("pageerror", (error) => problems.push(String(error)));
   await there.goto(address + BEFORE);
-  await there.waitForFunction(() => document.querySelector("#items button"), undefined, { polling: 100, timeout: 30_000 });
+  await showing(there);
   await there.setInputFiles("#copy-file", await copy.path());
   const arrivedThere = await there
     .waitForFunction(

@@ -1,0 +1,17 @@
+import { offers } from "./app/offers";
+import { modelsAtHome } from "./app/residents";
+import { peekJar } from "./app/storage";
+import { FIRST_LANDSCAPE } from "./landscape";
+import { loadGlass } from "./render/glass";
+import { loadModels } from "./render/shape";
+import { JAR } from "./sim/jar";
+
+/** Gets the game, and resolves once the jar can be seen. */
+export async function load(): Promise<void> {
+  const jar = peekJar(() => window.localStorage, Date.now());
+  const inJar = jar?.items.flatMap(({ model }) => model ?? []).concat(modelsAtHome(jar)) ?? [];
+  // What is in the jar has to be there before it is drawn. What is on offer is fetched once the jar is showing, or as soon as it is wanted.
+  await Promise.all([loadGlass(jar?.soil.vessel ?? JAR), loadModels(inJar)]);
+  await (await import("./main")).shown;
+  void loadModels(offers(jar?.landscape ?? FIRST_LANDSCAPE).first.flatMap(({ models }) => models));
+}

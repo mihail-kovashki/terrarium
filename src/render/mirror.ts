@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
+import { drawOnce, prepare, seenIn } from "./prepare";
 
 /** The mirrored picture is this much smaller than the screen each way. Water is never quite still, so it doesn't show. */
 const SMALLER = 2;
@@ -19,8 +20,8 @@ const APPEARS_MS = 900;
 /** One that is there this soon has been made on an earlier visit, and shows at once. */
 const AT_ONCE_MS = 250;
 
-/** three.js has this, and its types don't. */
-type Program = THREE.WebGLProgram & { isReady(): boolean };
+/** Whether something is part of something else, or that itself. */
+const holds = (whole: THREE.Object3D, part: THREE.Object3D | null): boolean => part !== null && (part === whole || holds(whole, part.parent));
 
 export interface Mirror {
   /** It lies in its own x and y and faces z, so lay it flat to make it water. */
@@ -48,32 +49,25 @@ export function createMirror(patient = false): Mirror {
   const lens = new THREE.Matrix4();
   let drawn = -Infinity;
   const shown = { value: patient ? 0 : 1 };
-  /** What is still being made for the reflection, once that was asked for. */
-  let coming: Program[] | undefined;
-  let since: number | undefined;
+  /** How far everything for the reflection is: not asked for, on its way, or there since then. */
+  let since: number | "coming" | undefined;
 
-  const prepare = (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) => {
-    const before = new Set(renderer.info.programs);
-    const current = renderer.getRenderTarget();
-    renderer.setRenderTarget(target);
-    renderer.compile(scene, camera);
-    renderer.setRenderTarget(current);
-    coming = ((renderer.info.programs ?? []) as Program[]).filter((program) => !before.has(program));
+  const get = async (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) => {
+    since = "coming";
+    const asked = performance.now();
+    // Not from here, because this is in the middle of a picture.
+    await new Promise((done) => setTimeout(done));
+    await prepare(renderer, scene, camera, target);
+    await drawOnce(renderer, scene, camera, seenIn(scene).filter((thing) => thing !== reflector && !hidden.some((one) => holds(one, thing))), target);
+    const now = performance.now();
+    since = now - asked < AT_ONCE_MS ? -Infinity : now;
+    drawn = -Infinity;
   };
-  let asked: number | undefined;
   /** Whether the reflection can be drawn without a halt. */
   const ready = (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): boolean => {
     if (!patient) return true;
-    if (asked === undefined) {
-      asked = performance.now();
-      // Not from here, because this is in the middle of a picture.
-      window.setTimeout(() => prepare(renderer, scene, camera));
-    }
-    if (since === undefined) {
-      if (!coming?.every((program) => program.isReady())) return false;
-      const now = performance.now();
-      since = now - asked < AT_ONCE_MS ? -Infinity : now;
-    }
+    if (since === undefined) void get(renderer, scene, camera as THREE.PerspectiveCamera);
+    if (typeof since !== "number") return false;
     shown.value = Math.min((performance.now() - since) / APPEARS_MS, 1);
     return true;
   };

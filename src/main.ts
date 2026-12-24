@@ -3,6 +3,7 @@ import { groundAt, type Bed } from "./sim/layers";
 import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
+import { askedHow } from "./app/beginning";
 import { createBench } from "./app/bench";
 import { createComeBack } from "./app/comeBack";
 import { createClipboard } from "./app/clipboard";
@@ -66,7 +67,7 @@ import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
 import { blow, loadModels, setItemsWater, standIns, stirs } from "./render/shape";
-import { drawn as drawnIn, drawOnce, prepare } from "./render/prepare";
+import { caughtUp, drawOnce, prepare, seenIn } from "./render/prepare";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
@@ -622,7 +623,6 @@ sayKeptAside((line) => notice.say(line, []));
 if (tryouts.on("welcome")) {
   welcome = createWelcome({
     state,
-    others: jar.hasBefore(),
     plant: () => void startPlanted(),
     chooseLandscape: jarMenu.choose,
     notice,
@@ -690,9 +690,17 @@ let show = () => {};
 /** Once the jar can be seen. */
 export const shown = new Promise<void>((done) => (show = done));
 void (async () => {
-  await prepare(renderer, scene, orbit.camera);
-  await drawOnce(renderer, scene, orbit.camera, drawnIn(scene));
-  shade.update();
+  if (askedHow()) {
+    // Somebody is looking at the first question, so the page has to answer meanwhile, and what they plant shouldn't halt it either.
+    await prepare(renderer, scene, orbit.camera);
+    await drawOnce(renderer, scene, orbit.camera, [...seenIn(scene), ...later.children]);
+    shade.update();
+    await caughtUp(renderer);
+    prepared = true;
+    return;
+  }
+  // Nobody can do anything yet, and all at once is the quickest.
+  renderer.compile(scene, orbit.camera);
   prepared = true;
   await shown;
   await drawOnce(renderer, scene, orbit.camera, later.children);

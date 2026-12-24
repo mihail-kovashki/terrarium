@@ -1266,9 +1266,11 @@ body:not(.benched) :is(#chooser-glass, #chooser-what, #more-moods) {
   outline: 0;
 }
 
-/* Behind the question there is only the jar. */
+/* Behind the question there is only the jar, and before the jar is there it has no tools. */
+body:has(#coming) :is(.bar, .corner, .time, #views, #hint, #bench, #bench-tray),
 body:has(#welcome) :is(.bar, .corner, .time, #views, #hint) {
   opacity: 0;
+  pointer-events: none;
 }
 
 #hint .to {

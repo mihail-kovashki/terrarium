@@ -1,27 +1,20 @@
-import { offers } from "./app/offers";
-import { modelsAtHome } from "./app/residents";
-import { peekJar } from "./app/storage";
+import { askHow, asksFirst, looksNew, questionShown } from "./app/beginning";
 import { showTrouble } from "./app/trouble";
-import { FIRST_LANDSCAPE } from "./landscape";
-import { loadGlass } from "./render/glass";
-import { loadModels } from "./render/shape";
-import { JAR } from "./sim/jar";
 
-const jar = peekJar(() => window.localStorage, Date.now());
-const inJar = jar?.items.flatMap(({ model }) => model ?? []).concat(modelsAtHome(jar)) ?? [];
-const onOffer = offers(jar?.landscape ?? FIRST_LANDSCAPE).first.flatMap(({ models }) => models);
+// This file and what it imports are all that a first visit waits for, so nothing large may come in here.
 
-// What is in the jar has to be there before it is drawn. What is on offer is fetched once the jar is showing, or as soon as it is wanted.
-void Promise.all([loadGlass(jar?.soil.vessel ?? JAR), loadModels(inJar)])
-  .then(() => import("./main"))
-  .then(({ shown }) => shown)
+// Somebody may also come with a link that says what there is to see.
+const asks = window.location.hash.length <= 1 && asksFirst(window.location.search) && looksNew();
+if (asks) void askHow();
+
+void (asks ? questionShown() : Promise.resolve())
+  .then(() => import("./load"))
+  .then(({ load }) => load())
   .then(
-    () => {
-      document.querySelector("#coming")!.remove();
-      return loadModels(onOffer);
-    },
+    () => document.querySelector("#coming")!.remove(),
     (error: unknown) => {
       console.error(error);
+      document.querySelector<HTMLDialogElement>("#welcome")?.close();
       showTrouble();
     },
   );

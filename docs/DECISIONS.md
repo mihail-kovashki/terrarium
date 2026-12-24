@@ -651,3 +651,20 @@ The reflection in still water is a second picture of the jar, half as wide and h
 On 2026-12-24 on the owner's M1 Max at 3024 × 1964, from the usual place, with 30 grown things and all experiments on, at load 11 to 13, medians by the graphics card's own clock while the camera turns: hot spring 4.8 to 4.2 ms, forest pool 3.6 to 3.2, a canyon with a pool in it 4.0 to 3.2. With only the wind: 3.1 to 2.6, 2.6 to 2.1 and 2.4 to 1.5. Very close, where the water fills the picture, there is little to save.
 
 A landscape without `mirror` still shows the jar in its water, more so the flatter one looks across, so its reflection can't simply be left out. Drawing the reflection before the main picture instead of in the middle of it was tried in several runs and made no clear difference on that Mac.
+
+## The first question does not wait for the game
+
+A graphics card makes its programs anew on a first visit, on a Mac as on Windows. Earlier times for the first picture on the Mac were those of a second visit, because macOS keeps the programs even for a new browser profile. With programs it had never seen, the page stood still for more than a second right after the first question had appeared.
+
+- **The question comes first.** `src/start.ts` fetches only a few kilobytes and asks at once, from what the browser keeps (`src/app/beginning.ts`). The game is fetched meanwhile (`src/load.ts`), and an answer given early waits for it. `tests/beginning.test.ts` keeps anything large out of that first part, and `scripts/fetch-early.mjs` tells the browser right away what comes next, so that nobody else waits longer.
+- **The page can be used while the jar gets ready.** Behind the question, `src/render/prepare.ts` has all programs made side by side and draws nothing until they are there. Then it draws one of each kind of thing on a single point, one after the other, because even a finished program costs a Mac up to 0.3 s when it is first used. The reflection in water does the same for itself. Until the jar shows, its tools don't either.
+
+Measured on 2026-12-24 on the owner's Mac with the built game, at load 10 to 18, all experiments on, with programs it had never seen:
+
+| | Before | After |
+|---|---|---|
+| The question with its two pictures | 2.1 s (one run) | 0.05 s |
+| The page stands still after the question | 1.2 to 1.5 s, and 0.3 s later on | once, for 0.55 s |
+| The jar shows | 1.8 to 2.1 s | 2.5 to 2.7 s |
+
+So the jar itself comes about 0.6 s later, behind a question that people look at for longer than that. Where nothing is asked, everything is still made at once, because that is quickest. On an imitated phone with a slow line (1.6 Mbit/s, processor 4 times slower) the question is there after 0.5 s instead of 4.2, and the jar after 4.4 instead of 4.3. The half second that is left goes into the light of the room, which three.js works out in one go.
