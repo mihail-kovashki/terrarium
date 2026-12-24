@@ -89,6 +89,9 @@ try {
     const shown = await page.evaluate(() => [...document.querySelectorAll("#bench .pane")].filter((pane) => pane.querySelector("button")?.offsetWidth > 0).length);
     check(`the bench opens its drawer ${drawer}`, shown === 1);
   }
+  await page.locator("#more").click({ timeout: 5_000 });
+  await page.locator("#tiles button").first().click({ timeout: 5_000 });
+  check("the bench shows everything there is, and something can be taken from it", await page.evaluate(() => document.querySelector("#catalogue").hidden));
 } catch (error) {
   problems.push(String(error));
 } finally {

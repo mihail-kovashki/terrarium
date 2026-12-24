@@ -72,12 +72,14 @@ export function createBench({ state, ground, hasWater, raise }: Options) {
   };
 
   const oldBar = find("#items").closest<HTMLElement>(".bar")!;
-  const catalogue = find("#more").parentElement!;
-  find("#more").textContent = "See all";
+  const seeAll = find("#more");
+  seeAll.textContent = "See all";
+  // The tray fades at its edge, and would do so to the catalogue as well.
+  bench.append(find("#catalogue"));
   for (const button of document.querySelectorAll<HTMLElement>("#brushes button")) pictured(button, button.dataset.brush ?? "");
   const water = find("#water-label");
   const panes: Record<Drawer, HTMLElement> = {
-    plant: pane(find("#items"), catalogue),
+    plant: pane(find("#items"), seeAll),
     ground: pane(find("#brushes"), pictured(find("#pour-layers"), "stick")),
     water: pane(pictured(find("#mist"), "mister"), water),
     time: pane(find("#hour"), find("#season"), find("[aria-label='Jump ahead']"), find("[aria-label='Speed']"), find("#watch")),
