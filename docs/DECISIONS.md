@@ -305,7 +305,7 @@ Since 2026-12-24 the owner lets the player choose this along with the landscape:
 
 ## Landscapes are found by mood
 
-With over seventy landscapes, one long list hides most of them. The chooser begins with a few that are as different as can be, and other ones each time, and has a button for each mood in `src/app/moods.ts`. A mood reads what a landscape already says about itself, such as its group, its water or how dark it is, so a new landscape needs nothing extra. The catalogue likewise begins with the groups of plants that the landscape offers first.
+With over seventy landscapes, one long list hides most of them. The chooser begins with a few that are as different as can be, and other ones each time, and has a button for each mood in `src/app/moods.ts`. A mood reads what a landscape already says about itself, such as its group, its water or how dark it is, so a new landscape needs nothing extra. Storybook is the first mood, because the owner likes it most and wants to add to it. The catalogue likewise begins with the groups of plants that the landscape offers first.
 
 ## One real jar for each save version
 
