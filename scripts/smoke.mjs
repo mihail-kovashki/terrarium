@@ -224,18 +224,21 @@ async function updates() {
   old.on("pageerror", (error) => problems.push(String(error)));
   await old.goto(`${address}${BEFORE}&try=gift`);
   await ready(old);
-  await old.waitForFunction(() => performance.getEntriesByType("resource").some(({ name }) => /\/filmBar-[^/]*\.js$/.test(name)), undefined, { polling: 100, timeout: 30_000 });
+  // Both parts that the game fetches for later, which come in any order.
+  await old.waitForFunction(() => ["gift", "filmBar"].every((part) => performance.getEntriesByType("resource").some(({ name }) => new RegExp(`/${part}-[^/]*\\.js$`).test(name))), undefined, { polling: 100, timeout: 30_000 });
   await old.waitForTimeout(500);
   await old.route(/\/assets\//, (route) => route.fulfill({ status: 404 }));
+  // The other page would go on drawing beside this one.
+  await page.goto("about:blank");
   const link = await old.evaluate(async () => {
-    document.querySelector("#give").click();
-    await new Promise((done) => setTimeout(done, 1500));
     const copied = new Promise((done) => {
       Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => done(text) } });
-      setTimeout(() => done(""), 3000);
+      setTimeout(() => done(""), 30_000);
     });
-    document.querySelector("#giving-copy").click();
-    return copied;
+    document.querySelector("#give").click();
+    // It does nothing until the link is there, which takes a slow computer a while.
+    const pressing = setInterval(() => document.querySelector("#giving-copy").click(), 500);
+    return copied.finally(() => clearInterval(pressing));
   });
   check("a page that was open during an update can still give a jar away", link.includes("#jar="));
   await before.close();
