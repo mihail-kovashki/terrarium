@@ -26,6 +26,7 @@ import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
 import { createLook } from "./app/look";
 import { createHelp } from "./app/help";
+import { createCopyHint } from "./app/copyHint";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed, startsPlanted } from "./app/jarMenu";
 import { offerNamed, offers } from "./app/offers";
@@ -575,6 +576,7 @@ const watchLife = createWatchLife({
   done: arrange.refresh,
 });
 if (tryouts.on("grow")) watchLife.show();
+if (tryouts.on("copies")) createCopyHint(state);
 if (benched) {
   bench = createBench({ state, ground, hasWater: hasWater || mister !== undefined, away, waits: () => comeBack?.on ?? false, raise: orbit.raise });
   refreshBar();
