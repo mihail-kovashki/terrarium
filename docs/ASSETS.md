@@ -19,6 +19,5 @@ What the hand tools sound like, all in `public/sounds/hand.mp3` and cut by `asse
 | Sand from the spoon | SAND POUR.wav by nicoproson | https://freesound.org/people/nicoproson/sounds/627070/ |
 | Rake in sand | GARDENING by SamuelGremaud | https://freesound.org/people/SamuelGremaud/sounds/511743/ |
 | Soil from the spoon, rake in soil, a plant set down | Hand digging dirt, leaves crunch.wav by SpliceSound | https://freesound.org/people/SpliceSound/sounds/260130/ |
-| A stone set down | Brick on soil.wav | https://freesound.org/people/deleted_user_2104797/sounds/325268/ |
 | Spray | Spray Bottle by OwlStorm | https://freesound.org/people/OwlStorm/sounds/212178/ |
 | Cloth on glass, without its squeaks | 0689, Cleaning glass | https://bigsoundbank.com/detail-0689-cleaning-glass.html |

@@ -92,7 +92,6 @@ earth = "highpass=f=90"
 # Where the cloth moves over the glass.
 cloths = [(1.6, 2.0), (3.15, 3.45), (6.5, 6.85), (7.3, 7.6), (9.5, 9.75), (12.3, 12.7), (15.05, 15.4), (15.9, 16.2), (17.5, 17.85), (18.5, 18.8)]
 bottle = "highpass=f=700:p=2"
-stone = "highpass=f=45,lowpass=f=1500"
 
 STROKES = {
     "sand poured": strip([cut("627070", 12, 16, sand), cut("627070", 27.5, 31.5, sand)]),
@@ -103,7 +102,6 @@ STROKES = {
 }
 TOUCHES = {
     "plant": [take(cut("260130", at, at + 0.42, "highpass=f=70,lowpass=f=5000"), 0.03, 0.2) for at in (13.35, 13.95, 15.05, 15.6, 16.05)],
-    "stone": [take(cut("325268", a, b, stone), 0.004, 0.15) for a, b in ((0.99, 1.4), (2.52, 2.76), (2.76, 3.02))],
     "spray": [take(cut("212178", a, b, bottle), 0.02, 0.1) for a, b in ((0.62, 1.0), (1.58, 1.86), (3.15, 3.5), (4.12, 4.55), (5.8, 6.2))],
 }
 

@@ -164,8 +164,7 @@ export function createSounds(getStore: () => Store, recorded = false) {
     land(kind: ItemKind, scale: number, after = 0) {
       whenAwake((context, output) => {
         if (voices >= MOST_VOICES) return;
-        const real = kind === "rock" ? "stone" : SPECIES.has(kind) ? "plant" : undefined;
-        if (real && handled(context, output, real, scale, after)) return;
+        if (SPECIES.has(kind) && handled(context, output, "plant", scale, after)) return;
         voices++;
         playLanding(context, output, kind, scale, after, () => voices--);
       });

@@ -13,7 +13,7 @@ export interface Handled {
 /** A sound that lasts for as long as the hand moves. */
 export type Stroke = "sand poured" | "soil poured" | "sand raked" | "soil raked" | "cloth";
 /** A sound that happens once. */
-export type Touch = "plant" | "stone" | "spray";
+export type Touch = "plant" | "spray";
 
 /** A part of `hand.mp3`, in seconds, and how it is played. */
 export interface Strip {
@@ -42,8 +42,7 @@ export const STROKES: Record<Stroke, Strip> = {
 /** Several of each, so that the same one is not heard twice in a row. */
 export const TOUCHES: Record<Touch, { takes: readonly (readonly [from: number, to: number])[]; level: number }> = {
   plant: { takes: [[29.382, 29.802], [30.002, 30.422], [30.622, 31.042], [31.242, 31.662], [31.862, 32.282]], level: 0.2 },
-  stone: { takes: [[32.482, 32.892], [33.092, 33.332], [33.532, 33.792]], level: 0.4 },
-  spray: { takes: [[33.992, 34.372], [34.572, 34.852], [35.052, 35.402], [35.602, 36.032], [36.232, 36.632]], level: 0.06 },
+  spray: { takes: [[32.482, 32.862], [33.062, 33.342], [33.542, 33.892], [34.092, 34.522], [34.722, 35.122]], level: 0.06 },
 };
 
 /** The recording that fits, or undefined where the sound made in code is closer. */
