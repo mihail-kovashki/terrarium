@@ -310,6 +310,10 @@ export function createSoilTool(options: Options) {
     set strength(next: number) {
       strength = next;
     },
+    /** Whether a press is under way that has not been let go. */
+    get dragging() {
+      return stroke !== undefined || spooning !== undefined;
+    },
     /** Returns whether the press landed on the soil and is now ours. */
     press(event: PointerEvent): boolean {
       if (!active || stroke || spooning !== undefined) return false;

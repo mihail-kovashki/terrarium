@@ -45,11 +45,11 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 - With the switch off, the game looks and behaves exactly as before.
 - Whatever an experiment adds to the save has to open with the switch off, and in both directions nothing may move or be lost.
 - Particles and movement keep the jar from resting. Draw them at a low rate, and stop when the page is hidden or the player prefers reduced motion.
-- What lives in the jar beside the plants is an `Extra`: one file in `src/app/extras/`, which moves on in `step` and says how soon it needs a new picture. `main.ts` makes it when its switch is on and puts it on the list `extras`.
+- What it adds to the game is an `Extra`, made by `make` in its file in `src/app/tries/`. `make` gets the `Game` (`src/app/game.ts`), with the scene, the jar, the sounds and more, so nothing in `main.ts` has to change. An `Extra` moves on in `step` and says how soon it needs a new picture. It can also hear of new light or ground, and lay a `cover` over the whole jar, which then gets the keys. `dew.ts` and `remember.ts` show how. The older experiments are still made in `main.ts`, and move over when they are touched anyway.
 
 ### Taking one out
 
-This was tried on 2026-12-24 by deleting each experiment's own files and looking at what no longer built. For all of them, take its file out of `src/app/tries/`, and what `main.ts` makes when the switch is on. `src/picture.ts` can show most of them, so its lines go too. Saves stay as they are: what an experiment saved is kept and not used, exactly as with its switch off.
+This was tried on 2026-12-24 by deleting each experiment's own files and looking at what no longer built. For all of them, take its file out of `src/app/tries/`, and what `main.ts` makes when the switch is on, if it is one of the older ones. `src/picture.ts` can show most of them, so its lines go too. Saves stay as they are: what an experiment saved is kept and not used, exactly as with its switch off.
 
 The switch `together` turns on all of them except those marked `apart` in `src/app/tries/`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. None is apart now. `together` keeps what was chosen before, and leaving it brings that back.
 
@@ -70,7 +70,7 @@ The switch `together` turns on all of them except those marked `apart` in `src/a
 | `sounds` | `app/extras/sounds.ts`, `app/soundMix.ts`, `app/soundscape.ts` | `setMix` in `app/sound.ts`, `heard` in `app/look.ts`, and `indoors` in `landscape.ts` and in seven landscapes. The sounds that landscapes name stay, in `app/ambience.ts` and `app/gusts.ts` |
 | `hands` | `app/extras/hands.ts`, `app/spoon.ts`, `app/rake.ts`, `render/handTools.ts`, `sim/spoon.ts` | `byHand` and `planting` in `app/arrangeTool.ts`, the spoon and the rake in `app/soilTool.ts` and `app/groundBar.ts`, `gripOf` in `render/items.ts`, and `aim` and `spout` in `app/mister.ts`. Raked lines that are in a save go on being drawn, so `sim/rake.ts` stays |
 | `year` | `sim/creep.ts`, `sim/shapes/seedlings.ts` | `letAge`, `stageAt` and `elderAt` in `sim/growth.ts`, `elder` in the plants, `shapes/tree.ts`, `shapes/ribbed.ts` and `shapes/frond.ts`, `seeding` in six flowers, `own` in `shapes/fit.ts`, and `creep` in `render/items.ts`. Nothing is saved, so taking it out only makes old plants look two weeks old again |
-| `remember` | `app/pages.ts`, `pages.css` | `#remember` and `#pages` in `index.html`, and four places in `main.ts`. The record in `sim/pages.ts` and `sim/savePages.ts` is kept with the switch off too, so that nothing is missing once it is on. Saves have it from version 21, so taking it out needs a migration |
+| `remember` | `app/pages.ts`, `pages.css` | `#remember` and `#pages` in `index.html`. The record in `sim/pages.ts` and `sim/savePages.ts` is kept with the switch off too, so that nothing is missing once it is on. Saves have it from version 21, so taking it out needs a migration |
 | `film` | `app/extras/film.ts`, `app/film.ts`, `app/filmBar.ts`, `app/mp4.ts` | `filmed` in `app/photoMode.ts`, `hold` in the day and the seasons, `hushed` in `app/look.ts`, and `#photo-film` with its bar. A film needs the files of `day` and `seasons` |
 | Fish, with `water` or `tank` | `app/extras/fish.ts`, `render/fish.ts`, `sim/shoal.ts` | `fish` in `landscape.ts` and in the landscapes that have it |
 
