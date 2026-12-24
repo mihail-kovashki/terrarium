@@ -8,6 +8,8 @@ Builds models with Blender, checks them, and writes the list the game reads.
   python3 assets-src/build.py --check             only check, and write the list
   python3 assets-src/build.py --vessels           the glass of the other vessels
 
+On Windows it is `python` instead of `python3`, and windows.py has what differs there.
+
 Every script here with a FAMILIES list is part of it. A family is one look in a
 few shapes. Its models are named kind-look-shape, and a name that has been
 released is never changed or removed, because saved jars hold it.
@@ -15,7 +17,6 @@ released is never changed or removed, because saved jars hold it.
 import argparse
 import ast
 import contextlib
-import fcntl
 import json
 import math
 import os
@@ -29,18 +30,25 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+WINDOWS = os.name == "nt"
+if WINDOWS:
+    import windows
+else:
+    import fcntl
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 MODELS, THUMBS, LIST = ROOT / "public/models", ROOT / "public/thumbs", ROOT / "src/sim/models.json"
 # The first models keep the outline of their kind, so that nothing placed before there were footprints moves.
 FIRST = {"rock-river", "rock-craggy", "rock-layered", "wood-forest", "wood-driftwood", "wood-root"}
 # Other work shares this computer, so only this many builds run at once, whoever starts them.
-AT_ONCE, THREADS = 2, 4
+AT_ONCE, THREADS = windows.AT_ONCE if WINDOWS else 2, 4
 # Nothing new starts while the computer is busier than this.
 BUSY = 12
 # Set for something that others are waiting for.
 FIRST_IN_LINE = bool(os.environ.get("FIRST"))
-BLENDER = ["nice", "-n", "10", "blender", "--background", "--factory-startup", "--threads", str(THREADS)]
+BLENDER = [windows.blender()] if WINDOWS else ["nice", "-n", "10", "blender"]
+BLENDER += ["--background", "--factory-startup", "--threads", str(THREADS)]
 BLENDER += ["--python-exit-code", "1", "--python"]
 # The most each kind may cover: half its width and half its depth, its height, its triangles and its bytes.
 LIMITS = {
@@ -53,10 +61,35 @@ LIMITS = {
 def families():
     found = []
     for script in sorted(HERE.glob("*.py")):
-        for node in ast.parse(script.read_text()).body:
+        for node in ast.parse(script.read_text(encoding="utf-8")).body:
             if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "FAMILIES":
                 found += [{**family, "script": script.name} for family in ast.literal_eval(node.value)]
     return found
+
+
+def running(process):
+    if WINDOWS:
+        return windows.running(process)
+    try:
+        os.kill(process, 0)
+        return True
+    except ProcessLookupError:
+        return False
+
+
+def lock(handle):
+    if WINDOWS:
+        windows.lock(handle)
+    else:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def room():
+    """Whether the computer has room for another build."""
+    if WINDOWS:
+        windows.wait()
+        return True
+    return os.getloadavg()[0] < BUSY
 
 
 def turn():
@@ -70,16 +103,14 @@ def turn():
             for other in sorted(queue.iterdir()):
                 if other == ticket:
                     break
-                try:
-                    os.kill(int(other.name.split("-")[1]), 0)
+                if running(int(other.name.split("-")[1])):
                     break
-                except ProcessLookupError:
-                    other.unlink(missing_ok=True)
-            if other == ticket and os.getloadavg()[0] < BUSY:
+                other.unlink(missing_ok=True)
+            if other == ticket and room():
                 for place in range(AT_ONCE):
                     handle = open(Path(tempfile.gettempdir()) / f"terrarium-build-{place}.lock", "w")
                     try:
-                        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        lock(handle)
                         return handle
                     except OSError:
                         handle.close()
@@ -119,6 +150,8 @@ def draw(family, every=True):
             continue
         command = BLENDER + [str(HERE / "thumb.py"), "--", str(MODELS / f"{name}-{shape}.glb"), str(path)]
         # Two seconds of work, which is not worth waiting in line for.
+        if WINDOWS:
+            windows.wait()
         ok = blender(command, f"picture {path.stem}", contextlib.nullcontext()) and ok
         drawn[shape] = path
     return ok
@@ -127,7 +160,7 @@ def draw(family, every=True):
 def blender(command, what, place=None):
     with place or turn():
         started = time.time()
-        done = subprocess.run(command, capture_output=True, text=True)
+        done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", **(windows.POLITE if WINDOWS else {}))
     if done.returncode:
         print((done.stdout + done.stderr)[-3000:])
     print(f"{'failed' if done.returncode else 'built'} {what} in {time.time() - started:.0f} s", flush=True)
@@ -234,8 +267,9 @@ def write_list(all_families):
     written = ROOT / "src/sim/footprints.json"
     names = [f"{f['kind']}-{f['look']}-{shape}" for f in ready for shape in f["shapes"] if f"{f['kind']}-{f['look']}" not in FIRST]
     prints = [f"  {json.dumps(name)}: {json.dumps(footprint(MODELS / f'{name}.glb'))}" for name in names]
-    written.write_text("{\n" + ",\n".join(prints) + "\n}\n" if prints else "{}\n")
-    LIST.write_text("[\n" + ",\n".join("  " + json.dumps(f) for f in ready) + "\n]\n")
+    # As bytes, because Windows would end the lines in its own way.
+    written.write_bytes(("{\n" + ",\n".join(prints) + "\n}\n" if prints else "{}\n").encode())
+    LIST.write_bytes(("[\n" + ",\n".join("  " + json.dumps(f) for f in ready) + "\n]\n").encode())
 
 
 def main():
