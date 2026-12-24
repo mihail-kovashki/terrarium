@@ -21,6 +21,7 @@ import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
 import { createLook } from "./app/look";
 import { createHelp } from "./app/help";
+import { createCopyHint } from "./app/copyHint";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed, startsPlanted } from "./app/jarMenu";
 import { offerNamed, offers } from "./app/offers";
@@ -533,6 +534,7 @@ const watchLife = createWatchLife({
   done: arrange.refresh,
 });
 if (tryouts.on("grow")) watchLife.show();
+if (tryouts.on("copies")) createCopyHint(state);
 
 // None of them can swim.
 const visitors = tryouts.on("visitors") && vessel.water === undefined ? createVisitors(state, itemsView, scene, time.skipped) : undefined;

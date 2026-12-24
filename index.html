@@ -4,13 +4,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Terrarium</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/tools.css" />
   </head>
   <body>
     <canvas id="scene" tabindex="0" role="application" aria-label="Your jar. N goes from thing to thing, the arrow keys turn the jar or move what is chosen, and question mark lists all keys."></canvas>
     <p id="spoken" role="status"></p>
+    <!-- Shows only when the jar takes a while, and goes when it is there. -->
+    <div id="coming" role="img" aria-label="The jar is on its way" style="opacity: 0">
+      <svg viewBox="0 0 80 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M19 8h42M22 8v7c0 5-13 9-13 23v46c0 7 4 11 11 11h40c7 0 11-4 11-11V38c0-14-13-18-13-23V8M9 66c12-7 22-5 32-1s20 2 30-3" /></svg>
+    </div>
     <div id="trouble" role="alert" hidden>
       <p id="trouble-text"></p>
       <button id="trouble-again" type="button">Load again</button>
@@ -240,6 +245,11 @@
         <input id="copy-file" type="file" accept=".json,application/json" hidden />
       </details>
       <p id="unsaved" role="status"></p>
+      <div id="copy-hint" role="status" hidden>
+        <p>Safari clears what a page has kept when you stay away for a week or more. A copy of your own keeps this jar safe.</p>
+        <button id="copy-hint-save" type="button">Save a copy</button>
+        <button id="copy-hint-close" type="button">Not now</button>
+      </div>
     </div>
     <dialog id="chooser" aria-labelledby="chooser-title">
       <header>

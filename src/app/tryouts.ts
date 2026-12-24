@@ -20,6 +20,7 @@ export const TRYOUTS: readonly Tryout[] = [
   { name: "tank", label: "Aquarium", where: "Choose it with a new jar" },
   { name: "layers", label: "Layers of sand", where: "Pour them with Layers, behind Ground" },
   { name: "dew", label: "Dew and mist", where: "In the morning, or with Mist, behind Ground" },
+  { name: "copies", label: "A word about copies", where: "In Safari only, once, when a jar is three days old" },
   { name: "film", label: "Film", where: "Beside Save when you take a picture (P)" },
 ];
 
