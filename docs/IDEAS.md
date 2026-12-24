@@ -59,7 +59,7 @@ The switch `together` turns on all of them except those marked `apart` in `src/a
 | `grow` | `app/watchLife.ts`, `sim/life.ts` | The button `#watch`, `.watching` in `style.css`, and `watching` in `Frame` |
 | `return` | `app/comeBack.ts` | `comeBack` in `render/items.ts` |
 | `guests` | `sim/draws.ts`, `app/lately.ts` | `lately` in `sim/visitors.ts` and `sim/finds.ts`, `drawn` in `app/extras/visitors.ts`, and the glow-worm in `render/visitors.ts` |
-| `life` | `app/extras/life.ts`, `app/findWords.ts`, `render/finds.ts`, `sim/shapes/found.ts` | `#noticed`. `sim/finds.ts` stays for the save, or only its list of names |
+| `life` | `app/extras/life.ts`, `app/findWords.ts`, `sim/grown.ts`, `render/finds.ts`, `sim/shapes/found.ts` | `#noticed`. `sim/finds.ts` stays for the save, or only its list of names |
 | `visitors` | `app/extras/visitors.ts`, `render/visitors.ts`, `sim/shapes/creatures.ts`, `sim/visitors.ts`, `sim/walk.ts` | Nothing |
 | `day` | `app/extras/day.ts`, `app/hourControl.ts`, `render/daylight.ts`, `render/fireflies.ts`, `render/moonlight.ts` | `light` in `app/look.ts`, `light` in `render/stage.ts`, the moonlight in the ground, tufts and portraits, and `#hour`. Dew asks what time it is, and needs `hourOf` from `hourControl.ts` |
 | `seasons` | `app/extras/seasons.ts`, `app/seasonControl.ts`, `render/seasonal.ts`, `render/seasons.ts` | `bend` in `app/look.ts`, `seasons: true` in ten landscapes, `turns` in the plants and `render/shape.ts`, `ice` in `render/air.ts`, and `#season` |

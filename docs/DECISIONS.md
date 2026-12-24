@@ -484,7 +484,9 @@ Old moss also creeps onto the stones and logs near it. That is worked out from w
 
 ## Small things come by themselves
 
-With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence names the best of them, and leads to it.
+With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence says what is new, and leads to it.
+
+That sentence speaks of the player's own plants first: a fern unrolled two new fronds, the poppy came into flower, the birch grew taller, the moss filled out. `src/sim/grown.ts` grows up to four plants as they were and as they are now and compares the two, so it only says what can be seen. A flower that opened comes first, and otherwise the plants take turns. A find is named beside a plant about three times in ten, and in half of the visits when no plant has changed. The others are left to be discovered.
 
 ## A jar keeps a page of itself at certain ages
 
