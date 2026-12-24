@@ -4,6 +4,7 @@ import { offers } from "./app/offers";
 import { pictured } from "./app/planting";
 import { modelsAtHome } from "./app/residents";
 import { peekJar } from "./app/storage";
+import { fetched } from "./app/trouble";
 import { FIRST_LANDSCAPE } from "./landscape";
 import { loadGlass } from "./render/glass";
 import { rehearseRoom } from "./render/rehearse";
@@ -22,9 +23,11 @@ export async function load(): Promise<void> {
     loadModels(inJar),
     rehearseRoom(document.querySelector<HTMLCanvasElement>("#scene")!),
   ]);
-  const { shown } = await import("./main");
+  const { shown } = await fetched(import("./main"));
   // Most will want the planted jar, so its models are fetched while the question is on the screen.
   if (askedHow()) void pictured(FIRST_LANDSCAPE).load();
   await shown;
+  // Small parts that are needed later. A page can stay open for days, and after an update they could no longer be fetched.
+  void Promise.allSettled([import("./app/gift"), import("./app/filmBar")]);
   void loadModels(offers(jar?.landscape ?? FIRST_LANDSCAPE).first.flatMap(({ models }) => models));
 }

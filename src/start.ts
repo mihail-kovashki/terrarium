@@ -1,5 +1,5 @@
 import { askHow, asksFirst, looksNew, questionShown } from "./app/beginning";
-import { showTrouble } from "./app/trouble";
+import { fetched, showTrouble, started } from "./app/trouble";
 import { fetchPicture, melt, standIn, standInOwn, waitFor } from "./app/waiting";
 
 // This file and what it imports are all that a first visit waits for, so nothing large may come in here.
@@ -20,10 +20,13 @@ if (asks) {
 } else if (welcomes) standInOwn();
 
 void (asks ? questionShown() : Promise.resolve())
-  .then(() => import("./load"))
+  .then(() => fetched(import("./load")))
   .then(({ load }) => load())
   .then(
-    () => melt(),
+    () => {
+      started();
+      return melt();
+    },
     (error: unknown) => {
       console.error(error);
       document.querySelector<HTMLDialogElement>("#welcome")?.close();

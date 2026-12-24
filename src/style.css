@@ -1404,3 +1404,8 @@ body:has(#welcome) :is(.bar, .corner, .time, #views, #hint) {
   scrollbar-width: thin;
   scrollbar-color: #4b4a3f59 transparent;
 }
+
+/* One line at a time. */
+body:has(#noticed:not([hidden])) #hint {
+  visibility: hidden;
+}
