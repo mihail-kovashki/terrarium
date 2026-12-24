@@ -32,6 +32,7 @@ export default {
   },
   specks: { color: "#efe2ff", count: 26, size: 0.012, from: 0.3, to: 1.4, glow: 0.8 },
   sounds: ["drips"],
+  indoors: "cave",
   first: ["ornament-geode", "ornament-amethyst", "ornament-crystal", "fern", "moss", "lichen"],
   sample: [
     ["ornament-geode-open", -0.04, -0.4, 1.8, 0],

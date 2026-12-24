@@ -9,13 +9,14 @@ export default {
   group: "trees",
   foot: 0.07,
   rustle: { brushes: 9, spread: 0.4, frequency: 4100, fade: 0.04, level: 0.09 },
-  grow: (seed, growth) => growTree(seed, growth, WILLOW),
+  grow: (seed, growth, elder) => growTree(seed, growth, elder, WILLOW),
 } satisfies Species;
 
 const [CRACK, BARK, PALE, TWIG] = [linear("#3b3128"), linear("#74634f"), linear("#9c8a70"), linear("#9a9150")];
 const [SHADE, LEAF, FRESH, SILVER] = [linear("#536a3a"), linear("#849d57"), linear("#b4c17c"), linear("#b3bf94")];
 
 const WILLOW: Tree = {
+  mossy: true,
   bare: 0.6,
   rise: 0.95,
   bow: 0.12,

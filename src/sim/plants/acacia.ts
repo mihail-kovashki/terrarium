@@ -10,7 +10,7 @@ export default {
   turns: "evergreen",
   foot: 0.055,
   rustle: { brushes: 6, spread: 0.28, frequency: 4400, fade: 0.028, level: 0.09 },
-  grow: (seed, growth) => growTree(seed, growth, ACACIA),
+  grow: (seed, growth, elder) => growTree(seed, growth, elder, ACACIA),
 } satisfies Species;
 
 const [CRACK, BARK, PALE] = [linear("#40352c"), linear("#7b6a58"), linear("#a39480")];

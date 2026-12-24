@@ -76,7 +76,7 @@ describe("the level of the water", () => {
 
 describe("floating leaves", () => {
   const { grow, floats } = SPECIES.get("water-lily")!;
-  const lily = grow(3, 1);
+  const lily = grow(3, 1, 0);
   const heights = (shape: Pick<Shape, "positions">) => [...shape.positions].filter((_, i) => i % 3 === 1);
   /** How many points lie within a finger's breadth of a height. */
   const lying = (shape: Pick<Shape, "positions">, at: number) => heights(shape).filter((y) => Math.abs(y - at) < 0.03).length;
