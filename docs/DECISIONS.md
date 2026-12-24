@@ -414,7 +414,7 @@ Each new jar used to shift its hills a little, and its stones leaned and turned 
 
 ## Ferns and roses stand on the ground
 
-Climbing plants follow a filled-in slope at the side of everything tall, because no plant clings to a wall. Beside a tall column that slope is mostly air, and a fern stood on it with its foot far above the soil. Ferns, roses and pumpkins (`clings: "rooted"`) now stand on what is really under their foot and lean up the slope from there. Moss and vines still cover the slope itself. In jars from before, only such plants come down, by as much as they hung, and their place stays the same. No plant stands halfway up an edge any more: it is on top or beside it (`standsAt` in `src/sim/ground.ts`).
+Climbing plants follow a filled-in slope at the side of everything tall, because no plant clings to a wall. Beside a tall column that slope is mostly air, and a fern stood on it with its foot far above the soil. Ferns, roses and pumpkins (`clings: "rooted"`) now stand on what is really under their foot and lean up the slope from there. Moss and vines still cover the slope itself. Moss lies on that slope, so a fern whose foot reaches a cushion stands on the moss and not under it, and comes down when the moss is taken away (`src/sim/cushions.ts`). In jars from before, only such plants come down, by as much as they hung, and their place stays the same. No plant stands halfway up an edge any more: it is on top or beside it (`standsAt` in `src/sim/ground.ts`).
 
 ## What lives in the jar beside the plants has one shape
 

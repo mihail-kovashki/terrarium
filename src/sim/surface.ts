@@ -1,4 +1,5 @@
-import { emptyLift, fineAt, footing, groundHeight, layOut, raise, rooted, type Ground, type Layout } from "./ground";
+import { coverOf } from "./cushions";
+import { emptyLift, fineAt, footing, groundHeight, layOut, raise, rooted, type Ground, type Layout, type Thing } from "./ground";
 import { looksAge } from "./growth";
 import { isPlant, type Item } from "./items";
 import { itemShape } from "./shapes";
@@ -17,8 +18,8 @@ export interface Surface extends Ground {
 
 /** The ground a plant is shaped to. Moss and vines follow every slope, ferns lean up it, and the others stand on their foot. */
 export const groundOf = (item: Item, ground: Ground): Ground => {
-  const clings = SPECIES.get(item.kind)?.clings;
-  return clings === "rooted" ? rooted(ground, item) : clings ? ground : footing(ground, item);
+  const { clings, foot = 0 } = SPECIES.get(item.kind) ?? {};
+  return clings === "rooted" ? rooted(ground, item, foot) : clings ? ground : footing(ground, item);
 };
 
 /** A plant with floating leaves, drawn for where the water really stands. Any other is left as it is. */
@@ -30,14 +31,26 @@ export function onWater(shape: Shape, item: Item, under: Ground, water: number |
 
 export const isCover = (item: Item): boolean => SPECIES.get(item.kind)?.group === "ground cover";
 
-/** How the stiff things in a jar lie. */
+/** Whether it lies in cushions that others can stand on. */
+export const isMoss = (item: Item): boolean => item.kind === "moss";
+
+/** The same layout, with the moss that lies on it. */
+export const withMoss = (layout: Layout, mosses: () => readonly Thing[]): Layout => ({
+  ...layout,
+  ground: { ...layout.ground, moss: coverOf(layout.ground, mosses) },
+});
+
+/** How the stiff things in a jar lie, and the moss on them. */
 export const layOutItems = (soil: Soil, items: readonly Item[], water?: number): Layout =>
-  layOut(
-    soil,
-    items
-      .filter(({ kind }) => !isPlant(kind))
-      .map((item) => ({ item, shape: itemShape(item.kind, item.seed, 0, item.model) })),
-    water,
+  withMoss(
+    layOut(
+      soil,
+      items
+        .filter(({ kind }) => !isPlant(kind))
+        .map((item) => ({ item, shape: itemShape(item.kind, item.seed, 0, item.model) })),
+      water,
+    ),
+    () => items.filter(isMoss).map((item) => ({ item, shape: itemShape(item.kind, item.seed, looksAge(item)) })),
   );
 
 /** Blades of moss stand up this far above the cushion itself, and carry whatever walks over them. */
