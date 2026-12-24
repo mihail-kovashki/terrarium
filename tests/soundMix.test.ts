@@ -28,6 +28,16 @@ describe("the sound of a place", () => {
     }
   });
 
+  it("has no creatures before something grows, and all the rest", () => {
+    for (const [name, look] of LANDSCAPES) {
+      const [bare, grown] = [false, true].map((grown) => mixOf(look, { hour: 6.5, water: true, grown }).layers) as [ReturnType<typeof at>, ReturnType<typeof at>];
+      for (const layer of LAYERS) {
+        const creature = ["birds", "bees", "grasshoppers", "crickets", "frogs", "owl"].includes(layer);
+        expect(bare[layer], `${name} ${layer}`).toBe(creature ? 0 : grown[layer]);
+      }
+    }
+  });
+
   it("has birds at dawn, fewer at noon, and an owl at night", () => {
     expect(at("forest", 6.5).birds).toBeGreaterThan(at("forest", 13).birds);
     expect(at("forest", 13).birds).toBeGreaterThan(0.2);
