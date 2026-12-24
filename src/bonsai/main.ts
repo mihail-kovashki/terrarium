@@ -5,6 +5,8 @@
  */
 import * as THREE from "three";
 import { keep, readKept } from "../app/kept";
+import { toolPicture } from "../app/toolPictures";
+import { isTried } from "../app/tried";
 import { askCalm } from "../render/calm";
 import { createOrbitCamera } from "../render/camera";
 import { askOf, firstBonsai } from "../sim/bonsai/first";
@@ -110,6 +112,10 @@ const arrive = () => {
   if (bonsai.age - before > DAY_MS / 24) playTo(before, CATCH_UP_S);
 };
 arrive();
+
+for (const name of Object.keys(WORDS)) element(name).insertAdjacentHTML("afterbegin", toolPicture(name));
+// Players let the tree grow in its own time, but whoever tries things out needs to see more of it.
+element("hurry").hidden = !isTried("hurry", window.location.search);
 
 const words = element("words");
 const refresh = () => {

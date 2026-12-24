@@ -53,8 +53,7 @@ A jar already knows every plant's seed and age, so its whole life can be drawn a
 
 This was tried on 2026-12-24 by deleting each experiment's own files and looking at what no longer built. For all of them, take its file out of `src/app/tries/`, and what `main.ts` makes when the switch is on, if it is one of the older ones. `src/picture.ts` can show most of them, so its lines go too. Saves stay as they are: what an experiment saved is kept and not used, exactly as with its switch off.
 
-The switch `together` turns on all of them except those marked `apart` in `src/app/tries/`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. `touch` and `bonsai` are apart now. `together` keeps what was chosen before, and leaving it brings that back.
-The switch `together` turns on all of them except those marked `apart` in `src/app/tries/`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. Only `residents` is apart now. `together` keeps what was chosen before, and leaving it brings that back.
+The switch `together` turns on all of them except those marked `apart` in `src/app/tries/`, and hides the list and the speed buttons. A new experiment takes part by itself, so mark it `apart` until it is good enough to be shown with the rest. `touch`, `gift`, `residents`, `bonsai` and `hurry` are apart now. `together` keeps what was chosen before, and leaving it brings that back.
 
 | Switch | Its own files | What else to touch |
 |---|---|---|
@@ -80,6 +79,7 @@ The switch `together` turns on all of them except those marked `apart` in `src/a
 | `remember` | `app/pages.ts`, `app/storyPicture.ts`, `sim/story.ts`, `pages.css` | `#remember` and `#pages` in `index.html`. The record in `sim/pages.ts` and `sim/savePages.ts` is kept with the switch off too, so that nothing is missing once it is on. Saves have it from version 21, so taking it out needs a migration |
 | `film` | `app/extras/film.ts`, `app/film.ts`, `app/filmBar.ts`, `app/mp4.ts` | `filmed` in `app/photoMode.ts`, `hold` in the day and the seasons, `hushed` in `app/look.ts`, and `#photo-film` with its bar. A film needs the files of `day` and `seasons` |
 | `bonsai` | `bonsai.html`, `src/bonsai/`, `src/sim/bonsai/`, `tests/bonsai.test.ts` | `#bonsai` in `index.html` and `main.ts`, the second page in `vite.config.js`, and `clay`, `stands` and `baseReach` in `sim/vessel.ts`, `render/table.ts`, `render/soil.ts` and `render/camera.ts`. It keeps its trees under `terrarium.bonsai` and `terrarium.bonsai.shelf`, whether the first one was met under `terrarium.bonsai.met`, the season of a maple with those of the jars, and nothing in a jar's save |
+| `hurry` | `src/app/tried.ts` | `#hurry` in `bonsai.html` and `src/bonsai/main.ts`. It shows "+ 1 day" and "+ 1 week" beside the tools of the bonsai, also with `bonsai.html?try=hurry` |
 | Fish, with `water` or `tank` | `app/extras/fish.ts`, `render/fish.ts`, `sim/shoal.ts` | `fish` in `landscape.ts` and in the landscapes that have it |
 
 To keep one for good, take only its file out of `src/app/tries/` and the question in `main.ts`.
