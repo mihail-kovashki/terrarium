@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sayFinds } from "../src/app/findWords";
+import { sayNews } from "../src/app/findWords";
 import { newJar } from "../src/landscape";
 import { FINDS, live, stays, type Climate } from "../src/sim/finds";
 import { DAY_MS, grow } from "../src/sim/growth";
@@ -100,8 +100,8 @@ describe("what comes by itself", () => {
 it("says what came in one sentence", () => {
   const { items } = planted();
   const find = (what: "mushrooms" | "bloom" | "snail", by: number) => ({ what, by, plant: null, x: 0, z: 0, seed: 1, born: 0 });
-  expect(sayFinds([find("mushrooms", 1)], items, true)).toBe("While you were away, mushrooms came up beside a stone.");
-  expect(sayFinds([find("bloom", 3), find("snail", 2)], items, false)).toBe("Meanwhile, the column cactus came into flower and a snail left its shell beside the fern.");
+  expect(sayNews(undefined, [find("mushrooms", 1)], items, true)).toBe("While you were away, mushrooms came up beside a stone.");
+  expect(sayNews(undefined, [find("bloom", 3), find("snail", 2)], items, false)).toBe("Meanwhile, the column cactus came into flower and a snail left its shell beside the fern.");
 });
 
 it("brings mushrooms to old wood and not to a stone, when what was built decides", () => {
