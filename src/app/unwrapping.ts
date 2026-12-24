@@ -3,6 +3,7 @@ import type { Scene } from "three";
 import type { OrbitCamera } from "../render/camera";
 import type { Vessel } from "../sim/vessel";
 import type { Arrival } from "./arrival";
+import type { MomentSounds } from "./momentSounds";
 import { NOW, RESTS, type Extra } from "./extras/extra";
 
 export interface Table {
@@ -11,6 +12,8 @@ export interface Table {
   vessel: Vessel;
   /** For whoever asked their computer for less movement. */
   calm(): boolean;
+  /** What the cloth sounds like. */
+  heard: Pick<MomentSounds, "clothAhead" | "clothOpens">;
   /** The jar is unwrapped. It is saved from here on, if this browser keeps it. */
   accepted(kept: boolean): void;
 }
@@ -33,7 +36,7 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
  * one touch to open it. Nothing else is on the page until then. What the sender
  * wrote is only ever put there as text.
  */
-export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, accepted }: Table): Extra {
+export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, heard, accepted }: Table): Extra {
   const { gift } = arrival;
   const wrapping = arrival.createWrapping(vessel, gift.state.seed);
   scene.add(wrapping.group);
@@ -50,12 +53,14 @@ export function layOnTable(arrival: Arrival, { scene, orbit, vessel, calm, accep
   touch.focus({ preventScroll: true });
 
   let wrapped = true;
+  if (!calm()) heard.clothAhead();
   const open = () => {
     if (!wrapped) return;
     wrapped = false;
     const kept = arrival.accept();
     accepted(kept !== "not kept");
     wrapping.open(calm());
+    if (!calm()) heard.clothOpens();
     touch.classList.add("opened");
     window.setTimeout(() => {
       orbit.travel(near);

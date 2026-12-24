@@ -19,6 +19,7 @@ import { createHands } from "./app/extras/hands";
 import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
 import { createPlaceSounds } from "./app/extras/sounds";
+import { createMomentSounds } from "./app/momentSounds";
 import { createVisitors } from "./app/extras/visitors";
 import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
@@ -323,6 +324,7 @@ const day = tryouts.on("day") || films ? createDay(state, itemsView, scene, tryo
 const seasons = tryouts.on("seasons") || films
   ? createSeasons(state, itemsView, scene, tryouts.on("seasons"), () => calm.matches, () => look.show())
   : undefined;
+const moments = createMomentSounds(sounds);
 const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, state, itemsView, () => day?.hour()) : undefined;
 const fish = hasWater ? createFishInJar(state, itemsView, scene) : undefined;
 
@@ -634,6 +636,7 @@ comeBack = tryouts.on("return")
             look.showLight();
           }
         : undefined,
+      heard: tryouts.on("sounds") ? moments : undefined,
     })
   : undefined;
 
@@ -680,6 +683,7 @@ const gift = arrival?.lay({
   orbit,
   vessel,
   calm: () => calm.matches,
+  heard: moments,
   accepted(kept) {
     jarMenu.saved(kept);
     if (kept) autosave.changed();

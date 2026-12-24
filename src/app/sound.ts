@@ -7,6 +7,7 @@ import { createHandSounds, strokeOf, STROKES, type Handled, type Stroke, type To
 import type { Mix } from "./soundMix";
 import type { Store } from "./storage";
 import { keep, readKept } from "./kept";
+import { loadRecording, type Recording } from "./recordings";
 
 export const MUTE_KEY = "terrarium.muted";
 
@@ -14,12 +15,22 @@ export const MUTE_KEY = "terrarium.muted";
 const MOST_VOICES = 8;
 /** A sound that could not start within this time would be out of step with what is seen. */
 const TOO_LATE_MS = 200;
+/** What lasts for some seconds may begin this much later, in seconds. */
+const ONCE_LATE = 1;
 /** Audio left running keeps the computer awake, so it rests after this long without a sound. */
 const REST_MS = 15_000;
 /** A place that can be heard goes on for this long after the last touch. */
 const LINGER_MS = 120_000;
 /** The output never goes above this, whatever is played together. */
 const CEILING = 0.4;
+
+/** How a recording is played once: all of `seconds` with its coming and going, up to `level`. */
+export interface Once {
+  seconds: number;
+  rise: number;
+  fall: number;
+  level: number;
+}
 
 /** A number near the given one, so that no two sounds are quite the same. */
 const about = (value: number, spread = 0.1) => value * (1 + (Math.random() * 2 - 1) * spread);
@@ -43,6 +54,8 @@ export function createSounds(getStore: () => Store, recorded = false) {
   let ambience: Ambience | Soundscape | undefined;
   let voices = 0;
   let nextSpray = 0;
+  /** Recordings that will soon be played once. */
+  const ahead = new Set<Recording>();
   let resting = false;
   let timer: number | undefined;
 
@@ -78,6 +91,7 @@ export function createSounds(getStore: () => Store, recorded = false) {
   const prepare = () => {
     const context = new AudioContext();
     hand?.load(context);
+    for (const name of ahead) loadRecording(context, name).catch(() => {});
     return { context, master: createMaster(context) };
   };
   // The first time, the browser has to start its own sound service, and the page would
@@ -180,6 +194,36 @@ export function createSounds(getStore: () => Store, recorded = false) {
         const voice = createVoice(context, output, about(0.5, 0.12), () => voices--);
         voice.noise({ start: context.currentTime, type: "highpass", frequency: about(4200, 0.1), q: 0.4, attack: 0.05, fade: 0.05, level: 0.05 });
       });
+    },
+    /** Fetches a recording that is about to be needed. */
+    fetch(name: Recording) {
+      if (muted) return;
+      ahead.add(name);
+      if (audio) loadRecording(audio.context, name).catch(() => {});
+    },
+    /** Plays a recording once. When it can only begin a little late, it still ends in time. What this returns ends it early, within `cutOff` seconds. */
+    play(name: Recording, once: Once, cutOff: number): () => void {
+      let end: (() => void) | undefined;
+      let over = false;
+      wake();
+      if (muted || !audio) return () => {};
+      const { context, master } = audio;
+      const asked = performance.now();
+      Promise.all([loadRecording(context, name), context.resume()]).then(
+        ([buffer]) => {
+          const late = (performance.now() - asked) / 1000;
+          if (muted || over || late > ONCE_LATE) return;
+          end = playOnce(context, master.input, buffer, { ...once, seconds: once.seconds - late }, cutOff, () => {
+            // Some browsers let a page be heard before it is touched. It goes back to sleep then.
+            if (!touched) context.suspend().catch(() => {});
+          });
+        },
+        (error: unknown) => console.warn("A sound could not be played", error),
+      );
+      return () => {
+        over = true;
+        end?.();
+      };
     },
     /** Something went into still water. */
     splash(scale: number) {
@@ -345,6 +389,33 @@ function playTake(
   source.onended = () => {
     gain.disconnect();
     done();
+  };
+}
+
+/** Plays the beginning of a recording once, softly in and out. Returns what ends it early. */
+function playOnce(context: BaseAudioContext, output: AudioNode, buffer: AudioBuffer, { seconds, rise, fall, level }: Once, cutOff: number, done: () => void): () => void {
+  const [start, end] = [context.currentTime, context.currentTime + seconds];
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(level, start + rise);
+  gain.gain.setValueAtTime(level, end - fall);
+  gain.gain.linearRampToValueAtTime(0, end);
+  source.connect(gain).connect(output);
+  source.start(start, 0, seconds);
+  source.onended = () => {
+    gain.disconnect();
+    done();
+  };
+  return () => {
+    const now = context.currentTime;
+    if (now + cutOff >= end) return;
+    const { value } = gain.gain;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(value, now);
+    gain.gain.linearRampToValueAtTime(0, now + cutOff);
+    source.stop(now + cutOff);
   };
 }
 

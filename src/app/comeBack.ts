@@ -14,6 +14,7 @@ import { tidings, type Tiding } from "../sim/tidings";
 import type { Came } from "./extras/life";
 import { findNewsOf, said } from "./findWords";
 import { hourOf } from "./hourControl";
+import type { MomentSounds } from "./momentSounds";
 import type { Notice, Sight } from "./notice";
 import { sayFind, sayTiding } from "./tidingWords";
 
@@ -60,6 +61,8 @@ interface Options {
   season(): SeasonName;
   /** Shows the light of another hour, or that of now again. Without it, no nights pass. */
   light?: ((hour: number | undefined) => void) | undefined;
+  /** What the nights sound like as they pass. */
+  heard?: Pick<MomentSounds, "nightsAhead" | "nightsPass"> | undefined;
 }
 
 interface Extent {
@@ -100,6 +103,8 @@ interface Run {
   story: Story | undefined;
   leans: boolean;
   arrived: boolean;
+  /** Ends what is heard of the nights. */
+  hush: (() => void) | undefined;
 }
 
 /**
@@ -108,17 +113,19 @@ interface Run {
  * and one sentence tells what is seen there. Then it goes back. Only the drawing
  * waits. Whatever the player does ends it at once.
  */
-export function createComeBack({ state, items, orbit, notice, away, calm, season, light }: Options) {
+export function createComeBack({ state, items, orbit, notice, away, calm, season, light, heard }: Options) {
   let run: Run | undefined;
 
   const begin = (gone: number) => {
     const [long, still] = [gone >= PLAYS_MS, calm()];
     if (run || gone < AWAY_MS || (still && !long) || state.items.length === 0) return;
     const passes = long ? Math.min(PASS_S.least + (PASS_S.day * gone) / DAY_MS, PASS_S.most) : GROWS_S;
-    run = { still, long, left: Date.now() - gone, away: gone, age: state.age, passes, seconds: 0, last: undefined, came: undefined, picking: undefined, story: undefined, leans: false, arrived: false };
+    run = { still, long, left: Date.now() - gone, away: gone, age: state.age, passes, seconds: 0, last: undefined, came: undefined, picking: undefined, story: undefined, leans: false, arrived: false, hush: undefined };
     if (still) return;
     items.comeBack(0);
-    if (long) document.body.classList.add("returning");
+    if (!long) return;
+    document.body.classList.add("returning");
+    heard?.nightsAhead();
   };
 
   /** The hour of the jar's day at this part of the way. Beyond some nights, whole days are left out. */
@@ -131,6 +138,7 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
   const arrive = (one: Run) => {
     if (one.arrived) return;
     one.arrived = true;
+    one.hush?.();
     items.comeBack();
     if (!one.still) for (const { show } of one.came?.splice(0) ?? []) show();
     if (one.long && !one.still) light?.(undefined);
@@ -316,6 +324,7 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
         // After longer than it takes to grow up, all of that would be over in the first moment.
         items.comeBack(t, one.long && one.away <= MATURE_MS);
         if (one.long && part > 0) {
+          one.hush ??= heard?.nightsPass(one.passes);
           light?.(hourAt(one, t));
           const age = lerp(one.age, state.age, t);
           while (one.came?.[0] && one.came[0].find.born <= age) one.came.shift()!.show();
