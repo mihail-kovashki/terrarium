@@ -108,13 +108,15 @@ const GLOWING: ReadonlyMap<string, { color: THREE.Color; height: number; strengt
 ]);
 /** More would cost time for every point on the screen. Any further ones still show their flame. */
 const LIGHTS = 3;
+/** How much of a night it is when every lamp is lit. That is before the moon has come. */
+const LIT_BY = 0.5;
 const FLAME = new THREE.Color("#ffb65c");
 const UP = new THREE.Vector3(0, 1, 0);
 
 export interface Lamps {
   group: THREE.Group;
-  /** They come on as it gets dark. */
-  dress(look: Pick<Landscape, "fill">): void;
+  /** They come on as it gets dark. `night` is from 0 by day to 1 at night, for a bright landscape whose nights are not very dark. */
+  dress(look: Pick<Landscape, "fill">, night?: number): void;
   /** Keeps the light in the lamps as they are moved about. */
   follow(items: THREE.Group, state: JarState): void;
 }
@@ -184,8 +186,8 @@ export function createLamps(): Lamps {
 
   return {
     group,
-    dress({ fill }) {
-      dark = 1 - THREE.MathUtils.smoothstep(fill, 0.25, 0.6);
+    dress({ fill }, night = 0) {
+      dark = Math.max(1 - THREE.MathUtils.smoothstep(fill, 0.25, 0.6), THREE.MathUtils.smoothstep(night, 0, LIT_BY));
       material.color.copy(FLAME).multiplyScalar(0.35 + 0.65 * dark);
       burning.opacity = dark;
       for (const colour of papers.keys()) lantern(colour);
