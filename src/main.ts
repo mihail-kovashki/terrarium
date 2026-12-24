@@ -52,6 +52,7 @@ import { createViews } from "./app/views";
 import { readTryouts, showTryouts } from "./app/tryouts";
 import { createWaterControl } from "./app/waterControl";
 import { landscapeOf, waterOf } from "./landscape";
+import { seasonFelt } from "./render/seasons";
 import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
@@ -608,13 +609,16 @@ sayKeptAside((line) => notice.say(line, []));
 /** What the player has built decides who and what turns up. */
 const invites = tryouts.on("guests");
 
+/** The season for whoever lives in the jar. */
+const season = () => seasonFelt(landscapeOf(state.landscape), seasons?.season ?? "summer");
+
 // None of them can swim.
 const visitors = (tryouts.on("visitors") || invites) && vessel.water === undefined
-  ? createVisitors(state, itemsView, scene, time.skipped, (what) => renderer.compileAsync(what, orbit.camera, scene), invites ? { lately: lately.now, dark: () => (isDark(look.now) ? 1 : (day?.night() ?? 0)), notice, waits } : undefined)
+  ? createVisitors(state, itemsView, scene, time.skipped, (what) => renderer.compileAsync(what, orbit.camera, scene), season, invites ? { lately: lately.now, dark: () => (isDark(look.now) ? 1 : (day?.night() ?? 0)), notice, waits } : undefined)
   : undefined;
 
 const life = tryouts.on("life")
-  ? createLife({ state, items: itemsView, scene, notice, waits, lately: invites ? lately.now : undefined, changed: autosave.changed })
+  ? createLife({ state, items: itemsView, scene, notice, waits, season, lately: invites ? lately.now : undefined, changed: autosave.changed })
   : undefined;
 
 const residents = tryouts.on("residents")
