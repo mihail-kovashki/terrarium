@@ -333,13 +333,13 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
       })),
       ...(one.came ?? []).flatMap(({ find, opened, sight }) => {
         const at = sight.at();
-        if (!at || !isNews(find, state.landscape) || isTold(findNewsOf(find))) return [];
+        if (!at || !isNews(find, state.landscape) || isTold(findNewsOf(find, state.items))) return [];
         return {
           told: undefined,
           worth: (opened ? OPENED_WORTH : FIND_WORTH[find.what]) + chance(find) - lessFor(state.age - find.born),
           see: () => sightOn(at.clone().setY(at.y + 0.08), 0.12, find.what === "bloom" ? [find.by] : [], jar),
           line: () => (opened ? sentence(openedWords(find, state.items)) : sayFind(find, state.items, state.age - find.born, now)),
-          news: () => findNewsOf(find),
+          news: () => findNewsOf(find, state.items),
         };
       }),
     ].sort((a, b) => b.worth - a.worth);

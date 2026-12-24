@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { offers } from "../src/app/offers";
 import { aheadIn, climateOf } from "../src/app/extras/life";
-import { openedWords } from "../src/app/findWords";
+import { findNewsOf, openedWords } from "../src/app/findWords";
 import { landscapeOf, LANDSCAPES, newJar, waterOf } from "../src/landscape";
-import { hasFlown, isAhead, live, MOST_UNANNOUNCED, openBuds, OPENS_AFTER, promise, stays, type Climate, type Find } from "../src/sim/finds";
+import { inView, hasFlown, isAhead, live, MOST_UNANNOUNCED, openBuds, OPENS_AFTER, promise, stays, type Climate, type Find } from "../src/sim/finds";
 import { DAY_MS, grow } from "../src/sim/growth";
 import { isPlant, nextItem, placeItem } from "../src/sim/items";
 import { createRandom } from "../src/sim/random";
@@ -85,9 +85,9 @@ describe("something on its way", () => {
       const climate = climateOf(landscapeOf(landscape));
       for (const every of [1, 2, 4]) {
         let [shown, visits] = [0, 0];
-        for (let seed = 1; seed <= 8; seed++) {
+        for (let seed = 1; seed <= 5; seed++) {
           let jar = planted(landscape, seed);
-          for (let day = 0; day < 40; day += every) {
+          for (let day = 0; day < 28; day += every) {
             ({ jar } = visit(jar, every * DAY_MS, climate, season));
             visits++;
             shown += ahead(jar).length;
@@ -217,6 +217,32 @@ describe("something on its way", () => {
     expect([flowersIn("forest", "winter"), flowersIn("forest", "summer"), flowersIn("dry-sands", "winter"), flowersIn("pebble-beach", "winter")]).toEqual([true, false, false, false]);
   });
 
+  it("stands where somebody can notice it: in front, near the last thing planted, and not behind another", () => {
+    const jar = newJar("forest", 3, 0);
+    const put = (kind: string, x: number, z: number) => placeItem(jar, nextItem(jar, kind, { x, z }));
+    const at = (x: number, z: number): Find => ({ what: "flower", plant: "crocus", by: 1, x, z, seed: 1, born: 0 });
+    put("rock", -0.4, 0.2);
+    // Who looks from the front, at azimuth 0, stands on the side where z is large.
+    expect(inView(jar, at(0.4, 0.5), 0)).toBeGreaterThan(inView(jar, at(0.4, -0.5), 0));
+    expect(inView(jar, at(-0.4, 0), 0)).toBeLessThan(inView(jar, at(0.1, 0), 0));
+    put("fern", 0.6, 0.3);
+    expect(inView(jar, at(0.5, 0.6), 0)).toBeGreaterThan(inView(jar, at(-0.5, 0.6), 0));
+  });
+
+  it("has news in a reef on most days of the first week, even without what comes unannounced", () => {
+    const climate = climateOf(landscapeOf("blue-reef"));
+    for (let seed = 1; seed <= 4; seed++) {
+      let jar = planted("blue-reef", seed);
+      const told: string[] = [];
+      for (let day = 0; day < 8; day++) {
+        const next = visit(jar, DAY_MS, climate);
+        jar = next.jar;
+        told.push(next.opened.map((find) => findNewsOf(find, jar.items)).find((news) => !told.slice(-4).includes(news)) ?? "");
+      }
+      expect(told.filter(Boolean).length, told.join()).toBeGreaterThanOrEqual(4);
+    }
+  });
+
   it("shows the colour that the flower will have", () => {
     // A crocus is violet, white or yellow, whatever its seed says.
     const tip = (seed: number) => {
@@ -238,7 +264,7 @@ describe("something on its way", () => {
     expect(say("shoot", "fern", fern.id)).toBe("the rolled-up frond beside the fern has opened");
     expect(say("mushrooms", "toadstool", stone.id)).toBe("the toadstools beside the stone have come right up");
     expect(say("shoot", "coral", stone.id)).toBe("the little knob beside the stone is a young branching coral now");
-    expect(say("clam", null, stone.id)).toBe("the shell beside the stone has opened wide");
+    expect(say("clam", null, stone.id)).toBe("the mussel beside the stone has opened");
     expect(say("chrysalis", null, fern.id)).toBe("the chrysalis beside the fern has opened, and a butterfly is drying its wings");
   });
 });

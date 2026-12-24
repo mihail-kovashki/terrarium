@@ -6,13 +6,15 @@ export interface GlowLook {
   heart: readonly [number, number, number];
   /** How wide the halo is, in units. */
   size: number;
+  /** So far before its own place it is taken to be, in units, so that the ground it hangs over doesn't cut it. */
+  nearer?: number;
 }
 
 /**
  * Small lights that light nothing around them: points with a bright heart in a
  * soft halo. Each has a `glow` from 0 to 1.
  */
-export function createGlow(count: number, { halo, heart, size }: GlowLook) {
+export function createGlow(count: number, { halo, heart, size, nearer = 0 }: GlowLook) {
   const positions = new THREE.BufferAttribute(new Float32Array(count * 3), 3);
   const glows = new THREE.BufferAttribute(new Float32Array(count), 1);
   const geometry = new THREE.BufferGeometry();
@@ -22,6 +24,7 @@ export function createGlow(count: number, { halo, heart, size }: GlowLook) {
     uniforms: {
       height: { value: 1 },
       size: { value: size },
+      nearer: { value: nearer },
       halo: { value: new THREE.Vector3(...halo) },
       heart: { value: new THREE.Vector3(...heart) },
     },
@@ -35,11 +38,16 @@ export function createGlow(count: number, { halo, heart, size }: GlowLook) {
       attribute float glow;
       uniform float height;
       uniform float size;
+      uniform float nearer;
       varying float bright;
       void main() {
         vec4 seen = modelViewMatrix * vec4(position, 1.0);
         bright = glow;
         gl_Position = projectionMatrix * seen;
+        if (nearer > 0.0) {
+          vec4 before = projectionMatrix * vec4(seen.xy, seen.z + nearer, 1.0);
+          gl_Position.z = before.z / before.w * gl_Position.w;
+        }
         gl_PointSize = size * height * 0.5 * projectionMatrix[1][1] / -seen.z;
       }`,
     fragmentShader: /* glsl */ `
