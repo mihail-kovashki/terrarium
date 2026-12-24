@@ -21,6 +21,7 @@ import { createHands } from "./app/extras/hands";
 import { createLife } from "./app/extras/life";
 import { createSeasons } from "./app/extras/seasons";
 import { createPlaceSounds } from "./app/extras/sounds";
+import { createMomentSounds } from "./app/momentSounds";
 import { createVisitors } from "./app/extras/visitors";
 import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
@@ -64,6 +65,7 @@ import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
 import { createOrbitCamera } from "./render/camera";
 import { createCarpetView } from "./render/carpet";
+import { atHour } from "./render/daylight";
 import { createGlass, stepRain } from "./render/glass";
 import { ItemsView } from "./render/items";
 import { createScatterView } from "./render/scatter";
@@ -71,6 +73,7 @@ import { createRipple } from "./render/ripple";
 import { createSoilView } from "./render/soil";
 import { createLamps } from "./render/lamps";
 import { caughtUp, drawOnce, prepare, seenIn } from "./render/prepare";
+import { rendererOn } from "./render/rehearse";
 import { blow, loadModels, prepareModelsWith, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isDark } from "./render/stage";
@@ -111,7 +114,7 @@ const history = new History();
 const calm = askCalm();
 const sounds = createSounds(() => window.localStorage, tryouts.on("touch"));
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = rendererOn(canvas);
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
 // When the graphics were taken away and come back, what was drawn once is gone, such as the light of the room.
@@ -338,7 +341,8 @@ const day = tryouts.on("day") || films ? createDay(state, itemsView, scene, tryo
 const seasons = tryouts.on("seasons") || films
   ? createSeasons(state, itemsView, scene, tryouts.on("seasons"), () => calm.matches, () => look.show())
   : undefined;
-const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, itemsView, () => day?.hour()) : undefined;
+const moments = createMomentSounds(sounds);
+const placeSounds = tryouts.on("sounds") ? createPlaceSounds(sounds, state, itemsView, () => day?.hour()) : undefined;
 const fish = hasWater ? createFishInJar(state, itemsView, scene) : undefined;
 
 /** From 0 to 1, while a gift is being opened. */
@@ -397,6 +401,13 @@ const photoMode = createPhotoMode({
     hands?.hide();
   },
   filmed: filming,
+  things: () => itemsView.group.children,
+  light: day && {
+    hour: () => day.hour() ?? hourOf(new Date()),
+    // Some places are dark at any hour.
+    changes: () => atHour(look.now, 0).look !== look.now,
+    pose: day.pose,
+  },
 });
 
 /** Raked lines flow around the rocks, wherever they are by now. */
@@ -661,6 +672,7 @@ comeBack = tryouts.on("return")
             look.showLight();
           }
         : undefined,
+      heard: tryouts.on("sounds") ? moments : undefined,
       picture() {
         renderer.render(scene, orbit.camera);
         const copy = document.createElement("canvas");
@@ -713,6 +725,7 @@ const gift = arrival?.lay({
   orbit,
   vessel,
   calm: () => calm.matches,
+  heard: moments,
   warm(amount) {
     warmth = amount;
     look.showLight();

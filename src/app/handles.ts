@@ -5,6 +5,7 @@ import { isPlant, LIFT, mostTilt, SCALE, type Item } from "../sim/items";
 import { CUT_FORMS, CUT_SIZE, type CutForm } from "../sim/shapes/cut";
 import { createMoreButton } from "./moreButton";
 import type { ArrangeTool } from "./arrangeTool";
+import { slopOf } from "./pointer";
 
 const TURN_PER_PIXEL = 0.013;
 const TIP_PER_PIXEL = 0.011;
@@ -12,8 +13,10 @@ const LIFT_PER_PIXEL = 0.004;
 const GROW_PER_PIXEL = 0.006;
 const TRIM_PER_PIXEL = 0.006;
 const MOSS_PER_PIXEL = 0.006;
-/** Movement up to this, in pixels, is a click and not a drag. */
-const CLICK_SLOP = 4;
+/** A window up to this high, in pixels, is a phone held sideways. */
+const LOW = 480;
+/** From the middle of a thing to the bar beside it, in pixels. */
+const BESIDE = 40;
 /** How grown a plant has to be before it can be cut. */
 const TRIMMABLE = 0.03;
 
@@ -250,23 +253,22 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
 
   for (const handle of handles) {
     const { button, drag } = handle;
-    let [right, down] = [0, 0];
+    let [fromX, fromY] = [0, 0];
     button.addEventListener("pointerdown", (event) => {
       edit.begin();
-      [right, down, dragged] = [0, 0, false];
+      [fromX, fromY, dragged] = [event.clientX, event.clientY, false];
       turned = 0;
       button.setPointerCapture(event.pointerId);
     });
     button.addEventListener("pointermove", (event) => {
       if (!edit.busy || !button.hasPointerCapture(event.pointerId)) return;
-      right += event.movementX;
-      down += event.movementY;
+      // Not every browser says how far a finger has moved since the last time.
+      const [right, down] = [event.clientX - fromX, event.clientY - fromY];
       // Until it is clearly a drag, a click that slips a little changes nothing.
-      if (dragged) drag(event.movementX, event.movementY);
-      else if (Math.hypot(right, down) > CLICK_SLOP) {
-        dragged = true;
-        drag(right, down);
-      }
+      if (!dragged && Math.hypot(right, down) <= slopOf(event)) return;
+      dragged = true;
+      [fromX, fromY] = [event.clientX, event.clientY];
+      drag(right, down);
     });
     button.addEventListener("pointerup", edit.finish);
     button.addEventListener("pointercancel", edit.finish);
@@ -333,8 +335,12 @@ export function createHandles(tool: ArrangeTool, view: ItemsView, camera: THREE.
       const x = ((middle.x + 1) / 2) * window.innerWidth;
       const y = ((1 - middle.y) / 2) * window.innerHeight;
       const half = bar.offsetWidth / 2 + 12;
-      bar.style.left = `${Math.min(Math.max(x, half), window.innerWidth - half)}px`;
-      bar.style.top = `${Math.min(Math.max(y - 22, bar.offsetHeight + 16), window.innerHeight - 100)}px`;
+      const least = bar.offsetHeight + 16;
+      // On a phone held sideways there is no room above, and the thing itself would be hidden. There is room beside it.
+      const beside = window.innerHeight <= LOW && y - 22 < least;
+      const side = x + half + BESIDE > window.innerWidth - half ? -1 : 1;
+      bar.style.left = `${Math.min(Math.max(beside ? x + side * (half + BESIDE) : x, half), window.innerWidth - half)}px`;
+      bar.style.top = `${Math.min(Math.max(beside ? y + bar.offsetHeight / 2 : y - 22, least), window.innerHeight - 100)}px`;
     },
   };
 }

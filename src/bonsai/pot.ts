@@ -53,7 +53,7 @@ const LIP = 0.05;
 const BARE = 0.146;
 /** The pot begins this high, and the stand ends here. */
 const UNDER = 0.122;
-const STAND = 0.07;
+export const STAND = 0.07;
 
 /** A shallow glazed pot on four feet, and the low wooden stand below it. */
 export function createPot(): THREE.Object3D {

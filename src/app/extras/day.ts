@@ -26,6 +26,8 @@ export interface Day extends Extra {
   light(look: Landscape): Daylight | undefined;
   /** Shows another hour for a while, as a film does. */
   hold(hour: number | undefined): void;
+  /** Shows another hour until it is called with nothing. A film goes before it. */
+  pose(hour: number | undefined): void;
   /** Moves the fireflies on. */
   fly(seconds: number): void;
 }
@@ -34,6 +36,7 @@ export interface Day extends Extra {
 export function createDay(state: JarState, items: ItemsView, scene: THREE.Scene, follows: boolean, changed: () => void): Day {
   const control = follows ? createHourControl(changed) : undefined;
   let held: number | undefined;
+  let posed: number | undefined;
   const fireflies = createFireflies(
     state.soil.vessel,
     state.seed,
@@ -48,13 +51,17 @@ export function createDay(state: JarState, items: ItemsView, scene: THREE.Scene,
     hour: () => control?.hour(),
     night: () => night,
     light(look) {
-      const hour = held ?? control?.hour();
+      const hour = held ?? posed ?? control?.hour();
       const day = hour === undefined ? undefined : atHour(look, hour);
       dark = day?.fireflies ?? 0;
       night = day?.night ?? 0;
       return day;
     },
     hold: (hour) => void (held = hour),
+    pose(hour) {
+      posed = hour;
+      changed();
+    },
     fly: (seconds) => fireflies.step(plantsIn(state), dark, seconds),
     step: ({ quiet }) => (!fireflies.out ? RESTS : quiet > UNWATCHED.after ? UNWATCHED.every : FIREFLIES_MS),
     draw({ now, quiet }, since) {

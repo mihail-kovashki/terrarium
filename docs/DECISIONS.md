@@ -538,6 +538,12 @@ In the save, a page says only how it differs from the one after it, and the last
 
 Older jars get their pages from the plants that are still there. They say "Drawn from what still stands here", because what was moved or taken out is not known. Missing pages and those still to come are not mentioned anywhere, so there is nothing to collect.
 
+## The story of a jar is worked out, not stored
+
+"What it remembers" can save the jar's story as one picture: four jars at most, each with its day and one line. `src/sim/story.ts` chooses them from the pages and from what happened in between, such as a flower that opened. For that, the plants are aged back to the day on which it happened, as `tidings.ts` finds it. Only when nothing was moved, taken out or built between two pages is it known how the jar looked in between, and otherwise there is no such picture. The save holds nothing new for this.
+
+The first page and today are always shown. Of the others, those stay that differ most from their neighbours, so two pictures never show the same. The light runs from the morning of the first day to the evening of today. The line is the player's own words where they wrote some. The first day says when the jar was planted, counted back from its age, so after "Skip a day", which is only there for trying things out, it is too early.
+
 ## What is built decides who comes
 
 With the switch `guests`, `src/sim/draws.ts` says what in a jar draws somebody: open flowers, plants beside open water, old wood, moss in the shade of something taller, and mist within the last day. `visitors` and `life` both ask it, so chance only leaves a quiet day now and then. There is still room for three at once, and what was planted today brings somebody tomorrow. Glow-worms do not count, because they sit still, and by day they can hardly be seen.
@@ -593,6 +599,7 @@ The PC does not give the Mac's models, even on the processor and with the script
 A jar's name, season, kept views and plan stay in the browser and not in the save. "Save a copy" used to leave them behind, so a jar arrived in another browser without its name. The file now has them under `beside` (`src/app/beside.ts`), which earlier versions pass over. When the browser already knows something about that jar, that stays, so opening an old copy never takes back a new name.
 
 A plant or vessel this version has never heard of means that the file is from a newer one, even in the same save format, and the message says so. A landscape or a shape it doesn't know is no reason to refuse a jar.
+
 ## The hand is heard through recordings
 
 With the switch `touch`, what the hand tools do is cut from real recordings (`docs/ASSETS.md`) into one file, `public/sounds/hand.mp3`, which is fetched only with the switch on. Sand and soil from the spoon, the rake and the cloth on glass are strips that sound for as long as the hand moves, louder and brighter when it is quick. A plant and the spray are single takes, never the same twice in a row. Until the file is there, today's sounds play.
@@ -626,11 +633,14 @@ With the switch `welcome`, somebody without a jar in this browser is asked how t
 Whoever takes the empty jar sees only Plant and Ground, and one line about dragging something in. Water, Time, undo and the settings come with the first thing that stands in the jar, because before that there is nothing to do with them.
 
 Eight seconds after three things stand in the jar, at least one of them a plant, one line says that the jar grows while the player is away and is kept in this browser. It waits its turn (`src/app/quiet.ts`), and is only counted as said once it has stood there for four seconds.
+
 ## A bonsai is its seed, its age and what was done to it
 
 The tree behind the switch `bonsai` keeps a list of cuts and wires, each with the limb's name, the place and the tree's age. The limbs are worked out from that every time (`src/sim/bonsai/tree.ts`). Names say where a limb comes from, such as "0/3~1a", so a cut finds its limb however old the tree is. Limbs grow only at their tips and thicken by the age of their wood, not by what they carry, or a trunk would grow thin when a branch is cut.
 
 At first every cut twig forked. After twelve weekly clippings that made 61,000 limbs. Now a limb forks twice at most and fine wood simply grows again, and twenty weekly clippings end at 13,000 triangles.
+
+A maple follows the year (`src/bonsai/year.ts`). Its shape does not know the season: every leaf carries its foot and its turn in `grain`, and the shader opens, colours and drops it. A cut on a maple remembers the season it was made in, because the season changes the answer and can be picked freely, so it can't be worked out from the age. Elms are drawn exactly as before.
 ## All jars in one file
 
 "Save all jars" writes every jar into one file, as a list of what each would be in a file of its own (`packAll` in `src/app/beside.ts`). "Open a copy" takes both kinds. Jars from such a file go on the shelf and never in place of anything: one that is here exactly like that is passed over, and one that differs is kept beside the other. Either all that can be read are kept or none, and what came from a newer version stays in the file and is counted. A jar keeps its seed, because chance in it comes from there, so two versions of one jar share a name.
@@ -664,9 +674,11 @@ What follows the hand must never lag behind it. `src/app/hand.ts` holds the rule
 The shadows were drawn anew for every picture, which is nearly every plant and stone a second time. They don't follow the wind anyway, so while only the camera turns or leaves sway they now stay as they are. Whatever else moves brings new ones: the player's hand, things that settle or grow, fish, sails, falling leaves, and every experiment that asks for pictures of its own. Once a second they are drawn anew in any case.
 
 Counted on 2026-12-24 with 30 grown things and without experiments: the forest goes from 371,000 to 209,000 triangles and from 66 to 36 draws a picture while the camera turns, the hot spring from 391,000 to 229,000 and from 86 to 55. In an aquarium with fish out, nothing changes. On the owner's Mac that saves at most a twentieth of the time. It is meant for phones, where the picture has fewer points and triangles weigh more, but it has not been timed on one.
+
 ## A better model keeps the old shape to lie on
 
 On 2026-12-24 four storybook models got better looks, with outlines and heights within 0.003 of the old ones. That was not enough: in 61 jars laid out by a script with the old and the new files, 20 of 243 things tilted differently by more than a degree, one stone by 50, because which way a leaning thing tips can hang on a hair. So the new files also hold the old shape as a part named `lying` (`assets-src/lying.py`), about 40 KB before packing. Things rest on that, and the footprint is measured from it. In the same jars nothing moved at all.
+
 ## The ground's shader is written for Windows' compiler
 
 On Windows a browser hands every shader to Direct3D's compiler, which pastes in each function wherever it is used and unrolls each loop it can count. The ground's took 25 to 34 seconds there, on a first visit and on a strong computer, and nothing showed until it was done. The Mac's compiler does neither, so nobody saw it. Later visits are quick, because the browser keeps what it made.
@@ -674,6 +686,25 @@ On Windows a browser hands every shader to Direct3D's compiler, which pastes in 
 The same look comes from less text now: the surface is called from one place, the noise works out four corners at once and is asked for once with a chosen place, and loops end at a uniform. A first visit takes 3.3 to 3.8 seconds. Pictures differ in single grains, where rounding tips the other way. `tests/shaderSize.test.ts` counts what is pasted in. To time it for real, use a browser profile that is new each time.
 
 What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.
+
+## The picture people send
+
+Photo mode opens as a postcard with the jar and everything in it fitted into the frame, because that is the picture somebody wants when they think "I want to show this". On an upright window the postcard is upright too. The last frame is remembered. A view the player has found by hand is never fitted again, until they press the frame once more. A jar seen close up isn't fitted either.
+
+While a picture is taken, the camera may leave its usual bounds, and the hour can be set with Light. Both are lent: afterwards the view and the hour are as they were, and the save knows nothing of it.
+
+The bar shows only what somebody needs who wants to send a picture: the hour, the shape, the name, and Send. Everything else is behind More. Moving needs no button: a drag that begins on the jar turns it, and one that begins beside it moves the picture.
+
+Pictures are JPEG at 0.93 instead of PNG, about a tenth of the size, because they go into chats. Where the browser can share files there is Send. A browser only opens that sheet right after a press, so when the picture took too long it waits, and a second press sends it.
+
+The horizon follows the direction the camera looks in, and less so from high above. It stood at a fixed height of the window before and sank below the jar in low views. Evenings have a gold sun and a cool sky now. Both used to be warm, which made everything brown. A landscape made for dusk keeps most of its own colours then.
+## A finger is not a small mouse
+
+A finger may slip 10 pixels and still be a tap, a mouse 4 (`slopOf`). What a finger holds stands 44 pixels above it, so that it can be seen. A tap of less than a quarter of a second plants right where it landed, because whoever taps has already chosen the spot and has not waited to see where the plant hovers.
+
+The page cannot be zoomed with two fingers. A pinch that began on a button enlarged it up to five times, and because the jar takes every gesture on it, there was no way back. The price is that nobody can enlarge the words that way, so words on a phone stay at 12 pixels or more, apart from the ages on the shelf. Heights are in `dvh`, because on a phone `100vh` reaches behind the browser's own bar.
+
+A window up to 480 pixels high is a phone held sideways. Everything meant for it stands together at the end of `bench.css`, except the shelf, which is in `tools.css`.
 
 ## A mirror draws only what the water shows
 
@@ -689,16 +720,20 @@ A graphics card makes its programs anew on a first visit, on a Mac as on Windows
 
 - **The question comes first.** `src/start.ts` fetches only a few kilobytes and asks at once, from what the browser keeps (`src/app/beginning.ts`). The game is fetched meanwhile (`src/load.ts`), and an answer given early waits for it. `tests/beginning.test.ts` keeps anything large out of that first part, and `scripts/fetch-early.mjs` tells the browser right away what comes next, so that nobody else waits longer.
 - **The page can be used while the jar gets ready.** Behind the question, `src/render/prepare.ts` has all programs made side by side and draws nothing until they are there. Then it draws one of each kind of thing on a single point, one after the other, because even a finished program costs a Mac up to 0.3 s when it is first used. The reflection in water does the same for itself. Until the jar shows, its tools don't either.
+- **The light of the room is rehearsed.** three.js works it out in one go and waits for one program after the other. `src/render/rehearse.ts` goes through it once without drawing, sees which programs it takes, and has them made side by side first. That helps every first visit, also without the question.
 
-Measured on 2026-12-24 on the owner's Mac with the built game, at load 10 to 18, all experiments on, with programs it had never seen:
+`renderer.compileAsync` can't be trusted while something is drawn at the same time. It asks each material for its present program, which may be the one for the screen again, and then says too early that all are ready. On Windows the page stood still for 1.7 to 2.8 s because of that. `prepare` therefore remembers which programs were missing.
+
+Measured on 2026-12-24 on the owner's Mac with the built game, at load 10 to 20, all experiments on, with programs it had never seen:
 
 | | Before | After |
 |---|---|---|
 | The question with its two pictures | 2.1 s (one run) | 0.05 s |
-| The page stands still after the question | 1.2 to 1.5 s, and 0.3 s later on | once, for 0.55 s |
-| The jar shows | 1.8 to 2.1 s | 2.5 to 2.7 s |
+| The page stands still after the question | 1.2 to 1.5 s, and 0.3 s later on | once, for 0.2 s |
+| The jar shows | 1.8 to 2.1 s | 2.2 to 2.3 s |
 
-So the jar itself comes about 0.6 s later, behind a question that people look at for longer than that. Where nothing is asked, everything is still made at once, because that is quickest. On an imitated phone with a slow line (1.6 Mbit/s, processor 4 times slower) the question is there after 0.5 s instead of 4.2, and the jar after 4.4 instead of 4.3. The half second that is left goes into the light of the room, which three.js works out in one go.
+So the jar itself comes a little later, behind a question that people look at for longer than that. Where nothing is asked, everything but the light of the room is still made at once, because that is quickest. On an imitated phone with a slow line (1.6 Mbit/s, processor 4 times slower) the question is there after 0.5 s instead of 4.2, and the jar after 4.4 instead of 4.3.
+
 ## A plant in the hand shows how big it gets
 
 Behind the switch `fullsize`. The plant itself is drawn faintly where it would stand, as it is after two weeks, with its own seed and size. An outline was tried first: on snow and grass it was hardly seen, and it said "bubble" more than "fern". It comes a moment after the plant is over the jar and goes slowly once it is put down.
@@ -717,3 +752,8 @@ Between the first question and the jar there was only the outline of one. Now a 
 - The reflection in water comes about a second after the jar on a first visit, so it is not in the pictures either. Waiting for it kept the tools away for a second longer.
 - They show the jar by day. At other hours the melting takes twice as long, and looks as if the light changed.
 - When the first landscape or its planting changes, the pictures have to be taken again.
+A flat drag along the tray belongs to the browser, which scrolls and cancels the pointer. It goes on telling where the finger touches, so `sweepOut.ts` hands the thing over once the finger leaves the tray upwards. Scrolling by hand instead would have lost the way a phone glides.
+
+## Three moments have a sound of their own
+
+An empty jar has only wind and leaves. The first plant is answered by a bird, and the other animals come after it, because creatures live only where something grows. Coming back, crickets swell once while the missed nights pass: once and not with every night, since a sound that comes and goes quickly was found choppy before. A gift's cloth is heard as it slides down. Everything else that could sound stays silent on purpose. `src/app/momentSounds.ts` has them. None is waited for: a browser may keep the page silent until it is touched, and with less movement or the sound off nothing is even fetched.

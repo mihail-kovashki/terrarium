@@ -100,22 +100,35 @@ const MOODS: readonly Mood[] = [
   { hour: 10.5, ...DAY },
   { hour: 15.5, ...DAY },
   {
-    hour: 18.4,
-    light: { color: "#ffb566", share: 0.65, strength: 1.2 },
-    place: { around: 1.25, height: 0.42 },
-    fill: 0.72,
-    backdrop: { top: "#d9b594", bottom: "#eeb277", share: 0.75 },
-    window: "#ffc98f",
-    walls: "#dcc0b4",
-    shade: { color: "#54362c", strength: 1.25 },
+    // The sun stands low beside the jar and a little behind it, so that every edge catches it, and the sky above is cool already.
+    hour: 18.2,
+    light: { color: "#ffb45e", share: 0.7, strength: 2.4 },
+    place: { around: 1.6, height: 0.42 },
+    fill: 1.08,
+    backdrop: { top: "#7d97a3", bottom: "#f3bd7c", share: 0.85 },
+    window: "#ffcf96",
+    walls: "#e6d3c4",
+    shade: { color: "#54362c", strength: 1.15 },
     night: 0,
+  },
+  {
+    // The last light is rose, before the blue comes.
+    hour: 19.2,
+    light: { color: "#ff9c78", share: 0.75, strength: 1.7 },
+    place: { around: 1.75, height: 0.36 },
+    fill: 1.05,
+    backdrop: { top: "#5f6c94", bottom: "#ee9f86", share: 0.9 },
+    window: "#f7b9a0",
+    walls: "#c6b4c6",
+    shade: { color: "#3b2838", strength: 1.1 },
+    night: 0.1,
   },
   {
     hour: 20,
     light: { color: "#b3a8cf", share: 0.8, strength: 0.12 },
-    place: { around: 1.8, height: 0.5 },
-    fill: 0.86,
-    backdrop: { top: "#4a4a72", bottom: "#a07f92", share: 0.92 },
+    place: { around: 2, height: 0.5 },
+    fill: 0.9,
+    backdrop: { top: "#3f4674", bottom: "#a07f9c", share: 0.94 },
     window: "#c4b4cf",
     walls: "#9a98b4",
     shade: { color: "#221d36", strength: 1.1 },
@@ -127,13 +140,19 @@ const MOODS: readonly Mood[] = [
 /** How strong the light of a landscape usually is. */
 const USUAL = 2.1;
 
+/** A place made for dusk has an evening of its own, which is better there than the one for everybody. */
+function moodFor(look: Landscape, mood: Mood): Mood {
+  if (!look.dusk || mood.hour < 16 || mood.night >= HANDOVER) return mood;
+  const { light, backdrop } = mood;
+  return { ...mood, light: { ...light, share: light.share * 0.3 }, backdrop: { ...backdrop, share: backdrop.share * 0.2 } };
+}
 
 /** Bends a landscape's light to an hour of the day. The landscape itself is not changed. */
 export function atHour(look: Landscape, hour: number): Daylight {
   const now = ((hour % 24) + 24) % 24;
   const next = MOODS.findIndex((mood) => mood.hour > now);
-  const to = MOODS[next === -1 ? 0 : next]!;
-  const from = MOODS.at(next === -1 ? -1 : next - 1)!;
+  const to = moodFor(look, MOODS[next === -1 ? 0 : next]!);
+  const from = moodFor(look, MOODS.at(next === -1 ? -1 : next - 1)!);
   const gap = (to.hour - from.hour + 24) % 24;
   const part = ((now - from.hour + 24) % 24) / gap;
   const t = smooth(part);
