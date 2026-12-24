@@ -1,0 +1,61 @@
+import type * as THREE from "three";
+import type { OrbitCamera } from "../render/camera";
+
+/** Something in the jar to be led to. */
+export interface Sight {
+  /** Where it is now, or undefined once it is gone. */
+  at(): THREE.Vector3 | undefined;
+  /** From where it is seen best, if that matters. */
+  from?(at: THREE.Vector3, distance: number): { azimuth?: number | undefined; polar?: number };
+  /** How near to go. */
+  distance?: number;
+}
+
+/** The words go away by themselves after this long. */
+const READ_MS = 25_000;
+const CLOSE = 2;
+
+/** One quiet line about what is new in the jar, which leads to it when asked. The whole game has only this one. */
+export function createNotice(orbit: OrbitCamera) {
+  const words = document.querySelector<HTMLElement>("#noticed")!;
+  const text = document.querySelector<HTMLElement>("#noticed-text")!;
+  const look = document.querySelector<HTMLButtonElement>("#noticed-show")!;
+  let sights: readonly Sight[] = [];
+  let next = 0;
+  let timer = 0;
+
+  const hide = () => void (words.hidden = true);
+  const linger = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(hide, READ_MS);
+  };
+  look.addEventListener("click", () => {
+    const sight = sights[next++ % sights.length];
+    const at = sight?.at();
+    if (!at) return hide();
+    const { distance = CLOSE } = sight!;
+    const { azimuth, polar = 1.12 } = sight!.from?.(at, distance) ?? {};
+    orbit.travel({ at: { x: at.x, y: at.y + 0.08, z: at.z }, distance, polar, ...(azimuth === undefined ? {} : { azimuth }) });
+    look.textContent = sights.length > 1 ? "Show the next" : "Show me";
+    linger();
+  });
+  document.querySelector("#noticed-close")!.addEventListener("click", hide);
+  // Whoever has begun to do something else has read it.
+  for (const bar of document.querySelectorAll(".bar")) bar.addEventListener("pointerdown", hide);
+
+  return {
+    /** Whether it is saying something. */
+    get busy(): boolean {
+      return !words.hidden;
+    },
+    say(line: string, to: readonly Sight[]): void {
+      sights = to;
+      next = 0;
+      text.textContent = line;
+      look.textContent = "Show me";
+      words.hidden = false;
+      linger();
+    },
+  };
+}
+export type Notice = ReturnType<typeof createNotice>;

@@ -481,3 +481,9 @@ Old moss also creeps onto the stones and logs near it. That is worked out from w
 ## Small things come by themselves
 
 With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence names the best of them, and leads to it.
+
+## What is built decides who comes
+
+With the switch `guests`, `src/sim/draws.ts` says what in a jar draws somebody: open flowers, plants beside open water, old wood, moss in the shade of something taller, and mist within the last day. `visitors` and `life` both ask it, so chance only leaves a quiet day now and then. There is still room for three at once, and what was planted today brings somebody tomorrow. Glow-worms do not count, because they sit still, and by day they can hardly be seen.
+
+Nothing lists who has come or could come, because a list would turn this into a collection to complete. The first time somebody comes to a jar, one line says who it is and why ("A damselfly has come to the water"), and after that they come unannounced. The browser remembers that and the last misting, not the save. All lines about what is new go through `src/app/notice.ts`, so only one shows at a time.

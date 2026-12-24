@@ -103,3 +103,17 @@ it("says what came in one sentence", () => {
   expect(sayFinds([find("mushrooms", 1)], items, true)).toBe("While you were away, mushrooms came up beside a stone.");
   expect(sayFinds([find("bloom", 3), find("snail", 2)], items, false)).toBe("Meanwhile, the column cactus came into flower and a snail left its shell beside the fern.");
 });
+
+it("brings mushrooms to old wood and not to a stone, when what was built decides", () => {
+  const jar = (kinds: readonly string[]) => {
+    const state = newJar("forest", 9, 0);
+    kinds.forEach((kind, i) => placeItem(state, nextItem(state, kind, { x: Math.cos(i * 2.1) * 0.5, z: Math.sin(i * 2.1) * 0.5 })));
+    state.age = 20 * DAY_MS;
+    return state;
+  };
+  const wood = jar(["rock", "wood", "rock"]);
+  const found = live(wood, { mushrooms: 1 }, undefined, { misted: false });
+  expect(found.length).toBeGreaterThan(0);
+  expect(found.every(({ by }) => by === wood.items[1]!.id)).toBe(true);
+  expect(live(jar(["rock", "rock"]), { mushrooms: 1 }, undefined, { misted: false })).toEqual([]);
+});
