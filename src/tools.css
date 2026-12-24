@@ -564,6 +564,46 @@
   opacity: 0;
 }
 
+/* The shelf shows itself, and the new jar is set down on it. */
+#shelf.by-itself [aria-current] {
+  animation: set-down 1.1s 0.9s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+@keyframes set-down {
+  from {
+    opacity: 0;
+    transform: translateY(-46px);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+/* Nobody went there with a key. */
+#shelf:is(.by-itself, .leaving) [aria-current] {
+  outline: none;
+}
+/* Then it goes into the jar's label, where it is found again. */
+#shelf.leaving {
+  view-transition-name: shelf;
+}
+::view-transition-old(shelf) {
+  transform-origin: 40px 36px;
+  animation: into-label 0.8s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+@keyframes into-label {
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #shelf.by-itself [aria-current] {
+    animation: none;
+  }
+}
+
 .shelved.taken {
   transform: translateY(-26px) scale(1.07);
 }

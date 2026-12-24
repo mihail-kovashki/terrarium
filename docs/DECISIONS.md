@@ -929,3 +929,13 @@ A private window forgets the jar, and browsers hide that they are one. Nothing i
 ## A press just beside the ground belongs to the tool
 
 With a brush, the spoon or the rake in hand, a press that misses the ground by up to 24 pixels begins at the nearest ground (`findNear` in `src/app/soilTool.ts`). Lines in the sand look best when they run in from the edge, and a stroke begun there used to turn the jar, which loses both the stroke and the view. Further out a drag still turns the jar.
+
+## Some parts of the game show themselves once
+
+Three visits played with nothing but what the screen shows never led to the shelf. A second jar opened, and nothing said where the first had gone. So a part that waits behind a menu may show itself once, when it fits (`src/app/doors.ts`):
+
+- It is the thing itself. No tour, no box and no arrow.
+- At most one on a visit, and never one that the player has already found. Whoever ignores it is not asked again. The offer of a name counts as one of them.
+- It ends by itself, and whatever the player does ends it sooner or lets them stay.
+
+The first is the shelf. When a second jar is begun, the first stands there and the new one is set down beside it, for four and a half seconds. Then the shelf goes into the jar's label, where it is found again. With less movement, it closes at once. Behind the switch `doors`.
