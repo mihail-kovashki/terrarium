@@ -223,7 +223,7 @@ Little scenes with someone just out of sight. Each has one warm light, one small
 | 104 | Frog harbour | `frog-harbour` | Built |
 | 105 | Campfire clearing | `campfire` | Waits for the campfire |
 | 106 | Tea under the cherry | `tea-party` | Waits for the tea things |
-| 107 | Miller's hill | `millers-hill` | Waits for the windmill |
+| 107 | Miller's hill | `millers-hill` | Built |
 
 ## The landscapes
 

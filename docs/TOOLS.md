@@ -78,6 +78,7 @@ They are off until someone chooses "Precise tools" under Jar or presses `E`, and
 
 - **Flat views** from above, the front and the side, without perspective, so that what looks in line is in line
 - **Snap** keeps dragged things to half centimetres and turns them in steps of 15°
+- **Shape** gives a stone, a piece of wood or an ornament exactly the shape one wants, such as tall or flat. With something in hand it chooses the shape of what is put down next. "Any" is where it starts, and new things come as a different one each time
 - **Measure** draws a line between two points and says how long it is and how much it rises. With two things chosen, the distance between them shows by itself
 - **Plan** marks what is put down instead of placing it. Then all of it can be planted at once, as one step. The plan stays in this browser
 
