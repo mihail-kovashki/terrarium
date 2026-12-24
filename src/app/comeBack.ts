@@ -91,10 +91,10 @@ interface Options {
   season(): SeasonName;
   /** Shows the light of another hour, or that of now again. Without it, no nights pass. */
   light?: ((hour: number | undefined) => void) | undefined;
-  /** What the nights sound like as they pass. */
-  heard?: Pick<MomentSounds, "nightsAhead" | "nightsPass"> | undefined;
   /** What those who live in the jar are up to. */
   folk?(): readonly Hearsay[];
+  /** What the nights sound like as they pass. */
+  heard?: Pick<MomentSounds, "nightsAhead" | "nightsPass"> | undefined;
   /** Draws the jar as it stands and gives back a picture of it. */
   picture(): HTMLCanvasElement;
 }
@@ -150,7 +150,7 @@ interface Run {
  * and one sentence tells what is seen there. Then it goes back. Only the drawing
  * waits. Whatever the player does ends it at once.
  */
-export function createComeBack({ state, items, orbit, notice, away, calm, season, light, heard, folk, picture }: Options) {
+export function createComeBack({ state, items, orbit, notice, away, calm, season, light, folk, heard, picture }: Options) {
   let run: Run | undefined;
   /** The jar as it was, on its way out. */
   let then: HTMLCanvasElement | undefined;

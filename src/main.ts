@@ -664,8 +664,8 @@ comeBack = tryouts.on("return")
             look.showLight();
           }
         : undefined,
-      heard: tryouts.on("sounds") ? moments : undefined,
       folk: () => residents?.news() ?? [],
+      heard: tryouts.on("sounds") ? moments : undefined,
       picture() {
         renderer.render(scene, orbit.camera);
         const copy = document.createElement("canvas");
@@ -684,6 +684,7 @@ if (tryouts.on("welcome")) {
   welcome = createWelcome({
     state,
     others: jar.hasBefore(),
+    sawGrowth: comeBack?.on ?? false,
     plant: () => void startPlanted(),
     chooseLandscape: jarMenu.choose,
     notice,

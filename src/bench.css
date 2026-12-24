@@ -254,7 +254,7 @@
 }
 
 .benched :is(#hint, #noticed, #other-shape) {
-  bottom: calc(var(--bench-top, 106px) + 12px);
+  bottom: calc(var(--words-from, 106px) + 12px);
 }
 
 .benched :is(#ground-kinds, #more-brushes, #brush-row > .divider) {
@@ -496,13 +496,17 @@
   display: none;
 }
 
+.benched #views,
+[data-tone="dark"].benched #views:not(.open) {
+  background: #f6f3eaf2;
+}
+
 .benched #views {
   top: 20px;
   right: 74px;
   translate: none;
   padding: 4px;
   border-radius: 22px;
-  background: #f6f3eaf2;
   box-shadow: 0 6px 24px #4a403024;
 }
 

@@ -12,7 +12,7 @@ What a Blender model has to keep to. Plants are made in code and keep to the pal
 ## Windows and menus
 
 - **Leaving:** a window that lies over the jar has a × in its corner. A mode in which the jar itself is used, such as taking a picture, has Done in its bar. There is no third way.
-- **One voice:** only one line speaks to the player at a time, and none while a menu, a window or a tool's options are open (`src/app/quiet.ts`).
+- **One voice:** only one line speaks to the player at a time, and none while a menu or a window is open (`src/app/quiet.ts`). It stands above whatever a tool shows, and never under it.
 
 ## Landscapes
 

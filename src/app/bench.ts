@@ -233,6 +233,8 @@ export function createBench({ state, ground, hasWater, away, waits, raise }: Opt
     if (document.body.matches(".photographing, .shelving")) return;
     const top = Math.min(...[bench, ...panels].filter((one) => one.offsetHeight > 0).map((one) => one.getBoundingClientRect().top));
     document.body.style.setProperty("--bench-top", `${Math.round(window.innerHeight - bench.getBoundingClientRect().top)}px`);
+    // What a tool needs to know stands above the bench, and lines for the player above both.
+    document.body.style.setProperty("--words-from", `${Math.round(window.innerHeight - top)}px`);
     raise(Math.min(Math.max(window.innerHeight - top - FREE, 0) * PART, MOST));
   };
   const sized = new ResizeObserver(makeRoom);
