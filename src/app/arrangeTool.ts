@@ -143,7 +143,7 @@ export function createArrangeTool(options: Options) {
   const fresh = (offer: Offer, wanted: Partial<Placement> = {}, model?: string): Item => {
     const item = nextItem(state, offer.kind, wanted, model ? [model] : offer.models);
     if (!options.arrives || !isPlant(item.kind)) return item;
-    item.age = options.arrives(item.kind);
+    item.put = item.age = options.arrives(item.kind);
     if (options.unfolds?.()) view.arrive(item);
     return item;
   };

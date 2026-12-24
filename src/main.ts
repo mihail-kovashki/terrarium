@@ -29,6 +29,7 @@ import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
 import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
+import { forgetLook, keepLook } from "./app/lastLook";
 import { createLately } from "./app/lately";
 import { createLook } from "./app/look";
 import { createHand } from "./app/hand";
@@ -37,6 +38,8 @@ import { createCovers } from "./app/covers";
 import { createCopyHint } from "./app/copyHint";
 import { createItemBar } from "./app/itemBar";
 import { createJarMenu, newSeed, startsPlanted } from "./app/jarMenu";
+import { keptPerJar } from "./app/kept";
+import { createNearer } from "./app/nearer";
 import { createNotice } from "./app/notice";
 import { offerNamed, offers } from "./app/offers";
 import { followOtherTabs, sayKeptAside } from "./app/otherTabs";
@@ -65,7 +68,7 @@ import { treeInTray } from "./app/trees";
 import { createWelcome } from "./app/welcome";
 import { createWatchLife } from "./app/watchLife";
 import { createAir } from "./render/air";
-import { createOrbitCamera } from "./render/camera";
+import { createOrbitCamera, narrowestFor } from "./render/camera";
 import { createCarpetView } from "./render/carpet";
 import { atHour } from "./render/daylight";
 import { createGlass, stepRain } from "./render/glass";
@@ -79,7 +82,7 @@ import { rendererOn } from "./render/rehearse";
 import { blow, loadModels, prepareModelsWith, setItemsWater, standIns, stirs } from "./render/shape";
 import { createShade } from "./render/shade";
 import { createStage, isAlwaysNight } from "./render/stage";
-import { arrivalAge } from "./sim/arrival";
+import { arrivalAge, turnedIn } from "./sim/arrival";
 import { groundChange, History, placedChange, setLandscape, together, type Change } from "./sim/history";
 import { letAge } from "./sim/growth";
 import { findItem, plantsIn, reachOf, rocksIn } from "./sim/items";
@@ -242,7 +245,10 @@ const soilTool = createSoilTool({ ...onGround, camera: orbit.camera });
 const KINDS_HIGH = tryouts.on("layers") || tryouts.on("dew") ? 36 : 0;
 /** The bench is as high as what lies on it, so it makes room by itself. */
 const benched = tryouts.on("bench");
+/** How far the jar is moved up to make room for the tools. */
+let lifted = 0;
 const raise = (pixels: number) => {
+  lifted = pixels;
   orbit.raise(pixels);
   lift(pixels);
 };
@@ -387,6 +393,9 @@ const filming: Filming | undefined = films && day && seasons
       day,
       seasons,
       fish,
+      place: placeSounds,
+      audible: () => !sounds.muted,
+      aside: sounds.setAside,
       drift: () => drift,
       stir(time) {
         seasons.stir(time);
@@ -414,10 +423,13 @@ const photoMode = createPhotoMode({
   },
 });
 
-/** Raked lines flow around the rocks, wherever they are by now. */
+/** Raked lines flow around the rocks, wherever they are by now, and the soil is loose around plants that were just put in. */
 function rake() {
   soilView.rakeAround(rocksIn(state));
+  soilView.turnAround(turnedIn(state.items.filter(({ id }) => id !== itemsView.attention.held)));
 }
+// It closes so slowly that nobody has to see it move.
+window.setInterval(rake, 60_000);
 
 /** Dresses everything for the jar's landscape. Nothing in the jar is touched. */
 function showLandscape() {
@@ -481,8 +493,7 @@ function settle() {
   arrange.settle();
 }
 
-const steps = createSteps(history, (position) => {
-  settle();
+const steps = createSteps(history, settle, (position) => {
   const { landscape } = state;
   history.go(state, position);
   if (state.landscape !== landscape) showLandscape();
@@ -637,6 +648,16 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
+const broughtTo = keptPerJar("terrarium.nearer");
+/** Brings the view closer to a jar that was begun empty, for as long as there is little in it. */
+const nearer = tryouts.on("nursery") ? createNearer({
+      orbit,
+      vessel,
+      things: () => state.items.length,
+      remembered: { read: () => broughtTo.read(state.seed), keep: (distance) => broughtTo.keep(state.seed, distance) },
+    }) : undefined;
+orbit.controls.addEventListener("start", () => nearer?.leave());
+
 const time = createTimeControl(
   state,
   () => {
@@ -789,6 +810,12 @@ const hand = createHand(() => ground.inHand() || arrange.carrying !== undefined,
 /** What was lit up in the last picture. */
 let attention = itemsView.attention;
 let drawn = -Infinity;
+/** Since when a picture has stood in front of the jar, and for how long one did before. */
+let heldAt: number | undefined;
+let held = 0;
+/** When everything that belongs in the first picture was there. Whatever still moves this much later doesn't keep the jar hidden. */
+let complete: number | undefined;
+const SETTLES_MS = 2500;
 /** When the shadows were last worked out. */
 let shadowed = -Infinity;
 /** Whether the jar may look different from its picture in the corner of the bench. */
@@ -846,10 +873,17 @@ renderer.setAnimationLoop((now) => {
   if (covers.top && !covers.top.shows && covers.top !== photoMode) return;
   if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
-  const turning = watching || orbit.step(seconds);
+  // Behind a picture, everything goes to where it belongs at once.
+  const behind = isCovered();
+  nearer?.step(seconds, !behind && !calm.matches && !watching && !waits() && !planting && arrange.carrying === undefined && !arrange.dragging && !ground.inHand());
+  const turning = watching || orbit.step(behind ? 9 : seconds);
   const shaping = (layerTool?.step(seconds) ?? false) || soilTool.step(seconds);
-  const growing = prepared && (comeBack?.step(now) ?? false);
-  const moving = itemsView.step(state.soil, seconds) || growing;
+  // The moment of coming back begins once the jar can be seen, and until then it shows how the jar was left.
+  if (behind) heldAt ??= now;
+  else if (heldAt !== undefined) [held, heldAt] = [held + now - heldAt, undefined];
+  const growing = prepared && (comeBack?.step((heldAt ?? now) - held) ?? false);
+  const settling = itemsView.step(state.soil, seconds);
+  const moving = settling || growing;
   // It all comes to rest over a few seconds. Time then stands still for it, or it would jump at every slow tick.
   const quiet = hand.quiet(now);
   // Pointing at something lights it up, and that takes one picture.
@@ -890,13 +924,29 @@ renderer.setAnimationLoop((now) => {
   renderer.render(scene, orbit.camera);
   renderer.shadowMap.autoUpdate = true;
   // A picture of the jar may stand in front of it, which it has to match before that goes.
-  if (!isCovered() || (isComplete() && !turning && !moving)) show();
+  if (isComplete()) complete ??= now;
+  if (!behind || (complete !== undefined && ((!turning && !settling) || now - complete > SETTLES_MS))) show();
   if (acting || frame.busy || turning) changedLook = true;
   else if (bench && changedLook && quiet > PORTRAIT_AFTER_MS && !ground.inHand()) {
     bench.portray(canvas, orbit.camera);
     changedLook = false;
   }
 });
+
+/** Keeps how the jar looks as it is left, to show it the next time until the jar itself can be drawn. */
+function keepLastLook() {
+  // As long as the last picture stands in front of the jar, it is still right.
+  if (document.visibilityState !== "hidden" || !tryouts.on("welcome") || isCovered()) return;
+  forgetLook();
+  // Only the jar itself as the player left it, and nothing of one that is still wrapped.
+  if (!prepared || covers.top || planting || arrival || comeBack?.on || filming?.on || arrange.carrying) return;
+  // While it visits something, the camera is not where the jar will be seen from the next time.
+  const [seen, home] = [orbit.view(), state.view];
+  if (Math.abs(seen.distance - home.distance) + Math.abs(seen.azimuth - home.azimuth) + Math.abs(seen.polar - home.polar) > 0.01) return;
+  renderer.render(scene, orbit.camera);
+  keepLook(canvas, { seed: state.seed, view: home, narrowest: narrowestFor(vessel), lifted });
+}
+document.addEventListener("visibilitychange", keepLastLook);
 
 if (import.meta.env.DEV) {
   Object.assign(window, { terrarium: { renderer, scene, orbit, state, history } });

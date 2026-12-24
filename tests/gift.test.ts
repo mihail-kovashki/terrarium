@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nameOfJar, renameJar } from "../src/app/names";
+import { OLDER_KEY } from "../src/app/olderCopies";
 import { BEFORE_KEY, openJar, SAVE_KEY } from "../src/app/storage";
 import { isWhole } from "../src/app/release";
 import { nextItem, placeItem } from "../src/sim/items";
@@ -92,6 +93,32 @@ describe("a gift on the table", () => {
     expect(second.accept()).toBe("not kept");
     expect(here.getItem(SAVE_KEY)).toBe(before);
     quiet.mockRestore();
+  });
+
+  it("goes on saying that it isn't kept, and touches nothing that is, whatever is done in it", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    here.setItem(SAVE_KEY, serialize(jarWith(1, 2)));
+    const arrival = arrive();
+    const page = openJar(() => arrival.store, 0, 5);
+    page.save(page.state);
+    const write = here.setItem.getMockImplementation()!;
+    here.setItem.mockImplementation((key, value) => {
+      if (value.length > (here.getItem(key) ?? "").length) throw new Error("full");
+      write(key, value);
+    });
+    expect(arrival.accept()).toBe("not kept");
+    // Copies from before an update give way to a jar that needs room, but not to one that can't be kept anyway.
+    write(OLDER_KEY, JSON.stringify([{ seed: 1, version: 1, at: 0, text: serialize(jarWith(1, 2)) }]));
+    const there = [SAVE_KEY, BEFORE_KEY, OLDER_KEY].map(here.getItem);
+    placeItem(page.state, nextItem(page.state, "fern", { x: 0, z: 0.4 }));
+    expect(page.save(page.state)).toBe(false);
+    expect(page.keepAside(page.state, 0)).toBe("not kept");
+    expect(page.open(serialize(jarWith(3, 1)), page.state, 0)).toBe("not kept");
+    // Also when there is room again, because another jar has this place.
+    here.setItem.mockImplementation(write);
+    expect(page.save(page.state)).toBe(false);
+    expect([SAVE_KEY, BEFORE_KEY, OLDER_KEY].map(here.getItem)).toEqual(there);
+    vi.restoreAllMocks();
   });
 
   it("says why it can't be opened", () => {

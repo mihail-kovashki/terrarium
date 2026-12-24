@@ -11,6 +11,8 @@ const TRAVEL = 0.9;
 const MARGIN = 0.1;
 const LOWEST = 0.3;
 const BELOW_RIM = 0.4;
+/** So many pixels stay free above the rim when the camera comes as close as it may on its own. */
+const RIM_ROOM = 10;
 /** For a picture, it may go this far outside the glass, below the ground and above the rim, and the camera this many times further away. */
 const LOOSE = { out: 1.2, below: -0.6, above: 2.5, distance: 3 };
 
@@ -30,8 +32,12 @@ export interface OrbitCamera {
   nudge(azimuth: number, polar: number, zoom: number): void;
   /** Takes the shape of the window. In one that is narrower than the vessel, it sees more from top to bottom instead. */
   fit(aspect: number): void;
+  /** The part of the usual distance at which the vessel still just shows from side to side and up to its rim. */
+  closest(): number;
   /** Moves the picture up by some pixels, to make room for a bar below. */
   raise(pixels: number): void;
+  /** Ends the way up or down at once, for a picture that is taken now. */
+  arrive(): void;
   /** Looks through a very long lens from far away, so that nothing gets smaller with distance and drawings can be measured. */
   flatten(flat: boolean): void;
   /** Circles the point it did before the picture was moved. */
@@ -45,6 +51,12 @@ export interface OrbitCamera {
 /** The angle a lens sees from top to bottom, in degrees. */
 const LENS = { usual: 32, long: 4 } as const;
 const FURTHER = Math.tan(THREE.MathUtils.degToRad(LENS.usual / 2)) / Math.tan(THREE.MathUtils.degToRad(LENS.long / 2));
+
+/** The narrowest window in which the whole vessel shows in its usual view, as its width over its height. */
+export function narrowestFor(vessel: Vessel): number {
+  const tall = 2 * vessel.view.distance * Math.tan(THREE.MathUtils.degToRad(LENS.usual / 2));
+  return (2 * vessel.half.x + 0.5) / tall;
+}
 
 /** A camera that circles a point in the vessel and never goes under the table. */
 export function createOrbitCamera(
@@ -66,9 +78,7 @@ export function createOrbitCamera(
 
   /** How much further away the camera stands than it seems to. */
   let further = 1;
-  /** The narrowest window in which the whole vessel shows in its usual view. */
-  const tall = 2 * vessel.view.distance * Math.tan(THREE.MathUtils.degToRad(LENS.usual / 2));
-  const narrowest = (2 * vessel.half.x + 0.5) / tall;
+  const narrowest = narrowestFor(vessel);
   const fit = (aspect: number) => {
     const lens = THREE.MathUtils.degToRad((further === 1 ? LENS.usual : LENS.long) / 2);
     const wider = Math.max(narrowest / aspect, 1);
@@ -134,7 +144,7 @@ export function createOrbitCamera(
   const makeRoom = (seconds: number) => {
     const { clientWidth: width, clientHeight: height } = canvas;
     const left = room.wanted - room.given;
-    if (left === 0 && camera.view?.fullWidth === width && camera.view.fullHeight === height) return false;
+    if (left === 0 && camera.view?.fullWidth === width && camera.view.fullHeight === height && camera.view.offsetY === room.given) return false;
     room.given = Math.abs(left) < 0.5 || calm.matches ? room.wanted : room.given + left * (1 - Math.exp(-9 * seconds));
     camera.setViewOffset(width, height, 0, room.given, width, height);
     return left !== 0;
@@ -161,6 +171,18 @@ export function createOrbitCamera(
     },
     stay: () => void (trip = home = undefined),
     fit,
+    closest() {
+      const { distance, polar, at } = vessel.view;
+      const wide = 2 * vessel.half.x;
+      const sides = ((wide + 0.3) / (wide + 0.5)) * (narrowest / Math.max(camera.aspect, narrowest));
+      // The far side of the rim is what reaches furthest up in the picture.
+      const back = vessel.inner.at(-1)![0];
+      const across = Math.sin(polar) * (vessel.rim - at.y) + Math.cos(polar) * back;
+      const beyond = Math.sin(polar) * back - Math.cos(polar) * (vessel.rim - at.y);
+      const above = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (1 - (2 * (room.wanted + RIM_ROOM)) / canvas.clientHeight);
+      const rim = (across / above - beyond) / distance;
+      return Math.max(sides, rim);
+    },
     nudge(azimuth, polar, zoom) {
       trip = home = undefined;
       const now = current();
@@ -205,6 +227,10 @@ export function createOrbitCamera(
       this.travel(back);
     },
     raise: (pixels) => void (room.wanted = pixels),
+    arrive() {
+      room.given = room.wanted;
+      makeRoom(0);
+    },
     step(seconds) {
       const raising = makeRoom(seconds);
       if (!trip) {

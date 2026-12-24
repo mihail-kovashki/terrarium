@@ -50,7 +50,7 @@ The save holds each plant's age and the time up to which it has grown. On return
 
 When another tab saves, this one stops saving and opens the newer jar. Otherwise an old tab could write over a newer arrangement.
 
-What was done in the older tab and not saved yet used to be lost without a word: the last second or two, or a longer drag. That tab now puts its jar on the shelf before it opens the newer one, and says so. It does not ask, because nothing is lost either way, and only a jar with work of its own is kept, so looking on or taking turns never fills the shelf. When both write at the same moment, one overwrites the other unseen. So a save made less than a second before the other tab was heard of counts as unsaved. If the shelf has no room, the tab stays open as it is and says that the jar is not being kept.
+What was done in the older tab and not saved yet used to be lost without a word: the last second or two, or a longer drag. That tab now puts its jar on the shelf before it opens the newer one, and says so. It does not ask, because nothing is lost either way, and only a jar with work of its own is kept, so looking on or taking turns never fills the shelf. When both write at the same moment, one overwrites the other unseen. So a save made less than a second before the other tab was heard of counts as unsaved. If the shelf has no room, the tab stays open as it is and says that the jar is not being kept. A tab does the same when it is closed, or when another jar is opened in it, before it has heard of the other's save.
 
 ## Milestone 1 holds 60 fps with 30 grown items
 
@@ -336,13 +336,17 @@ The plants in a landscape's picture are ten and a half days old, which is 97% of
 
 ## A plant put in by hand is young, and not a sprout
 
-A plant started from nothing and stayed a sprout for all of its first day, so ten minutes of planting looked bare. Behind the switch `nursery` a new plant comes three days old. That is about two thirds of its height, and less than half of its growing. A flower comes in bud, a day and a half before it opens, because the green tufts of younger ones can't be told apart, and because something then opens for whoever comes back on the second or third day.
+A plant started from nothing and stayed a sprout for all of its first day, so ten minutes of planting looked bare. Behind the switch `nursery` a new plant comes three days old. That is about two thirds of its height, and less than half of its growing. A flower comes in bud, a day and a half before it opens, because the green tufts of younger ones can't be told apart, and because something then opens for whoever comes back on the second or third day. A tree comes six days old, with a trunk and about 85 percent of its height, because a jar is often built around it.
 
 In the hand it is still a little folded, and it opens over the first minute and a half, quickest at first. This is only drawn. The jar has the real age from the start, so closing the page in the middle loses nothing, and nobody gains by waiting. Players who asked for less movement see it open at once.
 
 While it opens it is shaped anew in about 16 steps, at most one plant in a frame, and its leaves glide from one step to the next. Shaping it at every small change took about 110 steps for each plant. On a processor slowed four times that made every eighth frame late while 29 plants were put in.
 
 Nothing is new in the save, because every plant always had its own age, and plants that are already in a jar stay as they are. A jar with nothing in it no longer gets older, or its first plant would make it look three days old at once. One thing is left: if somebody takes out every plant from a jar that remembers earlier days and plants it anew, its label can say up to five days too many.
+
+Five things in an empty jar still looked like almost nothing, because young ferns and moss were as green as the ground. Behind the same switch, the leaves of a plant put in by hand are now lighter for two days, and moss a little lighter for six. The soil around it is dark and loose for a day. The view of a jar begun empty comes closer to the first things, as far as the whole jar stays in the picture, and draws back as it fills, until 14 stand in it. The view belongs to the player as soon as they move it, also after a reload, because the browser remembers how close it was brought. From version 23 a save says of each plant how old it was when it was put in, so nothing in a planted or an older jar looks different. A parcel doesn't say it, so its plants look a few days older on arrival. Letting the first plants start older was tried and left out: they were still as green as the ground, and had less left to grow by the next visit.
+
+Working on the next step of an opening plant takes three frames, one each for growing it, fitting it and showing it. No plant glides in those frames, and three at most in the others, because Windows with a slowed processor had frames over 50 ms when all of it came together.
 
 ## Landscapes are found by mood
 
@@ -458,6 +462,8 @@ In winter still water has a skin of ice, drawn by the water's own material in `s
 A turn, a day and a year end where they began, but snow, leaves and wind do not. The last half second therefore melts into the half second before the beginning. While it is filmed, the jar is only drawn differently: `filming` in `main.ts` stands in for the hour and the season, a copy of the camera goes round, and nothing is saved.
 
 On a Mac in Chrome, with 30 grown items at 1080 × 1080, a turn of 12 seconds takes 16 seconds to make and is 13 MB, and a year of 16 seconds takes 23 seconds and is 18 MB. The longest pause was 0.22 seconds.
+
+A film brings the sound of its place, mixed by the same rules as in the game for each hour and season it shows. `src/app/filmSound.ts` works it out ahead of the pictures, so it is as steady from a slow computer, and its end melts into its beginning too. In the game a place is a whisper beside the player's own hands. In a film it is all there is, so the louder moments of every film are brought to about the same level, a little softer than most films, and a place without a sound stays silent. "With sound" is on when the player has sound on in the game, and off when not. The sound is AAC, or Opus in a browser that can't write AAC. When neither works the film is made without sound, and says so.
 
 ## A planted jar is the jar in the picture
 
@@ -842,6 +848,16 @@ A flat drag along the tray belongs to the browser, which scrolls and cancels the
 
 An empty jar has only wind and leaves. The first plant is answered by a bird, and the other animals come after it, because creatures live only where something grows. Coming back, crickets swell once while the missed nights pass: once and not with every night, since a sound that comes and goes quickly was found choppy before. A gift's cloth is heard as it slides down. Everything else that could sound stays silent on purpose. `src/app/momentSounds.ts` has them. None is waited for: a browser may keep the page silent until it is touched, and with less movement or the sound off nothing is even fetched.
 
+## A returning player sees their own jar at once
+
+With the switch `welcome`, the page keeps a small picture of the jar when it is left (`src/app/lastLook.ts`), and shows it on the next visit until the jar can be drawn. Then the two melt into each other.
+
+- It is taken from the canvas itself, 18 to 26 KB in two jars, only once the page is hidden, and that took 32 to 41 ms on the owner's Mac. Nothing is taken while a picture still stands there, a shelf or the photo mode is open, something is in the hand, or a gift is on the table.
+- It is only shown for the same jar seen from the same place, and only in a window that it fills. Otherwise the outline of a jar stands there as before.
+- It is for show. When a jar finds no room in the browser, it is the first to go.
+- The moment of coming back begins when the picture goes, and until then the jar behind it stands as it was left.
+
+On the owner's Mac on 2026-12-24 the picture was there after 0.03 s, and began to melt after 0.4 s, or after 2.1 to 2.3 s with programs the Mac had never seen. Held against the real jar, the best match was with no shift and no change of size.
 ## Faint mist takes fewer sheets
 
 Mist was always drawn in 15 sheets over the same part of the screen, however thin it was. A sheet shows as a faint line where it meets a stem or the ground, the more so the denser it is. So faint mist now takes only as many sheets as keep each of them below 7 % (`sheetsFor` in `src/render/air.ts`): 10 for the mossy forest and the stone circle, 13 for the greenhouse, and still all 15 from an amount of 0.2 on. With 10 % one line could be seen on the ground of the greenhouse.
