@@ -21,7 +21,7 @@ export interface Table {
 export function createTable(vessel: Vessel): Table {
   const uniforms = {
     core: { value: new THREE.Vector2(vessel.core.x, vessel.core.z) },
-    foot: { value: vessel.base ? BASE_RADIUS : vessel.innerRadius + WALL - 0.03 },
+    foot: { value: vessel.base ? (vessel.baseReach ?? BASE_RADIUS) : vessel.innerRadius + WALL - 0.03 },
     /** Which way the light goes on, and how much of it the glass gathers. */
     away: { value: new THREE.Vector3() },
     deep: { value: 1 },
