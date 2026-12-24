@@ -11,22 +11,67 @@ export interface Bonsai {
   lastSeen: number;
 }
 
-/** A format of its own while this is being tried, so that no jar is touched by it. */
-const VERSION = 1;
+/** A format of its own while this is being tried, so that no jar is touched by it. The first one wrote every deed in full. */
+const VERSION = 2;
 /** Places on a limb and angles are kept this exactly. */
 const PRECISION = 1e4;
 export const rounded = (value: number): number => Math.round(value * PRECISION) / PRECISION;
 
 export const newBonsai = (seed: number, now: number): Bonsai => ({ seed: seed >>> 0, age: STARTS_AT, deeds: [], lastSeen: now });
 
-export const writeBonsai = (bonsai: Bonsai): string => JSON.stringify({ version: VERSION, ...bonsai });
+/**
+ * A tree that is clipped for years has thousands of snips, so they are packed. The names of the limbs stand once,
+ * sorted, and each begins with how much of the one before it stays, as a digit in base 36. The snips of one stroke
+ * follow each other as pairs: which limb, and where on it.
+ */
+type Packed = readonly [at: number, cuts: readonly number[]] | readonly [at: number, limb: number, turn: number, rise: number];
+
+export function writeBonsai({ seed, age, deeds, lastSeen }: Bonsai): string {
+  const names = [...new Set(deeds.map(({ limb }) => limb))].sort();
+  const place = new Map(names.map((name, i) => [name, i]));
+  const limbs = names.map((name, i) => {
+    const before = names[i - 1] ?? "";
+    let same = 0;
+    while (same < Math.min(35, name.length) && name[same] === before[same]) same++;
+    return same.toString(36) + name.slice(same);
+  });
+  const packed: Packed[] = [];
+  let stroke: { at: number; cuts: number[] } | undefined;
+  for (const deed of deeds) {
+    const limb = place.get(deed.limb)!;
+    if (deed.do === "wire") {
+      stroke = undefined;
+      packed.push([deed.at, limb, whole(deed.turn), whole(deed.rise)]);
+      continue;
+    }
+    if (stroke?.at !== deed.at) {
+      stroke = { at: deed.at, cuts: [] };
+      packed.push([stroke.at, stroke.cuts]);
+    }
+    stroke.cuts.push(limb, whole(deed.from));
+  }
+  return JSON.stringify({ version: VERSION, seed, age, lastSeen, limbs, deeds: packed });
+}
+
+const whole = (value: number) => Math.round(value * PRECISION);
+
+function unpack(limbs: readonly string[], packed: readonly Packed[]): unknown[] {
+  let before = "";
+  const names = limbs.map((text) => (before = before.slice(0, parseInt(text[0]!, 36)) + text.slice(1)));
+  return packed.flatMap((entry): unknown[] => {
+    const [at, what] = entry;
+    if (typeof what === "number") return [{ do: "wire", at, limb: names[what], turn: entry[2]! / PRECISION, rise: entry[3]! / PRECISION }];
+    return Array.from({ length: what.length / 2 }, (_, i) => ({ do: "cut", at, limb: names[what[i * 2]!], from: what[i * 2 + 1]! / PRECISION }));
+  });
+}
 
 /** Undefined when it is not a bonsai that this version can read. */
 export function readBonsai(text: string): Bonsai | undefined {
   try {
-    const { version, seed, age, deeds, lastSeen } = JSON.parse(text) as Record<string, unknown>;
-    if (version !== VERSION || !Array.isArray(deeds)) return undefined;
-    if (![seed, age, lastSeen].every(Number.isFinite) || !deeds.every(isDeed)) return undefined;
+    const { version, seed, age, deeds: kept, limbs, lastSeen } = JSON.parse(text) as Record<string, unknown>;
+    if (version !== VERSION && version !== 1) return undefined;
+    const deeds = version === 1 ? kept : unpack(limbs as string[], kept as Packed[]);
+    if (!Array.isArray(deeds) || ![seed, age, lastSeen].every(Number.isFinite) || !deeds.every(isDeed)) return undefined;
     return { seed: seed as number, age: age as number, deeds, lastSeen: lastSeen as number };
   } catch {
     return undefined;
