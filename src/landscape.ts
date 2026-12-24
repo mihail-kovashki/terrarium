@@ -107,7 +107,7 @@ export interface Landscape {
 }
 
 /** What can be heard in a place, very quietly. */
-export type PlaceSound = "wind" | "waves" | "stream" | "rain" | "crickets" | "birds" | "drips" | "underwater" | "leaves";
+export type PlaceSound = "wind" | "waves" | "stream" | "waterfall" | "rain" | "crickets" | "birds" | "drips" | "underwater" | "leaves";
 
 /** What the ground sounds like as it moves. */
 export type GroundSound = "soil" | "sand" | "grit" | "leaves" | "snow" | "pebbles";

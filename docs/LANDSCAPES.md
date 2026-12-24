@@ -222,7 +222,7 @@ Little scenes with someone just out of sight. Each has one warm light, one small
 | 103 | Toadstool lane | `toadstool-lane` | Built |
 | 104 | Frog harbour | `frog-harbour` | Built |
 | 105 | Campfire clearing | `second-cup` | Built anew on 2026-12-24. Jars with the first one, `campfire`, keep it |
-| 106 | Tea under the cherry | `tea-party` | Built |
+| 106 | Tea under the cherry | `last-slice` | Built anew on 2026-12-24. Jars with the first one, `tea-party`, keep it |
 | 107 | Miller's hill | `before-rain` | Built anew on 2026-12-24. Jars with the first one, `millers-hill`, keep it |
 | 108 | The moon gate | `moon-gate` | Built anew on 2026-12-24. Jars with the first one, `open-gate`, keep it |
 

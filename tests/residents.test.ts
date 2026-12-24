@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { ItemsView } from "../src/render/items";
 import { newJar } from "../src/landscape";
 import footprints from "../src/sim/footprints.json";
-import { nextItem, placeItem } from "../src/sim/items";
+import { DAY_MS } from "../src/sim/growth";
+import { isPlant, nextItem, placeItem } from "../src/sim/items";
 import { foundAt, posesOf } from "../src/sim/residents";
+import { Room } from "../src/sim/whereabouts";
 
 describe("small figures", () => {
   it("are found at something by the hour, and only as themselves", () => {
@@ -34,10 +36,52 @@ describe("small figures", () => {
     const before = JSON.stringify(state);
     const view = new ItemsView(state);
     const { id } = state.items[0]!;
-    view.pose(state, new Map([[id, "ornament-hedgehog-asleep"]]));
+    view.pose(state, new Map([[id, { model: "ornament-hedgehog-asleep" }]]));
     expect(view.drawn).toMatchObject([{ id, model: "ornament-hedgehog-asleep", x: state.items[0]!.x }]);
     expect(JSON.stringify(state)).toBe(before);
     view.pose(state, new Map());
     expect(view.drawn).toEqual(state.items);
+  });
+});
+
+describe("where they are found", () => {
+  const jar = (...things: [kind: string, x: number, z: number, model?: string][]) => {
+    const state = newJar("forest", 3, 0);
+    for (const [kind, x, z, model] of things) placeItem(state, { ...nextItem(state, kind, { x, z, turn: 0, scale: 1 }, model ? [model] : []), ...(isPlant(kind) && { age: 20 * DAY_MS }) });
+    return state;
+  };
+  const roomIn = (state: ReturnType<typeof jar>, water?: number) => {
+    const [figure, ...others] = state.items;
+    return { figure: figure!, others, room: new Room(state.soil, others, water) };
+  };
+  const HEDGEHOG = "ornament-hedgehog-lantern";
+
+  it("goes to a door sooner than to a signpost, and to nothing else", () => {
+    const { figure, room } = roomIn(jar(["ornament", 0, 0.6, HEDGEHOG], ["ornament", 0.5, 0, "ornament-signpost-arrows"], ["ornament", -0.5, 0, "ornament-door-round"], ["fern", 0, -0.5]));
+    expect(room.drawnTo(figure, "door").map(({ model }) => model)).toEqual(["ornament-door-round", "ornament-signpost-arrows"]);
+  });
+
+  it("stands before the door, and at the same place every time", () => {
+    const { figure, others, room } = roomIn(jar(["ornament", 0.6, 0.4, HEDGEHOG], ["ornament", -0.3, -0.3, "ornament-door-round"]));
+    const spot = room.beside(figure, others[0]!, 0, false)!;
+    expect(spot.z).toBeGreaterThan(others[0]!.z);
+    expect(room.beside(figure, others[0]!, 0, false)).toEqual(spot);
+    expect(room.isStillFree(figure, spot)).toBe(true);
+  });
+
+  it("never stands in a plant, on a stone or in water", () => {
+    const { figure, room } = roomIn(jar(["ornament", 0.8, 0, HEDGEHOG], ["fern", 0, 0], ["rock", -0.6, 0, "rock-river-round"]));
+    expect(room.isFree(0, 0, 0.15, 0.3)).toBe(false);
+    expect(room.isFree(-0.6, 0, 0.15, 0.3)).toBe(false);
+    expect(room.isFree(0.8, 0, 0.15, 0.3)).toBe(true);
+    const flooded = roomIn(jar(["ornament", 0.8, 0, HEDGEHOG], ["ornament", 0, 0, "ornament-door-round"]), 2);
+    expect(flooded.room.beside(flooded.figure, flooded.others[0]!, 0, false)).toBeUndefined();
+    expect(figure.x).toBe(0.8);
+  });
+
+  it("stays at home where a jar is full", () => {
+    const things = Array.from({ length: 40 }, (_, i): [string, number, number] => ["fern", Math.sin(i * 2.4) * Math.sqrt(i / 40), Math.cos(i * 2.4) * Math.sqrt(i / 40)]);
+    const { figure, others, room } = roomIn(jar(["ornament", 0, 0, HEDGEHOG], ["ornament", 0.3, 0, "ornament-door-round"], ...things));
+    expect(room.beside(figure, others[0]!, 0, false)).toBeUndefined();
   });
 });

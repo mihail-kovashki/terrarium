@@ -12,11 +12,12 @@ export const LEVEL: Record<PlaceSound, number> = {
   wind: 0.016,
   waves: 0.025,
   stream: 0.02,
-  rain: 0.03,
+  waterfall: 0.02,
+  rain: 0.026,
   crickets: 0.008,
   birds: 0.013,
   drips: 0.013,
-  underwater: 0.011,
+  underwater: 0.024,
   leaves: 0.034,
 };
 
@@ -95,17 +96,6 @@ export function bed({ context, output, sources }: Bench, type: BiquadFilterType,
   source.start(0, Math.random() * source.buffer.duration);
   sources.push(source);
   return { filter, gain };
-}
-
-/** Moves a value slowly up and down for ever. */
-export function sway({ context, sources }: Bench, target: AudioParam, seconds: number, by: number) {
-  const slow = context.createOscillator();
-  slow.frequency.value = 1 / seconds;
-  const amount = context.createGain();
-  amount.gain.value = by;
-  slow.connect(amount).connect(target);
-  slow.start();
-  sources.push(slow);
 }
 
 /** One short tone that glides from one pitch to another. */
@@ -190,24 +180,9 @@ export const MAKERS: Record<PlaceSound, (bench: Bench, often?: () => number) => 
     };
   },
   waves: (bench) => playRecording(bench, "waves"),
-  stream(bench) {
-    bed(bench, "bandpass", 700, 0.8, 0.5);
-    const bright = bed(bench, "bandpass", 2300, 0.7, 0.22, 1.3);
-    sway(bench, bright.gain.gain, 5.1, 0.06);
-    return nowAndThen(0.05, 0.35, (at) => {
-      const pitch = between(420, 1150);
-      chirp(bench, at, pitch, pitch * between(1.15, 1.5), between(0.03, 0.09), between(0.05, 0.3));
-    });
-  },
-  rain(bench) {
-    bed(bench, "highpass", 2600, 0.4, 0.24);
-    const roof = bed(bench, "bandpass", 900, 0.5, 0.3, 0.9);
-    sway(bench, roof.gain.gain, 19, 0.1);
-    return nowAndThen(0.02, 0.2, (at) => {
-      const pitch = between(1300, 3400);
-      chirp(bench, at, pitch, pitch * 0.72, between(0.012, 0.035), between(0.05, 0.4));
-    });
-  },
+  stream: (bench) => playRecording(bench, "stream"),
+  waterfall: (bench) => playRecording(bench, "waterfall"),
+  rain: (bench) => playRecording(bench, "rain"),
   crickets(bench) {
     // Each has its own pitch and its own patience.
     const singers = [4250, 4620, 3980].map((pitch, i) =>
@@ -242,18 +217,7 @@ export const MAKERS: Record<PlaceSound, (bench: Bench, often?: () => number) => 
       }
     });
   },
-  underwater(bench) {
-    const deep = bed(bench, "lowpass", 190, 0.7, 0.8, 0.6);
-    sway(bench, deep.filter.frequency, 12, 60);
-    sway(bench, deep.gain.gain, 8, 0.2);
-    return nowAndThen(1.5, 6, (at) => {
-      const bubbles = Math.floor(between(1, 6));
-      for (let i = 0; i < bubbles; i++) {
-        const pitch = between(240, 520);
-        chirp(bench, at + i * between(0.05, 0.12), pitch, pitch * 1.6, 0.06, between(0.05, 0.16));
-      }
-    });
-  },
+  underwater: (bench) => playRecording(bench, "underwater"),
   leaves: (bench) => playRecording(bench, "leaves"),
 };
 

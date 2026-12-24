@@ -37,7 +37,7 @@ export default {
   },
   water: { level: 0.32, shallow: "#7fd0c4", deep: "#0f4f5a", clear: 0.34, ripples: 0.4 },
   brook: { path: [[0.05, -0.98], [0.06, -0.62], [0.06, -0.3], [0.06, 0.04]], width: 0.13 },
-  sounds: ["stream"],
+  sounds: ["waterfall"],
   seasons: "woodland",
   first: ["maple", "fern", "moss", "baby-tears", "rock-craggy", "rock-granite"],
   sample: [

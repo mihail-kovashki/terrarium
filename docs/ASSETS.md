@@ -28,3 +28,15 @@ What the hand tools sound like, all in `public/sounds/hand.mp3` and cut by `asse
 | Soil from the spoon, rake in soil, a plant set down | Hand digging dirt, leaves crunch.wav by SpliceSound | https://freesound.org/people/SpliceSound/sounds/260130/ |
 | Spray | Spray Bottle by OwlStorm | https://freesound.org/people/OwlStorm/sounds/212178/ |
 | Cloth on glass, without its squeaks | 0689, Cleaning glass | https://bigsoundbank.com/detail-0689-cleaning-glass.html |
+
+Water, cut by `assets-src/sounds/water.py`. Downloaded on 24 December 2026, and each page said CC0. Those from Freesound are its previews.
+
+| File | Made from | Page |
+| --- | --- | --- |
+| `public/sounds/rain.mp3` | Light rain in a field of bananas trees by felix.blume | https://freesound.org/people/felix.blume/sounds/512334/ |
+| `public/sounds/rain.mp3`, the single drops | raindrops falling on leaves.mp3 by J_Bond | https://freesound.org/people/J_Bond/sounds/201811/ |
+| `public/sounds/stream.mp3` | 0823, Small Stream | https://bigsoundbank.com/small-stream-s0823.html |
+| `public/sounds/waterfall.mp3` | 0219, Small waterfall #2 | https://bigsoundbank.com/small-waterfall-2-s0219.html |
+| `public/sounds/waterfall.mp3`, quietly behind | 0871, Small dam | https://bigsoundbank.com/small-dam-s0871.html |
+| `public/sounds/underwater.mp3` | Underwater Ambience by Kinoton | https://freesound.org/people/Kinoton/sounds/393819/ |
+| `public/sounds/underwater.mp3`, quietly in it | 3430, Underwater | https://bigsoundbank.com/underwater-s3430.html |
