@@ -241,7 +241,7 @@ The jar is otherwise drawn only when something moves. Falling snow, rising bubbl
 
 ## Places can be heard, at a whisper
 
-`src/app/ambience.ts` makes wind, waves, a stream, rain, crickets, birds, drips, leaves and the sound of being under water, all in code. A landscape names one or two of them, or none. Measured in an offline render, the steady ones lie at about -37 to -44 dB, where a rock landing peaks at -13 dB. The mute button covers them too. They fade away two minutes after the last touch and as soon as the page is hidden, because running audio can keep a Mac awake.
+`src/app/ambience.ts` makes wind, crickets, birds and drips in code. Leaves, waves and all water are recordings. A landscape names one or two of them, or none. Measured in an offline render, the steady ones lie at about -37 to -44 dB, where a rock landing peaks at -13 dB. The mute button covers them too. They fade away two minutes after the last touch and as soon as the page is hidden, because running audio can keep a Mac awake.
 
 ## Rain is drawn on the glass itself
 
@@ -492,6 +492,12 @@ A mix rests and stops as the older sounds do: two minutes after the last touch, 
 
 The owner then listened: the animals stayed, but the wind sounded like a fan and the quiet parts like static. Both came from noise that never stops and swells evenly. Single gusts with silence between them came next, and those were too choppy. Now `src/app/gusts.ts` works out long gusts that run into each other over a soft breeze. This holds with the switch off too, because both ways of playing a place share these sounds.
 
+## Water is recorded, and its lulls are made deeper
+
+Rain, brook, waterfall and the sound under water used to be filtered noise, and steady noise is what the owner heard as static in the wind. They are CC0 recordings now, played like leaves and waves in long pieces that melt into each other. Even real water that runs evenly comes close to noise: measured over short moments, a mill dam varies hardly more than noise does. So the livelier recordings were chosen, and `assets-src/sounds/water.py` makes every pitch quieter while nothing happens there, which leaves the drops and gurgles standing. A waterfall is a sound of its own, `waterfall`, because it is not a loud brook.
+
+Each file has 350 to 450 KB and is only fetched when a place that needs it is heard for the first time.
+
 ## A tool in the hand saves steps
 
 Working by hand (the switch `hands`) is only worth keeping if it is still pleasant at the tenth plant. So tweezers add no step: one press plants, turns and presses in, which otherwise takes a click, a second click and two buttons, and a plain click plants as before. Nothing can be dropped, spilled or missed. The tweezers and the spoon are drawn in code while they are being tried.
@@ -700,6 +706,20 @@ On Windows a browser hands every shader to Direct3D's compiler, which pastes in 
 The same look comes from less text now: the surface is called from one place, the noise works out four corners at once and is asked for once with a chosen place, and loops end at a uniform. A first visit takes 3.3 to 3.8 seconds. Pictures differ in single grains, where rounding tips the other way. `tests/shaderSize.test.ts` counts what is pasted in. To time it for real, use a browser profile that is new each time.
 
 What a jar may need soon is prepared before the first picture too, side by side with the ground, because one shader alone takes longest anyway. `standIns` in `src/render/shape.ts` are one plant and one model that are never seen, for whatever is planted later. Everything drawn into the reflection in water needs a second set, which is made in the background, and on a first visit the reflection fades in when it is there. So nothing halts for more than half a second after the first picture. Two things make three.js ask for another shader without a sign of it: a geometry that gets its normals later, and a material with a name.
+
+## A finger is not a small mouse
+
+A finger may slip 10 pixels and still be a tap, a mouse 4 (`slopOf`). What a finger holds stands 44 pixels above it, so that it can be seen. A tap of less than a quarter of a second plants right where it landed, because whoever taps has already chosen the spot and has not waited to see where the plant hovers.
+
+The page cannot be zoomed with two fingers. A pinch that began on a button enlarged it up to five times, and because the jar takes every gesture on it, there was no way back. The price is that nobody can enlarge the words that way, so words on a phone stay at 12 pixels or more, apart from the ages on the shelf. Heights are in `dvh`, because on a phone `100vh` reaches behind the browser's own bar.
+
+A window up to 480 pixels high is a phone held sideways. Everything meant for it stands together at the end of `bench.css`, except the shelf, which is in `tools.css`.
+
+## One way out of everything
+
+A window, which lies over the jar and is looked at, is left with a cross in its corner (class `leave`). A mode, in which the jar itself is still there and presses mean something else, is left with "Done". Menus and drawers close with the button that opened them, or with a press elsewhere. Escape leaves all of them.
+
+Behind More on a chosen thing stands what fewer people look for, as a second row of the same buttons. Tilting and burying are one button there, because both are about how a thing sits in the ground. The bar stays under the jar's name and the buttons beside it as long as there is room, and where there is none it covers them fully instead of shining through.
 
 ## The picture people send
 

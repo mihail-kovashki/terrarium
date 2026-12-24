@@ -125,6 +125,7 @@ export function createPrecise(options: Options) {
     // The panel opens where the menu is.
     button("precise").closest("details")!.open = false;
   });
+  button("exact-done").addEventListener("click", () => set(false));
 
   // Drawing
 

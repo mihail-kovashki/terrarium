@@ -842,6 +842,11 @@
     max-width: 348px;
   }
 
+  .leave {
+    padding: 13px;
+    margin: -4px;
+  }
+
   #exact button {
     min-height: 40px;
   }
