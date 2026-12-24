@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import * as THREE from "three";
 import { expect, it } from "vitest";
 import { pack } from "../scripts/pack-models.mjs";
 import { modelLoader, unpacked } from "../src/render/packed";
+import { axisOf } from "../src/render/turning";
 
 const shapeOf = async (file) => {
   const { scene } = await modelLoader.parseAsync(new Uint8Array(file).buffer, "");
@@ -28,4 +29,25 @@ it("packs a model into a third, and it comes out as it was", async () => {
   expect(after.area).toBeCloseTo(before.area, 3);
   expect(after.box.min.distanceTo(before.box.min)).toBeLessThan(1e-4);
   expect(after.box.max.distanceTo(before.box.max)).toBeLessThan(1e-4);
+});
+
+it("leaves what turns by itself its hub and its shaft", async () => {
+  // Read from what the file says about its parts, because the pictures in it need a browser.
+  const axis = (file) => {
+    const { nodes } = JSON.parse(new TextDecoder().decode(file.subarray(20, 20 + file.readUInt32LE(12))));
+    const { translation, rotation = [0, 0, 0, 1], extras } = nodes.find(({ name }) => name === "turning");
+    const part = new THREE.Object3D();
+    part.position.set(...translation);
+    part.quaternion.set(...rotation);
+    return axisOf(Object.assign(part, { userData: extras ?? {} }));
+  };
+  let turning = 0;
+  for (const name of readdirSync("public/models").filter((name) => /^ornament-(windmill|swing|weathercock)-/.test(name))) {
+    const file = readFileSync(`public/models/${name}`);
+    const [before, after] = [axis(file), axis(Buffer.from(await pack(file)))];
+    expect(after.hub.distanceTo(before.hub), name).toBeLessThan(1e-6);
+    expect(after.shaft.distanceTo(before.shaft), name).toBeLessThan(1e-5);
+    turning++;
+  }
+  expect(turning).toBeGreaterThan(1);
 });
