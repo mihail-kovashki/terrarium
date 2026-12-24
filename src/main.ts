@@ -1,3 +1,4 @@
+import { arrivalTrouble, arrived } from "./app/arrival";
 import * as THREE from "three";
 import { groundAt, type Bed } from "./sim/layers";
 import { createArrangeKeys } from "./app/arrangeKeys";
@@ -76,7 +77,9 @@ import { askCalm } from "./render/calm";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 
-const jar = openJar(() => window.localStorage, Date.now(), newSeed());
+/** A jar that somebody sent, still wrapped. */
+const arrival = arrived();
+const jar = openJar(() => arrival?.store ?? window.localStorage, Date.now(), newSeed());
 const { state } = jar;
 const away = Date.now() - state.lastSeen;
 const { vessel } = state.soil;
@@ -636,6 +639,8 @@ comeBack = tryouts.on("return")
 
 const waits = () => comeBack?.on ?? false;
 sayKeptAside((line) => notice.say(line, []));
+const lost = arrivalTrouble();
+if (lost) notice.say(lost, []);
 if (tryouts.on("welcome")) {
   welcome = createWelcome({
     state,
@@ -670,7 +675,19 @@ const hands = tryouts.on("hands")
   ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, mister, look: () => look.now, calm: () => calm.matches })
   : undefined;
 
-const extras: readonly Extra[] = [seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
+const gift = arrival?.lay({
+  scene,
+  orbit,
+  vessel,
+  calm: () => calm.matches,
+  accepted(kept) {
+    jarMenu.saved(kept);
+    if (kept) autosave.changed();
+  },
+});
+if (gift?.cover) covers.add(gift.cover);
+
+const extras: readonly Extra[] = [gift, seasons, visitors, life, residents, ...found, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 /** A still jar is drawn this often, in case of something that nobody announced. */
 const STILL_MS = 1000;
@@ -713,7 +730,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
   last = now;
   time.step(Date.now(), seconds);
-  if (covers.top && covers.top !== photoMode) return;
+  if (covers.top && !covers.top.shows && covers.top !== photoMode) return;
   if (photoMode.open) return photoMode.step(orbit.step(seconds));
   const watching = watchLife.step(seconds);
   const turning = watching || orbit.step(seconds);

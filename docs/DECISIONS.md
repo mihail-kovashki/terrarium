@@ -603,6 +603,15 @@ At first every cut twig forked. After twelve weekly clippings that made 61,000 l
 
 "Save all jars" writes every jar into one file, as a list of what each would be in a file of its own (`packAll` in `src/app/beside.ts`). "Open a copy" takes both kinds. Jars from such a file go on the shelf and never in place of anything: one that is here exactly like that is passed over, and one that differs is kept beside the other. Either all that can be read are kept or none, and what came from a newer version stays in the file and is counted. A jar keeps its seed, because chance in it comes from there, so two versions of one jar share a name.
 
+## A jar can be given in a link, without a server
+
+Behind the switch `gift`, which `together` leaves out. The whole jar is in the part of the link after `#`, which browsers don't send to anybody. A jar with a dozen things takes about 1,800 letters, and 24,000 as it is saved. `src/sim/parcel.ts` guesses every height of the ground from its neighbours and keeps only how far off that was, and `src/sim/coder.ts` packs the numbers. Heights are kept to 0.2 mm, and coarser only when the link would be longer than 3,900 letters, because Telegram takes 4,096 in a message. A jar that is too full even then goes as a file.
+
+The first letter says how a parcel is packed. Links are kept for years, so a new way of packing gets a new letter and the old one stays readable. For the same reason nothing in it leans on what a landscape looks like today. Three bytes of checksum tell a link that was cut off, which is the most likely thing to go wrong. A parcel is somebody else's data: there is a limit for every count, everything lands inside the glass, and names and words are only ever shown as text. What a jar remembers, and the player's own words in it, stay behind.
+
+It arrives tied in a cloth, alone on the page. While it is wrapped, the game runs with a stand-in for the browser's storage, so nothing is kept and nothing replaced. Opening it puts the jar that was there on the shelf. The link is then remembered as opened, so whoever comes back with it finds their own jar as it has grown.
+
+A server would make the link short and let messengers show a picture of this very jar. The packing would stay as it is.
 ## A hand that only passes over the jar changes nothing
 
 Every movement of the pointer used to count as something that may change the picture. The jar was then drawn as often as the screen can show, and the shade under things was worked out anew each time, also with the pointer beside the jar. Now the jar is drawn at full speed for 0.3 seconds after a press, a key, the wheel, or a movement with a button down or a tool in hand. Pointing at something lights it up, which takes one picture. Leaves, snow and fish go on at their own pace as before (`src/app/stir.ts`), and any movement still keeps them going for another minute.
