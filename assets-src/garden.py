@@ -15,7 +15,7 @@ import sys
 import numpy as np
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from kit import fractal, linear, run, smoothstep  # noqa: E402
+from kit import fractal, linear, roughened, run, smoothstep  # noqa: E402
 from solids import ball, box, carve, cut, finish, join, rod, tube, turned, turning  # noqa: E402
 
 FAMILIES = [
@@ -204,7 +204,12 @@ soil.mossy = 0.8
 
 
 def assemble(parts, draft, soft=0.003, fine=0.0034, moss=0.0, stain=0.5, shift=None, seed=7, wet=0.03, size=1.0):
-    """`moss` from -0.5 (none) to 0.5 (much). `shift` moves the points before measuring, to bend the whole."""
+    """
+    `moss` from -0.5 (none) to 0.5 (much). `shift` moves the points before measuring, to bend the whole.
+
+    A stuff may say how rough it is, by putting "rough" into what it is given, for families with "shine".
+    A part may have `care` from 0 to 1, or a function of its points that gives it, for scripts that share out the triangles by it (see hearth.py).
+    """
     warp = lambda p: (shift(p) if shift else p) / size
     joined = join(*parts, soft=soft)
     whole = lambda p: joined(warp(p)) * size
@@ -227,7 +232,7 @@ def assemble(parts, draft, soft=0.003, fine=0.0034, moss=0.0, stain=0.5, shift=N
     edge = np.clip((whole(p - out * step) + step) / step, 0, 1) * (1 - joint)
     hollow = np.maximum(np.clip((step - whole(p + out * step)) / step, 0, 1), joint)
 
-    relief, colour, mossy = np.zeros(len(p)), np.zeros((len(p), 3)), np.zeros(len(p))
+    relief, colour, mossy, rough = np.zeros(len(p)), np.zeros((len(p), 3)), np.zeros(len(p)), np.full(len(p), 0.88)
     q, inward = np.empty_like(p), np.empty_like(p)
     for k, part in enumerate(parts):
         mine = owner == k
@@ -241,6 +246,7 @@ def assemble(parts, draft, soft=0.003, fine=0.0034, moss=0.0, stain=0.5, shift=N
             c = dict(p=p[m], q=q[m], n=inward[m], up=out[m, 2], edge=edge[m], hollow=hollow[m], tint=tint[m], part=owner[m])
             relief[m], colour[m] = stuff(c)
             mossy[m] = getattr(stuff, "mossy", 0.5)
+            rough[m] = c.get("rough", 0.88)
 
     colour *= (1 - 0.35 * hollow * (1 - np.clip(relief * 100, 0, 1)))[:, None]
     # Moss sits on what faces up and creeps along the joints.
@@ -253,7 +259,17 @@ def assemble(parts, draft, soft=0.003, fine=0.0034, moss=0.0, stain=0.5, shift=N
     relief = relief * (1 - cover * 0.6) + cover * (0.002 + tufts * 0.003 + cushion * 0.004)
     dirt = smoothstep(wet + 0.03, wet - 0.05, p[:, 2] + fractal(p * 14, seed + 8, 3) * 0.035) * stain
     colour = mix(colour, linear("#3f2f24"), dirt)
-    return finish(obj, p + out * relief[:, None], colour)
+    obj = finish(obj, p + out * relief[:, None], colour)
+    roughened(obj.data, np.clip(rough + (0.95 - rough) * np.maximum(cover, dirt * 0.8), 0.06, 1))
+    if any(hasattr(part, "care") for part in parts):
+        care, group = np.empty(len(p)), obj.vertex_groups.new(name="fewer")
+        for k, part in enumerate(parts):
+            much = getattr(part, "care", 0.4)
+            care[owner == k] = much(q[owner == k]) if callable(much) else much
+        care = np.round(care, 1)
+        for value in np.unique(care):
+            group.add(np.flatnonzero(care == value).tolist(), float(1 - 0.8 * value), "REPLACE")
+    return obj
 
 
 # Pots

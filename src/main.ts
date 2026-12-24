@@ -595,7 +595,7 @@ const watchLife = createWatchLife({
   done: arrange.refresh,
 });
 if (tryouts.on("grow")) watchLife.show();
-if (tryouts.on("copies")) createCopyHint(state);
+if (tryouts.on("copies")) createCopyHint(state, jar.hasBefore);
 if (tryouts.on("bonsai")) {
   const door = document.querySelector<HTMLButtonElement>("#bonsai")!;
   door.hidden = false;
