@@ -229,9 +229,6 @@ def boots():
     # The other one lies on its side.
     parts += boot(red, (-0.012, -0.122, 0.0215), [(Y, 86), (X, -4), (Z, -62)], -0.10)
     parts += umbrella((0.052, 0.072), 26)
-    # What has come off the soles.
-    for k, (x, y, s) in enumerate(((-0.062, -0.118, 0.0090), (-0.135, -0.108, 0.0070), (-0.040, -0.078, 0.0062))):
-        parts.append(Part(pebble((s, s * 0.8, s * 0.5), 420 + k, 9, 8), s * 1.1, plain("#4b3a2b", "#8c7256", 90, 0.0012), (x, y, 0.001)))
     return dict(parts=together(parts, (-0.005, 0.008, 0)), moss=-0.5, soft=0.0008, fine=0.0032, wet=-0.02, stain=0.35)
 
 
@@ -282,8 +279,7 @@ def bench():
     parts.append(Part(pebble((0.042, 0.044, 0.014), 453, 12, 18, 0.8), (0.046, 0.048, 0.016), GRIT, (0.120, 0.002, 0.069), [(Z, 40), (Y, 2)], tint=0.8))
     for k, (x, y, s) in enumerate(((-0.172, -0.044, 0.019), (0.070, 0.050, 0.016), (0.178, -0.036, 0.014))):
         parts.append(Part(pebble((s, s * 0.85, s * 0.7), 460 + k, 12, 14, 0.72), s * 1.05, GRIT, (x, y, 0.001), tint=np.sin(k * 2.4)))
-    parts.append(Part(ball((0.034, 0.026, 0.017)), (0.036, 0.028, 0.020), cushion, (-0.092, 0.058, 0.000)))
-    parts.append(Part(ball((0.024, 0.019, 0.013)), (0.026, 0.021, 0.016), cushion, (0.150, 0.056, 0.000)))
+    parts.append(Part(ball((0.044, 0.034, 0.024)), (0.050, 0.040, 0.034), cushion, (-0.090, 0.060, 0.000)))
     return dict(parts=parts, moss=-0.02, soft=0.001, fine=0.0033, wet=0.02, stain=0.5)
 
 
