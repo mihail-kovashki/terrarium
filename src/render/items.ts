@@ -173,6 +173,14 @@ export class ItemsView {
     return target.copy(mesh.position).setY(this.box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrix).max.y);
   }
 
+  /** Where tweezers take hold of something: a little way up from its foot. */
+  gripOf(id: number, target: THREE.Vector3): THREE.Vector3 | undefined {
+    const top = this.topOf(id, target)?.y;
+    if (top === undefined) return undefined;
+    const foot = this.nodes.get(id)!.mesh.position.y;
+    return target.setY(foot + Math.min((top - foot) * 0.45, 0.3));
+  }
+
   /** How wide, high and deep something is as it stands. */
   extentOf(id: number): THREE.Vector3 | undefined {
     const mesh = this.nodes.get(id)?.mesh;

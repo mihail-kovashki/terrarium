@@ -8,9 +8,10 @@ import { pullSoil, SOIL, soilHeight, type Soil } from "../sim/soil";
 import { pullIn } from "../sim/vessel";
 import type { SoilView } from "../render/soil";
 import { unitsPerPixel } from "./pointer";
+import { createSpoon } from "./spoon";
 
 export interface Brush {
-  name: "pull" | "slope" | "pour" | "paint" | "strew" | "sweep" | HeldBrush;
+  name: "spoon" | "pull" | "slope" | "pour" | "paint" | "strew" | "sweep" | HeldBrush;
   label: string;
   hint: string;
   /** Whether it goes on working while it is held still. */
@@ -37,8 +38,19 @@ export const BRUSHES: readonly Brush[] = [
   { name: "sweep", label: "Sweep away", hint: "Hold to sweep small things away", held: true, needs: "scatter", within: "scatter" },
 ];
 
+/** Only with the experiment "hands". It comes last, so that the others keep their numbers. */
+const SPOON: Brush = {
+  name: "spoon",
+  label: "Spoon",
+  hint: "Drag to carry a spoonful from one place to another, or out of the jar. Click to add one",
+  held: false,
+  needs: "material",
+};
+const SPOON_REACH = 0.3;
+const SPOON_MOST = 0.5;
+
 /** What each of them is called in the list of steps. */
-const DONE: Record<Brush["name"], string> = {
+const DONE: Record<Exclude<Brush["name"], "spoon">, string> = {
   pull: "Pulled the ground",
   raise: "Raised the ground",
   lower: "Dug",
@@ -65,6 +77,8 @@ interface Options {
   bed(): Bed;
   /** Whether the soil may take this shape. */
   allows(soil: Soil): boolean;
+  /** Whether there is a spoon among the brushes. */
+  spoon: boolean;
   /** Called as the soil moves under the pointer. */
   change(bed: Bed): void;
   /** Called with how far the ground really moved, which is less near its limits. */
@@ -75,7 +89,7 @@ interface Options {
 
 interface Stroke {
   pointer: number;
-  brush: Brush["name"];
+  brush: Exclude<Brush["name"], "spoon">;
   /** Where it began. */
   x: number;
   z: number;
@@ -92,8 +106,15 @@ interface Stroke {
 export function createSoilTool(options: Options) {
   const { canvas, camera, view, pick } = options;
   let active = false;
-  let brush = BRUSHES[0]!;
+  const brushes = options.spoon ? [...BRUSHES, SPOON] : BRUSHES;
+  // Whoever switched the spoon on wants to try it.
+  let brush = brushes.at(options.spoon ? -1 : 0)!;
   let reach: number = SOIL.reach;
+  let spoonReach = SPOON_REACH;
+  const reachNow = () => (brush === SPOON ? spoonReach : reach);
+  /** The pointer that holds the spoon, and what it points at when nothing is held. */
+  let spooning: number | undefined;
+  let over: { x: number; z: number } | undefined;
   let strength = 0.4;
   let material = MATERIALS[1]!;
   let scatter = SCATTERS[0]!;
@@ -103,6 +124,8 @@ export function createSoilTool(options: Options) {
 
   /** Ends a stroke where it is and records it. */
   const settle = () => {
+    spooning = undefined;
+    spoon.settle();
     if (!stroke) return;
     const { before, brush } = stroke;
     stroke = undefined;
@@ -122,6 +145,15 @@ export function createSoilTool(options: Options) {
     return true;
   };
 
+  const spoon = createSpoon({
+    bed: options.bed,
+    reshape,
+    change: options.change,
+    finish: options.finish,
+    material: () => material,
+    reach: () => spoonReach,
+  });
+
   const pull = (held: Stroke, event: PointerEvent) => {
     const { x, z, before } = held;
     const amount = (held.startY - event.clientY) * held.scale;
@@ -137,14 +169,15 @@ export function createSoilTool(options: Options) {
   };
 
   /** Shift smooths whatever the brush, and Alt turns raising and lowering round. */
-  const brushFor = ({ shiftKey, altKey }: PointerEvent): Brush["name"] => {
+  const brushFor = ({ shiftKey, altKey }: PointerEvent): Stroke["brush"] | undefined => {
     if (shiftKey) return "smooth";
+    if (brush.name === "spoon") return undefined;
     if (altKey && brush.name === "raise") return "lower";
     if (altKey && brush.name === "lower") return "raise";
     return brush.name;
   };
 
-  const work = (bed: Bed, name: Brush["name"], dab: Dab): Bed => {
+  const work = (bed: Bed, name: Stroke["brush"], dab: Dab): Bed => {
     if (name === "pull" || name === "slope") return bed;
     if (name === "sweep") return { ...bed, scatter: sweep(bed.scatter, dab) };
     if (name === "strew") {
@@ -162,8 +195,20 @@ export function createSoilTool(options: Options) {
 
   return {
     settle,
+    brushes,
+    /** What the hand holds over the ground, for whoever draws it. */
+    get hand(): { at: { x: number; z: number } | undefined; reach: number; load: string | undefined; full: number; tips: boolean } | undefined {
+      if (!active || !options.spoon) return undefined;
+      const at = stroke ? stroke.at : over;
+      const name = stroke?.brush ?? brush.name;
+      if (name === "spoon") return { at, load: undefined, full: 0, tips: false, reach: spoonReach, ...spoon.shown };
+      if (name === "pour" && !material.onlyPainted) return { at, reach: spoonReach, load: material.name, full: 1, tips: stroke !== undefined };
+      return undefined;
+    },
     /** Drops a stroke as if it had never begun. */
     cancel() {
+      spooning = undefined;
+      spoon.cancel();
       if (!stroke) return;
       const { before } = stroke;
       stroke = undefined;
@@ -175,15 +220,15 @@ export function createSoilTool(options: Options) {
       const { vessel } = options.bed().soil;
       [cursor.x, cursor.z] = pullIn(vessel, cursor.x + dx, cursor.z + dz, vessel.innerRadius - 0.05);
       if (stroke?.pointer === KEYS) stroke.at = { ...cursor };
-      view.highlight(cursor, reach);
+      view.highlight(cursor, reachNow());
     },
     /** Works with the brush where the keyboard put it, until it is settled. Pulling and sloping need a pointer, so they raise. */
     pressCursor() {
       if (!active || stroke) return;
       const before = options.bed();
-      const name = brush.name === "pull" || brush.name === "slope" ? "raise" : brush.name;
+      const name = brush.name === "pull" || brush.name === "slope" ? "raise" : brush.name === "spoon" ? "pour" : brush.name;
       stroke = { pointer: KEYS, brush: name, ...cursor, at: { ...cursor }, startY: 0, scale: 0, before, amount: 0, level: soilHeight(before.soil, cursor.x, cursor.z) };
-      view.highlight(cursor, reach);
+      view.highlight(cursor, reachNow());
     },
     get active() {
       return active;
@@ -191,6 +236,7 @@ export function createSoilTool(options: Options) {
     set active(next: boolean) {
       settle();
       active = next;
+      over = undefined;
       if (!next) view.highlight(null);
     },
     get brush() {
@@ -215,10 +261,12 @@ export function createSoilTool(options: Options) {
       scatter = next;
     },
     get reach() {
-      return reach;
+      return reachNow();
     },
     set reach(next: number) {
-      reach = Math.min(Math.max(next, REACH.smallest), REACH.largest);
+      const fitting = Math.min(Math.max(next, REACH.smallest), REACH.largest);
+      if (brush === SPOON) spoonReach = Math.min(fitting, SPOON_MOST);
+      else reach = fitting;
     },
     get strength() {
       return strength;
@@ -228,13 +276,19 @@ export function createSoilTool(options: Options) {
     },
     /** Returns whether the press landed on the soil and is now ours. */
     press(event: PointerEvent): boolean {
-      if (!active || stroke) return false;
+      if (!active || stroke || spooning !== undefined) return false;
       const hit = find(event);
       if (!hit) return false;
       const { x, z } = hit.point;
+      const name = brushFor(event);
+      if (!name) {
+        spooning = event.pointerId;
+        spoon.press({ x, z });
+        return true;
+      }
       stroke = {
         pointer: event.pointerId,
-        brush: brushFor(event),
+        brush: name,
         x,
         z,
         at: { x, z },
@@ -248,8 +302,15 @@ export function createSoilTool(options: Options) {
     },
     move(event: PointerEvent) {
       if (!active) return;
+      if (spooning !== undefined) {
+        if (event.pointerId !== spooning) return;
+        if (event.buttons === 0) return settle();
+      }
       if (!stroke) {
-        view.highlight(event.buttons || event.target !== canvas ? null : (find(event)?.point ?? null), reach);
+        const found = (event.buttons && spooning === undefined) || event.target !== canvas ? undefined : find(event)?.point;
+        over = found && { x: found.x, z: found.z };
+        if (spooning !== undefined) spoon.move(over);
+        view.highlight(over ?? null, reachNow());
         return;
       }
       if (event.pointerId !== stroke.pointer) return;
@@ -270,6 +331,7 @@ export function createSoilTool(options: Options) {
     },
     /** Keeps a held brush working, and returns whether one is. */
     step(seconds: number): boolean {
+      if (spoon.step(seconds)) return true;
       if (!stroke || stroke.brush === "pull" || stroke.brush === "slope") return false;
       const { at, level } = stroke;
       if (at) reshape(work(options.bed(), stroke.brush, { ...at, reach, strength, seconds, level }), at.x, at.z);
@@ -277,6 +339,11 @@ export function createSoilTool(options: Options) {
     },
     release(event: PointerEvent) {
       if (event.pointerId === stroke?.pointer) settle();
+      if (event.pointerId === spooning) {
+        spooning = undefined;
+        if (event.type === "pointercancel") spoon.cancel();
+        else spoon.release();
+      }
       // A finger that is gone points at nothing.
       if (event.pointerType === "touch") view.highlight(null);
     },
