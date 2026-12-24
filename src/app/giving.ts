@@ -11,7 +11,7 @@ const FROM = "terrarium.from";
 const SHORT = 2000;
 
 /** "Give this jar to somebody" in the Jar menu, under Show or give: a name, a line if you like, and a link to send. */
-export function createGiving({ state, putDown }: Game): Extra {
+export function createGiving({ state, putDown, whole }: Game): Extra {
   const button = document.createElement("button");
   button.type = "button";
   button.id = "give";
@@ -28,7 +28,8 @@ export function createGiving({ state, putDown }: Game): Extra {
     <label>From <input id="giving-from" type="text" autocomplete="off" placeholder="Your name, if you like" /></label>
     <label>A line for them <textarea id="giving-words" rows="2" placeholder="If you like"></textarea></label>
     <p id="giving-says" role="status"></p>
-    <div><button id="giving-send" type="button">Send it</button> <button id="giving-copy" type="button">Copy the link</button> <button id="giving-file" type="button" hidden>Save it as a file</button> <button id="giving-close" type="button">Close</button></div>`;
+    <div><button id="giving-send" type="button">Send it</button> <button id="giving-copy" type="button">Copy the link</button> <button id="giving-file" type="button" hidden>Save it as a file</button></div>
+    <button id="giving-close" class="leave" type="button" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" /></svg></button>`;
   document.body.append(dialog);
   const find = <E extends HTMLElement>(id: string) => dialog.querySelector<E>(`#giving-${id}`)!;
   const [from, words, says] = [find<HTMLInputElement>("from"), find<HTMLTextAreaElement>("words"), find("says")];
@@ -42,7 +43,7 @@ export function createGiving({ state, putDown }: Game): Extra {
   const wrap = async () => {
     const { linkFor } = await import("./gift");
     const gift: Gift = { state, name: nameOfJar(state.seed), from: from.value.trim(), words: words.value.trim().replace(/\s+/g, " ") };
-    link = linkFor(gift);
+    link = linkFor(gift, whole);
     send.disabled = copy.disabled = link === undefined;
     file.hidden = link !== undefined && link.length <= SHORT;
     says.textContent =

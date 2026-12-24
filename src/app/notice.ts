@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import type { OrbitCamera } from "../render/camera";
+import { isGiving } from "./quiet";
 
 /** Something in the jar to be led to. */
 export interface Sight {
@@ -14,6 +15,8 @@ export interface Sight {
 /** The words go away by themselves after this long. */
 const READ_MS = 25_000;
 const CLOSE = 2;
+/** How often it looks whether a gift still has the moment. */
+const LOOK_MS = 500;
 
 /** One quiet line about what is new in the jar, which leads to it when asked. The whole game has only this one. */
 export function createNotice(orbit: OrbitCamera) {
@@ -47,22 +50,40 @@ export function createNotice(orbit: OrbitCamera) {
   // Whoever has begun to do something else has read it.
   for (const bar of document.querySelectorAll(".bar, .jar, .time")) bar.addEventListener("pointerdown", hide);
 
+  /** What was said while a gift had the moment. Only the last of it is still worth saying afterwards. */
+  let waiting: { line: string; to: readonly Sight[] } | undefined;
+  const speak = (line: string, to: readonly Sight[]) => {
+    sights = to;
+    next = 0;
+    text.textContent = line;
+    look.textContent = "Show me";
+    look.hidden = to.length === 0;
+    words.hidden = false;
+    linger();
+  };
+  const wait = () => {
+    if (!waiting) return;
+    if (isGiving()) return void window.setTimeout(wait, LOOK_MS);
+    const { line, to } = waiting;
+    waiting = undefined;
+    speak(line, to);
+  };
+
   return {
-    /** Whether it is saying something. */
+    /** Whether it is saying something, or is about to. */
     get busy(): boolean {
-      return !words.hidden;
+      return !words.hidden || waiting !== undefined || isGiving();
     },
     /** Returns what takes the line back once it is no longer true. */
     say(line: string, to: readonly Sight[]): () => void {
-      sights = to;
-      next = 0;
-      text.textContent = line;
-      look.textContent = "Show me";
-      look.hidden = to.length === 0;
-      words.hidden = false;
-      linger();
+      if (isGiving()) {
+        const already = waiting !== undefined;
+        waiting = { line, to };
+        if (!already) window.setTimeout(wait, LOOK_MS);
+      } else speak(line, to);
       return () => {
-        if (sights === to) hide();
+        if (waiting?.to === to) waiting = undefined;
+        else if (sights === to) hide();
       };
     },
   };

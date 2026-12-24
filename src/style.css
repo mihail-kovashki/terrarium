@@ -267,7 +267,6 @@ body:has(#catalogue:not([hidden])) :is(#handles, #exact, #views) {
 
 #turn,
 #tilt,
-#lift,
 #size,
 #trim {
   touch-action: none;
@@ -1000,7 +999,8 @@ body:has(#hint:not([hidden])) #views {
   color: #fbfaf4;
 }
 
-#chooser-close {
+/* A window is left with a cross in its corner, a mode with "Done". */
+.leave {
   position: absolute;
   top: 20px;
   right: 20px;
@@ -1013,11 +1013,11 @@ body:has(#hint:not([hidden])) #views {
   cursor: pointer;
 }
 
-#chooser-close:hover {
+.leave:hover {
   background: #e4e0d2;
 }
 
-#chooser-close svg {
+.leave svg {
   width: 18px;
   height: 18px;
   fill: none;

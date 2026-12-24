@@ -4,6 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Terrarium</title>
+    <!-- What a chat shows for a link. scripts/link.mjs adds the picture. That the jar grows is for the player to find out. -->
+    <meta name="description" content="A small garden in a glass jar." />
+    <meta property="og:title" content="Terrarium" />
+    <meta property="og:description" content="A small garden in a glass jar." />
+    <meta property="og:type" content="website" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <link rel="stylesheet" href="/src/style.css" />
@@ -117,25 +122,21 @@
       <button id="remove" type="button" aria-label="Remove" title="Remove (Delete)">
         <svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M5.500 6l.7 10h7.600l.7-10" /></svg>
       </button>
-      <button id="more-handles" type="button" aria-label="More tools" title="More: tilt, bury, copy and others">
+      <button id="more-handles" type="button" aria-label="More tools" title="More: tilt or bury, another shape, copy and others">
         <svg viewBox="0 0 20 20"><path d="M5 10h.01M10 10h.01M15 10h.01" stroke-width="2.600" /></svg>
       </button>
       <div id="further" role="group" aria-label="More tools">
-        <button id="tilt" type="button" title="Tilt: click for sliders, or drag any way to tip it over">
+        <button id="tilt" type="button" title="Tilt or bury: click for sliders, or drag any way to tip it over">
           <svg viewBox="0 0 20 20"><rect x="7.500" y="3" width="6" height="11" rx="1.500" transform="rotate(24 10 9)" /><path d="M3.500 17h13" /></svg>
-          <span>Tilt</span>
-        </button>
-        <button id="lift" type="button" title="Bury or lift: click for a slider, or drag up and down">
-          <svg viewBox="0 0 20 20"><path d="M10 3v14M7 5.800L10 3l3 2.800M7 14.200L10 17l3-2.800" /></svg>
-          <span>Bury or lift</span>
+          <span>Tilt or bury</span>
         </button>
         <button id="mossy" type="button" title="Moss: click for a slider, or drag right to let it grow over">
           <svg viewBox="0 0 20 20"><path d="M3.500 15.500c0-5 2.800-8.500 6.500-8.500s6.500 3.500 6.500 8.500zM6 8.500V6M10 7V4M14 8.500V6M4 12c2 1.500 3.500-1 5.500 0s4 1 6.500-.5" /></svg>
           <span>Moss</span>
         </button>
-        <button id="another" type="button" title="Another one of its kind (R)">
+        <button id="another" type="button" title="Another shape of the same kind (R)">
           <svg viewBox="0 0 20 20"><rect x="3.500" y="3.500" width="13" height="13" rx="3" /><path d="M7 7h.01M13 7h.01M10 10h.01M7 13h.01M13 13h.01" stroke-width="2.200" /></svg>
-          <span>Another one</span>
+          <span>Another shape</span>
         </button>
         <button id="copy" type="button" title="Copy (⌘D, or drag it with Alt)">
           <svg viewBox="0 0 20 20"><rect x="7" y="7" width="9" height="9" rx="2" /><path d="M13 7V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1" /></svg>
@@ -195,6 +196,7 @@
       <div id="exact-fields"></div>
       <div id="exact-several" role="group" aria-label="Lay them out" hidden></div>
       <button id="rest" type="button" title="Undo any tilting, lifting or burying">Let it rest</button>
+      <button id="exact-done" type="button" title="Put the precise tools away (E)">Done</button>
     </div>
     <div id="frame" hidden></div>
     <dialog id="help" aria-label="Keys"></dialog>
@@ -231,7 +233,7 @@
       <button id="film-send" type="button" title="Send the film to someone" hidden>Send</button>
       <button id="film-another" type="button" hidden>Another film</button>
       <span class="divider"></span>
-      <button id="film-done" type="button" title="Back to taking pictures (Esc)">Back</button>
+      <button id="film-done" type="button" title="Back to taking pictures (Esc)">Done</button>
       <p id="film-message" role="status"></p>
     </div>
     <div id="views" role="toolbar" aria-label="Views">
@@ -279,12 +281,11 @@
           <button id="new-jar" type="button" title="Choose a landscape and start with fresh ground. This jar is kept.">New jar</button>
           <button id="see-shelf" type="button" title="See all your jars side by side (L)">Your shelf</button>
           <button id="change-landscape" type="button" title="Give this jar other light and ground. Nothing in it moves.">Change the landscape</button>
-          <button id="bonsai" type="button" title="One small tree in an open tray, to cut and bend as it grows. This jar is kept." hidden>Tend a bonsai</button>
         </div>
         <div role="group" aria-label="Copies">
           <button id="watch" type="button" title="See this jar grow from its first plant to today. Any click or key ends it." hidden>Watch it grow</button>
           <button id="save-copy" type="button" title="Keep this jar as a file">Save a copy</button>
-          <button id="save-all" type="button" title="Keep this jar and all on your shelf in one file. A bonsai has its own page and is not in it." hidden>Save all jars</button>
+          <button id="save-all" type="button" title="Keep this jar and all on your shelf in one file." hidden>Save all jars</button>
           <button id="open-copy" type="button" title="Open a file with one jar or with all of them. Every jar you have is kept.">Open a copy</button>
           <button id="go-back" type="button" title="Swap this jar with the one it replaced. This one is kept." hidden>Go back to the jar before</button>
           <button id="older" type="button" aria-expanded="false" title="The game kept this jar as it was, before an update changed how jars are written" hidden></button>
@@ -315,7 +316,7 @@
           <button type="button" data-begin="empty" title="Only the ground, to plant yourself">Empty</button>
         </div>
         <div id="chooser-vessels" role="group" aria-label="Vessel" hidden></div>
-        <button id="chooser-close" type="button" aria-label="Close">
+        <button id="chooser-close" class="leave" type="button" aria-label="Close" title="Close (Esc)">
           <svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" /></svg>
         </button>
       </header>
