@@ -494,6 +494,10 @@ Six kinds of flowers seed themselves in the same way: up to two smaller ones com
 
 Old moss also creeps onto the stones and logs near it. That is worked out from where things lie and how old the moss is, for each point of a stone, so it is in no save and goes when the two are moved apart. Ornaments stay clean. Trimming makes a plant young again. Wood that turns silver was left out, because wood and stones have no age in a save.
 
+## The ground is felt in plain loops
+
+While the ground is shaped, every plant near the brush is fitted to it again, point by point, and each point asks several times how high the ground is. `heightsOf` and `soilSampler` answer the same as `groundHeight` and `soilHeight`, to the last digit, but find what they need only once. They repeat the formula on purpose, and `tests/quickGround.test.ts` holds them to it. On a processor slowed to a quarter, a frame of raising the ground in a jar with 30 things takes 29 ms instead of 37. Laying only those stones again that a change can reach was tried and left out: in a full jar the brush is near most of them, and it gained nothing.
+
 ## Small things come by themselves
 
 With the switch `life`, about every nineteen hours of the jar's age something small happens, and the first time within a day. `src/sim/finds.ts` works it out from the jar's seed when the jar is opened, and keeps what came in the save, so that nothing jumps when the player plants something new. Never more than six are there, and all but the young plants go again after some days, always while others come. They need no care, they are not items and cannot be in the way: put something where one stands and it is hidden, and nothing the player placed ever changes. New ones come up on the side the player last looked from. One sentence names the best of them, and leads to it.
