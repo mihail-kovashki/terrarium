@@ -5,12 +5,14 @@ import {
   GROUND_COLOR,
   GROUND_FUNCTIONS,
   GROUND_NORMAL,
+  groundAbilities,
   setGround,
   type GroundUniforms,
 } from "./groundShader";
 import { MOONLIGHT, UNDER_MOON } from "./moonlight";
 import { SHADE, SHADE_AT } from "./shade";
-import { createPouredUniforms, colorOfLayers, POURED_FUNCTIONS } from "./pouredShader";
+import { leanly, when, type Abilities } from "./lean";
+import { createPouredUniforms, colorOfLayers, POURED_FUNCTIONS, pouredAbilities } from "./pouredShader";
 import type { Layer } from "../sim/layers";
 import type { Line, LinePoint } from "../sim/lines";
 import { FLOOR, innerRadiusAt } from "../sim/vessel";
@@ -84,7 +86,12 @@ export function createSoilView(soil: Soil): SoilView {
   const ground = createGroundUniforms();
   ground.wayAround.value = wayAround(vessel);
   const poured = createPouredUniforms(vessel);
-  const mesh = new THREE.Mesh(geometry, createMaterial({ ...ground, ...poured.uniforms, brush, ring, guide, wider: { value: new THREE.Vector2(wide.x, wide.z) } }));
+  const mesh = new THREE.Mesh(geometry, createMaterial({ ...ground, ...poured.uniforms, brush, ring, guide, wider: { value: new THREE.Vector2(wide.x, wide.z) } }, {
+    ...groundAbilities(ground),
+    ...pouredAbilities(poured),
+    MOONLIT: when(() => MOONLIGHT.moonlit.value > 0),
+    GUIDED: when(() => guide.value > 0),
+  }));
   mesh.receiveShadow = true;
   mesh.castShadow = true;
 
@@ -184,7 +191,7 @@ export function createSoilView(soil: Soil): SoilView {
 }
 
 /** The ground's material. How it looks is all in the uniforms, so that dressing it is quick. */
-function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform>) {
+function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform>, abilities: Abilities) {
   const material = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.6 });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, SHADE, MOONLIGHT);
@@ -210,11 +217,11 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
         "#include <color_fragment>",
         /* glsl */ `
         ${colorOfLayers(GROUND_COLOR)}
-        if (moonlit > 0.0) diffuseColor.rgb = underMoon(diffuseColor.rgb);
+        if (MOONLIT > 0 && moonlit > 0.0) diffuseColor.rgb = underMoon(diffuseColor.rgb);
         diffuseColor.rgb *= 1.0 - 0.85 * smoothstep(0.0, 0.3, soilUp) * shadeAt(soilPoint);
         float away = distance(soilPoint.xz, brush.xy) / brush.z;
         diffuseColor.rgb *= 1.0 + brush.w * 0.55 * pow(max(1.0 - away * away, 0.0), 2.0);
-        if (guide > 0.0 && soilUp > 0.2) {
+        if (GUIDED > 0 && guide > 0.0 && soilUp > 0.2) {
           // Drawn a little wider like the soil, so that it agrees with where things are.
           vec2 cm = soilPoint.xz / wider * 10.0;
           vec2 thin = abs(fract(cm + 0.5) - 0.5) / fwidth(cm);
@@ -230,5 +237,5 @@ function createMaterial(uniforms: GroundUniforms & Record<string, THREE.IUniform
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${GROUND_NORMAL}`)
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += groundGlow;");
   };
-  return material;
+  return leanly(material, abilities);
 }

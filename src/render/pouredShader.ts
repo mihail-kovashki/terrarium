@@ -5,6 +5,7 @@ import { createDragged, type Line } from "../sim/lines";
 import { createRaked, type Furrow } from "../sim/rake";
 import { FLOOR, type Vessel } from "../sim/vessel";
 import { wayAround } from "./around";
+import { when } from "./lean";
 
 const SHEETS = Math.ceil(MOST_LAYERS / 4);
 const KINDS = { grains: 0, stones: 1, carpet: 2, own: 3 } as const;
@@ -95,6 +96,13 @@ export function createPouredUniforms(vessel: Vessel) {
   };
 }
 
+/** What the player may have done to the ground, for `leanly`. */
+export const pouredAbilities = ({ uniforms }: Pick<ReturnType<typeof createPouredUniforms>, "uniforms">) => ({
+  POURED: when(() => uniforms.pouredCount.value > 0),
+  LINED: when(() => uniforms.lineRange.value.y > 0),
+  FURROWED: when(() => uniforms.rakedHere.value > 0),
+});
+
 function createDraggedSheet(vessel: Vessel) {
   const field = createDragged(vessel, wayAround(vessel));
   const data = new Uint16Array(field.offsets.length);
@@ -150,14 +158,14 @@ export const POURED_FUNCTIONS = /* glsl */ `
 
   /** What the rake left here: how the sand leans, how high it is, and how much of it was raked. */
   vec4 rakedAt() {
-    if (rakedHere < 0.5 || soilUp < 0.2) return vec4(0.0);
+    if (FURROWED == 0 || rakedHere < 0.5 || soilUp < 0.2) return vec4(0.0);
     return texture2D(rakedSheet, clamp(soilPoint.xz / pouredHalf * 0.5 + 0.5, 0.0, 1.0));
   }
 
   /** Which layer is here, or -1 where the jar's own ground shows. */
   int pouredHere() {
     vec3 from = soilPoint;
-    if (lineRange.y > 0.0 && soilUp < 0.2) {
+    if (LINED > 0 && lineRange.y > 0.0 && soilUp < 0.2) {
       vec2 dragged = texture2D(lineSheet, vec2(soilTurn / 6.2831853, (soilPoint.y - lineRange.x) / lineRange.y)).rg;
       from += vec3(soilOut.y * dragged.x, dragged.y, -soilOut.x * dragged.x);
     }
@@ -227,16 +235,16 @@ export const POURED_FUNCTIONS = /* glsl */ `
 
 /** Colours a point as the poured layer it belongs to, or else as the jar's own ground, by `own`. */
 export const colorOfLayers = (own: string) => /* glsl */ `
-  int which = pouredCount > 0 ? pouredHere() : -1;
+  int which = POURED > 0 && pouredCount > 0 ? pouredHere() : -1;
   vec4 rakedNow = rakedAt();
   ownLines = 1.0 - rakedNow.w;
   // From above, a poured layer still has to know how wet the ground is. At the glass, nothing of what it covers shows.
   if (which < 0 || soilUp >= 0.2) {
     ${own}
   }
-  if (which >= 0) diffuseColor.rgb = pouredColor(which) * (1.0 - 0.38 * groundShine);
+  if (POURED > 0 && which >= 0) diffuseColor.rgb = pouredColor(which) * (1.0 - 0.38 * groundShine);
   // Stones and moss don't take it.
-  rakedNow *= which >= 0 ? step(pouredGrain[which].x, 0.5) : 1.0 - groundCover;
+  rakedNow *= POURED > 0 && which >= 0 ? step(pouredGrain[max(which, 0)].x, 0.5) : 1.0 - groundCover;
   if (rakedNow.w > 0.0) {
     groundTilt = mix(groundTilt, vec3(rakedNow.x, 0.0, rakedNow.y) * 0.75, rakedNow.w * 0.9);
     diffuseColor.rgb *= 1.0 + rakedNow.w * (0.2 * rakedNow.z - 0.02);

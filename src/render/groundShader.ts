@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { waterLook, type Ground, type Landscape } from "../landscape";
 import { FLOOR, type Vessel } from "../sim/vessel";
+import { when } from "./lean";
 import { SHADER_NOISE } from "./noise";
 
 const LAYERS = 5;
@@ -65,6 +66,22 @@ export const RIPPLES_OF_LIGHT = /* glsl */ `
     return net;
   }
 `;
+
+/** How many of a list count, up to the last that shows. */
+const upToLast = (list: readonly THREE.Vector4[]) => list.reduce((last, { x }, i) => (x > 0 ? i + 1 : last), 0);
+
+/** What the landscape's own ground can have, for `leanly`. */
+export const groundAbilities = (ground: GroundUniforms) => ({
+  RIPPLED: when(() => ground.ripples.value.w > 0),
+  RAKED: when(() => ground.raked.value.w > 0),
+  CRACKED: when(() => ground.cracks.value.y > 0),
+  PEBBLED: when(() => ground.pebbles.value.y > 0),
+  LITTERED: when(() => ground.litter.value.x > 0),
+  WATERED: when(() => ground.waterLevel.value > 0),
+  SNOWED: when(() => ground.patchShape.value.some(({ x }, i) => x > 0 && ground.patchRange.value[i]!.w > 0)),
+  PATCHES_HERE: { most: PATCHES, now: () => upToLast(ground.patchShape.value) },
+  LAYERS_HERE: { most: LAYERS, now: () => upToLast(ground.layerShape.value) },
+});
 
 export type GroundUniforms = ReturnType<typeof createGroundUniforms>;
 
@@ -227,7 +244,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     vec3 color = grainOf(grainHere(), base, crumbColor, grain.x);
     vec2 flat2 = soilPoint.xz;
 
-    if (ripples.w > 0.0) {
+    if (RIPPLED > 0 && ripples.w > 0.0) {
       float bend = noise3At(flat2 * 2.2, 1.0) * 2.2 + noise3At(flat2 * 6.0, 3.0) * 0.5;
       float wave = dot(flat2, ripples.xy) / ripples.z * 6.2831853 + bend * 2.4;
       // Fades here and there, as wind does.
@@ -236,7 +253,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       color *= 1.0 + 0.16 * strength * sin(wave);
     }
 
-    if (raked.w * ownLines > 0.0) {
+    if (RAKED > 0 && raked.w * ownLines > 0.0) {
       float line = dot(flat2, raked.xy);
       vec2 across = raked.xy;
       float nearest = raked.z * 4.0;
@@ -255,7 +272,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       color *= 1.0 + 0.22 * raked.w * ownLines * sin(wave);
     }
 
-    if (cracks.y > 0.0) {
+    if (CRACKED > 0 && cracks.y > 0.0) {
       vec2 wander = vec2(noise3At(flat2 * 7.0, 2.0), noise3At(flat2 * 7.0, 6.0)) - 0.5;
       Cell plate = cellAt(flat2 / cracks.x + wander * 0.5 + 40.0, 4096.0);
       float gap = plate.second - plate.nearest;
@@ -268,7 +285,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       groundGlow += crackColor * cracks.z * (open + 0.12 * smoothstep(width * 6.0, 0.0, gap));
     }
 
-    if (pebbles.y > 0.0) {
+    if (PEBBLED > 0 && pebbles.y > 0.0) {
       Cell cell = cellAt(flat2 / pebbles.x + 80.0, 4096.0);
       float there = step(hash3(vec3(cell.own, 12.9)), pebbles.y * smoothstep(0.1, 0.55, noise3At(cell.middle * pebbles.x * 2.4, 5.0) + pebbles.y * 0.5));
       float shown = layStone(color, cell, insideStone(cell) * there, pebbleDark, pebbleLight);
@@ -280,7 +297,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     float tufts = -1.0;
     float across = 0.0;
     float snowed = 0.0;
-    for (int i = 0; i < ${PATCHES}; i++) {
+    for (int i = 0; i < PATCHES_HERE; i++) {
       vec4 shape = patchShape[i];
       if (shape.x <= 0.0) continue;
       float wet = step(shape.w, -0.5);
@@ -293,7 +310,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       // Snow lies in the same places all winter, whatever else comes up beside it.
       float own = range.w > 0.0 ? 0.0 : float(i);
       float n = noise3At(flat2 / shape.y, own * 7.0 + 2.0) * 0.7 + noise3At(flat2 / shape.y * 3.7, own * 5.0) * 0.3;
-      if (range.w > 0.0) {
+      if (SNOWED > 0 && range.w > 0.0) {
         // It gets thinner first, and then only lies between the crumbs.
         float depth = smoothstep(-0.16, 0.2, n - 1.06 + shape.x * 1.02);
         if (depth <= 0.0) continue;
@@ -312,7 +329,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
       groundTilt = mix(groundTilt, (vec3(tufts, 0.5, across) - 0.5) * shape.w * 1.4, cover);
       groundGlow *= 1.0 - cover;
     }
-    if (litter.x > 0.0) {
+    if (LITTERED > 0 && litter.x > 0.0) {
       float where = noise3At(flat2 * 2.6, 11.0) + 0.25 * (1.0 - smoothstep(0.45, 0.75, soilPoint.y));
       // Three loose layers, each with its own cells, so that leaves lie over each other.
       for (int i = 0; i < 3; i++) {
@@ -358,7 +375,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
     float turn = soilTurn;
     vec2 outwards = vec2(sin(turn), cos(turn));
     float below = 0.0;
-    for (int i = 0; i < ${LAYERS}; i++) {
+    for (int i = 0; i < LAYERS_HERE; i++) {
       vec4 shape = layerShape[i];
       if (shape.x <= 0.0) break;
       // Several waves around the jar, meeting where they began.
@@ -396,7 +413,7 @@ export const GROUND_FUNCTIONS = /* glsl */ `
 export const GROUND_COLOR = /* glsl */ `
   diffuseColor.rgb = soilUp < 0.2 ? sideColor(diffuseColor.rgb) : surfaceColor(diffuseColor.rgb);
   groundShine = grain.z * step(0.2, soilUp) * (1.0 - groundCover);
-  if (waterLevel > 0.0) {
+  if (WATERED > 0 && waterLevel > 0.0) {
     // Wet ground is darker, a little way above the water too.
     float wet = 1.0 - smoothstep(waterLevel, waterLevel + 0.05, soilPoint.y + 0.02 * noise3(soilPoint * 20.0));
     diffuseColor.rgb *= 1.0 - 0.38 * wet;
