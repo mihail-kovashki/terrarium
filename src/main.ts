@@ -39,7 +39,7 @@ import { createHelp } from "./app/help";
 import { createCovers } from "./app/covers";
 import { createCopyHint } from "./app/copyHint";
 import { createItemBar } from "./app/itemBar";
-import { createJarMenu, newSeed, startsPlanted } from "./app/jarMenu";
+import { copyName, createJarMenu, newSeed, startsPlanted } from "./app/jarMenu";
 import { keptPerJar } from "./app/kept";
 import { createNearer } from "./app/nearer";
 import { createNotice } from "./app/notice";
@@ -57,6 +57,8 @@ import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { PICTURED, pictured, plantAsPictured, YOUNG } from "./app/planting";
 import { openJar } from "./app/storage";
+import { findUnread, wordsAbout } from "./app/unread";
+import { download } from "./app/download";
 import { createResidents } from "./app/residents";
 import { createSteps } from "./app/steps";
 import { createTimeControl } from "./app/timeControl";
@@ -726,14 +728,25 @@ const waits = () => comeBack?.on ?? false;
 sayKeptAside((line) => notice.say(line, []));
 const lost = arrivalTrouble();
 if (lost) notice.say(lost, []);
-if (jar.unread) {
-  notice.say(
-    jar.unread === "newer"
-      ? "Your jar is kept, but only the newer version of the game can show it."
-      : "Your jar couldn't be read, so here is an empty one. Yours is kept as it was.",
-    [],
-  );
-} else if (tryouts.on("welcome")) {
+const unread = findUnread(() => window.localStorage, Date.now());
+if (unread) {
+  const speak = () =>
+    notice.say(wordsAbout(unread, jar.unread !== undefined), [], {
+      label: "Save it as a file",
+      title: "Exactly as it is kept here, so that it can be mended",
+      press() {
+        download(copyName(new Date(unread.since ?? Date.now()), "terrarium-unread-jar"), new Blob([unread.text], { type: "application/json" }));
+        unread.dealtWith();
+        return "Saved, exactly as it is. Send the file to whoever you have the game from, and it can perhaps be mended.";
+      },
+      closed: unread.dealtWith,
+    });
+  // On later visits, it waits for a quiet moment.
+  const wait = () => void (notice.busy || waits() ? window.setTimeout(wait, 1000) : speak());
+  if (jar.unread) speak();
+  else window.setTimeout(wait, 3000);
+}
+if (!jar.unread && tryouts.on("welcome")) {
   welcome = createWelcome({
     state,
     sawGrowth: comeBack?.on ?? false,
