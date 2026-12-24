@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 import { MATERIALS, type Material } from "../materials";
 import { rampSoil, type Dab, type HeldBrush } from "../sim/brushes";
-import { dabBed, dug, paint, pour, type Bed } from "../sim/layers";
+import { dabBed, dug, groundAt, paint, pour, type Bed } from "../sim/layers";
 import { SCATTERS, type Scatter } from "../scatters";
 import { strew, sweep } from "../sim/scatter";
 import { RAKE } from "../sim/rake";
@@ -9,6 +9,7 @@ import { pullSoil, SOIL, soilHeight, type Soil } from "../sim/soil";
 import { pullIn } from "../sim/vessel";
 import type { SoilView } from "../render/soil";
 import { heldAbove, unitsPerPixel, type Picker } from "./pointer";
+import type { Handled } from "./handSounds";
 import { createRake } from "./rake";
 import { createSpoon } from "./spoon";
 
@@ -93,8 +94,8 @@ interface Options {
   stones(): readonly { x: number; z: number; radius: number }[];
   /** Called as the soil moves under the pointer. */
   change(bed: Bed): void;
-  /** Called with how far the ground really moved, which is less near its limits. */
-  moved(distance: number): void;
+  /** Called with how far the ground really moved, which is less near its limits, and by which hand tool. */
+  moved(distance: number, by?: Handled): void;
   /** Called once when the player lets go, with the ground from before the stroke. */
   finish(before: Bed, what: string): void;
 }
@@ -155,11 +156,11 @@ export function createSoilTool(options: Options) {
     find(event, heldAbove(event, brush === RAKING ? undefined : Math.hypot(event.clientX - from.x, event.clientY - from.y)));
 
   /** Gives the ground a new shape if there is room for it, and says how it went. */
-  const reshape = (next: Bed, x: number, z: number): boolean => {
+  const reshape = (next: Bed, x: number, z: number, by?: Handled): boolean => {
     const { soil } = options.bed();
     if (next.soil !== soil && !options.allows(next.soil)) return false;
     options.change(next);
-    options.moved(Math.abs(soilHeight(next.soil, x, z) - soilHeight(soil, x, z)));
+    options.moved(Math.abs(soilHeight(next.soil, x, z) - soilHeight(soil, x, z)), by);
     return true;
   };
 
@@ -172,7 +173,7 @@ export function createSoilTool(options: Options) {
     reach: () => spoonReach,
   });
 
-  const rake = createRake({ bed: options.bed, change: options.change, moved: options.moved, finish: options.finish, stones: options.stones, seen: view.seen });
+  const rake = createRake({ bed: options.bed, change: options.change, moved: (distance, { x, z }) => options.moved(distance, { tool: "rake", on: groundAt(options.bed(), x, z) }), finish: options.finish, stones: options.stones, seen: view.seen });
   /** The hand tool that is chosen. */
   const tool = () => (brush === RAKING ? rake : spoon);
 

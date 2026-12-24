@@ -18,6 +18,8 @@ interface Options {
   wet(place: THREE.Vector3, seconds: number): void;
   /** Called while it sprays, for the sound. */
   sprays(): void;
+  /** Called with how far a finger went over the glass. */
+  wiped(distance: number): void;
 }
 
 /** A finger on the glass clears about this much. */
@@ -27,7 +29,7 @@ const FINGER = 0.055;
  * Sprays the leaves where the pointer is on something that stands in the jar,
  * and the glass anywhere else. With Wipe or Shift, a finger wipes the glass clear.
  */
-export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sprays }: Options) {
+export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sprays, wiped }: Options) {
   const button = document.querySelector<HTMLButtonElement>("#mist")!;
   const sprayButton = document.querySelector<HTMLButtonElement>("#spray")!;
   const wipeButton = document.querySelector<HTMLButtonElement>("#wipe")!;
@@ -63,6 +65,7 @@ export function createMister({ canvas, camera, vessel, items, dew, pick, wet, sp
     const steps = Math.ceil(Math.max(Math.abs(way) * 250, Math.abs(to.y - from.y) * 40, 1));
     for (let i = 1; i <= steps; i++) dew.wipe((from.along + (way * i) / steps + 1) % 1, from.y + ((to.y - from.y) * i) / steps, FINGER);
     held.last = to;
+    wiped(Math.hypot(way * 2 * Math.PI * vessel.innerRadius, to.y - from.y));
   };
 
   const setWiping = (next: boolean) => {

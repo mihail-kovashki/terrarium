@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Bed } from "./sim/layers";
+import { groundAt, type Bed } from "./sim/layers";
 import { createArrangeKeys } from "./app/arrangeKeys";
 import { createArrangeTool } from "./app/arrangeTool";
 import { createAutosave } from "./app/autosave";
@@ -89,7 +89,7 @@ letAge(tryouts.on("year"));
 const history = new History();
 /** For players who asked their computer for less movement. */
 const calm = askCalm();
-const sounds = createSounds(() => window.localStorage);
+const sounds = createSounds(() => window.localStorage, tryouts.on("touch"));
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
@@ -173,7 +173,7 @@ const arrange = createArrangeTool({
   snap: precise.snap,
   plan: precise.plan,
   byHand: tryouts.on("hands"),
-  pressedIn: sounds.soil,
+  pressedIn: (distance, { x, z }) => sounds.soil(distance, { tool: "spoon", on: groundAt(state, x, z) }),
   change() {
     const chosen = findItem(state, arrange.selected ?? -1);
     rake();

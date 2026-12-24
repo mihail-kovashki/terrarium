@@ -28,6 +28,7 @@ export function createDewAndMist({ canvas, camera, scene, items, state, pick, so
       sounds.spray();
       lately.mist();
     },
+    wiped: sounds.wipe,
   });
   scene.add(mister.points);
   let onLeaves = 0;

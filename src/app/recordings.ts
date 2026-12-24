@@ -1,7 +1,7 @@
 import type { Bench } from "./ambience";
 
 /** Sounds from outside, where nothing made in code came close. docs/ASSETS.md says where they are from. */
-export type Recording = "leaves" | "waves";
+export type Recording = "leaves" | "waves" | "hand";
 
 /** How long a piece is played, and how much of that it shares with the ones before and after, in seconds. */
 const [SHORTEST, LONGEST, SHARED] = [15, 24, 4];

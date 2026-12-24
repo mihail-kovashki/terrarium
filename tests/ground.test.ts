@@ -55,6 +55,22 @@ describe("ground", () => {
   });
 });
 
+describe("little characters", () => {
+  const mouse = (x: number, z: number): Thing => ({ ...thing(put("ornament", x, z, 0.5)), item: { ...put("ornament", x, z, 0.5), model: "ornament-mouse-scarf" } });
+
+  it("keep their feet above the grass", () => {
+    const soil = createSoil(3);
+    expect(settledPose({ soil }, mouse(0.2, 0)).y).toBeGreaterThan(soilHeight(soil, 0.2, 0) - 0.005);
+  });
+
+  it("stand upright on a slope and on the side of a stone", () => {
+    const hill = pullSoil(createSoil(3), 0, 0, 0.5);
+    expect(settledPose({ soil: hill }, mouse(0.3, 0)).up).toEqual([0, 1, 0]);
+    const { tops } = layOut(createSoil(3), [thing(put("rock", 0, 0, 1.4))]);
+    for (const x of [0, 0.15, 0.3]) expect(settledPose(tops, mouse(x, 0)).up).toEqual([0, 1, 0]);
+  });
+});
+
 describe("things resting on each other", () => {
   const level = createSoil(3);
   const at = (kind: ItemKind, x: number, z: number, id: number, turn = 0) => ({

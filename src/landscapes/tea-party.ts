@@ -32,13 +32,14 @@ export default {
   sample: [
     ["cherry", -0.42, -0.4, 1.6],
     ["ornament-tea-table", 0.16, 0.14, 1.95, 0.1],
-    ["ornament-tea-cup", -0.56, 0.36, 0.95, 0.6],
+    ["ornament-tea-cup", -0.66, 0.4, 0.9, 0.5],
     ["meadow-daisy", 0.72, -0.28, 1],
     ["meadow-daisy", -0.84, -0.02, 0.8],
     ["tulip", 0.2, -0.6, 0.85],
     ["tulip", 0.52, -0.52, 0.8],
     ["clover", -0.14, 0.76, 0.5],
-    ["grass", 0.72, 0.46, 0.5],
-    ["ornament-pot-up", 0.86, 0.1, 0.4],
+    ["grass", 0.56, 0.7, 0.45],
+    ["ornament-mouse-sipping", -0.16, 0.411, 1.5, -0.97],
+    ["ornament-mouse-scarf", 0.76, 0.24, 1.2, -0.7],
   ],
 } satisfies Landscape;
