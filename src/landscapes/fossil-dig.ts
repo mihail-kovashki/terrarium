@@ -16,6 +16,7 @@ export default {
   fill: 0.6,
   tint: { sky: "#e6e4da", ground: "#c9a873", strength: 0.5 },
   wind: { strength: 0.4 },
+  night: { calls: ["crickets"] },
   ground: {
     sound: "grit",
     color: "#d3bd92",
