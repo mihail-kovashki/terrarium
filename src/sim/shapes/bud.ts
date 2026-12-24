@@ -12,7 +12,13 @@ const [MOSS, EARTH] = [linear("#7a8c3c"), linear("#5a4630")];
 const PLAIN = linear("#e9c9d3");
 /** These come up rolled. Everything else comes up as a folded pair of leaves. */
 const ROLLED: ReadonlySet<ItemKind> = new Set(["fern", "bronze-fern", "tree-fern"]);
-export const isRolled = (kind: ItemKind | null): boolean => kind !== null && ROLLED.has(kind);
+/** A young one of these is a single knob that has settled there, with its arms still drawn in. */
+const KNOBS: ReadonlySet<ItemKind> = new Set(["anemone", "brain-coral", "coral", "sea-fan"]);
+
+/** How the young one of a plant shows before it opens. */
+export type Form = "rolled" | "knob" | "caps" | "folded";
+export const formOf = (kind: ItemKind | null): Form =>
+  kind === null ? "folded" : ROLLED.has(kind) ? "rolled" : KNOBS.has(kind) ? "knob" : SPECIES.get(kind)?.group === "fungi" ? "caps" : "folded";
 
 /**
  * What shows of something before it comes: caps that lift the moss, a closed
@@ -22,9 +28,11 @@ export const isRolled = (kind: ItemKind | null): boolean => kind !== null && ROL
 export function budShape({ what, plant, seed }: Find, part: number): Shape {
   const shape = new ShapeBuilder();
   const random = createRandom(seed);
-  if (what === "mushrooms") caps(shape, random, plant === "toadstool", part);
+  const form = formOf(plant);
+  if (what === "mushrooms" || form === "caps") caps(shape, random, plant === "toadstool", part);
   else if (what === "flower") bud(shape, random, petalsOf(plant, seed), part);
-  else if (isRolled(plant)) rolled(shape, random, part);
+  else if (form === "rolled") rolled(shape, random, part);
+  else if (form === "knob") knob(shape, random, part);
   else folded(shape, random, part);
   return shape.build();
 }
@@ -133,6 +141,24 @@ function rolled(shape: ShapeBuilder, random: () => number, part: number): void {
       radius: (t) => size * lerp(0.0095, 0.0068, t),
       color: (t, k) => mix(mix(linear("#6f5a36"), STALK, ease(0, 0.35, t)), YOUNG, ease(0.3, 0.8, t) * (0.7 + 0.3 * Math.sin(k * 1.9))),
     });
+  }
+}
+
+/** A round, soft knob, drawn in at the top like a purse, with the tips of its arms just showing. */
+function knob(shape: ShapeBuilder, random: () => number, part: number): void {
+  const [low, high] = ([["#a8604f", "#eeb9a4"], ["#8c5a6b", "#e6b6cd"], ["#a37a55", "#f0d6ac"]] as const)[Math.floor(random() * 3)]!.map(linear) as [Vec3, Vec3];
+  const size = lerp(0.032, 0.044, part);
+  const mouth = lerp(0.16, 0.34, part);
+  lathe(shape, [0, -0.004, 0], [[size * 1.12, 0], [size, size * 0.22], [size * 1.04, size * 0.65], [size * 0.9, size * 1.1], [size * 0.62, size * 1.34], [size * mouth, size * 1.38], [size * mouth * 0.8, size * 1.24], [0, size * 1.15]], {
+    sides: 32,
+    shape: (angle, t) => 1 + 0.045 * Math.cos(angle * 8) * Math.min(t * 3, 1),
+    color: (t, angle) => mix(mix(low, high, ease(0, 0.75, t) * (0.72 + 0.28 * Math.cos(angle * 8))), low, ease(0.84, 1, t)),
+  });
+  const arms = 11;
+  for (let i = 0; i < arms; i++) {
+    const heading = (i / arms) * Math.PI * 2;
+    const at: Vec3 = [Math.cos(heading) * size * mouth * 0.75, size * 1.22, Math.sin(heading) * size * mouth * 0.75];
+    tube(shape, bend(at, 4, size * lerp(0.16, 0.5, part), () => heading, (t) => 1.5 - 0.7 * t * part), { sides: 6, radius: (t) => size * lerp(0.075, 0.045, t), color: (t) => mix(high, linear("#fff3e2"), t) });
   }
 }
 

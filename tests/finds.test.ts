@@ -135,7 +135,8 @@ it("lets only what fits the season come by itself", () => {
     return { what: [...new Set(all.map(({ what }) => what))].sort(), petals: all.some(({ what, on }) => what === "leaves" && on === "cherry") };
   };
   const [spring, summer, autumn, winter] = SEASONS.map(came);
-  expect(summer!.what).toEqual([...FINDS].sort());
+  // There is no water in this jar.
+  expect(summer!.what).toEqual(FINDS.filter((what) => what !== "clam").sort());
   expect(spring!.what).not.toContain("acorn");
   expect(autumn!.what).toEqual(["acorn", "cone", "feather", "leaves", "mushrooms", "shell", "shoot", "snail"]);
   expect([summer!.petals, autumn!.petals]).toEqual([true, false]);
@@ -143,7 +144,7 @@ it("lets only what fits the season come by itself", () => {
   expect(SEASONS.filter((season) => fitsSeason({ id: 1, did: "flowered" }, season))).toEqual(["spring", "summer", "autumn"]);
 });
 
-it("lets nothing but water plants, snails and shells come up in the water", () => {
+it("lets nothing but water plants, snails and shells come up in the water, and clams only there", () => {
   const wet = new Set<string>();
   const dry = new Set<string>();
   for (let seed = 1; seed <= 40; seed++) {
@@ -158,6 +159,7 @@ it("lets nothing but water plants, snails and shells come up in the water", () =
     }
     for (const { what, x, z } of jar.finds) (soilHeight(jar.soil, x, z) < water ? wet : dry).add(what);
   }
-  expect([...wet].sort()).toEqual(["shell", "snail"]);
+  expect([...wet].sort()).toEqual(["clam", "shell", "snail"]);
+  expect(dry.has("clam")).toBe(false);
   expect(dry.has("flower")).toBe(true);
 });

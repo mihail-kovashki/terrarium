@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { offers } from "../src/app/offers";
-import { climateOf } from "../src/app/extras/life";
+import { aheadIn, climateOf } from "../src/app/extras/life";
 import { openedWords } from "../src/app/findWords";
 import { landscapeOf, LANDSCAPES, newJar, waterOf } from "../src/landscape";
 import { isAhead, live, MOST_UNANNOUNCED, openBuds, OPENS_AFTER, promise, stays, type Climate, type Find } from "../src/sim/finds";
@@ -10,10 +10,13 @@ import { createRandom } from "../src/sim/random";
 import { deserialize, serialize } from "../src/sim/save";
 import type { SeasonName } from "../src/sim/season";
 import { budShape } from "../src/sim/shapes/bud";
+import { findShape } from "../src/sim/shapes/found";
 import type { JarState } from "../src/sim/state";
 import { placeIn } from "../src/sim/terrain";
 
 const HOUR = DAY_MS / 24;
+/** Where many kinds of things can come. */
+const BUSY: ReadonlySet<string> = new Set(["forest", "wildflower-meadow"]);
 
 /** A landscape with what stands in its picture, planted so many days ago. */
 function planted(name: string, seed: number, days = 5): JarState {
@@ -38,7 +41,7 @@ function visit(before: JarState, away: number, climate: Climate, season: SeasonN
   grow(jar, away);
   const opened = openBuds(jar);
   live(jar, climate, water, undefined, true, season, MOST_UNANNOUNCED);
-  return { jar, opened, next: promise(jar, climate, water, season) };
+  return { jar, opened, next: promise(jar, aheadIn(climate, landscapeOf(jar.landscape), season), water, season) };
 }
 
 const ahead = (jar: JarState) => jar.finds.filter((find) => isAhead(find, jar.age));
@@ -73,25 +76,27 @@ describe("something on its way", () => {
         jar = next.jar;
       }
     }
-    // In winter and under water there is little that could come.
-    expect(shown / visits).toBeGreaterThan(0.5);
+    // On an iceberg, in the ash and on salt there is nothing that could come.
+    expect(shown / visits).toBeGreaterThan(0.7);
   });
 
-  it("is there on every evening in a forest or a meadow, however often somebody comes", () => {
-    for (const landscape of ["forest", "wildflower-meadow"]) {
+  it("is there on every evening in a forest or a meadow, and nearly every one in a reef or in the snow", () => {
+    for (const [landscape, season] of [["forest", "summer"], ["wildflower-meadow", "summer"], ["forest", "winter"], ["wildflower-meadow", "winter"], ["first-snow", "summer"], ["blue-reef", "summer"], ["kelp-forest", "summer"], ["river-aquarium", "summer"]] as const) {
       const climate = climateOf(landscapeOf(landscape));
       for (const every of [1, 2, 4]) {
         let [shown, visits] = [0, 0];
         for (let seed = 1; seed <= 8; seed++) {
           let jar = planted(landscape, seed);
           for (let day = 0; day < 40; day += every) {
-            ({ jar } = visit(jar, every * DAY_MS, climate));
+            ({ jar } = visit(jar, every * DAY_MS, climate, season));
             visits++;
             shown += ahead(jar).length;
             expect(jar.finds.length).toBeLessThanOrEqual(9);
           }
         }
-        expect(shown, `${landscape} every ${every} days`).toBe(visits);
+        // Where only one kind of thing can come, there is a day without one now and then for whoever comes every day.
+        if (every === 1 && !(season === "summer" && BUSY.has(landscape))) expect(shown / visits, `${landscape} in ${season}`).toBeGreaterThan(0.6);
+        else expect(shown, `${landscape} in ${season}, every ${every} days`).toBe(visits);
       }
     }
   });
@@ -148,13 +153,29 @@ describe("something on its way", () => {
   });
 
   it("has a bud to look at that swells and stays small", () => {
-    for (const [what, plant] of [["mushrooms", "brown-mushroom"], ["mushrooms", "toadstool"], ["flower", "crocus"], ["shoot", "fern"], ["shoot", "birch"]] as const) {
+    for (const [what, plant] of [["mushrooms", "brown-mushroom"], ["mushrooms", "toadstool"], ["flower", "crocus"], ["shoot", "fern"], ["shoot", "birch"], ["shoot", "coral"], ["shoot", "glowcap"]] as const) {
       const find: Find = { what, plant, by: 1, x: 0, z: 0, seed: 9, born: 0 };
       const top = (part: number) => Math.max(...budShape(find, part).positions.filter((_, i) => i % 3 === 1));
       expect(top(1)).toBeGreaterThan(top(0));
       expect(top(1)).toBeLessThan(0.25);
       expect(budShape(find, 0.5)).toEqual(budShape(find, 0.5));
     }
+  });
+
+  it("is a clam in the reef and a mussel elsewhere, that opens wider without moving", () => {
+    const find: Find = { what: "clam", plant: null, by: 1, x: 0, z: 0, seed: 9, born: 0 };
+    for (const on of ["coral", "rock", undefined] as const) {
+      const [shut, open] = [0, 1].map((part) => findShape(find, on, part).positions) as [Float32Array, Float32Array];
+      const deep = (positions: Float32Array) => Math.max(...positions.filter((_, i) => i % 3 === 2)) - Math.min(...positions.filter((_, i) => i % 3 === 2));
+      expect(deep(open)).toBeGreaterThan(deep(shut));
+      expect(open.length).toBe(shut.length);
+    }
+    expect(findShape(find, "coral", 1)).not.toEqual(findShape(find, "rock", 1));
+  });
+
+  it("brings a crocus only where snow lies in winter", () => {
+    const flowersIn = (landscape: string, season: SeasonName) => aheadIn(climateOf(landscapeOf(landscape)), landscapeOf(landscape), season).inSnow === true;
+    expect([flowersIn("forest", "winter"), flowersIn("forest", "summer"), flowersIn("dry-sands", "winter"), flowersIn("pebble-beach", "winter")]).toEqual([true, false, false, false]);
   });
 
   it("shows the colour that the flower will have", () => {
@@ -177,5 +198,7 @@ describe("something on its way", () => {
     expect(say("flower", "crocus", stone.id)).toBe("the bud beside the stone has opened into crocuses");
     expect(say("shoot", "fern", fern.id)).toBe("the rolled-up frond beside the fern has opened");
     expect(say("mushrooms", "toadstool", stone.id)).toBe("the toadstools beside the stone have come right up");
+    expect(say("shoot", "coral", stone.id)).toBe("the little knob beside the stone is a young branching coral now");
+    expect(say("clam", null, stone.id)).toBe("the shell beside the stone has opened wide");
   });
 });
