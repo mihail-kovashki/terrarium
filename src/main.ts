@@ -634,6 +634,13 @@ comeBack = tryouts.on("return")
             look.showLight();
           }
         : undefined,
+      picture() {
+        renderer.render(scene, orbit.camera);
+        const copy = document.createElement("canvas");
+        [copy.width, copy.height] = [canvas.width, canvas.height];
+        copy.getContext("2d")!.drawImage(canvas, 0, 0);
+        return copy;
+      },
     })
   : undefined;
 

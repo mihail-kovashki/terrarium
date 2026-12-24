@@ -542,7 +542,11 @@ Nothing lists who has come or could come, because a list would turn this into a 
 
 `src/sim/tidings.ts` finds what to tell by growing the plants again as they were, and searches for the hour in which something came to be: a vine on a stone, two patches of moss that touch, a plant above its neighbour. So a sentence can't say what isn't there. It rests after each step, because that takes a few milliseconds a plant, and nothing moves before it is known where to. What is hidden behind something else is worth less. The side to look from is worked out from how large everything is today, because it is still drawn as it was.
 
-A flower that is ready at night is said to open in the morning. Never more than six nights are shown, so that the light changes less than once a second.
+A flower that is ready at night is said to open in the morning. What only grew is told when it is at least 1.4 times as large as before, and never in millimetres, which read like a report. After two weeks no date is named, only "In late October".
+
+At most three nights are shown and each takes two seconds or more. Morning and evening are held back (`src/app/passing.ts`), because the light would otherwise go from dark to bright within a quarter of a second. For somebody who asked for less movement, a picture of the jar as it was fades into the jar of now, and the view stays.
+
+Something is told once in twenty hours at most and the same news again after three days, for each jar in this browser. In between the hours only pass over the jar, with the tools in reach. When nothing true is worth telling, nothing is said.
 
 ## A figure is found, never seen moving
 

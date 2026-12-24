@@ -18,7 +18,7 @@ export interface Tiding {
   did: "flowered" | "reached" | "met" | "outgrew" | "unrolled" | "seeded" | "cushioned" | "taller" | "wider";
   /** The other thing it has to do with. */
   other?: number;
-  /** How many fronds or cushions are new, or by how many millimetres it grew. */
+  /** How many fronds or cushions are new, or how many times as large it is as before. */
   many?: number;
   /** How long ago it was, in milliseconds. Growing has no moment. */
   ago?: number;
@@ -28,14 +28,11 @@ export interface Tiding {
 const WORTH: Record<Tiding["did"], number> = { flowered: 6, reached: 6, met: 5, outgrew: 4.5, seeded: 4, unrolled: 3.5, cushioned: 3, taller: 1.5, wider: 1 };
 /** Chance adds up to this much, so that it is not the same every day. */
 const CHANCE = 1.2;
-/** What the last visit told is only told again when there is nothing else. */
-const TOLD = 5;
 /** Beyond the days that have a name of their own, a moment is less worth telling. */
 const LONG_AGO = { from: 6 * DAY_MS, less: 2.5 } as const;
-/** One unit is ten centimetres. */
-const MILLIMETRES = 100;
-/** Growing by less than this, in millimetres, is not worth a word. */
-const LEAST = 2;
+export const lessFor = (ago: number): number => (ago > LONG_AGO.from ? LONG_AGO.less : 0);
+/** Growing to less than this many times its size is not worth a word, because nobody would see it. */
+const LEAST = 1.4;
 const FERNS: ReadonlySet<ItemKind> = new Set(["fern", "bronze-fern"]);
 const SEEDS: ReadonlySet<ItemKind> = new Set(["cornflower", "crocus", "edelweiss", "meadow-daisy", "poppy", "thrift"]);
 /** Patches overlap this much before they look like one. */
@@ -122,7 +119,7 @@ function* about(item: Item, items: readonly Item[], ms: number, ground: Ground, 
     if (many > 0) found.push({ id, did, many, ago: yield* since(ms, (ago) => count(lookedAge(item, ago)) >= last) });
   };
   if (FERNS.has(kind)) yield* counted("unrolled", (age) => countFronds(seed, growthAt(age), elderAt(age)));
-  if (SEEDS.has(kind)) yield* counted("seeded", (age) => countSeedlings(elderAt(age)));
+  if (SEEDS.has(kind) && season !== "winter") yield* counted("seeded", (age) => countSeedlings(elderAt(age)));
   if (kind === "moss") yield* counted("cushioned", (age) => countLateCushions(elderAt(age)));
 
   if (kind === "vine") {
@@ -144,14 +141,14 @@ function* about(item: Item, items: readonly Item[], ms: number, ground: Ground, 
     }
   }
   yield;
-  const low = SPECIES.get(kind)!.group === "ground cover" || kind === "vine";
+  const low = SPECIES.get(kind)!.group === "ground cover" || kind === "vine" || kind === "thrift";
   if (low) {
-    const many = Math.round((farAt(item, 0, ground) - farAt(item, ms, ground)) * MILLIMETRES);
+    const many = farAt(item, 0, ground) / farAt(item, ms, ground);
     if (many >= LEAST) found.push({ id, did: "wider", many });
     return found;
   }
   const [was, is] = [tallAt(item, ms), tallAt(item, 0)];
-  const many = Math.round((is - was) * MILLIMETRES);
+  const many = is / was;
   if (many >= LEAST) found.push({ id, did: "taller", many });
   if (item.tilt || item.cut) return found;
   const foot = groundHeight({ soil: ground.soil }, item.x, item.z) + item.lift;
@@ -169,7 +166,7 @@ function* about(item: Item, items: readonly Item[], ms: number, ground: Ground, 
 /**
  * What happened in the last `ms` that is most worth telling, the best first.
  * All of it follows from what the plants look like then and now, so it is true.
- * `turn` is chance's seed, and `told` says what was spoken of the last time.
+ * `turn` is chance's seed, and `told` says what was spoken of lately and is left out.
  * Rests often, because growing a plant again takes a few milliseconds.
  */
 export function* tidings(items: readonly Item[], ground: Ground, ms: number, turn: number, season: SeasonName, told: (tiding: Tiding, kind: ItemKind) => boolean = () => false): Generator<void, { tiding: Tiding; worth: number }[]> {
@@ -185,7 +182,7 @@ export function* tidings(items: readonly Item[], ground: Ground, ms: number, tur
     seen.set(item.kind, many);
     if (many > 6) continue;
     for (const tiding of yield* about(item, items, ms, ground, season)) {
-      all.push({ tiding, worth: WORTH[tiding.did] + by * CHANCE - (told(tiding, item.kind) ? TOLD : 0) - ((tiding.ago ?? 0) > LONG_AGO.from ? LONG_AGO.less : 0) });
+      if (!told(tiding, item.kind)) all.push({ tiding, worth: WORTH[tiding.did] + by * CHANCE - lessFor(tiding.ago ?? 0) });
     }
     yield;
   }
