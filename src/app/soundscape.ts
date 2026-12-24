@@ -24,8 +24,8 @@ const LEVELS: Record<Layer, number> = {
 };
 
 export interface Soundscape {
-  /** Turns slowly into another mix. */
-  glide(to: Mix): void;
+  /** Turns slowly into another mix, now or at a time still to come. `over` is how long that takes until about two thirds of the way, in seconds. */
+  glide(to: Mix, at?: number, over?: number): void;
   /** A bird answers the first plant, if there are birds. Everybody else comes soon enough by themselves. */
   welcome(): void;
   /** Plans single sounds between two times. Only needed when nothing calls it by the clock. */
@@ -44,8 +44,8 @@ interface Playing {
   end: number;
 }
 
-/** The background of a place, mixed from shared layers that come and go one by one. */
-export function createSoundscape(context: BaseAudioContext, output: AudioNode, first: Mix): Soundscape {
+/** The background of a place, mixed from shared layers that come and go one by one. With `busy` above 1, those who live there call that much more often. */
+export function createSoundscape(context: BaseAudioContext, output: AudioNode, first: Mix, busy = 1): Soundscape {
   const all = context.createGain();
   all.connect(output);
   const walls = context.createConvolver();
@@ -63,7 +63,7 @@ export function createSoundscape(context: BaseAudioContext, output: AudioNode, f
     if (layer in CALLS || layer === "drips") gain.connect(walls);
     const bench: Bench = { context, output: gain, sources: [] };
     const made: Playing = { gain, sources: bench.sources, plan: NOTHING, amount: 0, end: Infinity };
-    const often = () => 0.3 + 0.7 * made.amount;
+    const often = () => (0.3 + 0.7 * made.amount) * busy;
     made.plan = (CALLS[layer] ?? MAKERS[layer as keyof typeof MAKERS])(bench, often);
     return made;
   };
@@ -73,9 +73,8 @@ export function createSoundscape(context: BaseAudioContext, output: AudioNode, f
     playing.delete(layer);
   };
 
-  const glide = (to: Mix) => {
-    const now = context.currentTime;
-    echo.gain.setTargetAtTime(to.echo, now, GLIDE);
+  const glide = (to: Mix, now = context.currentTime, over = GLIDE) => {
+    echo.gain.setTargetAtTime(to.echo, now, over);
     for (const layer of LAYERS) {
       const amount = to.layers[layer] < FAINT ? 0 : to.layers[layer];
       let one = playing.get(layer);
@@ -86,7 +85,7 @@ export function createSoundscape(context: BaseAudioContext, output: AudioNode, f
       if (Math.abs(amount - one.amount) < 0.005) continue;
       one.amount = amount;
       one.end = amount === 0 ? now + GONE : Infinity;
-      one.gain.gain.setTargetAtTime(LEVELS[layer] * amount, now, GLIDE);
+      one.gain.gain.setTargetAtTime(LEVELS[layer] * amount, now, over);
     }
   };
   const plan = (from: number, to: number) => {

@@ -57,6 +57,8 @@ export function createSounds(getStore: () => Store, recorded = false) {
   /** Recordings that will soon be played once. */
   const ahead = new Set<Recording>();
   let resting = false;
+  /** Something else is heard instead of the place, such as a film of it. */
+  let aside = false;
   let timer: number | undefined;
 
   const hush = () => {
@@ -68,7 +70,7 @@ export function createSounds(getStore: () => Store, recorded = false) {
 
   /** Lets the place be heard, once the audio is awake and while somebody is looking. */
   const listen = () => {
-    if (ambience || muted || !touched || !audio || isSilent() || document.hidden) return;
+    if (ambience || aside || muted || !touched || !audio || isSilent() || document.hidden) return;
     const { context, master } = audio;
     ambience = mix ? createSoundscape(context, master.input, mix) : createAmbience(context, master.input, places);
   };
@@ -260,6 +262,13 @@ export function createSounds(getStore: () => Store, recorded = false) {
       mix = to;
       if (ambience && "glide" in ambience) ambience.glide(to);
       else if (first && !resting) listen();
+    },
+    /** Lets something else be heard instead of the place, until it is called with false. */
+    setAside(on: boolean) {
+      if (aside === on) return;
+      aside = on;
+      if (on) hush();
+      else if (!resting) listen();
     },
     /** Something grows here for the first time, and the place answers. */
     welcome() {
