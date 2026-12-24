@@ -139,7 +139,7 @@ Starts with the still pool experiment. Water is a level the ground can rise abov
 | 54 | [Frozen lake](#54-frozen-lake) | `frozen-lake` | Built |
 | 55 | [Hot spring](#55-hot-spring) | `hot-spring` | Built |
 | 56 | [Waterfall gorge](#56-waterfall-gorge) | `waterfall-gorge` | Built |
-| 57 | [Sunken reef](#57-sunken-reef) | `sunken-reef` | Built |
+| 57 | [Sunken reef](#57-sunken-reef) | `blue-reef` | Built |
 | 58 | [Kelp forest](#58-kelp-forest) | `kelp-forest` | Built |
 | 59 | [Planted river](#59-planted-river) | `river-aquarium` | Built |
 | 60 | [Sunken temple](#60-sunken-temple) | `sunken-temple` | Built |
@@ -903,6 +903,8 @@ Built anew on 2026-12-24 as `mossy-forest`: an old root arch with the morning su
 - **Reuses:** Fern gully, mist, flowing water.
 
 ### 57. Sunken reef
+
+Built anew on 2026-12-24 as `blue-reef`: above the water a tiny island with one palm and a paper boat, and a whole reef below it. The first one keeps its name `sunken-reef` and is retired, so jars that have it look as before.
 
 *Weightless and bright.* Known by coral shapes under moving light.
 

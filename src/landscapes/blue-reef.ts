@@ -1,0 +1,46 @@
+import type { Landscape } from "../landscape";
+
+export default {
+  label: "Sunken reef",
+  group: "Water",
+  feel: "An island is only the top of it",
+  vessel: "globe",
+  terrain: [
+    { kind: "level", height: -0.12 },
+    { kind: "mound", x: 0.4, z: -0.4, height: 0.44, width: 0.5 },
+    { kind: "mound", x: -0.6, z: 0.1, height: 0.16, width: 0.36 },
+    { kind: "rough", height: 0.02, size: 0.4 },
+  ],
+  backdrop: { top: "#8fd3ea", bottom: "#0c3f86" },
+  light: { color: "#fff0d6", strength: 4.8, from: [-1.6, 7, 1.6] },
+  fill: 0.58,
+  tint: { sky: "#c4ecff", ground: "#5f9fd0", strength: 0.4 },
+  specks: { color: "#d8f4ff", count: 30, size: 0.016, from: 0.5, to: 1.7, moves: 0.12, sways: 0.03 },
+  wind: { strength: 1.7, pace: 0.6 },
+  ground: {
+    sound: "sand",
+    color: "#efe2c4",
+    crumbs: "#ffffff",
+    crumbsShow: 0.2,
+    fine: 3,
+    ripples: { size: 0.06, depth: 0.4, towards: 20 },
+    layers: [
+      { to: 0.12, color: "#8f8a92", stones: { size: 0.055, dark: "#7a6f80", light: "#c4bccb" } },
+      { to: 0.24, color: "#c2b8b0", streaks: "#a89f9f" },
+    ],
+  },
+  water: { level: 1.5, shallow: "#5cc8ea", deep: "#0b3f98", clear: 3.2, ripples: 0.7 },
+  fish: "clown",
+  sounds: ["underwater"],
+  first: ["coral", "brain-coral", "sea-fan", "anemone", "kelp", "rock-limestone"],
+  sample: [
+    ["rock-limestone-tall", 0.16, -0.24, 1.7, 0.5],
+    ["palm", 0.14, -0.24, 0.6],
+    ["sea-fan", -0.52, 0.3, 1.6, 0.3],
+    ["coral", 0.56, 0.1, 1.4],
+    ["coral", -0.3, -0.44, 1.2],
+    ["brain-coral", 0.14, 0.42, 1.1],
+    ["anemone", 0.78, 0.36, 0.8],
+    ["ornament-paperboat-plain", -0.46, 0.06, 0.6, 0.6],
+  ],
+} satisfies Landscape;
