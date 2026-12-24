@@ -39,11 +39,11 @@ One tray at the bottom shows everything as pictures, and drawers change what lie
 | Drawer | What is in it |
 |---|---|
 | Plant | What suits the landscape. **See all** opens the whole collection, in a few families |
-| Ground | The brushes, drawn as real tools, and the layers. What a tool needs to know, such as which sand, shows above the tray |
+| Ground | The six tools that do most of the work, drawn as real ones: spoon, rake, pull, smooth, pour and layers. **More** shows the others beside them, and a key takes any of them in hand. What a tool needs to know, such as which sand, shows above the tray |
 | Water | The mister and the height of the water. It is there when one of them is |
 | Time | The hour, the season and growing ahead |
 
-The corner on the left has the jar's picture and name, which lead to the shelf, new jars and landscapes. The one on the right has the views, the camera and the settings: sound, precise tools, keys, how fast it grows, and experiments. All keys work as before, and the drawers follow them.
+The corner on the left has the jar's picture and name, which lead to the shelf, new jars and landscapes. The picture is copied from the jar whenever it comes to rest. Its name can be written in the menu there, and is offered once, on the first return to a jar without one. **Watch it grow** lies beside Save and Film when a picture is taken. The one on the right has the views, the camera and the settings: sound, precise tools, keys, how fast it grows, and experiments. All keys work as before, and the drawers follow them.
 
 ## Ground
 

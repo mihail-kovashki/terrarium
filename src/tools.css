@@ -1018,3 +1018,9 @@ body:has(#catalogue:not([hidden])) #handles {
   color: #6b695c;
   font: 400 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
 }
+
+@media (hover: none) and (pointer: coarse) {
+  #ground.spooning #materials::before {
+    content: "A tap adds";
+  }
+}

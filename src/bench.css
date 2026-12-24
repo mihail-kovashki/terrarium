@@ -714,6 +714,71 @@
   }
 }
 
+/* On a low window the collection needs all of the height, and the corners wait. */
+@media (max-height: 620px) {
+  .benched:has(#catalogue:not([hidden])) :is(.corner, .time) {
+    display: none;
+  }
+
+  .benched #tiles {
+    max-height: calc(100vh - var(--bench-top, 106px) - 150px);
+  }
+}
+
+/* A phone held sideways: one row, so that the jar keeps most of the height. */
+@media (max-height: 480px) {
+  #bench {
+    display: flex;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    border-radius: 20px;
+  }
+
+  #bench-drawers {
+    padding: 0 6px 0 0;
+    border: 0;
+    border-right: 1px solid #d9d4c4;
+  }
+
+  #bench :is(.drawer, .thing, #items .item, #brushes button, #other-brushes button) {
+    height: 54px;
+  }
+
+  #bench .drawer {
+    flex: none;
+    width: auto;
+    padding: 0 9px;
+  }
+
+  #bench .drawer .tool {
+    display: none;
+  }
+
+  #bench :is(.tool, #items img) {
+    width: 28px;
+    height: 28px;
+    margin-bottom: 2px;
+  }
+
+  #bench #more {
+    height: 48px;
+  }
+
+  .benched #ground {
+    flex-flow: row nowrap;
+  }
+
+  .benched #ground > :is(#materials, #scatters) {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .benched #view-help {
+    display: none;
+  }
+}
+
 @media (pointer: coarse) {
   .benched .time summary {
     min-width: 44px;

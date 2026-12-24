@@ -89,6 +89,8 @@ export function createBench({ state, ground, hasWater, away, waits, raise }: Opt
   const oldBar = find("#items").closest<HTMLElement>(".bar")!;
   const seeAll = find("#more");
   seeAll.textContent = "See all";
+  // On a phone the keyboard covers the place below the pictures.
+  find("#groups").after(find("#none"));
   // The tray fades at its edge, and would do so to the catalogue as well.
   bench.append(find("#catalogue"));
   for (const button of document.querySelectorAll<HTMLElement>("#brushes button")) pictured(button, button.dataset.brush ?? "");
@@ -267,6 +269,8 @@ export function createBench({ state, ground, hasWater, away, waits, raise }: Opt
       portrait.getContext("2d")!.drawImage(drawing, x, y, side, side, 0, 0, PORTRAIT, PORTRAIT);
       portrait.hidden = false;
       picture.hidden = true;
+      // The first words were written before the jar had caught up with the time away.
+      show(age, ageOf(state));
     },
   };
 }
