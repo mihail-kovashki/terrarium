@@ -149,7 +149,9 @@ export async function makeFilm({ name, width, height, draw, sound, progress, sig
   const h264 = settings.codec.startsWith("avc1");
   if (pictures.length !== count || (h264 && !description)) throw new Error("the film is not whole");
   const film = mp4({
-    width, height, rate: RATE, color, pictures, sound,
+    width, height, rate: RATE, pictures, sound,
+    // Safari says that its H.264 uses the full range of brightness, as the canvas does, but it doesn't. Believed, the film looks pale.
+    color: color && h264 ? { ...color, full: false } : color,
     codec: h264 ? { name: "avc1", description: description! } : { name: "vp09", level: 40 },
   });
   return new Blob([film as BlobPart], { type: "video/mp4" });

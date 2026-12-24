@@ -1,0 +1,31 @@
+/*
+ * For fingers only. The buttons look as they do for a mouse, and the place that
+ * answers reaches beyond them. Nothing moves for it.
+ */
+@media (pointer: coarse) {
+  :is(#noticed, #chooser-begin, #chooser-what) button,
+  #chooser-glass {
+    position: relative;
+  }
+
+  :is(#noticed, #chooser-begin, #chooser-what) button::before,
+  #chooser-glass::before {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+
+  #noticed button::before {
+    inset: -9px -4px;
+  }
+
+  /* Outwards there is only the end of the line. */
+  #noticed #noticed-close::before {
+    inset: -9px -18px -9px -9px;
+  }
+
+  .gift-note button,
+  #giving div button {
+    min-height: 44px;
+  }
+}

@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { FILMS, filmSize } from "../src/app/film";
+import { innermost } from "../src/app/filmSound";
 import { mp4, type Coded } from "../src/app/mp4";
 
 it("ends every film where it began", () => {
@@ -67,4 +68,11 @@ it("puts pictures and sound side by side, and starts the sound where the film be
   expect(seen[1]).toBeGreaterThan(heard[0]!);
   expect(read(file).at("elst", 8)).toBe(60 * 512);
   expect(read(file).at("elst", 12)).toBe(4096);
+});
+
+it("finds what a decoder needs in what Safari says about its sound", () => {
+  // Word for word from WebKit on macOS 27.2.
+  const safari = Uint8Array.from("0380808022000000048080801440140018000000000000000000000005808080021190068080800102".match(/../g)!, (two) => parseInt(two, 16));
+  expect([...innermost(safari)]).toEqual([0x11, 0x90]);
+  expect([...innermost(new Uint8Array([0x11, 0x90]))]).toEqual([0x11, 0x90]);
 });
