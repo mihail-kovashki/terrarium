@@ -58,6 +58,19 @@ describe("a year in the jar", () => {
     for (const [kind, { grow }] of SPECIES) if (!OLD.includes(kind)) expect(grow.length, kind).toBeLessThan(3);
   });
 
+  it("shows a good part of it in the first two months, and lets old moss start cushions around it", () => {
+    expect(stageAt(60 * DAY_MS)).toBeGreaterThan(1.35);
+    const cushions = (age: number) => {
+      const { anchors } = itemShape("moss", 3, age);
+      const middles = new Set<string>();
+      // Stalks have their anchor above the ground.
+      for (let i = 0; i < anchors!.length; i += 3) if (anchors![i + 1] === 0) middles.add(`${anchors![i]},${anchors![i + 2]}`);
+      return middles.size;
+    };
+    expect(cushions(60 * DAY_MS)).toBeGreaterThan(cushions(MATURE_MS));
+    expect(cushions(YEAR_MS)).toBe(cushions(MATURE_MS) + 7);
+  });
+
   it("can be undone by trimming", () => {
     const fern: Item = { ...ITEM, kind: "fern", age: YEAR_MS };
     trimPlant(fern, 0.1);
