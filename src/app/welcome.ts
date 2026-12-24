@@ -10,9 +10,9 @@ const TOLD = "terrarium.toldAboutGrowing";
 
 /** With this many things in it, a jar is worth coming back to. */
 const FEW = 3;
-const LOOK_MS = 2_000;
-/** The jar has had this long to be looked at before a word is said about it. */
-const AFTER_MS = 8_000;
+const LOOK_MS = 1_000;
+/** The jar has had this long to be looked at before a word is said about it. Some leave after ten seconds, and it is what they should know. */
+const AFTER_MS = 3_000;
 /** Whoever turned away sooner than this may not have read the line, and hears it again. */
 const READ_MS = 4_000;
 
@@ -31,6 +31,8 @@ interface Options {
   state: JarState;
   /** Whether other jars are kept in this browser. */
   others: boolean;
+  /** Whether this visit begins with what grew meanwhile, which says it better than words. */
+  sawGrowth: boolean;
   plant(): void;
   chooseLandscape(): void;
   notice: Notice;
@@ -39,8 +41,9 @@ interface Options {
 }
 
 /** The first minute of somebody to whom nobody explains anything. */
-export function createWelcome({ state, others, plant, chooseLandscape, notice, busy }: Options) {
+export function createWelcome({ state, others, sawGrowth, plant, chooseLandscape, notice, busy }: Options) {
   if (isNewcomer(state, { others, begun: readKept(BEGUN) !== null })) ask(plant, chooseLandscape);
+  if (sawGrowth) growingIsKnown();
   tellOnce(state, notice, busy);
 
   return {

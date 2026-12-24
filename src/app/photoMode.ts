@@ -437,9 +437,20 @@ export function createPhotoMode({ renderer, scene, orbit, state, under, opening,
   copyButton.addEventListener("click", () => void copy());
   document.querySelector("#photo-done")!.addEventListener("click", () => show(false));
   document.querySelector("#view-picture")!.addEventListener("click", () => show(true));
+  const menu = document.querySelector<HTMLDetailsElement>(".jar")!;
   document.querySelector("#take-picture")!.addEventListener("click", () => {
-    document.querySelector<HTMLDetailsElement>(".jar")!.open = false;
+    menu.open = false;
     show(true);
+  });
+  const makeFilm = document.querySelector<HTMLButtonElement>("#make-film")!;
+  makeFilm.hidden = !filmed;
+  makeFilm.addEventListener("click", async () => {
+    menu.open = false;
+    show(true);
+    await prepareFilm().catch(() => {});
+    if (!open) return;
+    if (film) filmButton.click();
+    else message.textContent = "This browser can't make films, but a picture works";
   });
   window.addEventListener("resize", () => {
     if (!open) return;

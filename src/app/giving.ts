@@ -3,6 +3,7 @@ import { MOST_LINE, MOST_NAME, plain } from "../sim/hands";
 import type { Hand } from "../sim/hands";
 import { noteSent, sentHere } from "./comingBack";
 import type { Game } from "./game";
+import { whereCopiesAre } from "./jarMenu";
 import { browserStore, keep, readKept } from "./kept";
 import { nameOfJar } from "./names";
 
@@ -11,8 +12,8 @@ const FROM = "terrarium.from";
 const SHORT = 2000;
 
 /**
- * "Give this jar to somebody" in the Jar menu: a name, a line if you like, and
- * a link to send. A jar that somebody gave can be sent back to them.
+ * "Give this jar to somebody" in the Jar menu, under Show or give: a name, a line
+ * if you like, and a link to send. A jar that somebody gave can be sent back to them.
  */
 export function createGiving({ state, putDown, changed, whole }: Pick<Game, "state" | "putDown" | "changed" | "whole">): void {
   const button = document.createElement("button");
@@ -29,7 +30,7 @@ export function createGiving({ state, putDown, changed, whole }: Pick<Game, "sta
     return last ? (last.name ? `Send it back to ${last.name}` : "Send it back") : state.hands.length > 0 ? "Send it once more" : "Give this jar to somebody";
   };
   button.textContent = title();
-  document.querySelector("#open-copy")!.after(button);
+  document.querySelector("#show-choices")!.append(button);
 
   const dialog = document.createElement("dialog");
   dialog.id = "giving";
@@ -64,14 +65,20 @@ export function createGiving({ state, putDown, changed, whole }: Pick<Game, "sta
   };
   /** Asks again and again while somebody writes, but a jar takes only a few milliseconds to pack. */
   const wrap = async () => {
-    const { handsToSend, linkFor } = await import("./gift");
+    const parts = await import("./gift").catch(() => undefined);
+    if (!parts) {
+      says.textContent = "This part of the game didn't load. Load the page again, and it works. Your jar is kept.";
+      send.disabled = copy.disabled = true;
+      return;
+    }
+    const { handsToSend, linkFor } = parts;
     hands = handsToSend(browserStore(), state, { name: plain(from.value, MOST_NAME), words: plain(words.value, MOST_LINE) }, mark);
     link = linkFor({ state: { ...state, hands }, name: plain(nameOfJar(state.seed), MOST_NAME), sent: Date.now() }, whole);
     send.disabled = copy.disabled = link === undefined;
     file.hidden = link !== undefined && link.length <= SHORT;
     says.textContent =
       link === undefined
-        ? "This jar is too full for a link. Save it as a file and send that. They open it with Open a copy in the Jar menu."
+        ? `This jar is too full for a link. Save it as a file and send that. They open it with Open a copy in ${whereCopiesAre()}.`
         : link.length > SHORT
           ? "It's a full jar, so the link is long, and some messengers cut long links. If it doesn't arrive, send it as a file."
           : "";
