@@ -1,6 +1,7 @@
 import { deserialize, serialize } from "../sim/save";
 import { FIRST_LANDSCAPE, newJar, PICTURE_SEED } from "../landscape";
 import type { JarState } from "../sim/state";
+import { LAST_LOOK } from "./waiting";
 import { giveUpOldest, keepOlder, olderCopies, type OlderCopy } from "./olderCopies";
 
 export const SAVE_KEY = "terrarium.save";
@@ -312,13 +313,15 @@ function workIn(state: JarState): string {
   return JSON.stringify(words) + serialize({ ...state, items, pages: [], finds: [], age: 0, livedTo: 0, lastSeen: 0, nextId: 0, view: state.soil.vessel.view });
 }
 
-/** Writes a jar. When there is no room, copies from before an update give way first. */
+/** Writes a jar. When there is no room, the last picture gives way first, and then copies from before an update. */
 export function writeTo(store: Store, key: string, value: string): void {
   for (;;) {
     try {
       return store.setItem(key, value);
     } catch (error) {
-      if (!giveUpOldest(store)) throw error;
+      // How a jar looked last is only for show.
+      if (store.getItem(LAST_LOOK)) store.setItem(LAST_LOOK, "");
+      else if (!giveUpOldest(store)) throw error;
     }
   }
 }

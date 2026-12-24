@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { Reflector } from "three/addons/objects/Reflector.js";
+import { drawOnce, prepare, seenIn } from "./prepare";
 
 export type Cutout = ReturnType<typeof createCutout>;
 
@@ -23,14 +25,25 @@ export function createCutout(renderer: THREE.WebGLRenderer) {
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), copy);
   quad.frustumCulled = false;
   flat.add(quad);
+  /** The kinds of things that were drawn before, for the picture itself and for what water mirrors. */
+  const drawn = [new Set<string>(), new Set<string>()];
 
   return {
-    /** Lets the browser prepare the shaders in the background, for the colours of these pictures. */
-    async prepare(scene: THREE.Scene, camera: THREE.Camera): Promise<void> {
-      renderer.setRenderTarget(target);
-      const ready = renderer.compileAsync(scene, camera);
-      renderer.setRenderTarget(null);
-      await ready;
+    /**
+     * Lets the browser prepare the shaders in the background, for the colours of these pictures. Water draws the jar
+     * once more for what it mirrors, and that takes shaders of its own. It stops when the picture is no longer `wanted`.
+     */
+    async prepare(scene: THREE.Scene, camera: THREE.PerspectiveCamera, wanted: () => boolean): Promise<void> {
+      const targets = [target];
+      scene.traverseVisible((one) => void (one instanceof Reflector && targets.push(one.getRenderTarget())));
+      await Promise.all([...targets.map((into) => prepare(renderer, scene, camera, into)), prepare(renderer, flat, flatCamera, result)]);
+      const things = seenIn(scene);
+      for (const [i, into] of targets.entries()) {
+        for (const thing of things) {
+          if (!wanted()) return;
+          await drawOnce(renderer, scene, camera, [thing], into, drawn[Math.min(i, 1)]);
+        }
+      }
     },
     /** The scene is drawn before this returns and may be cleared at once. The pixels come later, if they are still `wanted`. */
     async take(scene: THREE.Scene, camera: THREE.Camera, width: number, height: number, wanted: () => boolean): Promise<HTMLCanvasElement | undefined> {
