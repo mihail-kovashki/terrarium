@@ -644,6 +644,227 @@
   font-size: 12px;
 }
 
+/*
+ * The shelf in the evening. `--dark` goes from 0 by day to 1 at night, and everything is mixed by it:
+ * the wall, the boards and the two pictures of each jar.
+ */
+@property --dark {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+#shelf.falling {
+  transition: --dark 3.2s ease-in-out;
+}
+
+#shelf-jars {
+  position: relative;
+}
+
+#shelf::before,
+#shelf::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Low sun on the wall. */
+#shelf::before {
+  background: linear-gradient(200deg, #ffbe7c, #f0a27a88 55%, #b98a8a66);
+  opacity: calc(var(--low-sun, 0) * 0.55);
+}
+
+/* The wall at night, with a little of the moon where the light came from by day. */
+#shelf::after {
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 55% 60% at 74% 12%, #46557f, transparent),
+    linear-gradient(#232c47, #171d31);
+  opacity: var(--dark);
+}
+
+#shelf-jars::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background: linear-gradient(#0000 278px, #5b4a45 278px, #4e3f3d 284px, #3a2f31 285px, #2c2429 306px, #05070f80 307px, #0000 332px) 0 0 / 100% var(--row) repeat-y;
+  opacity: var(--dark);
+}
+
+#shelf > :not(#shelf-close) {
+  z-index: 1;
+}
+
+/* Between the two, the wall is not grey but has the last of the sky. */
+#shelf-jars::after {
+  content: "";
+  position: fixed;
+  z-index: -3;
+  inset: 0;
+  background: linear-gradient(#5d6796, #a97f97 60%, #cf9488);
+  opacity: calc(2.6 * var(--dark) * (1 - var(--dark)));
+  pointer-events: none;
+}
+
+/* No card may be a layer of its own, or the light on the wall would lie over its neighbours. */
+.falling .shelved > button {
+  z-index: auto;
+}
+
+.falling .shelved > button:hover {
+  transform: none;
+}
+
+.falling .shelved > button:hover .front {
+  transform: translateY(-6px);
+}
+
+.thing,
+.front,
+.both {
+  display: grid;
+  position: relative;
+}
+
+.front {
+  transition: transform 220ms;
+}
+
+.both {
+  isolation: isolate;
+}
+
+.both > img {
+  grid-area: 1 / 1;
+}
+
+/* Until its picture at night is there, a jar is only dimmed. */
+.falling .both > img.there:first-child {
+  filter: brightness(calc(1 - 0.62 * var(--dark))) saturate(calc(1 - 0.35 * var(--dark)));
+}
+
+.falling .both.at-night > img.there {
+  filter: none;
+  mix-blend-mode: plus-lighter;
+  opacity: var(--dark);
+  transition: none;
+}
+
+.falling .both.at-night > img.there:first-child {
+  opacity: calc(1 - var(--dark));
+}
+
+/* At night the browser has nothing left to mix, which it would do again for every step of a firefly. */
+.deep .both {
+  isolation: auto;
+}
+
+.falling.deep .both.at-night > img.there {
+  mix-blend-mode: normal;
+}
+
+.falling.deep .both.at-night > img:first-child {
+  visibility: hidden;
+}
+
+.shelved i {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* What a lamp throws on the wall behind the jar. */
+.shelved .pool {
+  z-index: -1;
+  width: 420px;
+  height: 340px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 46%, #0000), color-mix(in srgb, var(--glow) 17%, #0000) 45%, #0000);
+  opacity: calc(var(--dark) * var(--strength));
+}
+
+/* The soft shine around the lamp itself. */
+.shelved .halo {
+  width: 110px;
+  height: 110px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 55%, #0000), color-mix(in srgb, var(--glow) 16%, #0000) 45%, #0000);
+  opacity: calc(var(--dark) * var(--strength));
+}
+
+.shelved .firefly {
+  width: 26px;
+  height: 26px;
+  background: radial-gradient(closest-side, #fff6c0, #ffe07acc 10%, #ffd86a3d 30%, #0000);
+  opacity: 0;
+}
+
+/* Nothing here depends on the light, so that the browser can move them without working out any style. */
+.late .firefly {
+  animation: firefly 9s infinite ease-in-out;
+}
+
+@keyframes firefly {
+  0%,
+  45%,
+  100% {
+    opacity: 0;
+    transform: translate(-7px, 6px);
+  }
+  60%,
+  80% {
+    opacity: 1;
+  }
+  95% {
+    opacity: 0;
+    transform: translate(9px, -10px);
+  }
+}
+
+/* Paper in a dim room, still light enough for dark ink. */
+.late .tag {
+  background: #c3bba9;
+  color: #3a382f;
+}
+
+.late .tag input {
+  color: #26251f;
+}
+
+.falling .tag {
+  transition: background 1.6s;
+}
+
+.late .shelved.empty > button,
+.late .tree-kinds button {
+  border-color: #aeb7d666;
+  color: #cdd3e6;
+}
+
+.late .tree-kinds small {
+  color: #aeb7d6;
+}
+
+#shelf-close {
+  z-index: 2;
+}
+
+.late #shelf-close {
+  background: #c3bba9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #shelf.falling {
+    transition: none;
+  }
+  .late .firefly {
+    animation: none;
+    opacity: 0.8;
+  }
+}
+
 #shelf-close {
   position: fixed;
   top: 20px;
