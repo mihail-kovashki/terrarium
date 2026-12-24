@@ -136,7 +136,9 @@ async function gifts() {
   await open("?try=gift");
   const { seed } = await page.evaluate(() => JSON.parse(localStorage.getItem("terrarium.save")));
   await page.evaluate(() => document.querySelector("#give").click());
-  const gift = await page.evaluate(async () => {
+  // Rather a clear fault than a check that never ends.
+  const late = new Promise((_, fail) => setTimeout(() => fail(new Error("The jar was not packed into a link")), 90_000));
+  const packed = page.evaluate(async () => {
     const field = (id, value) => {
       const input = document.querySelector(id);
       input.value = value;
@@ -154,6 +156,7 @@ async function gifts() {
     button.click();
     return copied;
   });
+  const gift = await Promise.race([packed, late]);
   const friend = await browser.newContext();
   const table = await friend.newPage();
   table.on("pageerror", (error) => problems.push(String(error)));
