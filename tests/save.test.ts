@@ -66,6 +66,7 @@ describe("opening the jar", () => {
     jar.save(jar.state);
     expect(jar.state).toEqual(newJar(FIRST_LANDSCAPE, 7, 99));
     expect(items.get(ASIDE_PREFIX + 99)).toBe("{oops");
+    expect(jar.unread).toBe("broken");
     expect(deserialize(items.get(SAVE_KEY)!, 0).ok).toBe(true);
   });
 

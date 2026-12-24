@@ -26,7 +26,6 @@ import { createGroundBar } from "./app/groundBar";
 import { createGroundTools } from "./app/groundTools";
 import { hourOf } from "./app/hourControl";
 import { createKeys } from "./app/keys";
-import { onMac } from "./app/keyNames";
 import { createLately } from "./app/lately";
 import { createLook } from "./app/look";
 import { createHand } from "./app/hand";
@@ -492,6 +491,7 @@ const shelf = createShelf({
   closed: showLandscape,
   // Whoever comes from tending a tree sees where it stands, whatever is switched on.
   hasTrees: tryouts.on("bonsai") || fromTree,
+  hour: tryouts.on("evening") ? () => day?.hour() : undefined,
 });
 document.querySelector("#see-shelf")!.addEventListener("click", () => {
   document.querySelector<HTMLDetailsElement>(".jar")!.open = false;
@@ -561,8 +561,10 @@ for (const end of ["pointerup", "pointercancel"] as const) {
   });
 }
 
-// A Mac shows scrollbars only while they are used, and others all the time.
-if (!onMac()) document.documentElement.dataset.bars = "always";
+// Some systems always show scrollbars, and a Mac does once a mouse is plugged in. Then they take room.
+const probe = document.body.appendChild(Object.assign(document.createElement("div"), { style: "position: absolute; width: 50px; overflow-y: scroll; visibility: hidden" }));
+if (probe.offsetWidth > probe.clientWidth) document.documentElement.dataset.bars = "always";
+probe.remove();
 
 // Ctrl and a click would otherwise open the browser's menu on a Mac.
 canvas.addEventListener("contextmenu", (event) => event.preventDefault());
@@ -683,7 +685,14 @@ const waits = () => comeBack?.on ?? false;
 sayKeptAside((line) => notice.say(line, []));
 const lost = arrivalTrouble();
 if (lost) notice.say(lost, []);
-if (tryouts.on("welcome")) {
+if (jar.unread) {
+  notice.say(
+    jar.unread === "newer"
+      ? "Your jar is kept, but only the newer version of the game can show it."
+      : "Your jar couldn't be read, so here is an empty one. Yours is kept as it was.",
+    [],
+  );
+} else if (tryouts.on("welcome")) {
   welcome = createWelcome({
     state,
     others: jar.hasBefore(),
