@@ -60,7 +60,7 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
      * is a lot of work, so the page gets a turn again and again. Once `wanted`
      * says no, it touches nothing that jars share any more and gives nothing.
      */
-    async draw(state: JarState, wanted: () => boolean): Promise<HTMLCanvasElement | undefined> {
+    async draw(state: JarState, wanted: () => boolean, scale = SCALE): Promise<HTMLCanvasElement | undefined> {
       const { vessel } = state.soil;
       const look = landscapeOf(state.landscape);
       const level = standingWater(state.soil, state.water, waterOf(look));
@@ -131,7 +131,7 @@ export function createPortraits(renderer: THREE.WebGLRenderer) {
       const { min, max } = new THREE.Box3().setFromObject(glass);
       if (state.items.length > 0) max.y = Math.max(max.y, new THREE.Box3().setFromObject(items.group).max.y);
       const [across, tall] = [2 * (Math.max(max.x, -min.x) + SIDE), max.y - min.y + ABOVE + BELOW];
-      const [width, height] = [Math.round(across * SCALE), Math.round(tall * SCALE)];
+      const [width, height] = [Math.round(across * scale), Math.round(tall * scale)];
       const middle = (max.y + ABOVE + min.y - BELOW) / 2;
       const camera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(2 * Math.atan(tall / 2 / AWAY)), width / height, 2, 40);
       const target3 = new THREE.Vector3(0, middle, 0);

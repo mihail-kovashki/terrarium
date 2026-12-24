@@ -1,5 +1,7 @@
 import { FINDS, type Find } from "./finds";
 import { isItemKind, type Item } from "./items";
+import { guessPages } from "./pages";
+import { readPages, writePages, type Parts } from "./savePages";
 import type { Layer } from "./layers";
 import { LINE_PRECISION, type Line } from "./lines";
 import { FURROW_PRECISION, type Furrow } from "./rake";
@@ -13,7 +15,7 @@ import { VESSELS } from "./vessels";
  * The save format. Raise the version whenever the stored shape changes, and
  * add a step to `migrations` so that older saves still open.
  */
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 
 type Json = Record<string, unknown>;
 
@@ -60,6 +62,8 @@ const migrations: Record<number, (save: Json, now: number) => Json> = {
   17: (save) => ({ ...save, age: Math.max(0, ...list(save.items, "items").map((item) => number(object(item, "item").age, "item.age"))) }),
   18: (save) => ({ ...save, furrows: [] }),
   19: (save) => ({ ...save, finds: [], livedTo: 0 }),
+  // Without pages, they are guessed once the rest has been read.
+  20: (save) => ({ ...save, pages: null, words: "" }),
 };
 
 export type LoadResult =
@@ -67,23 +71,25 @@ export type LoadResult =
   | { ok: false; reason: string };
 
 export function serialize(state: JarState): string {
-  const { seed, landscape, soil, layers, scatter, lines, furrows, water, items, nextId, age, finds, livedTo, lastSeen, view } = state;
+  const { seed, landscape, soil, layers, scatter, lines, furrows, water, items, nextId, age, finds, livedTo, words, lastSeen, view } = state;
   return JSON.stringify({
     version: SAVE_VERSION,
     seed,
     landscape,
     vessel: soil.vessel.name,
     soil: writeSoil(soil),
-    layers: layers.map(({ material, thickness }) => ({ material, thickness: writeThickness(thickness) })),
+    layers: PARTS.write.layers(layers),
     scatter: writeScatter(scatter),
-    lines: lines.map((line) => line.map((value) => Math.round(value * LINE_PRECISION))),
-    furrows: furrows.map((furrow) => furrow.map((value) => Math.round(value * FURROW_PRECISION))),
+    lines: PARTS.write.lines(lines),
+    furrows: PARTS.write.furrows(furrows),
     water,
     items,
     nextId,
     age,
     finds,
     livedTo,
+    pages: writePages(state, PARTS),
+    words,
     lastSeen,
     view,
   });
@@ -103,31 +109,57 @@ export function deserialize(json: string, now: number): LoadResult {
       version += 1;
     }
     const soil = readSoil(save.soil, text(save.vessel, "vessel"));
-    return {
-      ok: true,
-      state: {
-        seed: number(save.seed, "seed"),
-        landscape: text(save.landscape, "landscape"),
-        soil,
-        layers: list(save.layers, "layers").map((layer) => readLayer(layer, soil.heights.length)),
-        scatter: readScatter(save.scatter),
-        lines: list(save.lines, "lines").map(readLine),
-        furrows: list(save.furrows, "furrows").map(readFurrow),
-        water: save.water === null ? null : number(save.water, "water"),
-        items: list(save.items, "items").map(readItem),
-        nextId: number(save.nextId, "nextId"),
-        age: number(save.age, "age"),
-        finds: list(save.finds, "finds").flatMap(readFind),
-        livedTo: number(save.livedTo, "livedTo"),
-        lastSeen: number(save.lastSeen, "lastSeen"),
-        view: readView(save.view),
-      },
+    const state: JarState = {
+      seed: number(save.seed, "seed"),
+      landscape: text(save.landscape, "landscape"),
+      soil,
+      layers: list(save.layers, "layers").map((layer) => readLayer(layer, soil.heights.length)),
+      scatter: readScatter(save.scatter),
+      lines: list(save.lines, "lines").map(readLine),
+      furrows: list(save.furrows, "furrows").map(readFurrow),
+      water: save.water === null ? null : number(save.water, "water"),
+      items: list(save.items, "items").map(readItem),
+      nextId: number(save.nextId, "nextId"),
+      age: number(save.age, "age"),
+      finds: list(save.finds, "finds").flatMap(readFind),
+      livedTo: number(save.livedTo, "livedTo"),
+      pages: [],
+      words: text(save.words, "words"),
+      lastSeen: number(save.lastSeen, "lastSeen"),
+      view: readView(save.view),
     };
+    state.pages = save.pages === null ? guessPages(state) : pagesOf(save.pages, state);
+    return { ok: true, state };
   } catch (error) {
     return {
       ok: false,
       reason: error instanceof Error ? error.message : String(error),
     };
+  }
+}
+
+const PARTS: Parts = {
+  write: {
+    layers: (layers) => layers.map(({ material, thickness }) => ({ material, thickness: writeThickness(thickness) })),
+    scatter: writeScatter,
+    lines: (lines) => lines.map((line) => line.map((value) => Math.round(value * LINE_PRECISION))),
+    furrows: (furrows) => furrows.map((furrow) => furrow.map((value) => Math.round(value * FURROW_PRECISION))),
+  },
+  read: {
+    layers: (value, points) => list(value, "layers").map((layer) => readLayer(layer, points)),
+    scatter: readScatter,
+    lines: (value) => list(value, "lines").map(readLine),
+    furrows: (value) => list(value, "furrows").map(readFurrow),
+    item: readItem,
+  },
+};
+
+/** A jar without its past is better than no jar, so broken pages are left out. */
+function pagesOf(value: unknown, state: JarState): JarState["pages"] {
+  try {
+    return readPages(value, state, PARTS);
+  } catch {
+    return [];
   }
 }
 
