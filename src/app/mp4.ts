@@ -17,6 +17,20 @@ export interface Film {
   /** As in a VideoColorSpace, in the numbers that files use. */
   color?: { primaries: number; transfer: number; matrix: number; full: boolean };
   pictures: readonly Coded[];
+  /** Left out in a silent film. */
+  sound?: Sound | undefined;
+}
+
+export interface Sound {
+  /** `skip` is what a player leaves out at the start of Opus, in samples. */
+  codec: { name: "mp4a"; description: Uint8Array } | { name: "Opus"; skip: number };
+  /** Samples a second. */
+  rate: number;
+  /** Samples in each packet. */
+  each: number;
+  /** How many samples come before the film begins. They are not heard. */
+  before: number;
+  packets: readonly Uint8Array[];
 }
 
 type Part = Uint8Array | readonly number[];
@@ -45,8 +59,73 @@ const AS_IT_IS = [u32(0x10000), none(12), u32(0x10000), none(12), u32(0x40000000
 /** Ticks for each picture. The film's clock runs at `rate` times this. */
 const TICKS = 512;
 
-/** Puts the pictures of a silent film into an MP4 file, with its contents first, so that it can start at once. */
-export function mp4({ width, height, rate, codec, color, pictures }: Film): Uint8Array {
+/** What a track has in the file: how long it is on its own clock, what it is, and its samples in pieces of about a second. */
+interface Track {
+  id: number;
+  clock: number;
+  /** On its own clock. */
+  length: number;
+  /** Where on its clock the film begins. */
+  from: number;
+  kind: "vide" | "soun";
+  /** What the samples are, and what is said about them. */
+  entry: Uint8Array;
+  more: Uint8Array[];
+  /** Ticks for each sample. */
+  each: number;
+  /** Width and height, for pictures. */
+  size: readonly [number, number];
+  pieces: (readonly Uint8Array[])[];
+}
+
+/** Cuts samples into pieces that last a second. */
+const seconds = (samples: readonly Uint8Array[], each: number, clock: number) => {
+  const pieces: Uint8Array[][] = [];
+  samples.forEach((sample, i) => (pieces[Math.floor((i * each) / clock)] ??= []).push(sample));
+  return pieces;
+};
+
+/** `starts` says where each piece is in the file, and `whole` how long the film is, on the film's clock. */
+function trackBox({ id, clock, length, from, kind, entry, more, each, size: [width, height], pieces }: Track, starts: readonly number[], whole: number) {
+  const samples = pieces.flat();
+  const table = box(
+    "stbl",
+    full("stsd", 0, u32(1), entry),
+    full("stts", 0, u32(1), u32(samples.length), u32(each)),
+    ...more,
+    full("stsc", 0, u32(pieces.length), ...pieces.flatMap((piece, i) => [u32(i + 1), u32(piece.length), u32(1)])),
+    full("stsz", 0, u32(0), u32(samples.length), ...samples.map((sample) => u32(sample.length))),
+    full("stco", 0, u32(starts.length), ...starts.map(u32)),
+  );
+  const heard = kind === "soun";
+  return box(
+    "trak",
+    full("tkhd", 3, none(8), u32(id), none(4), u32(whole), none(12), u16(heard ? 0x100 : 0), none(2), AS_IT_IS, u32(width * 0x10000), u32(height * 0x10000)),
+    ...(from ? [box("edts", full("elst", 0, u32(1), u32(whole), u32(from), u32(0x10000)))] : []),
+    box(
+      "mdia",
+      full("mdhd", 0, none(8), u32(clock), u32(length), u16(0x55c4), none(2)),
+      full("hdlr", 0, none(4), text(kind), none(12), text("film\0")),
+      box("minf", heard ? full("smhd", 0, none(4)) : full("vmhd", 1, none(8)), box("dinf", full("dref", 0, u32(1), full("url ", 1))), table),
+    ),
+  );
+}
+
+function soundEntry({ codec, rate }: Sound): Uint8Array {
+  /** A part of the description of AAC, which counts its own length. */
+  const part = (tag: number, ...parts: Part[]) => {
+    const inside = join(parts);
+    return join([[tag, inside.length], inside]);
+  };
+  const inside = codec.name === "mp4a"
+    ? full("esds", 0, part(3, u16(0), [0], part(4, [0x40, 0x15], none(3), none(8), part(5, codec.description)), part(6, [2])))
+    // Two sides, in the usual order, as loud as they are.
+    : box("dOps", [0, 2], u16(codec.skip), u32(rate), u16(0), [0]);
+  return box(codec.name, none(6), u16(1), none(8), u16(2), u16(16), none(4), u32(rate * 0x10000), inside);
+}
+
+/** Puts the pictures of a film and what is heard into an MP4 file, with its contents first, so that it can start at once. */
+export function mp4({ width, height, rate, codec, color, pictures, sound }: Film): Uint8Array {
   const clock = rate * TICKS;
   const length = pictures.length * TICKS;
   // Where pictures come out of order, all are shown a little later, and the film is told to start there.
@@ -65,37 +144,45 @@ export function mp4({ width, height, rate, codec, color, pictures }: Film): Uint
   );
   const keys = pictures.flatMap(({ key }, i) => (key ? [i + 1] : []));
 
-  const build = (start: number) => {
-    const table = box(
-      "stbl",
-      full("stsd", 0, u32(1), picture),
-      full("stts", 0, u32(1), u32(pictures.length), u32(TICKS)),
+  const tracks: Track[] = [{
+    id: 1, kind: "vide", clock, length, each: TICKS, size: [width, height], entry: picture,
+    from: late * TICKS,
+    more: [
       ...(reordered ? [full("ctts", 0, u32(pictures.length), ...pictures.flatMap(({ index }, i) => [u32(1), u32((index - i + late) * TICKS)]))] : []),
       full("stss", 0, u32(keys.length), ...keys.map(u32)),
-      full("stsc", 0, u32(1), u32(1), u32(pictures.length), u32(1)),
-      full("stsz", 0, u32(0), u32(pictures.length), ...pictures.map(({ data }) => u32(data.length))),
-      full("stco", 0, u32(1), u32(start)),
-    );
-    const media = box(
-      "mdia",
-      full("mdhd", 0, none(8), u32(clock), u32(length), u16(0x55c4), none(2)),
-      full("hdlr", 0, none(4), text("vide"), none(12), text("film\0")),
-      box("minf", full("vmhd", 1, none(8)), box("dinf", full("dref", 0, u32(1), full("url ", 1))), table),
-    );
-    return box(
+    ],
+    pieces: seconds(pictures.map(({ data }) => data), TICKS, clock),
+  }];
+  if (sound) {
+    tracks.push({
+      id: 2, kind: "soun", clock: sound.rate, length: sound.packets.length * sound.each, each: sound.each, size: [0, 0], entry: soundEntry(sound), more: [],
+      from: sound.before,
+      pieces: seconds(sound.packets, sound.each, sound.rate),
+    });
+  }
+
+  // Pictures and sound take turns, second by second, so that neither has to be looked for far away.
+  const contents: Uint8Array[] = [];
+  const places = tracks.map((): number[] => []);
+  let end = 0;
+  for (let i = 0; i < Math.max(...tracks.map(({ pieces }) => pieces.length)); i++) {
+    for (const [which, { pieces }] of tracks.entries()) {
+      const piece = pieces[i];
+      if (!piece) continue;
+      places[which]!.push(end);
+      contents.push(...piece);
+      end += piece.reduce((sum, sample) => sum + sample.length, 0);
+    }
+  }
+  const build = (start: number) =>
+    box(
       "moov",
-      full("mvhd", 0, none(8), u32(clock), u32(length), u32(0x10000), u16(0x100), none(10), AS_IT_IS, none(24), u32(2)),
-      box(
-        "trak",
-        full("tkhd", 3, none(8), u32(1), none(4), u32(length), none(16), AS_IT_IS, u32(width * 0x10000), u32(height * 0x10000)),
-        ...(late ? [box("edts", full("elst", 0, u32(1), u32(length), u32(late * TICKS), u32(0x10000)))] : []),
-        media,
-      ),
+      full("mvhd", 0, none(8), u32(clock), u32(length), u32(0x10000), u16(0x100), none(10), AS_IT_IS, none(24), u32(tracks.length + 1)),
+      ...tracks.map((track, i) => trackBox(track, places[i]!.map((place) => start + place), length)),
     );
-  };
 
   const kind = box("ftyp", text("isom"), u32(0x200), text("isomiso2mp41"), text(codec.name === "avc1" ? "avc1" : "iso6"));
   // How long the contents are does not depend on what they say.
   const start = kind.length + build(0).length + 8;
-  return join([kind, build(start), box("mdat", ...pictures.map(({ data }) => data))]);
+  return join([kind, build(start), box("mdat", ...contents)]);
 }

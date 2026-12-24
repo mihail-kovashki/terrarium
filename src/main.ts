@@ -376,6 +376,9 @@ const filming: Filming | undefined = films && day && seasons
       day,
       seasons,
       fish,
+      place: placeSounds,
+      audible: () => !sounds.muted,
+      aside: sounds.setAside,
       drift: () => drift,
       stir(time) {
         seasons.stir(time);

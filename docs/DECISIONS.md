@@ -454,6 +454,8 @@ A turn, a day and a year end where they began, but snow, leaves and wind do not.
 
 On a Mac in Chrome, with 30 grown items at 1080 × 1080, a turn of 12 seconds takes 16 seconds to make and is 13 MB, and a year of 16 seconds takes 23 seconds and is 18 MB. The longest pause was 0.22 seconds.
 
+A film brings the sound of its place, mixed by the same rules as in the game for each hour and season it shows. `src/app/filmSound.ts` works it out ahead of the pictures, so it is as steady from a slow computer, and its end melts into its beginning too. In the game a place is a whisper beside the player's own hands. In a film it is all there is, so the louder moments of every film are brought to about the same soft level, and a place without a sound stays silent. "With sound" is on when the player has sound on in the game, and off when not. The sound is AAC, or Opus in a browser that can't write AAC. When neither works the film is made without sound, and says so.
+
 ## A planted jar is the jar in the picture
 
 Each new jar used to shift its hills a little, and its stones leaned and turned in their own way. A landscape's things are arranged for one ground, so in some jars a cactus came to stand on top of the pinnacle it should stand beside. Now the ground of a new jar, its sand and everything that "start with a planted jar" puts in it come from the seed of the picture (`PICTURE_SEED` in `src/landscape.ts`). The jar keeps a seed of its own for its name, its visitors and what the player adds, so jars still grow apart. Jars from before keep their ground.
