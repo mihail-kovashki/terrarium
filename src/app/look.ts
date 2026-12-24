@@ -1,3 +1,4 @@
+import { Color } from "three";
 import { landscapeOf, type Landscape } from "../landscape";
 import type { Air } from "../render/air";
 import type { Daylight } from "../render/daylight";
@@ -23,6 +24,8 @@ interface Options {
   bend?: ((look: Landscape) => Landscape) | undefined;
   /** Puts it in the light of an hour, which happens after everything else. */
   light?: ((look: Landscape) => Daylight | undefined) | undefined;
+  /** How much of a warm light falls on everything just now, from 0 to 1. */
+  warmth?: (() => number) | undefined;
   /** Lets the place be heard. */
   heard(look: Landscape): void;
   /** Whether the sounds stay as they are. */
@@ -48,19 +51,37 @@ export interface Look {
   showLight(): void;
 }
 
+/** The same place with some of the blue taken out of its light. What is dark stays dark. */
+export function warmed(look: Landscape, amount: number): Landscape {
+  const tinted = (color: string, red: number, green: number, blue: number) => {
+    const { r, g, b } = new Color(color);
+    const part = (value: number, factor: number) => Math.min(value * (1 + (factor - 1) * amount), 1);
+    return `#${new Color(part(r, red), part(g, green), part(b, blue)).getHexString()}`;
+  };
+  const { backdrop, light } = look;
+  const behind = (color: string) => tinted(color, 1.12, 0.98, 0.74);
+  return {
+    ...look,
+    backdrop: typeof backdrop === "string" ? behind(backdrop) : { top: behind(backdrop.top), bottom: behind(backdrop.bottom) },
+    light: { ...light, color: tinted(light.color, 1.1, 0.9, 0.62), strength: light.strength * (1 + 0.18 * amount) },
+  };
+}
+
 /** How the jar's landscape shows: the ground, the light, the air and the sounds of it. */
-export function createLook({ canvas, state, stage, soil, air, lamps, sounds, bend, light, heard, hushed, lit }: Options): Look {
+export function createLook({ canvas, state, stage, soil, air, lamps, sounds, bend, light, warmth, heard, hushed, lit }: Options): Look {
   const { vessel } = state.soil;
   let now = landscapeOf(state.landscape);
   let specks = 1;
 
   const showLight = () => {
-    const day = light?.(now);
+    const warm = warmth?.() ?? 0;
+    const hour = light?.(now);
+    const day = hour && warm > 0 ? { ...hour, look: warmed(hour.look, warm) } : hour;
+    const look = day?.look ?? (warm > 0 ? warmed(now, warm) : now);
     if (day) stage.light(day);
-    else stage.dress(now);
-    const look = day?.look ?? now;
+    else stage.dress(look);
     // A landscape that is dark at any hour was made to look right as it is.
-    const night = day && look !== now ? day.night : 0;
+    const night = day && hour!.look !== now ? day.night : 0;
     setMoonlight(night);
     air.dress(look);
     dressItems(look, vessel);

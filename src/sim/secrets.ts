@@ -64,3 +64,42 @@ export function spawning(now: number, hour: number): number {
   if (since < SPAWNS.nights[0] || since > SPAWNS.nights[1] || !isBetween(hour, SPAWNS.from, SPAWNS.to)) return 0;
   return climb((hour - SPAWNS.from) / 0.4) * climb((SPAWNS.to - hour) / 0.4);
 }
+
+/** Whoever lives in the little house lights the stove in the morning, and puts out the lamp at night. */
+const STOVE = { from: 6.5, to: 9 };
+const IN_BED = { from: 23, to: 6 };
+
+/** How much smoke comes out of the chimney, from 0 to 1. */
+export const smoking = (hour: number): number => climb((hour - STOVE.from) / 0.3) * climb((STOVE.to - hour) / 0.6);
+
+/** Whether the lamp behind the window is out. */
+export const inBed = (hour: number): boolean => isBetween(hour, IN_BED.from, IN_BED.to);
+
+/** Someone in the tent can't sleep. */
+const AWAKE = { from: 0.1, to: 2.6 };
+
+/** How brightly the tent glows from inside, from 0 to 1. */
+export const tentLight = (hour: number): number => climb((hour - AWAKE.from) / 0.05) * climb((AWAKE.to - hour) / 0.05);
+
+/** One shooting star in each of these spans, and it is gone in under a second. */
+const STARS = { every: 5 * MINUTE_MS, inShower: 40_000, lasts: 850 };
+/** The nights of the Perseids and the Geminids, as month and first and last day. */
+const SHOWERS = [[8, 11, 13], [12, 12, 14]] as const;
+
+/** Whether many stars fall in the night of this day. January is month 1. */
+export const isShower = (month: number, day: number): boolean => SHOWERS.some(([when, from, to]) => month === when && day >= from && day <= to);
+
+/** A number from 0 to 1 that is always the same for the same two. */
+const chance = (span: number, which: number): number => {
+  const mixed = Math.sin(span * 12.9898 + which * 78.233) * 43758.5453;
+  return mixed - Math.floor(mixed);
+};
+
+/** The shooting star that falls now: how far it has come, and three numbers from 0 to 1 that say where. */
+export function shootingStar(now: number, shower: boolean): { part: number; where: readonly [number, number, number] } | undefined {
+  const every = shower ? STARS.inShower : STARS.every;
+  // A smaller number leaves the sine more digits.
+  const span = Math.floor(now / every) % 9973;
+  const part = ((now % every) - chance(span, 1) * (every - STARS.lasts)) / STARS.lasts;
+  return part > 0 && part < 1 ? { part, where: [chance(span, 2), chance(span, 3), chance(span, 4)] } : undefined;
+}

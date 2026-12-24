@@ -10,18 +10,24 @@ const CLOTHS = [
   ["#c79a4b", "#fbf3df"],
 ] as const;
 
-const AROUND = 192;
-const ALONG = 96;
+const AROUND = 160;
+const ALONG = 120;
 /** How far the cloth stays off the glass. */
 const OFF = 0.045;
 /** How long the ears are. */
 const EAR = 0.72;
 /** How tightly it is tied. */
 const TIED = 0.13;
+/** Around the foot of the vessel, the cloth gathers in folds of this length. */
+const FOLD = 0.6;
+/** How steeply it goes up and down in them, in radians. The steeper, the smaller the heap. */
+const STEEP = 1.92;
+/** The hem, which lies flat on the table. */
+const HEM = 0.34;
 /** How long it takes to fall open, in seconds. */
 const OPENS = 3.4;
 /** How long the open cloth stays before it is taken away, and how long that takes. */
-const STAYS = 1.2;
+const STAYS = 5;
 const LEAVES = 1.6;
 
 export interface Wrapping {
@@ -45,7 +51,7 @@ interface Bend {
  * A square cloth around a vessel, tied over its top so that the four corners
  * stand up like ears. It is one sheet with a bend at every point along the way
  * from its middle outwards. Opening it only changes those bends, from the edge
- * inwards, so the cloth never stretches and falls open like a flower.
+ * inwards, so the cloth never stretches. The sack opens, slides down, and gathers around the foot.
  */
 export function createWrapping(vessel: Vessel, seed: number): Wrapping {
   const random = createRandom(deriveSeed(seed, 0x71f7));
@@ -111,16 +117,24 @@ export function createWrapping(vessel: Vessel, seed: number): Wrapping {
       let [out, y] = [0, table];
       const crease = (0.7 + 0.5 * Math.sin(2 * turn + shift * 3)) * Math.cos(folds * turn + shift + 0.9 * Math.sin(3 * turn)) + 0.45 * Math.cos((folds * 2 - 3) * turn + shift * 2);
       const sway = Math.sin(3 * turn + shift);
+      // Waves run on around the vessel, meet and part, so that none of them is a ring.
+      const drift = 2.1 * Math.sin(2 * turn + shift) + 1.5 * Math.sin(3 * turn - shift * 2) + 0.8 * Math.sin(7 * turn + shift * 5);
+      const slack = 0.78 + 0.22 * Math.sin(4 * turn + shift * 3);
+      const under = ways[i]![1]!.r;
       for (let j = 0; j <= ALONG; j++) {
         const s = j * step;
         const far = s / length;
-        // The edge goes first. It hangs down over the outside, and then the walls lie down as well.
-        const falls = smooth((own * 1.9 - (1 - far) * 0.9) / 0.45);
-        const lies = smooth((own * 1.9 - 0.75 - (1 - far) * 0.4) / 0.75);
+        // First the mouth opens. Then the cloth slides down, gathering from the foot upwards.
+        const opens = smooth(own / 0.36 - (1 - far) * 0.25);
+        const past = s - under;
+        const lies = smooth((own - 0.24 - 0.5 * Math.max(past / (length - under), 0)) / 0.24);
         if (j > 0) {
           const wrapped = angleAt(bends[i]!, s - step / 2, tiedAt);
-          const hangs = Math.min(wrapped, 0.5) - 1.5 * smooth((far - 0.25) / 0.3);
-          const angle = mix(mix(wrapped, hangs, falls), 0, lies);
+          // Open, it stands around the vessel like a sack, with its edge turned over.
+          const stands = mix(Math.min(wrapped, Math.PI / 2 - 0.05), -0.9, smooth((far - 0.7) / 0.22));
+          const inFolds = smooth((past - 0.04) / 0.3) * smooth((length - HEM - s) / 0.35);
+          const heaped = STEEP * slack * inFolds * Math.sin((past / FOLD) * 2 * Math.PI + drift * smooth(past / 1.2));
+          const angle = mix(mix(wrapped, stands, opens), heaped, lies);
           out += Math.cos(angle) * step;
           y += Math.sin(angle) * step;
           // The table stops it.
@@ -128,12 +142,13 @@ export function createWrapping(vessel: Vessel, seed: number): Wrapping {
         }
         // Where the cloth goes around less than it is wide, it has to lie in folds.
         const spare = s > 0.01 ? THREE.MathUtils.clamp(1 - Math.max(out, 0) / s, 0, 1) : 0;
-        const deep = spare * (1 - 0.8 * lies);
+        const deep = spare * (1 - 0.55 * lies);
         const width = Math.max(out, 0.015);
         const radius = width + deep * crease * Math.min(0.028 + 0.03 * smooth((spare - 0.55) / 0.3), width * 0.3) + 0.012 * spare * sway;
         const at = i * (ALONG + 1) + j;
-        // A cloth that was tied never lies quite flat again.
-        const rumple = 0.018 * lies * smooth((s - 0.9) / 0.6) * (1 + 0.6 * crease * Math.min(1, s / 2) + 0.4 * sway);
+        // No fold is as high all the way around.
+        const ridge = Math.cos(folds * turn + shift + 1.4 * Math.sin(2 * s + shift)) + 0.5 * Math.cos((folds + 6) * turn - 1.7 * s);
+        const rumple = lies * smooth((past - 0.1) / 0.4) * smooth((length - s) / HEM) * Math.max(0.05 * ridge, table - y);
         places.setXYZ(at, cos * radius, y + 0.004 + rumple, sin * radius);
       }
     }
@@ -148,7 +163,7 @@ export function createWrapping(vessel: Vessel, seed: number): Wrapping {
       normals.setXYZ(b, normal.x, normal.y, normal.z);
     }
     // Tied up, its underside is on the outside, where it would lie in its own shadow. Lying down, the jar's shadow falls on it.
-    sheet.receiveShadow = gone > 0.62;
+    sheet.receiveShadow = gone > 0.9;
     const loose = Math.min(gone / 0.16, 1);
     knot.scale.setScalar(1 + 0.5 * loose);
     knot.position.y = top.y + 0.1 * loose;

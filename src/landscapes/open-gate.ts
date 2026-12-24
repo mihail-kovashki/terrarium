@@ -4,6 +4,7 @@ export default {
   label: "The open gate",
   group: "Storybook",
   feel: "Warm stones and nowhere to be",
+  retired: true,
   vessel: "bowl",
   terrain: [
     { kind: "level", height: 0.02 },

@@ -24,8 +24,8 @@ Written on 2026-12-24. Each of the twelve landscapes in "Start here" can keep on
 | Lighthouse rock | `lighthouse-dusk` | Another light answers far out on the horizon, with two flashes every nine seconds. Only while a lighthouse stands in the jar | From 20:00 to 5:30 | Built |
 | Mushroom hollow | `fairy-ring` | The ring has a gap at the front. One more toadstool grows and closes it, and then the middle glows brighter | After the jar's 7th day, over two days | Built |
 | Sunken reef | `blue-reef` | The corals let go of their eggs, and pink specks rise through the water. Real reefs do this | From 20:30 to 23:30, in the four nights or so around and after the full moon | Built |
-| Floating islands | `island-above` | Smoke from the chimney, and the window goes dark | In the morning, and at 23:00 | Next |
-| Northern lights | `aurora-camp` | A shooting star, and the tent glows from inside | Now and then, and after midnight | Next |
+| Floating islands | `island-above` | The chimney of the little house smokes, and its window goes dark | From 6:30 to 9:00, and from 23:00 to 6:00 | Built |
+| Northern lights | `aurora-camp` | A shooting star, and the tent glows from inside | Once in every five minutes, or every 40 seconds from 11 to 13 August and 12 to 14 December when there are many, and from 0:06 to 2:36 | Built |
 | Greenhouse | `winter-garden` | Footprints in the snow, up to the door and not back | Some mornings | Idea. Needs the ground's shader |
 | Waterfall gorge | `maple-falls` | A rainbow in the spray | In the morning sun, for an hour or two | Idea |
 | Red canyon | `canyon-river` | The tall cactus opens its flowers, which real ones do at night | At night | Idea |

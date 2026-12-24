@@ -4,6 +4,7 @@ export default {
   label: "Campfire clearing",
   group: "Storybook",
   feel: "One more story, then bed",
+  retired: true,
   vessel: "bowl",
   terrain: [
     { kind: "level", height: 0 },
