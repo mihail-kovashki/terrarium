@@ -940,3 +940,11 @@ Three visits played with nothing but what the screen shows never led to the shel
 - It ends by itself, and whatever the player does ends it sooner or lets them stay.
 
 The first is the shelf. When a second jar is begun, the first stands there and the new one is set down beside it, for four and a half seconds. Then the shelf goes into the jar's label, where it is found again. With less movement, it closes at once. Behind the switch `doors`.
+
+## The lamp is the moon in another place
+
+After dark a jar is lovely to look at and hard to work in, and most people come in the evening. So with the switch `lamp` a small lamp comes on while something is in the hand (`src/app/extras/lamp.ts`). It stays for twelve seconds after that, or it would go on and off between two plants.
+
+It is not one more light, because three.js would work that out for every point of the jar, also while it is off. The one light that throws shadows goes out as the moon, moves while there is none, and comes on again as the lamp. The sky, the stars and the window in the glass stay as they are, so it is still night, and glowing plants and seas go on glowing.
+
+Pictures show the jar by itself: the photo mode, the little picture in the label and the one for coming back never have the lamp in them. Places that are dark at any hour have no lamp, because they were made to look right as they are.
