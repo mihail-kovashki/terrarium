@@ -45,6 +45,7 @@ import { createSoilTool } from "./app/soilTool";
 import { createSounds } from "./app/sound";
 import { PICTURED, pictured, plantAsPictured, YOUNG } from "./app/planting";
 import { openJar } from "./app/storage";
+import { createResidents } from "./app/residents";
 import { createSteps } from "./app/steps";
 import { createTimeControl } from "./app/timeControl";
 import { createViews } from "./app/views";
@@ -616,12 +617,16 @@ const life = tryouts.on("life")
   ? createLife({ state, items: itemsView, scene, notice, waits, lately: invites ? lately.now : undefined, changed: autosave.changed })
   : undefined;
 
+const residents = tryouts.on("residents")
+  ? createResidents({ state, items: itemsView, away, hour: () => day?.hour() ?? hourOf(new Date()), fetch: loadModels })
+  : undefined;
+
 /** Tools that can be seen at work. */
 const hands = tryouts.on("hands")
   ? createHands({ scene, camera: orbit.camera, items: itemsView, state, arrange, soil: soilTool, mister, look: () => look.now, calm: () => calm.matches })
   : undefined;
 
-const extras: readonly Extra[] = [seasons, visitors, life, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
+const extras: readonly Extra[] = [seasons, visitors, life, residents, dew, day, fish, placeSounds, hands].filter((extra) => extra !== undefined);
 
 /** Anything the player does may change the picture, so it is drawn for this long afterwards. */
 const AFTER_INPUT_MS = 300;
@@ -676,7 +681,7 @@ renderer.setAnimationLoop((now) => {
 
   const falling = scatterView.step(state.scatter, itemsView.lying.tops);
   carpet.step(state.layers, itemsView.lying.tops);
-  lamps.follow(itemsView.group, state);
+  lamps.follow(itemsView.group, residents ? { items: itemsView.drawn } : state);
   stir(drift);
   const spreading = ripple.step(seconds);
   const stirred = look.blows && state.items.some(({ model }) => stirs(model));
