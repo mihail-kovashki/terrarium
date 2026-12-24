@@ -866,6 +866,18 @@ Mist was always drawn in 15 sheets over the same part of the screen, however thi
 
 In five landscapes at most 2.3 % of the points differ by more than 3 of 255, and none by more than 13. Very close up, the mossy forest and the stone circle are drawn 4 to 10 % quicker on the owner's Mac.
 
+## One line says how to come back, and it depends on where the page is open
+
+Once, after the first few plants, a line says that the jar grows while one is away. It now also says how to find it again (`src/app/wayBack.ts`), because jars are kept in one place only:
+
+- **A browser**: open this page again in this browser.
+- **Safari**: it keeps a jar for a week of use between visits. The hint about copies comes after three days at the earliest, too late for somebody who plays once and returns after ten days, so this line names the copy.
+- **Inside a chat app**: the jar stays in that app, and the phone's browser doesn't have it. Recognised by what the app says about itself. Apps that open links in a sheet of Safari look like Safari and can't be told apart.
+- **From an iPhone's home screen**: that has a store of its own ([bug 181849](https://bugs.webkit.org/show_bug.cgi?id=181849)). So the game never suggests "Add to Home Screen", which would show an empty jar.
+
+Somebody who opened a gift hears it too, after they put the giver's words away. The note with those words no longer says that the jar grows.
+
+A private window forgets the jar, and browsers hide that they are one. Nothing is said about it. Tried only with imitated browsers.
 ## A press just beside the ground belongs to the tool
 
 With a brush, the spoon or the rake in hand, a press that misses the ground by up to 24 pixels begins at the nearest ground (`findNear` in `src/app/soilTool.ts`). Lines in the sand look best when they run in from the edge, and a stroke begun there used to turn the jar, which loses both the stroke and the view. Further out a drag still turns the jar.

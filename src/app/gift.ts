@@ -10,7 +10,7 @@ import { nameOfJar, renameJar } from "./names";
 import { isWhole } from "./release";
 import { readBefore, SAVE_KEY, type Store } from "./storage";
 import { layOnTable } from "./unwrapping";
-import { growingIsKnown } from "./welcome";
+import { keepsNothing } from "./welcome";
 
 /** Unwraps what a link carries, as far as the table. Nothing is kept yet. Says why when it can't be opened. */
 export function openGift(letters: string, { kept }: { kept(): void }, getStore: () => Store = () => window.localStorage): Arrival | "cut" | "newer" | "older" {
@@ -68,6 +68,8 @@ export function openGift(letters: string, { kept }: { kept(): void }, getStore: 
         console.warn("This browser can't keep the jar.", error);
         // From here on, nothing of this page may be saved over what is there.
         accepted = lost = true;
+        // Nor may the page say how to find this jar again.
+        keepsNothing();
         return "not kept";
       }
       // One's own link, or a jar that has gone on in another window: this one was only looked at.
@@ -75,8 +77,6 @@ export function openGift(letters: string, { kept }: { kept(): void }, getStore: 
       accepted = true;
       if (gift.name && !nameOfJar(gift.state.seed)) renameJar(gift.state.seed, gift.name);
       kept();
-      // The note beside it says that the jar goes on growing here.
-      growingIsKnown();
       if (how !== "new") return how;
       return readBefore(getStore()).length > 0 ? "new, with others" : "new";
     },
