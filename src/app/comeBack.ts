@@ -9,7 +9,7 @@ import type { SeasonName } from "../sim/season";
 import type { JarState, View } from "../sim/state";
 import { lessFor, tidings, type Tiding } from "../sim/tidings";
 import type { Came } from "./extras/life";
-import { findNewsOf, isNews, openedWords, REMEMBERS } from "./findWords";
+import { findNewsOf, isNews, isStale, openedWords, REMEMBERS } from "./findWords";
 import { hourOf } from "./hourControl";
 import type { MomentSounds } from "./momentSounds";
 import { keptPerJar } from "./kept";
@@ -27,7 +27,7 @@ const REST_S = { short: 0.7, long: 1.3 } as const;
 const GROWS_S = 3.6;
 /** Who wants less movement sees the jar of then turn into that of now, and nothing in it moves. `.then` in the style sheet takes as long. */
 const FADE_S = 2.4;
-/** Something is told once a day at most, and the same again after three, and after as many visits as `REMEMBERS` says. In between, the time only passes, and nothing is in the way. */
+/** Something is told once a day at most, and the same again after three, and after as many visits as `isStale` says. In between, the time only passes, and nothing is in the way. */
 const TELLS_MS = (DAY_MS * 5) / 6;
 const AGAIN_MS = 3 * DAY_MS;
 /** Time to read, and to look, before it goes back. */
@@ -275,7 +275,8 @@ export function createComeBack({ state, items, orbit, notice, away, calm, season
     const passed = state.age - one.age;
     const turn = Math.floor(state.age / PLAYS_MS);
     const { news, visits } = toldOf(state.seed);
-    const isTold = (what: string) => isWithin(news[what], AGAIN_MS) || visits.includes(what);
+    const latest = [...visits].reverse();
+    const isTold = (what: string) => isWithin(news[what], AGAIN_MS) || isStale(what, latest);
     const newsOf = ({ did }: Tiding, kind: string) => `${kind} ${did}`;
     const chance = (find: Find) => createRandom(deriveSeed(find.seed, turn))();
     const jar: Extent[] = [];

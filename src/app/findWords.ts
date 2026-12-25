@@ -159,6 +159,11 @@ export const isNews = ({ what }: Pick<Find, "what">, landscape: string): boolean
 
 /** So many of the latest pieces of news are remembered, so that a visit every few days does not hear the same each time. */
 export const REMEMBERS = 4;
+/** Under water there is little to tell besides clams, and each looks different, so of them only so many. */
+const REMEMBERS_CLAMS = 2;
+
+/** Whether this was among the latest pieces of news, given with the latest first. */
+export const isStale = (news: string, latest: readonly unknown[]): boolean => latest.slice(0, news.startsWith("clam ") ? REMEMBERS_CLAMS : REMEMBERS).includes(news);
 
 /** What the last lines spoke of, for each jar. */
 export const said = keptPerJar("terrarium.said");
