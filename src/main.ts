@@ -525,6 +525,7 @@ function settle() {
   ground.settle();
   waterControl?.settle();
   arrange.settle();
+  scissors?.settle();
 }
 
 const steps = createSteps(history, settle, (position) => {
