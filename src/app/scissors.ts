@@ -157,6 +157,8 @@ export function createScissors({ canvas, camera, scene, state, items, pick, calm
       }
       finish();
     },
+    /** Ends a stroke where it is, so that Undo takes back this one and not the step before it. */
+    settle: finish,
     /** What was begun was not meant. */
     cancel() {
       if (!hold) return;
