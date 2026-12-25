@@ -33,16 +33,21 @@ export function extentsNow(items: ItemsView): Extent[] {
   });
 }
 
-/** Which part of something of this size is hidden behind the others when it is seen from there, from 0 to 1. */
+/**
+ * Which part of something of this size is hidden behind the others when it is
+ * seen from there, from 0 to 1. What stands at the edge of a plant can be seen
+ * from its own side, so the plant only hides what lies behind it.
+ */
 export function hiddenFrom(at: { x: number; y: number; z: number }, size: number, others: readonly Extent[], { polar, azimuth, distance }: { polar: number; azimuth: number; distance: number }): number {
   const [up, out] = [Math.cos(polar), Math.sin(polar)];
   let hidden = 0;
   for (const side of [-0.35, 0, 0.35]) {
     const [x, z] = [at.x + Math.cos(azimuth) * side * size, at.z - Math.sin(azimuth) * side * size];
+    const near = others.map(({ item, foot, tall, wide }) => ({ item, top: foot + tall * 0.85, radius: Math.min(wide * 0.35, Math.hypot(x - item.x, z - item.z) * 0.98) }));
     for (let way = 0.06; way < distance; way += 0.08) {
       const [px, py, pz] = [x + Math.sin(azimuth) * out * way, at.y + up * way, z + Math.cos(azimuth) * out * way];
       // Leaves are thinner towards the edge and the top.
-      if (!others.some(({ item, foot, tall, wide }) => py < foot + tall * 0.85 && Math.hypot(px - item.x, pz - item.z) < wide * 0.35)) continue;
+      if (!near.some(({ item, top, radius }) => py < top && Math.hypot(px - item.x, pz - item.z) < radius)) continue;
       hidden += 1 / 3;
       break;
     }

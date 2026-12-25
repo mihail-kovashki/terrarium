@@ -569,7 +569,9 @@ That sentence speaks of the player's own plants first: a fern unrolled two new f
 
 What a line spoke of is kept in the browser for each jar, and the next line speaks of something else or stays away. After five days or more in which nearly every plant grew a good deal, it begins with "Everything grew while you were away". With `year` it names what only an old plant does: a poppy that seeded itself, moss that started a new cushion. A cactus flowers in three of ten cases in which it could, or every line in the desert would speak of it.
 
-Since a friend's two weeks were played through on 2026-12-24 and "mushrooms came up beside the wood" was heard on four visits in a row, the last four pieces of news stay untold, however long ago they were (`REMEMBERS` in `src/app/findWords.ts`). A visit without news counts as one of the four. When nothing else is left, only the nights pass.
+Since a friend's two weeks were played through on 2026-12-24 and "mushrooms came up beside the wood" was heard on four visits in a row, the last four pieces of news stay untold, however long ago they were (`REMEMBERS` in `src/app/findWords.ts`). A visit without news counts as one of the four. When nothing else is left, only the nights pass. Of clams only the last two count (`isStale`), because under water there is little else, and a reef fell silent for a week.
+
+What stands at the edge of a plant counts as seen from its own side (`hiddenFrom` in `src/app/sight.ts`). A plant used to be a solid column for this, so a clam in plain sight beside a wide sea fan was never told of.
 
 "Show me" is a visit. Until the player takes hold of the camera, the jar keeps the view from before (`home` in `src/render/camera.ts`), for the next time and for its picture, and the last press leads back there.
 
